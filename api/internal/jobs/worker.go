@@ -1,0 +1,70 @@
+// Package jobs dispatches only registered durable work in the API process.
+package jobs
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"vaghty.com/barbers/internal/postgres"
+)
+
+type Handler func(context.Context, *postgres.Job) error
+
+// Run deliberately leaves unknown job kinds untouched during compatible rolling
+// releases. Handlers must be idempotent by job/domain operation ID: a lease
+// cannot guarantee exactly-once external delivery after a process crash.
+func Run(ctx context.Context, pool *pgxpool.Pool, handlers map[string]Handler) {
+	kinds := make([]string, 0, len(handlers))
+	for kind := range handlers {
+		kinds = append(kinds, kind)
+	}
+	if len(kinds) == 0 {
+		return
+	}
+	timer := time.NewTicker(time.Second)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+		}
+		job, err := postgres.Claim(ctx, pool, kinds, 45*time.Second)
+		if err != nil {
+			if ctx.Err() == nil {
+				slog.Error("job claim failed")
+			}
+			continue
+		}
+		if job == nil {
+			continue
+		}
+		delivery, cancel := context.WithTimeout(ctx, 20*time.Second)
+		err = invoke(delivery, handlers[job.Kind], job)
+		cancel()
+		if ctx.Err() != nil {
+			return
+		} // Lease expiry safely recovers interrupted work.
+		code := ""
+		if err != nil {
+			code = "job.delivery_failed"
+		}
+		ack, ackCancel := context.WithTimeout(ctx, 5*time.Second)
+		err = postgres.Finish(ack, pool, job, code)
+		ackCancel()
+		if err != nil {
+			slog.Warn("job acknowledgment failed", "job_id", job.ID)
+		}
+	}
+}
+
+func invoke(ctx context.Context, h Handler, job *postgres.Job) (err error) {
+	defer func() {
+		if recover() != nil {
+			err = context.Canceled
+		}
+	}()
+	return h(ctx, job)
+}

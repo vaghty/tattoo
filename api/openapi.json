@@ -1,0 +1,4159 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vaghty Barbers API",
+    "version": "0.1.0",
+    "description": "Executable foundation contract. x-launch-inventory preserves the full plan without advertising unimplemented routes. Feature DTOs are frozen before each feature is connected."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Process alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ready": {
+      "get": {
+        "operationId": "ready",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Database, schema and Redis ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependency or schema unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/auth/otp/request": {
+      "post": {
+        "operationId": "customer_post_auth_otp_request",
+        "responses": {
+          "201": {
+            "description": "OTPChallenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTPChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OTPRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/auth/otp/verify": {
+      "post": {
+        "operationId": "customer_post_auth_otp_verify",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OTPVerify"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/auth/refresh": {
+      "post": {
+        "operationId": "customer_post_auth_refresh",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerRefresh": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/auth/logout": {
+      "post": {
+        "operationId": "customer_post_auth_logout",
+        "responses": {
+          "204": {
+            "description": "Session revoked"
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerRefresh": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/profile": {
+      "get": {
+        "operationId": "customer_get_profile",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "customer_patch_profile",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9][0-9]*\"$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/auth/otp/request": {
+      "post": {
+        "operationId": "provider_post_auth_otp_request",
+        "responses": {
+          "201": {
+            "description": "OTPChallenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTPChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OTPRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/auth/otp/verify": {
+      "post": {
+        "operationId": "provider_post_auth_otp_verify",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OTPVerify"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/auth/refresh": {
+      "post": {
+        "operationId": "provider_post_auth_refresh",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerRefresh": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/auth/logout": {
+      "post": {
+        "operationId": "provider_post_auth_logout",
+        "responses": {
+          "204": {
+            "description": "Session revoked"
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerRefresh": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/profile": {
+      "get": {
+        "operationId": "provider_get_profile",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "provider_patch_profile",
+        "responses": {
+          "200": {
+            "description": "AuthProfile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "APIError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9][0-9]*\"$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/workspace": {
+      "get": {
+        "operationId": "getWorkspace",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveWorkspace",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopSave"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/clients": {
+      "get": {
+        "operationId": "getClients",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopClients"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "saveClient",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceID"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopClient"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "Required when updating an existing client.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/calendar": {
+      "get": {
+        "operationId": "getCalendar",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopCalendar"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/appointments": {
+      "post": {
+        "operationId": "createManualAppointment",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualBooking"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/appointments/{id}/cancel": {
+      "post": {
+        "operationId": "cancelManualAppointment",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelledAppointment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/business": {
+      "get": {
+        "operationId": "getPublicBusiness",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/businesses": {
+      "get": {
+        "operationId": "discoverBusinesses",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Workspace"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "neighborhood",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/stats": {
+      "get": {
+        "operationId": "getDailyStats",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopStats"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/appointments/{id}": {
+      "patch": {
+        "operationId": "progressAppointment",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentProgress"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/business/{id}/view": {
+      "post": {
+        "operationId": "recordProfileView",
+        "responses": {
+          "204": {
+            "description": "Persisted result"
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/media": {
+      "post": {
+        "operationId": "uploadMedia",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/content": {
+      "get": {
+        "operationId": "getContent",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaFeed"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createContent",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaCreate"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/content/{id}": {
+      "patch": {
+        "operationId": "editContent",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaEditResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaEdit"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "deleteContent",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaEditResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/avatar": {
+      "post": {
+        "operationId": "setAvatar",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAvatar"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/content": {
+      "get": {
+        "operationId": "getPublicContent",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaFeed"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/media/{id}": {
+      "get": {
+        "operationId": "getPrivateImage",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/media/{id}": {
+      "get": {
+        "operationId": "getPublicImage",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/appointments/{id}/time": {
+      "patch": {
+        "operationId": "moveManualAppointment",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceID"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentMove"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/clients/{id}": {
+      "delete": {
+        "operationId": "archiveClient",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceID"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "APIError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "ready",
+              "unavailable"
+            ]
+          }
+        }
+      },
+      "Rial": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$",
+        "description": "Exact nonnegative integer Rial, never floating point."
+      },
+      "ResourceVersion": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "AsyncOperation": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "status_url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "unknown",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "status_url": {
+            "type": "string",
+            "pattern": "^/v1/"
+          }
+        }
+      },
+      "Membership": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "practitioner_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "location_id",
+          "practitioner_id"
+        ]
+      },
+      "AuthProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "realm": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "provider"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+989[0-9]{9}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "csrf_token": {
+            "type": "string"
+          },
+          "memberships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Membership"
+            }
+          },
+          "test_mode": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "realm",
+          "name",
+          "phone",
+          "version",
+          "csrf_token",
+          "memberships",
+          "test_mode"
+        ]
+      },
+      "OTPRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "OTPVerify": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6
+          }
+        },
+        "required": [
+          "challenge_id",
+          "code"
+        ]
+      },
+      "OTPChallenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resend_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "test_mode": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "expires_at",
+          "resend_at",
+          "test_mode"
+        ]
+      },
+      "ProfileUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "ShopInterval": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "ShopDay": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer"
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopInterval"
+            }
+          }
+        },
+        "required": [
+          "day",
+          "intervals"
+        ],
+        "additionalProperties": false
+      },
+      "ShopException": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopInterval"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "intervals"
+        ],
+        "additionalProperties": false
+      },
+      "ShopService": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price_rial": {
+            "type": "string"
+          },
+          "duration_minutes": {
+            "type": "integer"
+          },
+          "deposit_percent": {
+            "type": "integer"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price_rial",
+          "duration_minutes",
+          "deposit_percent",
+          "archived"
+        ],
+        "additionalProperties": false
+      },
+      "ShopDocument": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "neighborhood": {
+            "type": "string"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopService"
+            }
+          },
+          "week": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopDay"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopException"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "owner_name",
+          "address",
+          "neighborhood",
+          "services",
+          "week",
+          "exceptions"
+        ],
+        "additionalProperties": false
+      },
+      "Workspace": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "document": {
+            "$ref": "#/components/schemas/ShopDocument"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "published",
+          "document"
+        ],
+        "additionalProperties": false
+      },
+      "ShopSave": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/ShopDocument"
+          },
+          "published": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "document",
+          "published"
+        ],
+        "additionalProperties": false
+      },
+      "ShopClient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "version",
+          "archived"
+        ],
+        "additionalProperties": false
+      },
+      "ShopClients": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopClient"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "Appointment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string"
+          },
+          "service_id": {
+            "type": "string"
+          },
+          "service_name": {
+            "type": "string"
+          },
+          "price_rial": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string"
+          },
+          "ends_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "in_progress",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "client_id",
+          "client_name",
+          "service_id",
+          "service_name",
+          "price_rial",
+          "starts_at",
+          "ends_at",
+          "status",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "ShopCalendar": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "appointments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Appointment"
+            }
+          },
+          "free": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopInterval"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "appointments",
+          "free"
+        ],
+        "additionalProperties": false
+      },
+      "ManualBooking": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "service_id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "service_id",
+          "date",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "ResourceID": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "CancelledAppointment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ShopStats": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "in_progress": {
+            "type": "integer"
+          },
+          "income_rial": {
+            "type": "string"
+          },
+          "profile_views": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clients",
+          "completed",
+          "in_progress",
+          "income_rial",
+          "profile_views"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentProgress": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed"
+            ]
+          },
+          "collected_rial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "collected_rial"
+        ],
+        "additionalProperties": false
+      },
+      "MediaAsset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "MediaItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "media_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "story"
+            ]
+          },
+          "caption": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "media_id",
+          "kind",
+          "caption",
+          "archived",
+          "version",
+          "created_at",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "MediaFeed": {
+        "type": "object",
+        "properties": {
+          "avatar_media_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaItem"
+            }
+          }
+        },
+        "required": [
+          "avatar_media_id",
+          "version",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "MediaCreate": {
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "story"
+            ]
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id",
+          "kind",
+          "caption"
+        ],
+        "additionalProperties": false
+      },
+      "MediaEdit": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "caption",
+          "archived"
+        ],
+        "additionalProperties": false
+      },
+      "MediaAvatar": {
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id"
+        ],
+        "additionalProperties": false
+      },
+      "AppointmentMove": {
+        "type": "object",
+        "required": [
+          "date",
+          "start"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        }
+      },
+      "MediaEditResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "deleted"
+        ]
+      },
+      "AvatarResult": {
+        "type": "object",
+        "properties": {
+          "avatar_media_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "avatar_media_id",
+          "version"
+        ]
+      },
+      "ProgressResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "customerSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "customer_session"
+      },
+      "providerSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "provider_session"
+      },
+      "customerRefresh": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "customer_refresh"
+      },
+      "providerRefresh": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "provider_refresh"
+      }
+    }
+  },
+  "x-launch-inventory": [
+    {
+      "feature": "Sign-in",
+      "operations": "`POST /{realm}/auth/otp/request`; `POST /{realm}/auth/otp/verify`",
+      "authorization": "Public but realm-specific; challenge ID, normalized phone, attempt/cooldown limits; no account enumeration. Provider auth is an extension to the abbreviated catalog.",
+      "step": "3",
+      "status": "implemented; live SMS acceptance pending configuration"
+    },
+    {
+      "feature": "Session",
+      "operations": "`POST /{realm}/auth/refresh`; `POST /{realm}/auth/logout`",
+      "authorization": "Realm session; rotation/revocation; logout also detaches the installation binding.",
+      "step": "3",
+      "status": "implemented; live SMS acceptance pending configuration"
+    },
+    {
+      "feature": "Account",
+      "operations": "`GET /{realm}/profile`; `PATCH /{realm}/profile`",
+      "authorization": "Own account; V on edit. Provider profile route is an extension.",
+      "step": "3",
+      "status": "implemented; live SMS acceptance pending configuration"
+    },
+    {
+      "feature": "Discovery",
+      "operations": "`GET /public/catalog/search`; `GET /public/catalog/neighbourhoods`",
+      "authorization": "Published businesses only; bounded filters and cursor pagination.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Public page",
+      "operations": "`GET /public/businesses/{slug}`; `GET /public/businesses/{slug}/services`",
+      "authorization": "Published, non-private DTOs; no client notes, national codes, or banking data.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Slots",
+      "operations": "`GET /public/businesses/{slug}/availability`",
+      "authorization": "Service IDs, one practitioner, bounded date interval; availability is advisory until committed.",
+      "step": "5",
+      "status": "planned"
+    },
+    {
+      "feature": "Business",
+      "operations": "`POST /provider/businesses`; `GET /provider/businesses/{id}`; `PATCH /provider/businesses/{id}`",
+      "authorization": "Ownership on creation; member-only read/edit; V. GET/PATCH are extensions; publish/unpublish via validated status field.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Service templates",
+      "operations": "`GET /provider/service-templates`",
+      "authorization": "Extension: small read-only list of common service names; no automatic price publication.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Services",
+      "operations": "`GET /provider/services`; `POST /provider/services`; `GET /provider/services/{id}`; `PATCH /provider/services/{id}`; `DELETE /provider/services/{id}`",
+      "authorization": "Catalog permission; V for edits/archive; deletion archives referenced services. Item routes clarify catalog shorthand.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Deposit settings",
+      "operations": "`GET /provider/services/{id}/deposit-policy`; `PATCH /provider/services/{id}/deposit-policy`",
+      "authorization": "Pricing permission; V; same service use case and validation as service editing.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Hours",
+      "operations": "`GET /provider/locations/{id}/hours`; `PATCH /provider/locations/{id}/hours`",
+      "authorization": "Schedule permission; V; weekly intervals and breaks.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Dated exceptions",
+      "operations": "`GET /provider/locations/{id}/exceptions`; `POST /provider/locations/{id}/exceptions`; `PATCH /provider/locations/{id}/exceptions/{exceptionId}`; `DELETE /provider/locations/{id}/exceptions/{exceptionId}`",
+      "authorization": "Extension: special opening hours/closures; V; return impacted bookings, never silently cancel them.",
+      "step": "4",
+      "status": "planned"
+    },
+    {
+      "feature": "Quote",
+      "operations": "`POST /customer/bookings/quote`",
+      "authorization": "Server-priced service snapshot, chosen deposit, policy version, expiry; does not reserve capacity.",
+      "step": "5",
+      "status": "planned"
+    },
+    {
+      "feature": "Booking",
+      "operations": "`POST /customer/bookings`; `GET /customer/bookings`; `GET /customer/bookings/{id}`",
+      "authorization": "Customer; I on create; creates hold or completes zero-deposit confirmation through the same state machine.",
+      "step": "5",
+      "status": "planned"
+    },
+    {
+      "feature": "First visit",
+      "operations": "`POST /customer/bookings/{id}/first-visit`",
+      "authorization": "Customer declaration only; I; attribution is server-derived and immutable.",
+      "step": "5",
+      "status": "planned"
+    },
+    {
+      "feature": "Confirmation",
+      "operations": "`POST /customer/bookings/{id}/confirm`",
+      "authorization": "Customer; I; server verifies capture or legitimate zero-deposit path; client cannot assert payment success.",
+      "step": "6",
+      "status": "planned"
+    },
+    {
+      "feature": "Payment",
+      "operations": "`POST /customer/payments/intent`; `GET /customer/payments/{id}`; `POST /customer/payments/{id}/verify`",
+      "authorization": "Own booking/payment; I on POST; intent returns approved PSP redirect URL, GET returns authoritative progress.",
+      "step": "6",
+      "status": "planned"
+    },
+    {
+      "feature": "PSP events",
+      "operations": "`POST /webhooks/psp/{provider}`",
+      "authorization": "Vendor verification/signature where supported; persist and deduplicate event; always inquire with PSP before capture recognition.",
+      "step": "6",
+      "status": "planned"
+    },
+    {
+      "feature": "PSP browser return",
+      "operations": "`GET /payments/{provider}/return`",
+      "authorization": "Extension: opaque correlated payment reference; queues verification then redirects to a fixed same-origin result screen. Final method must match selected PSP contract. Never marks paid from URL parameters.",
+      "step": "6",
+      "status": "planned"
+    },
+    {
+      "feature": "Cancellation preview",
+      "operations": "`POST /{realm}/bookings/{id}/cancellation-quote`",
+      "authorization": "Extension: read-only calculation despite POST; outcome/policy/version token shown before cancellation.",
+      "step": "7",
+      "status": "planned"
+    },
+    {
+      "feature": "Cancellation",
+      "operations": "`POST /{realm}/bookings/{id}/cancel`",
+      "authorization": "I; customer owns booking, provider has permission; validate accepted preview against current outcome before committing.",
+      "step": "7",
+      "status": "planned"
+    },
+    {
+      "feature": "Reschedule",
+      "operations": "`POST /{realm}/bookings/{id}/reschedule`",
+      "authorization": "I, V; atomic move; provider variant is an extension; preserve payments, attribution, and canonical cancellation clock.",
+      "step": "7",
+      "status": "planned"
+    },
+    {
+      "feature": "Customer credit",
+      "operations": "`GET /customer/wallet`",
+      "authorization": "Own ledger-derived compensation credit only at launch; no gift cards, top-ups or general stored-value product.",
+      "step": "7",
+      "status": "planned"
+    },
+    {
+      "feature": "Refund progress",
+      "operations": "`GET /customer/refunds/{id}`",
+      "authorization": "Extension: own refund, obligation vs submitted vs settled status; linked from booking detail.",
+      "step": "7",
+      "status": "planned"
+    },
+    {
+      "feature": "Provider diary",
+      "operations": "`GET /provider/today`; `GET /provider/calendar`; `GET /provider/bookings/{id}`",
+      "authorization": "Calendar permission, bounded date range; detail route is an extension.",
+      "step": "8",
+      "status": "planned"
+    },
+    {
+      "feature": "Manual appointment",
+      "operations": "`POST /provider/bookings`",
+      "authorization": "I; same capacity rules; client may have no app account; no fabricated verified identity.",
+      "step": "8",
+      "status": "planned"
+    },
+    {
+      "feature": "Arrival",
+      "operations": "`PATCH /provider/bookings/{id}`",
+      "authorization": "I, V; allowlisted transition to `in_progress` at valid time; not arbitrary status/money editing.",
+      "step": "8",
+      "status": "planned"
+    },
+    {
+      "feature": "Completion",
+      "operations": "`POST /provider/bookings/{id}/checkout`",
+      "authorization": "I; records actual service amount, balance method and receipt; triggers settlement, does not immediately pay out.",
+      "step": "8",
+      "status": "planned"
+    },
+    {
+      "feature": "No-show",
+      "operations": "`POST /provider/bookings/{id}/no-show`; `POST /customer/bookings/{id}/no-show-objection`",
+      "authorization": "I; grace/challenge/objection guards. Objection route is an extension; provider initiation is not immediate forfeiture.",
+      "step": "8",
+      "status": "planned"
+    },
+    {
+      "feature": "Customer records",
+      "operations": "`GET /provider/clients`; `POST /provider/clients`; `PATCH /provider/clients/{id}`; `GET /provider/clients/{id}/history`",
+      "authorization": "Tenant-only minimal contact, private note, booking history; V on edits; item PATCH clarifies catalog shorthand.",
+      "step": "8",
+      "status": "planned"
+    },
+    {
+      "feature": "Final balance",
+      "operations": "`POST /provider/bookings/{id}/settlement-request`; `GET /customer/settlements/{id}`; `POST /customer/settlements/{id}/pay`",
+      "authorization": "I on POST; exact remaining amount, customer-visible request; GET is an extension.",
+      "step": "8",
+      "status": "planned"
+    },
+    {
+      "feature": "Financial identity",
+      "operations": "`POST /provider/kyc/submit`; `GET /provider/kyc/status`; `POST /provider/kyc/bank-account`",
+      "authorization": "Owner permission, protected PII; new bank account suspends eligibility pending match.",
+      "step": "9",
+      "status": "planned"
+    },
+    {
+      "feature": "Wallet",
+      "operations": "`GET /provider/wallet`; `GET /provider/wallet/transactions`; `GET /provider/wallet/receivables`",
+      "authorization": "Finance permission; ledger-derived pending/available/owed balances.",
+      "step": "9",
+      "status": "planned"
+    },
+    {
+      "feature": "Payout status",
+      "operations": "`GET /provider/payouts`; `GET /provider/payouts/{id}`",
+      "authorization": "Extension: scheduled payout progress. No instant payout product at launch.",
+      "step": "9",
+      "status": "planned"
+    },
+    {
+      "feature": "Disputes",
+      "operations": "`POST /customer/bookings/{id}/disputes`; `GET /customer/disputes/{id}`",
+      "authorization": "Extension: I on create; freezes only relevant unpaid booking funds; support resolution is audited.",
+      "step": "9",
+      "status": "planned"
+    },
+    {
+      "feature": "Inbox",
+      "operations": "`GET /{realm}/notifications`; `POST /{realm}/notifications/{id}/read`; `POST /{realm}/notifications/{id}/ack`",
+      "authorization": "Extension: durable inbox with cursor/unread count; idempotent read/receipt markers; receipt is distinct from read.",
+      "step": "10",
+      "status": "planned"
+    },
+    {
+      "feature": "Push installations",
+      "operations": "`POST /{realm}/devices`; `DELETE /{realm}/devices/{id}`",
+      "authorization": "Authenticated upsert/remove own installation; provider variant and DELETE are extensions. Caller cannot choose a recipient user ID.",
+      "step": "10–11",
+      "status": "planned"
+    },
+    {
+      "feature": "Preferences",
+      "operations": "`GET /{realm}/notification-preferences`; `PATCH /{realm}/notification-preferences`",
+      "authorization": "Customer routes exist in catalog; provider variants extend it. Marketing opt-out and quiet hours; browser permission is separate.",
+      "step": "10",
+      "status": "planned"
+    },
+    {
+      "feature": "Live updates",
+      "operations": "`GET /{realm}/realtime`",
+      "authorization": "Extension: authenticated WebSocket upgrade; notification IDs and invalidations, replay cursor, origin check; REST remains write authority.",
+      "step": "10",
+      "status": "planned"
+    },
+    {
+      "feature": "SMS receipts",
+      "operations": "`POST /webhooks/sms/{provider}`",
+      "authorization": "Vendor authentication and deduplication; delivery updates only.",
+      "step": "3, 10",
+      "status": "planned"
+    },
+    {
+      "feature": "Admin session",
+      "operations": "`POST /admin/auth/otp/request`; `POST /admin/auth/otp/verify`; `POST /admin/auth/mfa/verify`; `POST /admin/auth/refresh`; `POST /admin/auth/logout`",
+      "authorization": "Extension: pre-provisioned admin principals only; OTP establishes a challenge session, second factor required before issuing an admin-audience session; restricted network, canonical lifetimes and audited enrollment/recovery procedure.",
+      "step": "9",
+      "status": "planned"
+    },
+    {
+      "feature": "Support reads",
+      "operations": "`GET /admin/businesses`; `GET /admin/businesses/{id}`; `GET /admin/ledger/journals`; `GET /admin/reconciliation/{date}`; `GET /admin/audit-log`",
+      "authorization": "Audited admin; reason required for cross-tenant access.",
+      "step": "9, 12",
+      "status": "planned"
+    },
+    {
+      "feature": "Support recovery",
+      "operations": "`POST /admin/refunds/{id}/retry`; `GET /admin/dead-letters`; `POST /admin/dead-letters/{id}/replay`",
+      "authorization": "I on POST; retry existing obligations/jobs only; cannot invent money movements.",
+      "step": "9, 12",
+      "status": "planned"
+    },
+    {
+      "feature": "Dispute operations",
+      "operations": "`GET /admin/disputes`; `POST /admin/disputes/{id}/resolve`",
+      "authorization": "Extension: I, reason/evidence; constrained domain resolution with compensating journals, no editable balances.",
+      "step": "9",
+      "status": "planned"
+    },
+    {
+      "feature": "Provider safety",
+      "operations": "`POST /admin/businesses/{id}/suspend`",
+      "authorization": "I; audited reason; prevents new exposure/bookings without erasing existing obligations.",
+      "step": "12",
+      "status": "planned"
+    }
+  ]
+}

@@ -1,0 +1,399 @@
+package shop
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/postgres"
+)
+
+type Store struct {
+	DB       *pgxpool.Pool
+	Identity *identity.Service
+}
+type query interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+func read(ctx context.Context, q query, actor int64, lock bool) (Workspace, error) {
+	w := empty()
+	var doc []byte
+	suffix := ""
+	if lock {
+		suffix = " FOR UPDATE"
+	}
+	e := q.QueryRow(ctx, `SELECT id,version,published,document FROM businesses WHERE owner_id=$1`+suffix, actor).Scan(&w.ID, &w.Version, &w.Published, &doc)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return empty(), nil
+	}
+	if e != nil {
+		return w, e
+	}
+	e = json.Unmarshal(doc, &w.Document)
+	return w, e
+}
+func (s Store) Get(ctx context.Context, actor int64) (Workspace, error) {
+	return read(ctx, s.DB, actor, false)
+}
+func (s Store) command(ctx context.Context, actor int64, key, op string, input any, fn func(pgx.Tx) (any, error)) (postgres.Result, error) {
+	body, e := json.Marshal(input)
+	if e != nil {
+		return postgres.Result{}, e
+	}
+	return postgres.Execute(ctx, s.DB, postgres.Command{Realm: "provider", ActorID: strconv.FormatInt(actor, 10), Operation: op, Key: key, Body: body}, func(tx pgx.Tx) (postgres.Result, error) {
+		// Serialize one business's schedule and configuration, including first creation.
+		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", actor)); e != nil {
+			return postgres.Result{}, e
+		}
+		result, e := fn(tx)
+		if e != nil {
+			return postgres.Result{}, e
+		}
+		b, e := json.Marshal(result)
+		return postgres.Result{Status: 200, Body: b}, e
+	})
+}
+func event(ctx context.Context, tx pgx.Tx, actor int64, business, kind, id string) error {
+	_, e := tx.Exec(ctx, `INSERT INTO shop_events(business_id,actor_id,kind,resource_id) VALUES($1,$2,$3,$4)`, business, actor, kind, id)
+	return e
+}
+func (s Store) Save(ctx context.Context, actor int64, key string, version int64, in Save) (postgres.Result, error) {
+	// Assign server IDs on a private copy; retries must retain the original request.
+	in.Document.Services = append([]Service(nil), in.Document.Services...)
+	if e := validate(in.Document); e != nil {
+		return postgres.Result{}, e
+	}
+	if in.Published && !complete(in.Document) {
+		return postgres.Result{}, ErrIncomplete
+	}
+	return s.command(ctx, actor, key, "workspace.save", struct {
+		Version int64
+		Input   Save
+	}{version, in}, func(tx pgx.Tx) (any, error) {
+		w, e := read(ctx, tx, actor, true)
+		if e != nil {
+			return nil, e
+		}
+		if version != w.Version {
+			return nil, ErrStale
+		}
+		if w.ID == "" {
+			w.ID = identity.NewID("biz")
+			doc, _ := json.Marshal(empty().Document)
+			if _, e = tx.Exec(ctx, `INSERT INTO businesses(id,owner_id,document) VALUES($1,$2,$3)`, w.ID, actor, doc); e != nil {
+				return nil, e
+			}
+			if _, e = tx.Exec(ctx, `INSERT INTO locations(id,business_id) VALUES($1,$2)`, identity.NewID("loc"), w.ID); e != nil {
+				return nil, e
+			}
+			if _, e = tx.Exec(ctx, `INSERT INTO practitioners(id,business_id,provider_id) VALUES($1,$2,$3)`, identity.NewID("staff"), w.ID, actor); e != nil {
+				return nil, e
+			}
+		}
+		known := map[string]bool{}
+		for _, v := range w.Document.Services {
+			known[v.ID] = true
+		}
+		for i := range in.Document.Services {
+			id := in.Document.Services[i].ID
+			if id == "" {
+				in.Document.Services[i].ID = identity.NewID("svc")
+			} else if !known[id] {
+				return nil, ErrInvalid
+			}
+			delete(known, id)
+		}
+		// Existing services are archived, never silently deleted (bookings keep snapshots).
+		if len(known) > 0 {
+			return nil, ErrInvalid
+		}
+		rows, e := tx.Query(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND status IN ('confirmed','in_progress') AND ends_at>clock_timestamp()`, w.ID)
+		if e != nil {
+			return nil, e
+		}
+		conflict := false
+		for rows.Next() {
+			var a, b time.Time
+			if e = rows.Scan(&a, &b); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			if !fits(in.Document, a, b) {
+				conflict = true
+			}
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return nil, e
+		}
+		if conflict {
+			return nil, ErrConflict
+		}
+		if in.Document.Services == nil {
+			in.Document.Services = []Service{}
+		}
+		if in.Document.Week == nil {
+			in.Document.Week = []Day{}
+		}
+		if in.Document.Exceptions == nil {
+			in.Document.Exceptions = []Exception{}
+		}
+		doc, _ := json.Marshal(in.Document)
+		w.Document = in.Document
+		w.Published = in.Published
+		w.Version++
+		_, e = tx.Exec(ctx, `UPDATE businesses SET document=$2,published=$3,version=$4 WHERE id=$1`, w.ID, doc, w.Published, w.Version)
+		if e != nil {
+			return nil, e
+		}
+		if in.Document.OwnerName != "" {
+			_, e = tx.Exec(ctx, `UPDATE providers SET name=$2,version=version+1 WHERE id=$1 AND name<>$2`, actor, in.Document.OwnerName)
+			if e != nil {
+				return nil, e
+			}
+		}
+		return w, event(ctx, tx, actor, w.ID, "workspace.saved", w.ID)
+	})
+}
+func (s Store) Clients(ctx context.Context, actor int64, cursor string) (ClientList, error) {
+	out := ClientList{Items: []Client{}}
+	rows, e := s.DB.Query(ctx, `SELECT c.id,c.name,c.phone_cipher,c.version,c.archived FROM shop_clients c JOIN businesses b ON b.id=c.business_id WHERE b.owner_id=$1 AND c.id>$2 ORDER BY c.id LIMIT 51`, actor, cursor)
+	if e != nil {
+		return out, e
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c Client
+		var encrypted []byte
+		if e = rows.Scan(&c.ID, &c.Name, &encrypted, &c.Version, &c.Archived); e != nil {
+			return out, e
+		}
+		c.Phone, e = s.Identity.ReadContact(encrypted)
+		if e != nil {
+			return out, e
+		}
+		out.Items = append(out.Items, c)
+	}
+	if len(out.Items) > 50 {
+		out.Items = out.Items[:50]
+		out.Next = out.Items[49].ID
+	}
+	return out, rows.Err()
+}
+func (s Store) SaveClient(ctx context.Context, actor int64, key string, in Client) (postgres.Result, error) {
+	if !validText(in.Name, 100, true) {
+		return postgres.Result{}, ErrInvalid
+	}
+	pk, encrypted, e := s.Identity.ProtectContact(in.Phone)
+	if e != nil {
+		return postgres.Result{}, ErrInvalid
+	}
+	return s.command(ctx, actor, key, "client.save", in, func(tx pgx.Tx) (any, error) {
+		w, e := read(ctx, tx, actor, true)
+		if e != nil {
+			return nil, e
+		}
+		if w.ID == "" {
+			return nil, ErrIncomplete
+		}
+		if in.ID == "" {
+			in.ID = identity.NewID("cli")
+			in.Version = 1
+			_, e = tx.Exec(ctx, `INSERT INTO shop_clients(id,business_id,name,phone_key,phone_cipher) VALUES($1,$2,$3,$4,$5)`, in.ID, w.ID, in.Name, pk, encrypted)
+		} else {
+			var tag pgconn.CommandTag
+			tag, e = tx.Exec(ctx, `UPDATE shop_clients SET name=$3,phone_key=$4,phone_cipher=$5,archived=$7,version=version+1 WHERE business_id=$1 AND id=$2 AND version=$6`, w.ID, in.ID, in.Name, pk, encrypted, in.Version, in.Archived)
+			if e == nil && tag.RowsAffected() != 1 {
+				return nil, ErrStale
+			}
+			in.Version++
+		}
+		var pe *pgconn.PgError
+		if errors.As(e, &pe) && pe.Code == "23505" {
+			return nil, ErrContact
+		}
+		if e != nil {
+			return nil, e
+		}
+		in.Phone, _ = identity.Phone(in.Phone)
+		return map[string]string{"id": in.ID}, event(ctx, tx, actor, w.ID, "client.saved", in.ID)
+	})
+}
+func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar, error) {
+	d, e := parseDate(date)
+	out := Calendar{Date: date, Appointments: []Appointment{}, Free: []Interval{}}
+	if e != nil {
+		return out, e
+	}
+	// One repeatable snapshot avoids combining a new schedule with old appointments.
+	tx, e := s.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if e != nil {
+		return out, e
+	}
+	defer tx.Rollback(ctx)
+	w, e := read(ctx, tx, actor, false)
+	if e != nil {
+		return out, e
+	}
+	if w.ID == "" {
+		return out, nil
+	}
+	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
+	if e != nil {
+		return out, e
+	}
+	for rows.Next() {
+		var a Appointment
+		if e = rows.Scan(&a.ID, &a.ClientID, &a.ClientName, &a.ServiceID, &a.ServiceName, &a.Price, &a.Start, &a.End, &a.Status, &a.Version); e != nil {
+			rows.Close()
+			return out, e
+		}
+		out.Appointments = append(out.Appointments, a)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return out, e
+	}
+	var now time.Time
+	if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
+		return out, e
+	}
+	out.Free = clipFree(free(w.Document, d, out.Appointments), d, now)
+	return out, tx.Commit(ctx)
+}
+func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (postgres.Result, error) {
+	d, e := parseDate(in.Date)
+	m, ok := minutes(in.Start)
+	if e != nil || !ok {
+		return postgres.Result{}, ErrInvalid
+	}
+	start := d.Add(time.Duration(m) * time.Minute)
+	return s.command(ctx, actor, key, "appointment.create", in, func(tx pgx.Tx) (any, error) {
+		w, e := read(ctx, tx, actor, true)
+		if e != nil {
+			return nil, e
+		}
+		if w.ID == "" {
+			return nil, ErrIncomplete
+		}
+		var now time.Time
+		if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
+			return nil, e
+		}
+		if start.Before(now) || start.After(now.AddDate(0, 0, 180)) {
+			return nil, ErrInvalid
+		}
+		var svc *Service
+		for i := range w.Document.Services {
+			v := &w.Document.Services[i]
+			if v.ID == in.ServiceID && !v.Archived {
+				svc = v
+			}
+		}
+		if svc == nil {
+			return nil, ErrMissing
+		}
+		end := start.Add(time.Duration(svc.Duration) * time.Minute)
+		if !fits(w.Document, start, end) {
+			return nil, ErrConflict
+		}
+		a := Appointment{ID: identity.NewID("apt"), ClientID: in.ClientID, ServiceID: svc.ID, ServiceName: svc.Name, Price: svc.Price, Start: start, End: end, Status: "confirmed", Version: 1}
+		if e = tx.QueryRow(ctx, `SELECT name FROM shop_clients WHERE business_id=$1 AND id=$2 AND NOT archived`, w.ID, in.ClientID).Scan(&a.ClientName); errors.Is(e, pgx.ErrNoRows) {
+			return nil, ErrMissing
+		}
+		if e != nil {
+			return nil, e
+		}
+		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, a.ID, w.ID, a.ClientID, a.ServiceID, a.ServiceName, a.Price, a.Start, a.End)
+		var pe *pgconn.PgError
+		if errors.As(e, &pe) && pe.Code == "23P01" {
+			return nil, ErrConflict
+		}
+		if e != nil {
+			return nil, e
+		}
+		return a, event(ctx, tx, actor, w.ID, "appointment.created", a.ID)
+	})
+}
+func (s Store) Cancel(ctx context.Context, actor int64, key, id string, version int64) (postgres.Result, error) {
+	return s.command(ctx, actor, key, "appointment.cancel", struct {
+		ID      string
+		Version int64
+	}{id, version}, func(tx pgx.Tx) (any, error) {
+		w, e := read(ctx, tx, actor, true)
+		if e != nil {
+			return nil, e
+		}
+		tag, e := tx.Exec(ctx, `UPDATE appointments SET status='cancelled',version=version+1 WHERE business_id=$1 AND id=$2 AND version=$3 AND status='confirmed'`, w.ID, id, version)
+		if e != nil {
+			return nil, e
+		}
+		if tag.RowsAffected() != 1 {
+			return nil, ErrStale
+		}
+		return map[string]string{"id": id, "status": "cancelled"}, event(ctx, tx, actor, w.ID, "appointment.cancelled", id)
+	})
+}
+
+// Public catalog contains only published shop details; it never includes contact/session data.
+func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
+	w := empty()
+	var doc []byte
+	e := s.DB.QueryRow(ctx, `SELECT id,version,document FROM businesses WHERE id=$1 AND published`, id).Scan(&w.ID, &w.Version, &doc)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return w, ErrMissing
+	}
+	if e != nil {
+		return w, e
+	}
+	if e = json.Unmarshal(doc, &w.Document); e != nil {
+		return w, e
+	}
+	w.Published = true
+	active := []Service{}
+	for _, v := range w.Document.Services {
+		if !v.Archived {
+			active = append(active, v)
+		}
+	}
+	w.Document.Services = active
+	return w, nil
+}
+func (s Store) Discover(ctx context.Context, neighborhood, cursor string) ([]Workspace, error) {
+	items := []Workspace{}
+	rows, e := s.DB.Query(ctx, `SELECT id,version,document FROM businesses WHERE published AND id>$1 AND ($2='' OR document->>'neighborhood'=$2) ORDER BY id LIMIT 20`, cursor, neighborhood)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	for rows.Next() {
+		w := empty()
+		var doc []byte
+		if e = rows.Scan(&w.ID, &w.Version, &doc); e != nil {
+			return nil, e
+		}
+		if e = json.Unmarshal(doc, &w.Document); e != nil {
+			return nil, e
+		}
+		w.Published = true
+		active := []Service{}
+		for _, v := range w.Document.Services {
+			if !v.Archived {
+				active = append(active, v)
+			}
+		}
+		w.Document.Services = active
+		items = append(items, w)
+	}
+	return items, rows.Err()
+}

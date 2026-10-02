@@ -1,0 +1,55 @@
+# Secrets and local configuration (applies at every depth)
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+*.key
+*.pem
+.aws/
+
+# JavaScript dependencies and Yarn-generated state
+node_modules/
+**/.yarn/*
+!**/.yarn/patches/
+!**/.yarn/plugins/
+!**/.yarn/releases/
+!**/.yarn/versions/
+.pnp.*
+
+# Frontend builds and caches
+.next/
+out/
+dist/
+.cache/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Go binaries and test outputs
+/api/server
+/api/bin/
+*.test
+*.prof
+coverage.out
+coverage/
+
+# Releases, test reports and runtime files
+.release/
+test-results/
+playwright-report/
+blob-report/
+*.log
+*.pid
+*.sqlite
+*.sqlite3
+
+# Machine-specific editor and OS state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.bak

@@ -1,0 +1,26 @@
+import type { Metadata, Viewport } from "next";
+import PWA from "./pwa";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://vaghty.com"),
+  title: "وقتی | وقت خوب برای خودت",
+  description: "وقتی؛ پلتفرم رزرو آنلاین نوبت آرایشگاه و خدمات زیبایی. در حال آماده‌سازی.",
+  icons: { icon: "/logo.svg", apple: "/icon-192.png" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "وقتی", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = { themeColor: "#ca2a02" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="fa" dir="rtl">
+      <body>
+        <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
+        {children}
+        <PWA />
+      </body>
+    </html>
+  );
+}

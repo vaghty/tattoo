@@ -1,0 +1,180 @@
+package httpapi
+
+import (
+	"crypto/hmac"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/shop"
+)
+
+func (a Auth) RegisterShop(mux *http.ServeMux) {
+	if a.Shop == nil {
+		return
+	}
+	s := a.Shop
+	mount := func(method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
+		mux.Handle(method+" /v1/provider/"+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			session, e := a.Service.Authenticate(r.Context(), "provider", cookie(r, "provider_session"))
+			if e != nil {
+				a.fail(w, r, e)
+				return
+			}
+			if method != "GET" && !hmac.Equal([]byte(session.CSRF), []byte(r.Header.Get("X-CSRF-Token"))) {
+				a.fail(w, r, identity.ErrCSRF)
+				return
+			}
+			fn(w, r, session)
+		})))
+	}
+	send := func(w http.ResponseWriter, r *http.Request, out any, e error) {
+		if e != nil {
+			shopFail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	}
+	command := func(w http.ResponseWriter, r *http.Request, result postgres.Result, e error) {
+		if e != nil {
+			shopFail(w, r, e)
+			return
+		}
+		JSON(w, result.Status, json.RawMessage(result.Body))
+	}
+	mount("GET", "workspace", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		out, e := s.Get(r.Context(), a.Principal)
+		send(w, r, out, e)
+	})
+	mount("POST", "workspace", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		v, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		var in shop.Save
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.Save(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), v, in)
+		command(w, r, out, e)
+	})
+	mount("GET", "clients", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		out, e := s.Clients(r.Context(), a.Principal, r.URL.Query().Get("cursor"))
+		send(w, r, out, e)
+	})
+	mount("POST", "clients", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		var in shop.Client
+		if !Decode(w, r, &in) {
+			return
+		}
+		if in.ID != "" {
+			v, ok := Version(w, r)
+			if !ok {
+				return
+			}
+			in.Version = v
+		}
+		out, e := s.SaveClient(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), in)
+		command(w, r, out, e)
+	})
+	mount("DELETE", "clients/{id}", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		v, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		out, e := s.ArchiveClient(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), v)
+		command(w, r, out, e)
+	})
+	mount("GET", "calendar", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		out, e := s.Calendar(r.Context(), a.Principal, r.URL.Query().Get("date"))
+		send(w, r, out, e)
+	})
+	mount("POST", "appointments", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		var in shop.Book
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.Book(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), in)
+		command(w, r, out, e)
+	})
+	mount("POST", "appointments/{id}/cancel", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		v, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		out, e := s.Cancel(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), v)
+		command(w, r, out, e)
+	})
+	mount("PATCH", "appointments/{id}/time", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		v, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		var in shop.Move
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.Move(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), v, in)
+		command(w, r, out, e)
+	})
+	mount("PATCH", "appointments/{id}", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		v, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		var in shop.Progress
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.Progress(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), v, in)
+		command(w, r, out, e)
+	})
+	mount("GET", "stats", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		out, e := s.Stats(r.Context(), a.Principal, r.URL.Query().Get("date"))
+		send(w, r, out, e)
+	})
+	mux.Handle("POST /v1/public/business/{id}/view", Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		visitor := cookie(r, "barbers_visitor")
+		if len(visitor) < 20 || len(visitor) > 100 {
+			visitor = identity.NewID("visitor")
+			http.SetCookie(w, &http.Cookie{Name: "barbers_visitor", Value: visitor, Path: "/v1/public/", MaxAge: 2592000, HttpOnly: true, Secure: a.Secure, SameSite: http.SameSiteLaxMode})
+		}
+		if e := s.View(r.Context(), r.PathValue("id"), visitor); e != nil {
+			shopFail(w, r, e)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(204)
+	})))
+	mux.HandleFunc("GET /v1/public/business", func(w http.ResponseWriter, r *http.Request) {
+		out, e := s.Public(r.Context(), r.URL.Query().Get("id"))
+		send(w, r, out, e)
+	})
+	mux.HandleFunc("GET /v1/public/businesses", func(w http.ResponseWriter, r *http.Request) {
+		out, e := s.Discover(r.Context(), r.URL.Query().Get("neighborhood"), r.URL.Query().Get("cursor"))
+		send(w, r, out, e)
+	})
+}
+func shopFail(w http.ResponseWriter, r *http.Request, e error) {
+	status, code, message := 500, "shop.unavailable", "ارتباط برقرار نشد. وضعیت را دوباره بررسی کنید."
+	switch {
+	case errors.Is(e, shop.ErrInvalid):
+		status, code, message = 400, "shop.invalid", "اطلاعات را بررسی کنید. قیمت به ریال، مدت مضرب ۵ دقیقه و بازه‌های کاری بدون تداخل باشند."
+	case errors.Is(e, shop.ErrMissing):
+		status, code, message = 404, "shop.not_found", "این مورد در دسترس نیست."
+	case errors.Is(e, shop.ErrStale):
+		status, code, message = 412, "shop.version_conflict", "اطلاعات در صفحهٔ دیگری تغییر کرده است. نسخهٔ تازه را ببینید و تغییرات خود را مقایسه کنید."
+	case errors.Is(e, shop.ErrIncomplete):
+		status, code, message = 409, "shop.incomplete", "نام، آدرس، محله، یک خدمت و ساعت کاری متناسب با مدت آن را کامل کنید."
+	case errors.Is(e, shop.ErrConflict):
+		status, code, message = 409, "shop.schedule_conflict", "این تغییر با ساعات کار یا نوبت موجود تداخل دارد. ابتدا تقویم را بررسی کنید."
+	case errors.Is(e, shop.ErrContact):
+		status, code, message = 409, "shop.contact_exists", "این شماره در فهرست مشتری‌ها ثبت شده است. همان مشتری را انتخاب کنید."
+	case errors.Is(e, postgres.ErrInFlight):
+		status, code, message = 409, "command.in_flight", "درخواست در حال انجام است. وضعیت را دوباره بررسی کنید."
+	case errors.Is(e, postgres.ErrKeyReused), errors.Is(e, postgres.ErrInvalidKey):
+		status, code, message = 400, "command.invalid_key", "شناسهٔ درخواست معتبر نیست."
+	}
+	Fail(w, r, status, code, message)
+}

@@ -49,3 +49,18 @@ test('API wrapper rejects off-origin and normalized path escapes',async()=>{
   const client=createClient(async()=>{throw new Error('must not fetch')});
   for(const path of ['https://evil.test/v1/a','//evil.test/v1/a','/v1/../outside','/v1/%2e%2e/outside','/v1/\\evil'])await assert.rejects(client.request(path));
 });
+
+test('concurrent reads share one fetch but not mutable result objects',async()=>{
+ let calls=0,release;const client=createClient(()=>{calls++;return new Promise(r=>{release=r})});
+ const a=client.request('/v1/provider/home?date=2026-10-02');const b=client.request('/v1/provider/home?date=2026-10-02');
+ release(response(200,{items:[1]}));const [one,two]=await Promise.all([a,b]);one.items.push(2);assert.deepEqual(two.items,[1]);assert.equal(calls,1);
+ const next=client.request('/v1/provider/home?date=2026-10-02');release(response(200,{items:[3]}));await next;assert.equal(calls,2);
+});
+test('a mutation invalidates older reads and does not share subsequent reads',async()=>{
+ let release;const client=createClient(async(path,options)=>options.method==='POST'?response(200,{saved:true}):new Promise(r=>{release=r}));
+ const pending=client.request('/v1/provider/home');await client.request('/v1/provider/appointments',{method:'POST',key:'one'});release(response(200,{stale:true}));await assert.rejects(pending,e=>e.name==='AbortError');
+});
+test('reads with caller abort signals remain independent',async()=>{
+ let count=0;const client=createClient(async()=>{count++;return response(200,{})});
+ await Promise.all([client.request('/v1/provider/home',{signal:new AbortController().signal}),client.request('/v1/provider/home',{signal:new AbortController().signal})]);assert.equal(count,2);
+});

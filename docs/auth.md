@@ -58,7 +58,7 @@ Real Postgres tests cover encryption, normalization, invalid/expired/consumed
 codes, five-attempt lockout, cooldown/hourly limits, concurrent sends/verifies,
 independent realms, version conflicts, restart survival, expiry, rotation/reuse,
 CSRF, logout and SMS failure. HTTP tests check cookies, origins and protected DTOs.
-Browser tests exercise both realm login/account flows, reload, name saving,
+Browser tests exercise provider-only UI login, customer API login, both account flows, reload, name saving,
 wrong-code correction, denied OTP replay, safe redirects, refresh, cross-tab
 logout and 320px accessibility. Live handset SMS and staging HTTPS are separate
 pending gates. Provider onboarding is the next feature, not an existing screen.

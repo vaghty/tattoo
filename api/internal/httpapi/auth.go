@@ -10,10 +10,12 @@ import (
 
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/media"
+	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
 )
 
 type Auth struct {
+	ReadCache    *readcache.Cache
 	Service      *identity.Service
 	Shop         *shop.Store
 	Media        *media.Store
@@ -24,6 +26,8 @@ type Auth struct {
 
 func (a Auth) Register(mux *http.ServeMux) {
 	a.RegisterShop(mux)
+	a.RegisterBooking(mux)
+	a.RegisterNotifications(mux)
 	a.RegisterMedia(mux)
 	for _, realm := range []string{"customer", "provider"} {
 		prefix := "/v1/" + realm

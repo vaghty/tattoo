@@ -37,3 +37,18 @@ Target: رزرو آنلاین آرایشگاه، نوبت‌دهی آرایشگ�
 
 ## Goals
 Current conversion: try the interactive booking demo and understand pricing. Later: publish a barber profile and complete a real catalog-sourced booking. No outcome metrics collected or launch dates promised.
+
+## Provider home update — 2026-10-02
+
+The working MVP now has published provider profiles, real appointments and clearly
+labelled mock payments; older launch descriptions above are historical.
+Home focuses on the next customer, changes requiring attention, free time, and
+recorded receipts. Its primary action is handling the next appointment; secondary
+activation actions are publishing a profile and sharing its booking link.
+Permission requests explain one practical benefit and remain optional. No upsells,
+promotional inbox campaigns or unsupported growth promises belong in this view.
+No interviews or measured conversion lift are claimed for this redesign.
+
+Use «نوبت بعدی», «برنامهٔ امروز» and «دریافتی ثبت‌شده» for operational clarity.
+Never call scheduled value collected income, browser views people, or a disconnected
+dashboard live. Retention depends on reliable daily utility, not time on page.

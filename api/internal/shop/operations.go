@@ -61,7 +61,7 @@ func (s Store) Stats(ctx context.Context, actor int64, date string) (Stats, erro
 	if e != nil {
 		return out, e
 	}
-	e = s.DB.QueryRow(ctx, `SELECT count(DISTINCT a.client_id) FILTER(WHERE a.status<>'cancelled'),count(*) FILTER(WHERE a.status='completed'),count(*) FILTER(WHERE a.status='in_progress') FROM appointments a JOIN businesses b ON b.id=a.business_id WHERE b.owner_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3`, actor, d, d.AddDate(0, 0, 1)).Scan(&out.Clients, &out.Completed, &out.InProgress)
+	e = s.DB.QueryRow(ctx, `SELECT count(DISTINCT a.client_id) FILTER(WHERE a.status IN ('confirmed','in_progress','completed')),count(*) FILTER(WHERE a.status='completed'),count(*) FILTER(WHERE a.status='in_progress') FROM appointments a JOIN businesses b ON b.id=a.business_id WHERE b.owner_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3`, actor, d, d.AddDate(0, 0, 1)).Scan(&out.Clients, &out.Completed, &out.InProgress)
 	if e != nil {
 		return out, e
 	}

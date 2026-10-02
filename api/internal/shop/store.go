@@ -16,8 +16,10 @@ import (
 )
 
 type Store struct {
-	DB       *pgxpool.Pool
-	Identity *identity.Service
+	DB               *pgxpool.Pool
+	MockPayments     bool
+	NotificationMock bool
+	Identity         *identity.Service
 }
 type query interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -30,7 +32,7 @@ func read(ctx context.Context, q query, actor int64, lock bool) (Workspace, erro
 	if lock {
 		suffix = " FOR UPDATE"
 	}
-	e := q.QueryRow(ctx, `SELECT id,version,published,document FROM businesses WHERE owner_id=$1`+suffix, actor).Scan(&w.ID, &w.Version, &w.Published, &doc)
+	e := q.QueryRow(ctx, `SELECT id,version,published,document,username FROM businesses WHERE owner_id=$1`+suffix, actor).Scan(&w.ID, &w.Version, &w.Published, &doc, &w.Username)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return empty(), nil
 	}
@@ -44,6 +46,9 @@ func (s Store) Get(ctx context.Context, actor int64) (Workspace, error) {
 	return read(ctx, s.DB, actor, false)
 }
 func (s Store) command(ctx context.Context, actor int64, key, op string, input any, fn func(pgx.Tx) (any, error)) (postgres.Result, error) {
+	if e := s.expireProviderHolds(ctx, actor); e != nil {
+		return postgres.Result{}, e
+	}
 	body, e := json.Marshal(input)
 	if e != nil {
 		return postgres.Result{}, e
@@ -88,13 +93,18 @@ func (s Store) Save(ctx context.Context, actor int64, key string, version int64,
 		if w.ID == "" {
 			w.ID = identity.NewID("biz")
 			doc, _ := json.Marshal(empty().Document)
-			if _, e = tx.Exec(ctx, `INSERT INTO businesses(id,owner_id,document) VALUES($1,$2,$3)`, w.ID, actor, doc); e != nil {
+			if e = tx.QueryRow(ctx, `INSERT INTO businesses(id,owner_id,document) VALUES($1,$2,$3) RETURNING username`, w.ID, actor, doc).Scan(&w.Username); e != nil {
 				return nil, e
 			}
 			if _, e = tx.Exec(ctx, `INSERT INTO locations(id,business_id) VALUES($1,$2)`, identity.NewID("loc"), w.ID); e != nil {
 				return nil, e
 			}
 			if _, e = tx.Exec(ctx, `INSERT INTO practitioners(id,business_id,provider_id) VALUES($1,$2,$3)`, identity.NewID("staff"), w.ID, actor); e != nil {
+				return nil, e
+			}
+		}
+		if !in.Published {
+			if _, e = tx.Exec(ctx, `UPDATE appointments SET status='cancelled',hold_expires_at=NULL,version=version+1 WHERE business_id=$1 AND status IN ('pending','held')`, w.ID); e != nil {
 				return nil, e
 			}
 		}
@@ -115,7 +125,7 @@ func (s Store) Save(ctx context.Context, actor int64, key string, version int64,
 		if len(known) > 0 {
 			return nil, ErrInvalid
 		}
-		rows, e := tx.Query(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND status IN ('confirmed','in_progress') AND ends_at>clock_timestamp()`, w.ID)
+		rows, e := tx.Query(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND status IN ('held','confirmed','in_progress') AND ends_at>clock_timestamp()`, w.ID)
 		if e != nil {
 			return nil, e
 		}
@@ -229,6 +239,9 @@ func (s Store) SaveClient(ctx context.Context, actor int64, key string, in Clien
 	})
 }
 func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar, error) {
+	if e := s.expireProviderHolds(ctx, actor); e != nil {
+		return Calendar{}, e
+	}
 	d, e := parseDate(date)
 	out := Calendar{Date: date, Appointments: []Appointment{}, Free: []Interval{}}
 	if e != nil {
@@ -247,13 +260,13 @@ func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar
 	if w.ID == "" {
 		return out, nil
 	}
-	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
+	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
 	if e != nil {
 		return out, e
 	}
 	for rows.Next() {
 		var a Appointment
-		if e = rows.Scan(&a.ID, &a.ClientID, &a.ClientName, &a.ServiceID, &a.ServiceName, &a.Price, &a.Start, &a.End, &a.Status, &a.Version); e != nil {
+		if e = rows.Scan(&a.ID, &a.ClientID, &a.ClientName, &a.ServiceID, &a.ServiceName, &a.Price, &a.Start, &a.End, &a.Status, &a.Version, &a.Services, &a.PaymentMode); e != nil {
 			rows.Close()
 			return out, e
 		}
@@ -269,6 +282,13 @@ func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar
 		return out, e
 	}
 	out.Free = clipFree(free(w.Document, d, out.Appointments), d, now)
+	visible := []Appointment{}
+	for _, a := range out.Appointments {
+		if a.Status != "held" && a.Status != "pending" {
+			visible = append(visible, a)
+		}
+	}
+	out.Appointments = visible
 	return out, tx.Commit(ctx)
 }
 func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (postgres.Result, error) {
@@ -307,14 +327,15 @@ func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (post
 		if !fits(w.Document, start, end) {
 			return nil, ErrConflict
 		}
-		a := Appointment{ID: identity.NewID("apt"), ClientID: in.ClientID, ServiceID: svc.ID, ServiceName: svc.Name, Price: svc.Price, Start: start, End: end, Status: "confirmed", Version: 1}
+		a := Appointment{ID: identity.NewID("apt"), ClientID: in.ClientID, ServiceID: svc.ID, ServiceName: svc.Name, Price: svc.Price, Start: start, End: end, Status: "confirmed", Version: 1, Services: []Service{*svc}, PaymentMode: "manual"}
 		if e = tx.QueryRow(ctx, `SELECT name FROM shop_clients WHERE business_id=$1 AND id=$2 AND NOT archived`, w.ID, in.ClientID).Scan(&a.ClientName); errors.Is(e, pgx.ErrNoRows) {
 			return nil, ErrMissing
 		}
 		if e != nil {
 			return nil, e
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, a.ID, w.ID, a.ClientID, a.ServiceID, a.ServiceName, a.Price, a.Start, a.End)
+		lineItems, _ := json.Marshal(a.Services)
+		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at,services) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, a.ID, w.ID, a.ClientID, a.ServiceID, a.ServiceName, a.Price, a.Start, a.End, lineItems)
 		var pe *pgconn.PgError
 		if errors.As(e, &pe) && pe.Code == "23P01" {
 			return nil, ErrConflict
@@ -349,7 +370,7 @@ func (s Store) Cancel(ctx context.Context, actor int64, key, id string, version 
 func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
 	w := empty()
 	var doc []byte
-	e := s.DB.QueryRow(ctx, `SELECT id,version,document FROM businesses WHERE id=$1 AND published`, id).Scan(&w.ID, &w.Version, &doc)
+	e := s.DB.QueryRow(ctx, `SELECT id,version,document,username FROM businesses WHERE id=$1 AND published`, id).Scan(&w.ID, &w.Version, &doc, &w.Username)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return w, ErrMissing
 	}
@@ -371,7 +392,7 @@ func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
 }
 func (s Store) Discover(ctx context.Context, neighborhood, cursor string) ([]Workspace, error) {
 	items := []Workspace{}
-	rows, e := s.DB.Query(ctx, `SELECT id,version,document FROM businesses WHERE published AND id>$1 AND ($2='' OR document->>'neighborhood'=$2) ORDER BY id LIMIT 20`, cursor, neighborhood)
+	rows, e := s.DB.Query(ctx, `SELECT id,version,document,username FROM businesses WHERE published AND id>$1 AND ($2='' OR document->>'neighborhood'=$2) ORDER BY id LIMIT 20`, cursor, neighborhood)
 	if e != nil {
 		return nil, e
 	}
@@ -379,7 +400,7 @@ func (s Store) Discover(ctx context.Context, neighborhood, cursor string) ([]Wor
 	for rows.Next() {
 		w := empty()
 		var doc []byte
-		if e = rows.Scan(&w.ID, &w.Version, &doc); e != nil {
+		if e = rows.Scan(&w.ID, &w.Version, &doc, &w.Username); e != nil {
 			return nil, e
 		}
 		if e = json.Unmarshal(doc, &w.Document); e != nil {

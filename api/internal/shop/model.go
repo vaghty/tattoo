@@ -47,6 +47,7 @@ type Service struct {
 	Archived bool   `json:"archived"`
 }
 type Document struct {
+	Bio          string      `json:"bio,omitempty"`
 	Name         string      `json:"name"`
 	OwnerName    string      `json:"owner_name"`
 	Address      string      `json:"address"`
@@ -56,6 +57,7 @@ type Document struct {
 	Exceptions   []Exception `json:"exceptions"`
 }
 type Workspace struct {
+	Username  string   `json:"username"`
 	ID        string   `json:"id"`
 	Version   int64    `json:"version"`
 	Published bool     `json:"published"`
@@ -77,6 +79,8 @@ type ClientList struct {
 	Next  string   `json:"next_cursor"`
 }
 type Appointment struct {
+	Services    []Service `json:"services"`
+	PaymentMode string    `json:"payment_mode"`
 	ID          string    `json:"id"`
 	ClientID    string    `json:"client_id"`
 	ClientName  string    `json:"client_name"`
@@ -152,7 +156,7 @@ func parseDate(date string) (time.Time, error) {
 	return d, nil
 }
 func validate(d Document) error {
-	if !validText(d.Name, 100, false) || !validText(d.OwnerName, 100, false) || !validText(d.Address, 300, false) || !validText(d.Neighborhood, 100, false) || len(d.Services) > 50 || len(d.Week) > 7 || len(d.Exceptions) > 90 {
+	if !validText(d.Bio, 240, false) || !validText(d.Name, 100, false) || !validText(d.OwnerName, 100, false) || !validText(d.Address, 300, false) || !validText(d.Neighborhood, 100, false) || len(d.Services) > 50 || len(d.Week) > 7 || len(d.Exceptions) > 90 {
 		return ErrInvalid
 	}
 	ids := map[string]bool{}
@@ -234,7 +238,7 @@ func free(d Document, date time.Time, appointments []Appointment) []Interval {
 		a, _ := minutes(i.Start)
 		b, _ := minutes(i.End)
 		for _, v := range appointments {
-			if v.Status == "cancelled" {
+			if v.Status == "cancelled" || v.Status == "pending" {
 				continue
 			}
 			start, end := v.Start.In(Tehran), v.End.In(Tehran)

@@ -24,9 +24,9 @@ export function notifySession(realm: Realm) {
   if('BroadcastChannel' in window){const c=new BroadcastChannel('barbers-session');c.postMessage({realm});c.close();}
 }
 export function safeNext(value:string|null,realm:Realm) {
-  const fallback=realm==='provider'?'/provider/':'/account/';
+  const fallback=realm==='provider'?'/':'/account/';
   if(!value||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return fallback;
   const url=new URL(value,window.location.origin);
-  const allowed=realm==='provider'?['/provider/','/provider/setup/','/provider/calendar/','/provider/services/','/provider/hours/','/provider/clients/','/provider/account/','/provider/profile/']:['/account/'];
+  const allowed=realm==='provider'?['/','/provider/','/provider/setup/','/provider/calendar/','/provider/services/','/provider/hours/','/provider/clients/','/provider/account/','/provider/profile/']:['/account/'];
   return url.origin===window.location.origin&&allowed.includes(url.pathname)?url.pathname:fallback;
 }

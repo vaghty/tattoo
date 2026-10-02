@@ -16,6 +16,7 @@ export const viewport: Viewport = { themeColor: "#ca2a02" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl">
+      <head><link rel="preload" href="/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></head>
       <body>
         <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
         {children}

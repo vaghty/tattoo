@@ -23,6 +23,57 @@ The full-stack and per-directory commands below remain available.
 
 ## Frontend development
 
+### Watch mode for the full app (Linux / WSL)
+
+Requires Python 3, Make, Go, Yarn dependencies and Docker Compose. In WSL,
+enable Docker Desktop's integration for this distro first.
+
+Run each app in its own terminal from this directory:
+
+```sh
+make backend dev   # starts Docker Postgres/Redis, migrates, watches Go/SQL files
+make frontend dev  # Next.js hot reload; proxies /v1/* to the backend
+```
+
+Both bind to `0.0.0.0`: frontend port **3000**, backend port **18082**.
+Open `http://localhost:3000` from Windows. For a LAN/WSL IP or hostname, use
+that exact browser origin for both commands (no trailing slash):
+
+```sh
+DEV_ORIGIN=http://192.168.1.20:3000 make backend dev
+DEV_ORIGIN=http://192.168.1.20:3000 make frontend dev
+```
+
+Replace the example IP with your reachable host address. WSL networking and
+Windows firewall must permit access. `0.0.0.0` is a bind address, not a browser URL.
+The fixture uses simulated SMS code **123456** and a separate persistent dev
+database; use it only on a trusted development network. Deployment `.env` is
+not loaded into either app by these commands. Production static export is unchanged.
+
+Ctrl+C stops the app and its child processes. From another terminal:
+
+```sh
+make backend kill
+make frontend kill
+make kill           # both apps; leaves Docker services running
+make infra-up
+make infra-status
+make infra-down     # stops dev containers; keeps database volume
+```
+
+From any directory, select this Makefile by its absolute path, for example:
+
+```sh
+make -f /home/user/dev/vaghty/prime/barbers/Makefile backend kill
+```
+
+Equivalent single-target commands are `backend-dev`, `frontend-dev`,
+`backend-kill` and `frontend-kill`. PID records and the Go binary live in ignored
+`.dev/`. Duplicate starts and occupied ports fail without killing other apps.
+Go build failures remain visible and retry on the next source change.
+The dev Docker project uses loopback ports **25432** (Postgres) and **26379**
+(Redis), separately from production and disposable end-to-end test services.
+
 ```sh
 cd web
 yarn install --immutable
@@ -103,7 +154,12 @@ Run `yarn test`, `yarn typecheck`, `yarn build`, `yarn verify` in `web/`.
 `yarn test:e2e` runs the exported app against isolated Docker Postgres/Redis.
 Use the TEST_DATABASE_URL in `docs/deployment.md` for real Go integration tests.
 
-The provider workspace starts at [dashboard](http://127.0.0.1:18081/provider/)
+The provider workspace starts at [dashboard](http://127.0.0.1:18081/)
 after login. See [provider features and recovery](docs/provider.md) and
 [independent review rounds](docs/provider-review.md). Local Docker is separate
 from public staging; real-device HTTPS and handset acceptance remain open.
+
+Customer profile and booking implementation: [setup, behavior and validation](docs/customer-booking.md).
+
+Provider home redesign: [research, metrics and implementation](docs/provider-home-redesign.md).
+PWA notifications: [mock testing and Firebase registration setup](docs/pwa-notifications.md).

@@ -110,6 +110,7 @@ func TestAuthHTTPFlow(t *testing.T) {
 	}
 }
 func TestTestSMSRejectedOutsideIsolatedRuntime(t *testing.T) {
+	t.Setenv("DEV_ALLOW_NETWORK", "")
 	t.Setenv("APP_ENV", "production")
 	t.Setenv("APP_ORIGIN", "https://app.test")
 	t.Setenv("AUTH_KEY_B64", "YmFyYmVycy1sb2NhbC10ZXN0LWtleS0wMDAwMDAwMDA=")
@@ -123,5 +124,33 @@ func TestTestSMSRejectedOutsideIsolatedRuntime(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://test/test")
 	if _, err := authConfig(nil); err == nil {
 		t.Fatal("test mode externally bound")
+	}
+}
+
+func TestNetworkFixtureRequiresExplicitIsolatedConfiguration(t *testing.T) {
+	t.Setenv("AUTH_KEY_B64", "YmFyYmVycy1sb2NhbC10ZXN0LWtleS0wMDAwMDAwMDA=")
+	t.Setenv("SMS_PROVIDER", "test")
+	t.Setenv("ADDR", "0.0.0.0:18082")
+	t.Setenv("APP_ORIGIN", "http://192.168.1.20:3000")
+	t.Setenv("TRUSTED_PROXY_CIDR", "")
+	for _, tc := range []struct {
+		name, environment, optIn, database string
+		allowed                            bool
+	}{
+		{"LAN fixture", "test", "1", "barbers_test", true},
+		{"no opt in", "test", "", "barbers_test", false},
+		{"production", "production", "1", "barbers_test", false},
+		{"development", "development", "1", "barbers_test", false},
+		{"wrong database", "test", "1", "vaghty", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("APP_ENV", tc.environment)
+			t.Setenv("DEV_ALLOW_NETWORK", tc.optIn)
+			t.Setenv("DATABASE_URL", "postgres://dev@127.0.0.1/"+tc.database)
+			_, err := authConfig(nil)
+			if (err == nil) != tc.allowed {
+				t.Fatalf("allowed=%v, error=%v", tc.allowed, err)
+			}
+		})
 	}
 }

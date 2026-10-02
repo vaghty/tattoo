@@ -1,12 +1,16 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/hmac"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
 )
 
@@ -15,6 +19,7 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		return
 	}
 	s := a.Shop
+	aReadCache := a.ReadCache
 	mount := func(method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
 		mux.Handle(method+" /v1/provider/"+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			session, e := a.Service.Authenticate(r.Context(), "provider", cookie(r, "provider_session"))
@@ -43,6 +48,20 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		}
 		JSON(w, result.Status, json.RawMessage(result.Body))
 	}
+	mount("PATCH", "workspace/username", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
+		version, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		var in struct {
+			Username string `json:"username"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.RenameUsername(r.Context(), session.Principal, r.Header.Get("Idempotency-Key"), version, in.Username)
+		command(w, r, out, e)
+	})
 	mount("GET", "workspace", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
 		out, e := s.Get(r.Context(), a.Principal)
 		send(w, r, out, e)
@@ -85,6 +104,16 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		}
 		out, e := s.ArchiveClient(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), v)
 		command(w, r, out, e)
+	})
+	mount("GET", "home", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		date := r.URL.Query().Get("date")
+		revision, e := s.NotificationRevision(r.Context(), a.Principal)
+		if e != nil {
+			shopFail(w, r, e)
+			return
+		}
+		body, e := aHomeCache(r.Context(), a.Principal, date, revision, s, aReadCache)
+		send(w, r, json.RawMessage(body), e)
 	})
 	mount("GET", "calendar", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
 		out, e := s.Calendar(r.Context(), a.Principal, r.URL.Query().Get("date"))
@@ -159,6 +188,22 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 func shopFail(w http.ResponseWriter, r *http.Request, e error) {
 	status, code, message := 500, "shop.unavailable", "ارتباط برقرار نشد. وضعیت را دوباره بررسی کنید."
 	switch {
+	case errors.Is(e, shop.ErrUsernameInvalid):
+		status, code, message = 400, "shop.username_invalid", "نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد و با حرف شروع شود."
+	case errors.Is(e, shop.ErrUsernameTaken):
+		status, code, message = 409, "shop.username_taken", "این نام کاربری قبلاً انتخاب شده است."
+	case errors.Is(e, shop.ErrUsernameCooldown):
+		status, code, message = 429, "shop.username_cooldown", "نام کاربری را روزی یک بار می‌توانی تغییر بدهی."
+	case errors.Is(e, shop.ErrQuote):
+		status, code, message = 409, "booking.quote_changed", "قیمت یا مدت خدمات تغییر کرده یا اعتبار جزئیات تمام شده. جزئیات تازه را بررسی کن."
+	case errors.Is(e, shop.ErrExpired):
+		status, code, message = 409, "booking.hold_expired", "مهلت نگهداری زمان تمام شده. زمان آزاد را دوباره انتخاب کن."
+	case errors.Is(e, shop.ErrPayment):
+		status, code, message = 503, "booking.payment_unavailable", "پرداخت در این محیط فعال نیست."
+	case errors.Is(e, shop.ErrCustomerName):
+		status, code, message = 400, "booking.customer_name_required", "نامت را برای ثبت نوبت وارد کن."
+	case errors.Is(e, shop.ErrBookingUnavailable):
+		status, code, message = 409, "booking.unavailable", "ثبت این نوبت ممکن نیست. زمان دیگری انتخاب کن یا با آرایشگاه هماهنگ کن."
 	case errors.Is(e, shop.ErrInvalid):
 		status, code, message = 400, "shop.invalid", "اطلاعات را بررسی کنید. قیمت به ریال، مدت مضرب ۵ دقیقه و بازه‌های کاری بدون تداخل باشند."
 	case errors.Is(e, shop.ErrMissing):
@@ -177,4 +222,14 @@ func shopFail(w http.ResponseWriter, r *http.Request, e error) {
 		status, code, message = 400, "command.invalid_key", "شناسهٔ درخواست معتبر نیست."
 	}
 	Fail(w, r, status, code, message)
+}
+
+func aHomeCache(ctx context.Context, actor int64, date, revision string, s *shop.Store, cache *readcache.Cache) ([]byte, error) {
+	return cache.Load(ctx, "home:"+strconv.FormatInt(actor, 10)+":"+date+":"+revision, 2*time.Second, func(ctx context.Context) ([]byte, error) {
+		out, e := s.Home(ctx, actor, date)
+		if e != nil {
+			return nil, e
+		}
+		return json.Marshal(out)
+	})
 }

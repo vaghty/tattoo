@@ -1,0 +1,92 @@
+package shop
+
+import (
+	"context"
+	"errors"
+	"github.com/jackc/pgx/v5"
+	"regexp"
+	"strings"
+	"vaghty.com/barbers/internal/postgres"
+)
+
+var (
+	ErrUsernameInvalid  = errors.New("invalid username")
+	ErrUsernameTaken    = errors.New("username taken")
+	ErrUsernameCooldown = errors.New("username change cooldown")
+	usernamePattern     = regexp.MustCompile(`^[a-z][a-z0-9_]{2,29}$`)
+)
+
+func NormalizeUsername(input string) (string, error) {
+	value := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(input), "@"))
+	if !usernamePattern.MatchString(value) {
+		return "", ErrUsernameInvalid
+	}
+	return value, nil
+}
+
+func (s Store) RenameUsername(ctx context.Context, actor int64, key string, version int64, input string) (postgres.Result, error) {
+	username, err := NormalizeUsername(input)
+	if err != nil {
+		return postgres.Result{}, err
+	}
+	return s.command(ctx, actor, key, "workspace.username", struct {
+		Version  int64
+		Username string
+	}{version, username}, func(tx pgx.Tx) (any, error) {
+		w, err := read(ctx, tx, actor, true)
+		if err != nil {
+			return nil, err
+		}
+		if w.ID == "" {
+			return nil, ErrIncomplete
+		}
+		if w.Version != version {
+			return nil, ErrStale
+		}
+		if w.Username == username {
+			return w, nil
+		}
+		var allowed bool
+		if err = tx.QueryRow(ctx, `SELECT username_changed_at IS NULL OR username_changed_at <= clock_timestamp()-interval '1 day' FROM businesses WHERE id=$1`, w.ID).Scan(&allowed); err != nil {
+			return nil, err
+		}
+		if !allowed {
+			return nil, ErrUsernameCooldown
+		}
+		// Concurrent claimants serialize on the namespace primary key. Own aliases can be reused.
+		_, err = tx.Exec(ctx, `INSERT INTO business_usernames(username,business_id) VALUES($1,$2) ON CONFLICT DO NOTHING`, username, w.ID)
+		if err != nil {
+			return nil, err
+		}
+		var owner string
+		if err = tx.QueryRow(ctx, `SELECT business_id FROM business_usernames WHERE username=$1`, username).Scan(&owner); err != nil {
+			return nil, err
+		}
+		if owner != w.ID {
+			return nil, ErrUsernameTaken
+		}
+		_, err = tx.Exec(ctx, `UPDATE businesses SET username=$2,username_changed_at=clock_timestamp(),version=version+1 WHERE id=$1`, w.ID, username)
+		if err != nil {
+			return nil, err
+		}
+		w.Username = username
+		w.Version++
+		return w, event(ctx, tx, actor, w.ID, "workspace.username_changed", username)
+	})
+}
+
+func (s Store) PublicUsername(ctx context.Context, input string) (Workspace, error) {
+	username, err := NormalizeUsername(input)
+	if err != nil {
+		return empty(), ErrMissing
+	}
+	var id string
+	err = s.DB.QueryRow(ctx, `SELECT b.id FROM business_usernames u JOIN businesses b ON b.id=u.business_id WHERE u.username=$1 AND b.published`, username).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return empty(), ErrMissing
+	}
+	if err != nil {
+		return empty(), err
+	}
+	return s.Public(ctx, id)
+}

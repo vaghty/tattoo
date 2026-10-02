@@ -16,6 +16,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"vaghty.com/barbers/internal/httpapi"
+	"vaghty.com/barbers/internal/jobs"
+	"vaghty.com/barbers/internal/readcache"
+	"vaghty.com/barbers/internal/shop"
 	"vaghty.com/barbers/migrations"
 )
 
@@ -39,7 +42,11 @@ func run() error {
 	if len(os.Args) == 1 && redisURL == "" {
 		return errors.New("DATABASE_URL and REDIS_URL are required")
 	}
-	db, err := pgxpool.New(ctx, databaseURL)
+	poolConfig, err := databaseConfig(databaseURL, len(os.Args) == 1)
+	if err != nil {
+		return err
+	}
+	db, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return errors.New("invalid database configuration")
 	}
@@ -72,9 +79,19 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	auth.ReadCache = &readcache.Cache{Backend: cache}
+	go jobs.Run(ctx, db, map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob})
+	requestLimit, err := positiveEnv("HTTP_MAX_REQUESTS", 64, 1024)
+	if err != nil {
+		return err
+	}
+	streamLimit, err := positiveEnv("HTTP_MAX_STREAMS", 128, 2048)
+	if err != nil {
+		return err
+	}
 	server := &http.Server{
 		Addr:              env("ADDR", "0.0.0.0:8080"),
-		Handler:           routes(ready, env("STATIC_DIR", "../web/out"), auth),
+		Handler:           httpapi.Budget(routes(ready, env("STATIC_DIR", "../web/out"), auth), requestLimit, streamLimit),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
 		MaxHeaderBytes: 1 << 20,
@@ -126,6 +143,34 @@ func routes(ready func(context.Context) error, directory string, auth ...*httpap
 				return
 			}
 		}
+		if strings.HasPrefix(name, "/business/@") {
+			if len(auth) == 0 || auth[0] == nil || auth[0].Shop == nil {
+				http.NotFound(w, r)
+				return
+			}
+			handle := strings.TrimPrefix(name, "/business/@")
+			profile, err := auth[0].Shop.PublicUsername(r.Context(), handle)
+			if err != nil {
+				w.Header().Set("Cache-Control", "no-store")
+				if errors.Is(err, shop.ErrMissing) {
+					http.NotFound(w, r)
+				} else {
+					http.Error(w, "صفحه موقتاً در دسترس نیست.", http.StatusServiceUnavailable)
+				}
+				return
+			}
+			canonical := "/business/@" + profile.Username
+			if r.URL.Path != canonical {
+				w.Header().Set("Cache-Control", "no-store")
+				http.Redirect(w, r, canonical, http.StatusTemporaryRedirect)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			if !compressedFile(w, r, directory+"/business/index.html") {
+				http.ServeFile(w, r, directory+"/business/index.html")
+			}
+			return
+		}
 		file, err := os.Open(directory + name)
 		if err == nil {
 			info, statErr := file.Stat()
@@ -144,8 +189,17 @@ func routes(ready func(context.Context) error, directory string, auth ...*httpap
 		}
 		if strings.HasPrefix(name, "/_next/static/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else if strings.HasPrefix(name, "/fonts/") || name == "/logo.svg" || name == "/icon-192.png" || name == "/icon-512.png" {
+			w.Header().Set("Cache-Control", "public, max-age=86400, must-revalidate")
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")
+		}
+		compressedName := directory + name
+		if strings.HasSuffix(r.URL.Path, "/") {
+			compressedName = strings.TrimSuffix(compressedName, "/") + "/index.html"
+		}
+		if compressedFile(w, r, compressedName) {
+			return
 		}
 		files.ServeHTTP(w, r)
 	})

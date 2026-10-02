@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const root = resolve(import.meta.dirname, "../out");
 // Add a route only when its complete feature is implemented.
-const routes = ["/", "/login/", "/account/", "/provider/account/", "/provider/", "/provider/setup/", "/provider/calendar/", "/provider/clients/", "/provider/services/", "/provider/hours/", "/provider/profile/", "/business/", "/discover/"];
+const routes = ["/", "/landing/", "/booking/", "/login/", "/account/", "/provider/account/", "/provider/", "/provider/setup/", "/provider/calendar/", "/provider/clients/", "/provider/services/", "/provider/hours/", "/provider/profile/", "/business/", "/discover/"];
 for (const route of routes) {
   const html = readFileSync(join(root, route, "index.html"), "utf8");
   assert.match(html, /<html[^>]*lang="fa"[^>]*dir="rtl"/);

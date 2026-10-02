@@ -2974,6 +2974,731 @@
           }
         ]
       }
+    },
+    "/v1/public/businesses/{username}": {
+      "get": {
+        "operationId": "getBusinessByUsername",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/businesses/{username}/availability": {
+      "get": {
+        "operationId": "getBookingAvailability",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingAvailability"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "services",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/businesses/{username}/quote": {
+      "post": {
+        "operationId": "quoteCustomerBooking",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingQuote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/workspace/username": {
+      "patch": {
+        "operationId": "updateBusinessUsername",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsernameUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/bookings": {
+      "post": {
+        "operationId": "createCustomerBooking",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/bookings/{id}": {
+      "get": {
+        "operationId": "getCustomerBooking",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/bookings/{id}/confirm": {
+      "post": {
+        "operationId": "confirmCustomerBooking",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerBooking"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingConfirmation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/home": {
+      "get": {
+        "operationId": "getProviderHome",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderHome"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/notifications": {
+      "get": {
+        "operationId": "listProviderNotifications",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderNotifications"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "0"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/notifications/read": {
+      "post": {
+        "operationId": "readProviderNotifications",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationReadResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationRead"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/notification-devices": {
+      "get": {
+        "operationId": "listProviderNotificationDevices",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeviceList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerProviderNotificationDevice",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeviceResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationDeviceRegistration"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteProviderNotificationDevice",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeviceResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationDeviceDelete"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/notifications/test": {
+      "post": {
+        "operationId": "testProviderNotification",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTestResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/notifications/stream": {
+      "get": {
+        "operationId": "streamProviderNotifications",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "description": "Authenticated SSE invalidation hints; fetch authorized inbox/home after each invalidate event. Session rechecked every 3 seconds. Heartbeat 15 seconds, reconnect after 10 minutes, at most 6 streams per provider. session-expired event requires reauthentication.",
+        "responses": {
+          "200": {
+            "description": "SSE events: invalidate with JSON revision; session-expired with empty object. No private resource data.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3314,6 +4039,9 @@
             "items": {
               "$ref": "#/components/schemas/ShopException"
             }
+          },
+          "bio": {
+            "type": "string"
           }
         },
         "required": [
@@ -3341,13 +4069,17 @@
           },
           "document": {
             "$ref": "#/components/schemas/ShopDocument"
+          },
+          "username": {
+            "type": "string"
           }
         },
         "required": [
           "id",
           "version",
           "published",
-          "document"
+          "document",
+          "username"
         ],
         "additionalProperties": false
       },
@@ -3447,11 +4179,27 @@
               "confirmed",
               "in_progress",
               "completed",
-              "cancelled"
+              "cancelled",
+              "held",
+              "pending"
             ]
           },
           "version": {
             "type": "integer"
+          },
+          "payment_mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "none",
+              "manual"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopService"
+            }
           }
         },
         "required": [
@@ -3814,6 +4562,589 @@
           "id",
           "status"
         ]
+      },
+      "QuoteInput": {
+        "type": "object",
+        "properties": {
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "date": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "prepayment_rial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_ids",
+          "date",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "BookingQuote": {
+        "type": "object",
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "business_name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string"
+          },
+          "ends_at": {
+            "type": "string"
+          },
+          "total_rial": {
+            "type": "string"
+          },
+          "deposit_rial": {
+            "type": "string"
+          },
+          "prepayment_rial": {
+            "type": "string"
+          },
+          "guarantee_rial": {
+            "type": "string"
+          },
+          "due_now_rial": {
+            "type": "string"
+          },
+          "remaining_rial": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "workspace_version": {
+            "type": "integer"
+          },
+          "duration_minutes": {
+            "type": "integer"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopService"
+            }
+          },
+          "mock_payment": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "business_id",
+          "username",
+          "business_name",
+          "address",
+          "date",
+          "start",
+          "starts_at",
+          "ends_at",
+          "total_rial",
+          "deposit_rial",
+          "prepayment_rial",
+          "guarantee_rial",
+          "due_now_rial",
+          "remaining_rial",
+          "policy_version",
+          "expires_at",
+          "token",
+          "workspace_version",
+          "duration_minutes",
+          "services",
+          "mock_payment"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "held",
+              "confirmed",
+              "cancelled",
+              "pending",
+              "in_progress",
+              "completed"
+            ]
+          },
+          "quote": {
+            "$ref": "#/components/schemas/BookingQuote"
+          },
+          "hold_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "none"
+            ]
+          },
+          "payment_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "simulated_succeeded",
+              "failed",
+              "none"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "quote",
+          "hold_expires_at",
+          "payment_mode",
+          "payment_status",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "BookingAvailability": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string"
+                },
+                "end": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "duration_minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "slots",
+          "duration_minutes"
+        ],
+        "additionalProperties": false
+      },
+      "CheckoutInput": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/QuoteInput"
+          },
+          "quote_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "quote",
+          "quote_token"
+        ],
+        "additionalProperties": false
+      },
+      "BookingConfirmation": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failure"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "UsernameUpdate": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "additionalProperties": false
+      },
+      "ProviderHomeSummary": {
+        "type": "object",
+        "required": [
+          "total",
+          "remaining",
+          "completed",
+          "cancelled",
+          "working_minutes",
+          "booked_minutes",
+          "free_minutes",
+          "online_bookings",
+          "scheduled_rial",
+          "outstanding_rial"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "cancelled": {
+            "type": "integer"
+          },
+          "working_minutes": {
+            "type": "integer"
+          },
+          "booked_minutes": {
+            "type": "integer"
+          },
+          "free_minutes": {
+            "type": "integer"
+          },
+          "online_bookings": {
+            "type": "integer"
+          },
+          "scheduled_rial": {
+            "type": "string"
+          },
+          "outstanding_rial": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderHomeDay": {
+        "type": "object",
+        "required": [
+          "date",
+          "appointments",
+          "completed",
+          "income_rial"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "appointments": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "income_rial": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderHome": {
+        "type": "object",
+        "required": [
+          "date",
+          "generated_at",
+          "calendar",
+          "stats",
+          "summary",
+          "week",
+          "revision",
+          "workspace"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/ShopCalendar"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ShopStats"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ProviderHomeSummary"
+          },
+          "week": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderHomeDay"
+            }
+          },
+          "revision": {
+            "type": "string"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/Workspace"
+          }
+        }
+      },
+      "ProviderNotification": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "href",
+          "created_at",
+          "read_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ProviderNotifications": {
+        "type": "object",
+        "required": [
+          "items",
+          "unread_count",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderNotification"
+            }
+          },
+          "unread_count": {
+            "type": "integer"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationRead": {
+        "type": "object",
+        "required": [
+          "ids",
+          "all"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100
+          },
+          "all": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationReadResult": {
+        "type": "object",
+        "required": [
+          "unread_count"
+        ],
+        "properties": {
+          "unread_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "NotificationDevice": {
+        "type": "object",
+        "required": [
+          "installation_id",
+          "transport",
+          "permission"
+        ],
+        "properties": {
+          "installation_id": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "fcm"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "granted"
+            ]
+          }
+        }
+      },
+      "NotificationDeviceRegistration": {
+        "type": "object",
+        "required": [
+          "installation_id",
+          "transport",
+          "permission",
+          "token"
+        ],
+        "properties": {
+          "installation_id": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "fcm"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "granted"
+            ]
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationDeviceList": {
+        "type": "object",
+        "required": [
+          "mock_enabled",
+          "devices"
+        ],
+        "properties": {
+          "mock_enabled": {
+            "type": "boolean"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDevice"
+            }
+          }
+        }
+      },
+      "NotificationDeviceDelete": {
+        "type": "object",
+        "required": [
+          "installation_id"
+        ],
+        "properties": {
+          "installation_id": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationDeviceResult": {
+        "type": "object",
+        "required": [
+          "registered"
+        ],
+        "properties": {
+          "registered": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationTestResult": {
+        "type": "object",
+        "required": [
+          "notification",
+          "devices"
+        ],
+        "properties": {
+          "notification": {
+            "$ref": "#/components/schemas/ProviderNotification"
+          },
+          "devices": {
+            "type": "integer"
+          }
+        }
       }
     },
     "securitySchemes": {

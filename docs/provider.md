@@ -1,13 +1,13 @@
 # Minimal provider workspace
 
-Barber is the default login realm. Customer sign-in remains explicit and separate.
+The public login page is provider-only. Customer authentication remains a separate backend realm.
 Opaque HttpOnly access/refresh cookies keep the session; profile names, business
 records and photos are fetched from the API, never stored as browser credentials.
 The landing profile menu supports hover, click, keyboard focus and Escape.
 
 ## Screens
 
-- `/provider/`: today's appointments with explicit start/completion, actual recorded
+- `/` (also `/provider/`): today's appointments with explicit start/completion, actual recorded
   receipts, clients with appointments, deduplicated profile views and simple
   recommendations based on the shop's saved state.
 - `/provider/calendar/`: day selection, appointment list, free intervals, manual
@@ -47,13 +47,11 @@ A browser reload can lose an unsaved draft; the UI states which changes remain
 unsaved. After a full reload inspect saved state before repeating an unknown
 command. Version conflicts never silently overwrite a newer record.
 
-Appointments in this slice are manual, with no SMS, payment initiation or PSP
-reconciliation. Provider-entered received amounts are operational receipts, not
-verified bank transactions, custodial balances, platform commission or payouts.
-The future online booking implementation must reuse the same occupancy constraint;
-do not build a second conflicting calendar. Deposits are stored as catalog policy
-but no gateway is enabled. Customer login/booking/payment integration remains a
-separate next slice.
+Appointments support both manual entry and customer online checkout, sharing the
+same PostgreSQL occupancy constraint. Online holds block availability for five
+minutes; confirmation adds the appointment to the provider calendar. Provider-entered
+receipts remain operational records, not verified bank transactions or payouts.
+Mock checkout never increases collected income. See [customer booking](customer-booking.md).
 
 ## Privacy and statistics
 
@@ -62,3 +60,17 @@ phones, sessions and private calendar details never appear in public responses.
 Profile views count one random browser token per business/day, not verified people;
 there is no IP fingerprinting. Recommendations use saved state, not invented data.
 Collected amounts use integer Rial strings throughout. No real SMS is sent by tests.
+
+## Provider home and entry
+
+`/login/` accepts provider phone OTP only. The default destination after login
+is `/`, which shows the provider home after session verification. Signed-out
+visitors see the landing page at `/`; `/landing/` always opens the marketing
+page. Existing `/provider/` bookmarks still open the dashboard.
+
+Home shows Tehran today, total non-cancelled appointments, remaining confirmed
+and in-progress appointments, completed appointments, detailed appointment
+cards, recorded receipts, profile views, and shortcuts. Booking, moving,
+cancelling, and starting/completing services use the existing provider API.
+Customer authentication remains isolated in the backend; this login UI does
+not offer customer sign-in.

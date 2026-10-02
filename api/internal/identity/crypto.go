@@ -139,3 +139,11 @@ func (s *Service) ProtectContact(raw string) ([]byte, []byte, error) {
 	return s.keyed("contact", phone), encrypted, err
 }
 func (s *Service) ReadContact(encrypted []byte) (string, error) { return s.decrypt(encrypted) }
+
+// Booking signatures authenticate server-priced quote snapshots, never identities.
+func (s *Service) SignBookingQuote(data []byte) string {
+	return hex.EncodeToString(s.keyed("booking-quote-v1", string(data)))
+}
+func (s *Service) VerifyBookingQuote(data []byte, signature string) bool {
+	return hmac.Equal([]byte(s.SignBookingQuote(data)), []byte(signature))
+}

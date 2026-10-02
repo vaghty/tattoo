@@ -5,18 +5,19 @@ import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
-import { createClient, type Realm, RequestError } from '@/lib/api/client';
-import { notifySession, safeNext } from '@/lib/api/auth';
+import { createClient, RequestError } from '@/lib/api/client';
+import { authClient, notifySession, safeNext } from '@/lib/api/auth';
 import type { AuthProfile, OTPChallenge } from '@/lib/api/contract';
 
 export default function Login() {
  const search=useSearchParams();
- const [realm,setRealm]=useState<Realm>(search.get('realm')==='customer'?'customer':'provider');
+ const realm='provider' as const;
  const [phone,setPhone]=useState('');const [code,setCode]=useState('');
  const [challenge,setChallenge]=useState<OTPChallenge|null>(null);
  const [busy,setBusy]=useState(false);const lock=useRef(false);
  const [error,setError]=useState<Error|null>(null);const [now,setNow]=useState(Date.now());
  const client=useRef(createClient());const codeInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{const session=authClient('provider');void session.profile().then(()=>window.location.replace(safeNext(search.get('next'),'provider'))).catch(()=>{});return()=>session.dispose()},[search]);
  useEffect(()=>{const c=client.current;return()=>c.dispose()},[]);
  useEffect(()=>{if(!challenge)return;codeInput.current?.focus();const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[challenge]);
  const resend=Math.max(0,Math.ceil(((challenge?Date.parse(challenge.resend_at):0)-now)/1000));
@@ -31,12 +32,9 @@ export default function Login() {
   try {await client.current.request<AuthProfile>(`/v1/${realm}/auth/otp/verify`,{method:'POST',body:{challenge_id:challenge.challenge_id,code}});notifySession(realm);window.location.assign(safeNext(search.get('next'),realm));}
   catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e);setBusy(false);lock.current=false}
  }
- return <AppShell title="ورود به وقتی"><div className="auth-panel">
-  <p className="auth-intro">با شمارهٔ موبایل خودت وارد شو. رمز عبور لازم نیست.</p>
+ return <AppShell title="ورود آرایشگر به وقتی"><div className="auth-panel">
+  <p className="auth-intro">با شمارهٔ موبایلت وارد دفتر آرایشگاه شو و نوبت‌های امروزت را ببین.</p>
   {!challenge?<form onSubmit={e=>{e.preventDefault();void requestCode()}}>
-   <fieldset disabled={busy} className="realm-choice"><legend>چطور از وقتی استفاده می‌کنی؟</legend>
-    {(['customer','provider'] as const).map(value=><label key={value}><input type="radio" name="realm" value={value} checked={realm===value} onChange={()=>{setRealm(value);setError(null)}} />{value==='customer'?'مشتری هستم':'آرایشگر هستم'}</label>)}
-   </fieldset>
    <label>شمارهٔ موبایل<input type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="0912 345 6789" maxLength={32} value={phone} onChange={e=>setPhone(e.target.value)} required disabled={busy} /></label>
    <Button type="submit" disabled={busy||!phone.trim()}>{busy?'در حال ارسال…':'دریافت کد ورود'}</Button>
   </form>:<form onSubmit={e=>{e.preventDefault();void verify()}}>
@@ -46,10 +44,10 @@ export default function Login() {
    <p id="code-help">{expired?'اعتبار کد تمام شد. کد تازه بگیر.':'کد تا دو دقیقه اعتبار دارد.'}</p>
    <Button type="submit" disabled={busy||code.length!==6||expired}>{busy?'در حال بررسی…':'تأیید و ورود'}</Button>
    <Button type="button" variant="outline" disabled={busy||resend>0} onClick={()=>void requestCode()}>{resend>0?`ارسال دوباره تا ${resend.toLocaleString('fa-IR')} ثانیه`:'ارسال دوبارهٔ کد'}</Button>
-   <button type="button" className="auth-text-button" disabled={busy} onClick={()=>{setChallenge(null);setCode('');setError(null)}}>تغییر شماره یا نوع حساب</button>
+   <button type="button" className="auth-text-button" disabled={busy} onClick={()=>{setChallenge(null);setCode('');setError(null)}}>تغییر شماره</button>
   </form>}
   <RequestState error={error} />
   {error instanceof RequestError && error.status===429?<p>محدودیت ارسال برای حفاظت از شمارهٔ شماست. پس از پایان محدودیت دوباره تلاش کنید.</p>:null}
-  <Link className="auth-text-button" href="/">بازگشت به صفحهٔ اصلی</Link>
+  <Link className="auth-text-button" href="/landing/">بازگشت به صفحهٔ اصلی</Link>
  </div></AppShell>
 }

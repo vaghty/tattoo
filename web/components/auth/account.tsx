@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
@@ -40,7 +41,7 @@ export default function Account({realm}:{realm:Realm}) {
   catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e);lock.current=false;setBusy(false)}
  }
  return <AppShell title={realm==='provider'?'حساب آرایشگر':'حساب من'}><div className="auth-panel">{realm==='provider'?<Link className="auth-text-button" href="/provider/profile/">بازگشت به پروفایل آرایشگاه</Link>:null}
-  {loading?<p role="status">در حال بررسی ورود…</p>:null}
+  {loading?<Skeleton label="در حال بررسی ورود…" variant="form"/>:null}
   <RequestState error={error} retry={()=>void load(Boolean(profile))} />
   {profile&&!loading?<>
    {profile.test_mode?<p className="test-notice">محیط آزمایشی محلی — پیامک واقعی ارسال نشده است.</p>:null}

@@ -35,6 +35,8 @@ coverage.out
 coverage/
 
 # Releases, test reports and runtime files
+.dev/
+__pycache__/
 .release/
 test-results/
 playwright-report/

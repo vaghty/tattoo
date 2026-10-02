@@ -37,15 +37,33 @@ export function createClient(fetcher: typeof fetch = fetch) {
   let generation = 0;
   let refresh: Promise<string> | null = null;
   const active = new Set<AbortController>();
+  const reads = new Map<string, Promise<unknown>>();
+  let readGeneration = 0;
+  const invalidateReads = () => { readGeneration++; reads.clear(); };
 
   function dispose() {
     generation++;
+    invalidateReads();
     for (const controller of active) controller.abort();
     active.clear();
     refresh = null;
   }
 
-  async function request<T>(path: string, options: Options = {}): Promise<T> {
+  // Coalesce only simultaneous reads owned by this client. No response survives
+  // the request burst, mutation, logout or realm-client lifetime. Explicit abort
+  // signals stay independent so one consumer never cancels another consumer.
+  function request<T>(path: string, options: Options = {}): Promise<T> {
+    if ((options.method ?? 'GET') !== 'GET' || options.signal) return perform<T>(path, options);
+    const key = JSON.stringify([path, options.csrf ?? '', options.timeoutMs ?? 15000, readGeneration]);
+    const existing = reads.get(key);
+    if (existing) return existing.then(value => structuredClone(value) as T);
+    const pending = perform<T>(path, options);
+    reads.set(key, pending);
+    void pending.finally(() => { if (reads.get(key) === pending) reads.delete(key); }).catch(() => {});
+    return pending.then(value => structuredClone(value));
+  }
+
+  async function perform<T>(path: string, options: Options = {}): Promise<T> {
     if (!path.startsWith("/v1/") || path.includes("\\") || path.includes("#")) throw new Error("API path must be same-origin /v1/");
     // Reject normalization out of /v1/ (including percent-encoded dot segments).
     const normalized = new URL(path, "https://same-origin.invalid");
@@ -53,6 +71,8 @@ export function createClient(fetcher: typeof fetch = fetch) {
     const ownGeneration = generation;
     const method = options.method ?? "GET";
     const mutation = method !== "GET";
+    if (mutation) invalidateReads();
+    const ownReadGeneration = readGeneration;
     const controller = new AbortController();
     active.add(controller);
     const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
@@ -82,12 +102,14 @@ export function createClient(fetcher: typeof fetch = fetch) {
           details: value?.details,
         }, retry && /^\d+$/.test(retry) ? Number(retry) : null, mutation && response.status >= 500);
       }
+      if (!mutation && ownReadGeneration !== readGeneration) throw new DOMException("Data changed during read", "AbortError");
       return body as T;
     } catch (error) {
-      if (ownGeneration !== generation || options.signal?.aborted) throw new DOMException("Request discarded", "AbortError");
+      if (ownGeneration !== generation || options.signal?.aborted || (!mutation && ownReadGeneration !== readGeneration)) throw new DOMException("Request discarded", "AbortError");
       if (error instanceof RequestError) throw error;
       throw new RequestError(0, { code: "network.unavailable", message: mutation ? "نتیجهٔ درخواست مشخص نیست. پیش از تلاش دوباره وضعیت را بررسی کنید." : "ارتباط برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.", request_id: "" }, null, mutation);
     } finally {
+      if (mutation) invalidateReads();
       clearTimeout(timer);
       active.delete(controller);
     }

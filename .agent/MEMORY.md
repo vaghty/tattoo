@@ -1,5 +1,10 @@
 # Barbers implementation memory
 
+- User preference: never start the backend or frontend app processes. The user
+  runs them personally in foreground terminals to see streaming logs. Docker
+  infrastructure can be managed separately when requested. Do not start apps
+  automatically for verification; use non-server checks instead.
+
 - User authorized the complete minimal MVP in three phases, feature by feature;
   database/API/frontend/recovery/tests belong together. HTTPS staging moves to
   Phase 1, production hardening remains Phase 3.
@@ -8,7 +13,7 @@
   `internal/sms` and migration 002. Separate realm tables, encrypted phones,
   HMAC OTP, DB rate limits, opaque HttpOnly cookies and rotating refresh families.
 - `/login/`, `/account/`, `/provider/account/` are fixed static shells. No login
-  secrets/profile data in localStorage. The root CTA now links to login.
+  secrets/profile data in localStorage. Provider login defaults to the root dashboard.
 - Kavenegar requires explicit approved template/API key and stable AUTH_KEY_B64.
   Production requires APP_ORIGIN HTTPS. Real SMS and staging acceptance are pending.
 - `bash scripts/dev-auth.sh` serves an explicitly labelled local fixture at
@@ -18,11 +23,57 @@
   geographically unavailable. `yarn test:e2e` launches the Go server itself.
 - Foundation migration has already run in isolated Postgres; do not edit it.
   Migrations are checksummed. Add a new migration for subsequent changes.
-- Catalog, bookings and money/notifications are still pending; no dummy product
-  records, fake payment success, or live launch claims should be introduced.
+- Catalog, manual operations and customer booking are implemented. Real gateway
+  settlement and booking notifications remain pending. Never claim live payment success.
 
 - Existing protected sibling Kavenegar key and approved template were found.
   Read-only vendor checks confirmed credit, template approval and debug disabled.
   Local real-SMS Compose runtime is 127.0.0.1:18081; ignored .env is mode 0600
   with stable auth key. Never print it or replace the key. No actual SMS was sent
   by automation; handset receipt and public staging HTTPS remain pending.
+
+- Provider entry (2026-10-02): `/login/` is provider-only phone OTP, including
+  legacy `realm=customer` links. Successful login defaults to `/`. Root resolves
+  the provider session before showing the daily dashboard or signed-out landing.
+  `/landing/` always serves marketing; `/provider/` remains a dashboard alias.
+  Home uses Tehran today, real calendar/stats, social-style shortcut circles,
+  appointment cards and mobile bottom navigation. Remaining means confirmed
+  plus in-progress appointments; cancelled appointments are excluded from totals.
+- `PLAYWRIGHT_EXPORT=1 yarn playwright test --config playwright.existing.config.ts`
+  renders built `web/out` via browser interception with fixture API responses;
+  it starts no app server and sends no SMS. Without the flag, it uses an already
+  running frontend (`PLAYWRIGHT_BASE_URL`, default port 3000).
+
+- Customer booking (2026-10-02): migrations 007/008 add editable unique usernames,
+  retained redirect aliases, customer-owned holds and signed quotes. Public canonical
+  URL is `/business/@username`; Next dev rewrites to the static shell and Go serves
+  the exported shell with database-backed canonical/visibility checks. Username
+  changes use workspace version/idempotency and a daily limit.
+- `/booking/` guides services → availability → server-priced review → independent
+  customer OTP → mock confirmation → receipt. Provider cookies never authorize
+  checkout. Customer identity is revalidated on visibility/focus; public profile
+  has no login CTA. Optional profile bio is editable in provider setup.
+- Holds expire after five minutes through durable jobs and transactional cleanup;
+  signed quotes expire after ten. Same quote retries reuse the appointment; shared
+  occupancy constraints prevent customer/provider races. Mock payments leave real
+  collected income at zero. `APP_ENV=test` enables mock; development needs
+  `PAYMENT_PROVIDER=mock`; production refuses mock. Read docs/customer-booking.md.
+
+- Provider home redesign (2026-10-02): new `home.tsx` replaces the calendar-based
+  home on `/` and `/provider/`; calendar retains its design and supports
+  `?date=&appointment=` and `?date=&book=1&start=` targeted links. Home reads one
+  repeatable snapshot from `/v1/provider/home`. Completed-service outstanding
+  amounts are distinct from scheduled value and recorded receipts.
+- Notifications: migrations 009/010 add transactional appointment notices,
+  persistent provider inbox/read state, session-family device registrations and
+  read indexes. Authenticated SSE sends invalidations with 3-second DB polling;
+  browser 30-second fetch fallback remains. Hidden/revalidating home unmounts private
+  dialogs. No authenticated API or inbox data enters the PWA cache.
+- Development notification test creates one persisted account inbox notice and
+  mock fanout records for registered unrevoked/unexpired device sessions. No real
+  FCM sends. `NEXT_PUBLIC_PUSH_MODE=mock` in managed frontend dev; production default
+  off. Firebase SDK is lazy-loaded for opt-in registration only. See
+  docs/provider-home-redesign.md and docs/pwa-notifications.md for limits/config.
+
+- Landing footer includes the founder-supplied eNamad badge/verification link,
+  origin referrer policy and noopener. Preserve its supplied ID/code.

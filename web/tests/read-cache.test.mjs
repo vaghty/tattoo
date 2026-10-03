@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createReadCache } from '../lib/api/read-cache.ts';
+
+test('reads coalesce, survive navigation, expire and isolate mutable drafts', async () => {
+  let now = 0, calls = 0;
+  const cache = createReadCache(() => now);
+  const load = async () => { calls++; return { items: [1] }; };
+  const [a, b] = await Promise.all([cache.read('workspace', load), cache.read('workspace', load)]);
+  a.items.push(2);
+  assert.deepEqual(b.items, [1]);
+  assert.deepEqual(await cache.read('workspace', load), b);
+  assert.equal(calls, 1);
+  now = 30_001;
+  await cache.read('workspace', load);
+  assert.equal(calls, 2);
+  await cache.read('workspace', load, true);
+  assert.equal(calls, 3);
+});
+test('logout or mutation discards late reads even when transport ignores cancellation', async () => {
+  const cache = createReadCache();
+  let release;
+  const result = cache.read('private', () => new Promise(r => { release = r; }));
+  cache.clear();
+  release({ previousAccount: true });
+  await assert.rejects(result, { name: 'AbortError' });
+  assert.equal(cache.peek('private'), null);
+});
+test('cache is bounded and a rejected read can be retried', async () => {
+  const cache = createReadCache(Date.now, 2);
+  cache.put('a', 1); cache.put('b', 2); cache.put('c', 3);
+  assert.equal(cache.peek('a'), null);
+  await assert.rejects(cache.read('failed', async () => { throw Error('offline'); }));
+  assert.equal(await cache.read('failed', async () => 4), 4);
+});

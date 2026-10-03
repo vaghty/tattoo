@@ -1,23 +1,25 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { createClient, RequestError } from '@/lib/api/client';
-import { authClient, notifySession, safeNext } from '@/lib/api/auth';
+import { notifySession, safeNext } from '@/lib/api/auth';
+import { useSession } from './session-provider';
 import type { AuthProfile, OTPChallenge } from '@/lib/api/contract';
 
 export default function Login() {
- const search=useSearchParams();
+ const search=useSearchParams();const router=useRouter();const {session,status}=useSession('provider');
  const realm='provider' as const;
  const [phone,setPhone]=useState('');const [code,setCode]=useState('');
  const [challenge,setChallenge]=useState<OTPChallenge|null>(null);
  const [busy,setBusy]=useState(false);const lock=useRef(false);
  const [error,setError]=useState<Error|null>(null);const [now,setNow]=useState(Date.now());
  const client=useRef(createClient());const codeInput=useRef<HTMLInputElement>(null);
- useEffect(()=>{const session=authClient('provider');void session.profile().then(()=>window.location.replace(safeNext(search.get('next'),'provider'))).catch(()=>{});return()=>session.dispose()},[search]);
+ useEffect(()=>{void session.ensure()},[session]);
+ useEffect(()=>{if(status==='authenticated')router.replace(safeNext(search.get('next'),'provider'))},[status,search,router]);
  useEffect(()=>{const c=client.current;return()=>c.dispose()},[]);
  useEffect(()=>{if(!challenge)return;codeInput.current?.focus();const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[challenge]);
  const resend=Math.max(0,Math.ceil(((challenge?Date.parse(challenge.resend_at):0)-now)/1000));
@@ -29,7 +31,7 @@ export default function Login() {
  }
  async function verify() {
   if(lock.current||!challenge)return;lock.current=true;setBusy(true);setError(null);
-  try {await client.current.request<AuthProfile>(`/v1/${realm}/auth/otp/verify`,{method:'POST',body:{challenge_id:challenge.challenge_id,code}});notifySession(realm);window.location.assign(safeNext(search.get('next'),realm));}
+  try {await client.current.request<AuthProfile>(`/v1/${realm}/auth/otp/verify`,{method:'POST',body:{challenge_id:challenge.challenge_id,code}});notifySession(realm);router.replace(safeNext(search.get('next'),realm));}
   catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e);setBusy(false);lock.current=false}
  }
  return <AppShell title="ورود آرایشگر به وقتی"><div className="auth-panel">

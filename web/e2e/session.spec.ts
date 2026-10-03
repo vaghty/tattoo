@@ -1,0 +1,126 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+
+test.beforeEach(async ({ page }) => {
+  if (process.env.PLAYWRIGHT_EXPORT !== '1') return;
+  await page.route('**/*', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.startsWith('/v1/')) return route.fallback();
+    const suffix = path.endsWith('/') ? (route.request().headers().rsc ? 'index.txt' : 'index.html') : '';
+    const file = resolve('out', '.' + decodeURIComponent(path) + suffix);
+    if (!file.startsWith(resolve('out') + '/')) return route.abort();
+    const types: Record<string, string> = { '.html': 'text/html', '.txt': 'text/x-component', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+    try { await route.fulfill({ body: await readFile(file), contentType: types[extname(file)] || 'application/octet-stream' }); }
+    catch { await route.fulfill({ status: 404, body: '' }); }
+  });
+});
+
+test('anonymous entry never paints protected navigation while identity is pending', async ({ page }, info) => {
+  let release!: () => void;
+  const pending = new Promise<void>(r => { release = r; });
+  await page.route('**/v1/**', async route => { await pending; await route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'وارد شوید' } }); });
+  await page.goto('/');
+  await expect(page.locator('.provider-sidebar')).toHaveCount(0);
+  await expect(page.locator('.session-loading')).toBeVisible();
+  await expect(page.locator('.loading-orb canvas')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('neutral-loading.png') });
+  release();
+  await expect(page.locator('.hero')).toBeVisible();
+  await expect(page.locator('.provider-shell')).toHaveCount(0);
+});
+
+test('single-click navigation reuses session and workspace across provider routes', async ({ page }) => {
+  const calls: string[] = [];
+  await page.route('**/v1/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    calls.push(path);
+    if (path.endsWith('/profile')) return route.fulfill({ json: { id: 'p1', realm: 'provider', name: 'آراد', phone: '+989120000000', memberships: [], version: 1 } });
+    if (path.endsWith('/workspace')) return route.fulfill({ json: { id: 'w1', version: 1, published: false, document: { name: 'آراد', owner_name: 'آراد', neighborhood: 'تهران', address: 'تهران', services: [], week: [], exceptions: [] } } });
+    if (path.endsWith('/calendar')) return route.fulfill({ json: { appointments: [], free: [], date: '2026-10-03' } });
+    return route.fulfill({ json: { items: [], next_cursor: '' } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/provider/services/');
+  await expect(page.getByRole('heading', { name: 'هر خدمت، قیمت و زمان روشن' })).toBeVisible();
+  await page.evaluate(() => { (window as Window & { navigationSentinel?: boolean }).navigationSentinel = true; });
+  await page.getByRole('link', { name: 'زمان آزاد', exact: true }).click();
+  await expect(page.locator('.weekly-editor')).toBeVisible();
+  await page.getByRole('link', { name: 'خدمات', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'هر خدمت، قیمت و زمان روشن' })).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { navigationSentinel?: boolean }).navigationSentinel)).toBe(true);
+  expect(calls.filter(p => p === '/v1/provider/profile')).toHaveLength(1);
+  expect(calls.filter(p => p === '/v1/provider/workspace')).toHaveLength(1);
+});
+
+async function providerFixture(page: import('@playwright/test').Page) {
+  const calls: string[] = [];
+  let signedIn = true;
+  let version = 1;
+  let name = 'آرایشگاه آراد';
+  await page.route('**/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    calls.push(path);
+    if (!signedIn) return route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'وارد شوید' } });
+    if (path.endsWith('/profile')) return route.fulfill({ json: { id: 'p1', realm: 'provider', name: 'آراد', phone: '+989120000000', memberships: [], version: 1 } });
+    if (path.endsWith('/workspace')) {
+      if (route.request().method() === 'POST') { name = route.request().postDataJSON().document.name; version++; }
+      return route.fulfill({ json: { id: 'w1', version, published: false, document: { name, owner_name: 'آراد', neighborhood: 'تهران', address: 'تهران', services: [], week: [], exceptions: [] } } });
+    }
+    if (path.endsWith('/calendar')) return route.fulfill({ json: { appointments: [], free: [], date: '2026-10-03' } });
+    if (path.endsWith('/content')) return route.fulfill({ json: { items: [], avatar_media_id: '', version: 1 } });
+    return route.fulfill({ json: { items: [], next_cursor: '' } });
+  });
+  return { calls, expire: () => { signedIn = false; } };
+}
+
+test('calendar renders without requesting unused statistics', async ({ page }) => {
+  const fixture = await providerFixture(page);
+  await page.route('**/v1/provider/stats?*', route => route.abort());
+  await page.goto('/provider/calendar/');
+  await expect(page.locator('.day-appointments')).toBeVisible();
+  expect(fixture.calls).not.toContain('/v1/provider/stats');
+});
+
+test('tab privacy preserves an unsaved draft and revalidates before revealing it', async ({ page }) => {
+  await providerFixture(page);
+  await page.goto('/provider/setup/');
+  await page.getByRole('button', { name: 'آرایشگاه تو', exact: false }).click();
+  const name = page.getByLabel('نام آرایشگاه', { exact: true });
+  await name.fill('پیش‌نویس من');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(name).not.toBeVisible();
+  let release!: () => void;
+  const pending = new Promise<void>(r => { release = r; });
+  await page.route('**/v1/provider/profile', async route => { await pending; await route.fallback(); });
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(name).not.toBeVisible();
+  release();
+  await expect(name).toBeVisible();
+  await expect(name).toHaveValue('پیش‌نویس من');
+});
+
+test('saved workspace is shared across navigation without replaying stale cached data', async ({ page }) => {
+  await providerFixture(page);
+  await page.goto('/provider/setup/');
+  await page.getByRole('button', { name: 'آرایشگاه تو', exact: false }).click();
+  await page.getByLabel('نام آرایشگاه', { exact: true }).fill('نام تازه');
+  await page.getByRole('button', { name: 'ذخیرهٔ تغییرات', exact: true }).click();
+  await expect(page.locator('.saved-banner')).toBeVisible();
+  await page.getByRole('link', { name: 'پروفایل', exact: true }).click();
+  await expect(page.locator('.social-identity')).toContainText('نام تازه');
+});
+
+test('customer session broadcasts do not reset the provider; provider expiry clears it', async ({ page }) => {
+  const fixture = await providerFixture(page);
+  await page.goto('/provider/services/');
+  await expect(page.locator('.workspace-editor')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('barbers-session', { detail: { realm: 'customer' } })));
+  await page.getByRole('link', { name: 'زمان آزاد', exact: true }).click();
+  await expect(page.locator('.weekly-editor')).toBeVisible();
+  expect(fixture.calls.filter(path => path === '/v1/provider/profile')).toHaveLength(1);
+  fixture.expire();
+  await page.evaluate(() => { const channel = new BroadcastChannel('barbers-session'); channel.postMessage({ realm: 'provider' }); channel.close(); });
+  await expect(page).toHaveURL(/\/login\//);
+  await expect(page.locator('.provider-shell')).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import PWA from "./pwa";
 import "./globals.css";
+import { SessionProvider } from '@/components/auth/session-provider';
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vaghty.com"),
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head><link rel="preload" href="/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></head>
       <body>
         <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
-        {children}
+        <SessionProvider>{children}</SessionProvider>
         <PWA />
       </body>
     </html>

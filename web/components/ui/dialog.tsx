@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Dialog as Primitive } from "radix-ui";
+import * as Primitive from "radix-ui/dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { RequestError } from "@/lib/api/client";
+import { LoadingOrb } from "./loading-orb";
 import { Button } from "./button";
 
 export function RequestState({ pending, error, retry }: { pending?: boolean; error?: Error | null; retry?: () => void }) {
-  if (pending) return <p role="status" aria-live="polite">در حال دریافت اطلاعات…</p>;
+  if (pending) return <LoadingOrb label="در حال دریافت اطلاعات…" compact/>;
   if (!error) return null;
   const unknown = error instanceof RequestError && error.outcomeUnknown;
   return <div className="request-state" role="alert">

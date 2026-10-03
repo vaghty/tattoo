@@ -1,0 +1,81 @@
+{
+  "note": "Per-route gzip budgets for the static export. Measured baseline 2026-10-03; ratchet down after each performance phase, never up without a recorded reason in docs/performance-frontend.md. polyfills-*.js is excluded from js_gz because module-capable browsers never fetch it.",
+  "tolerance_bytes": 2048,
+  "routes": {
+    "/": {
+      "js_gz": 175653,
+      "css_gz": 19072,
+      "html_gz": 10325
+    },
+    "/landing/": {
+      "js_gz": 144928,
+      "css_gz": 15920,
+      "html_gz": 14977
+    },
+    "/booking/": {
+      "js_gz": 160681,
+      "css_gz": 18207,
+      "html_gz": 2209
+    },
+    "/login/": {
+      "js_gz": 154018,
+      "css_gz": 15920,
+      "html_gz": 2192
+    },
+    "/account/": {
+      "js_gz": 153742,
+      "css_gz": 15920,
+      "html_gz": 2353
+    },
+    "/provider/account/": {
+      "js_gz": 153742,
+      "css_gz": 15920,
+      "html_gz": 2404
+    },
+    "/provider/": {
+      "js_gz": 177053,
+      "css_gz": 19072,
+      "html_gz": 2999
+    },
+    "/provider/setup/": {
+      "js_gz": 178041,
+      "css_gz": 18207,
+      "html_gz": 2987
+    },
+    "/provider/calendar/": {
+      "js_gz": 176445,
+      "css_gz": 18207,
+      "html_gz": 2956
+    },
+    "/provider/clients/": {
+      "js_gz": 172855,
+      "css_gz": 15920,
+      "html_gz": 2930
+    },
+    "/provider/services/": {
+      "js_gz": 178041,
+      "css_gz": 18207,
+      "html_gz": 3014
+    },
+    "/provider/hours/": {
+      "js_gz": 178041,
+      "css_gz": 18207,
+      "html_gz": 3018
+    },
+    "/provider/profile/": {
+      "js_gz": 174751,
+      "css_gz": 15920,
+      "html_gz": 2951
+    },
+    "/business/": {
+      "js_gz": 172222,
+      "css_gz": 15920,
+      "html_gz": 2421
+    },
+    "/discover/": {
+      "js_gz": 154690,
+      "css_gz": 15920,
+      "html_gz": 2520
+    }
+  }
+}

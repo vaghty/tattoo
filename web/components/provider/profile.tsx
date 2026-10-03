@@ -11,12 +11,11 @@ import { RequestState } from '@/components/ui/request-state';
 import { commandKey, RequestError } from '@/lib/api/client';
 import { useCommand } from './use-command';
 import { useLeaveGuard } from './use-leave-guard';
-import { UsernameEditor } from './username-editor';
 export function ProfileScreen(){return <ProviderGate title="پروفایل آرایشگاه" active="/provider/profile/">{ctx=><Profile ctx={ctx}/>}</ProviderGate>}
 function Profile({ctx}:{ctx:ProviderContext}){
  const [feed,setFeed]=useState<MediaFeed|null>(null),[error,setError]=useState<Error|null>(null),[loading,setLoading]=useState(true),[tab,setTab]=useState<'post'|'story'>('post'),[editor,setEditor]=useState<'post'|'story'|'avatar'|null>(null),[item,setItem]=useState<MediaItem|null>(null),[caption,setCaption]=useState(''),[file,setFile]=useState<File|null>(null),[asset,setAsset]=useState<MediaAsset|null>(null),[uploading,setUploading]=useState(false),[uploadUnknown,setUploadUnknown]=useState(false),[notice,setNotice]=useState(''),[deleting,setDeleting]=useState(false);
  const uploadKey=useRef(''),uploadLock=useRef(false);const cmd=useCommand(ctx.api);
- async function load(){if(!ctx.workspace.id){setLoading(false);return}setLoading(true);setError(null);try{setFeed(await ctx.api.call<MediaFeed>('/v1/provider/content'))}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{setLoading(false)}}
+ async function load(fresh=false){if(!ctx.workspace.id){setLoading(false);return}setLoading(true);setError(null);try{setFeed(await ctx.api.call<MediaFeed>('/v1/provider/content',{fresh}))}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{setLoading(false)}}
  useEffect(()=>{void load()},[]); // eslint-disable-line react-hooks/exhaustive-deps
  function start(kind:'post'|'story'|'avatar',existing?:MediaItem){cmd.clear();setEditor(kind);setItem(existing??null);setCaption(existing?.caption??'');setFile(null);setAsset(null);uploadKey.current='';setUploadUnknown(false);setError(null);setNotice('');setDeleting(false)}
  async function submit(){
@@ -41,8 +40,8 @@ function Profile({ctx}:{ctx:ProviderContext}){
  return <>
   <section className="social-profile"><div className="social-profile-top"><button className="social-avatar" onClick={()=>start('avatar')} aria-label="تغییر عکس پروفایل" disabled={!feed}>{avatar?<img src={`/v1/provider/media/${avatar}`} alt="عکس پروفایل آرایشگاه"/>:<span>{ctx.workspace.document.name.slice(0,1)||'و'}</span>}<Camera size={20}/></button><div className="social-identity"><h2>{ctx.workspace.document.name}</h2><p>{ctx.workspace.document.owner_name}</p><span>{ctx.workspace.published?'صفحهٔ عمومی منتشر است':'صفحه هنوز منتشر نشده'}</span></div></div><div className="social-bio"><b>{ctx.workspace.document.neighborhood}</b><p>{ctx.workspace.document.address}</p></div><div className="profile-actions-real"><Button asChild variant="outline"><Link href="/provider/setup/">ویرایش پروفایل</Link></Button><Button asChild variant="outline"><Link href="/provider/account/"><Settings size={17}/>حساب و تنظیمات</Link></Button>{ctx.workspace.published?<Button asChild variant="outline"><a href={`/business/@${ctx.workspace.username}`}><Share2 size={17}/>صفحهٔ عمومی</a></Button>:null}</div>
   <div className="profile-shortcuts"><Link href="/provider/clients/"><Users size={21}/>مشتری‌ها</Link><Link href="/provider/hours/"><Clock3 size={21}/>ساعت کاری</Link><button onClick={()=>start('story')} disabled={!feed}><span className="story-add"><Plus size={21}/></span>استوری تازه</button></div></section>
-  <UsernameEditor ctx={ctx}/>
-  <RequestState error={error} retry={()=>void load()}/>{notice?<p role="status" className="saved-banner">{notice}</p>:null}
+
+  <RequestState error={error} retry={()=>void load(true)}/>{notice?<p role="status" className="saved-banner">{notice}</p>:null}
   <div className="portfolio-toolbar"><div className="portfolio-tabs" role="group" aria-label="نوع محتوا"><button aria-pressed={tab==='post'} onClick={()=>setTab('post')}><Grid3X3 size={18}/>پست‌ها</button><button aria-pressed={tab==='story'} onClick={()=>setTab('story')}><CircleUserRound size={18}/>استوری‌ها</button></div><Button variant="outline" disabled={!feed} onClick={()=>start(tab)}><Plus size={18}/>{tab==='post'?'پست تازه':'استوری تازه'}</Button></div>
   {loading&&!feed?<Skeleton label="در حال خواندن محتوا…" variant="grid"/>:null}
   <div className="portfolio-grid">{feed?.items.filter(i=>i.kind===tab).map(i=><button key={i.id} className="portfolio-item" onClick={()=>start(i.kind,i)} aria-label={`ویرایش ${i.kind==='post'?'پست':'استوری'} ${i.caption||'بدون توضیح'}`}><img src={`/v1/provider/media/${i.media_id}`} alt={i.caption||'تصویر آرایشگاه'} loading="lazy" decoding="async"/>{i.archived?<span>بایگانی</span>:i.expires_at&&Date.parse(i.expires_at)<Date.now()?<span>پایان‌یافته</span>:null}</button>)}</div>

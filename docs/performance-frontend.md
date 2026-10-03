@@ -25,3 +25,112 @@ Shared Tehran date/time formatter instances avoid rebuilding ICU formatters for 
 `yarn --cwd web typecheck` passes. Added browser checks in `web/e2e/home.spec.ts` verify invalidation burst coalescing, retained totals during slow refresh, loading geometry, reduced motion, and transition from protected skeleton to authenticated home. Run browser tests against the final export with `PLAYWRIGHT_EXPORT=1` and the existing-server config; no application server is needed for that mode.
 
 Real device/network performance remains dependent on production media sizes, actual payloads, and traffic. This change does not claim a measured Core Web Vitals improvement or a new capacity number. Capture production p75 LCP/INP/CLS before expanding scope to image derivatives, virtualization, or additional client cache libraries.
+
+## Phase 0 — measurement harness (2026-10-03)
+
+Phase 0 adds two regression gates. It changes no product behavior, so shipped
+bytes stay at the baseline recorded below; every later phase must lower the
+numbers here and ratchet both gates down in the same commit.
+
+- `web/scripts/verify-export.mjs` now fails when any route's initial JS (gzip,
+  module scripts only, `polyfills-*` excluded because module-capable browsers
+  never fetch it), CSS (gzip), or HTML (gzip) exceeds the ceiling in
+  `web/perf-budgets.json` plus its 2 048-byte tolerance. It also fails when the
+  budget file and the verified route list disagree.
+- `web/e2e/perf.spec.ts` (export mode, no app server) asserts LCP, CLS, long
+  task count, raw script bytes, and that every declared module script actually
+  loads. Two checks are `fixme` until their phase lands: "root hero visible
+  without JavaScript" (T1.1) and "demo chunk absent from first load" (T3.1).
+
+Commands:
+
+```sh
+cd web && node scripts/verify-export.mjs
+cd web && PLAYWRIGHT_EXPORT=1 yarn playwright test --config playwright.existing.config.ts perf.spec.ts
+```
+
+Measured baseline, 2026-10-03 (clean build of commit `5883af0`, Chromium
+headless). The first measurement pass ran against a stale `out/`; these
+numbers were re-taken after `yarn build`:
+
+| Route | JS gzip | CSS gzip | HTML gzip |
+| --- | ---: | ---: | ---: |
+| `/` | 239 178 | 19 072 | 10 327 |
+| `/landing/` | 218 211 | 15 920 | 15 037 |
+| `/booking/` | 154 492 | 15 920 | 2 245 |
+| `/login/` | 150 041 | 15 920 | 2 206 |
+| `/account/`, `/provider/account/` | 149 884 | 15 920 | 2 358 / 2 413 |
+| `/provider/` | 175 153 | 19 072 | 2 977 |
+| `/provider/setup/` | 171 845 | 15 920 | 2 972 |
+| `/provider/calendar/` | 172 015 | 15 920 | 2 943 |
+| `/provider/clients/` | 169 111 | 15 920 | 2 936 |
+| `/provider/services/` | 171 846 | 15 920 | 2 999 |
+| `/provider/hours/` | 171 845 | 15 920 | 3 001 |
+| `/provider/profile/` | 171 814 | 15 920 | 2 937 |
+| `/business/` | 166 394 | 15 920 | 2 404 |
+| `/discover/` | 148 914 | 15 920 | 2 531 |
+
+Browser run (logged by `perf.spec.ts`; ceilings currently 1 500 ms LCP /
+0.05 CLS / 8 long tasks / 1 000 000 raw script bytes on `/landing/` and
+2 000 ms / 0.05 / 6 / 1 050 000 on `/`):
+
+```text
+/landing/ metrics {"lcp":188,"cls":0.0106,"longTasks":2,"scriptBytes":904274,"fontBytes":93508,"scripts":13}
+/ metrics {"lcp":552,"cls":0.0105,"longTasks":1,"scriptBytes":942120,"fontBytes":93508,"scripts":15}
+```
+
+`scriptBytes` counts raw (uncompressed) response bodies, including the Next
+router's prefetch of `/login/` after the session probe returns 401; `fontBytes`
+is both Vazirmatn and Lalezar fetched on first load. LCP/CLS here are
+fast-machine, no-throttle regression numbers, not field p75; production p75
+still needs the T10.3 device pass. The baseline still confirms the plan's root
+causes: `/` and `/landing/` ship essentially the same ~220–240 KB JS graph,
+chunk `745-*.js` carries the full `radix-ui` barrel (Avatar, Checkbox,
+Collapsible, DropdownMenu, Progress, ScrollArea, Select, Switch, Tabs,
+Tooltip) into it, and `/` paints the provider shell before the hero
+(hero-visible-with-JS-disabled already passes on `/landing/` and is gated for
+`/` behind T1.1). Chunk names changed between builds; identify the barrel by
+its contents, not by the old `923` hash.
+
+
+## Provider setup controls — 2026-10-03
+
+The requested provider onboarding adds accessible duration/time selectors, a
+deposit slider, schedule templates, a username step, and a shared Persian date
+picker. The Persian calendar and popup load on first interaction. Service and
+hours editors and Radix Select are separate dynamic chunks. Control CSS is
+scoped to routes using these controls, not the global layout.
+
+An initial eager implementation measured 206,022 gzip JS bytes for setup and
+183,168 for booking. Splitting controls reduced these to 178,041 and 160,681
+respectively in the final build. Calendar fell from 197,445 to 176,445. This
+is an initial-asset measurement, not field latency or total interaction cost.
+
+The existing per-route budgets predate the new controls and the concurrent
+uncommitted session/performance work. Webpack shared chunk repartitioning also
+changes unrelated route totals; these deltas are not attributed solely to the
+setup changes. The following measured limits are deliberately rebaselined for
+this feature integration. The 2,048-byte tolerance, route coverage, unused-Radix
+checks and export checks remain unchanged. No blanket tolerance increase.
+
+| Route | Metric (gzip bytes) | Previous budget | Integrated measurement / new budget |
+|---|---|---:|---:|
+| `/landing/` | `js_gz` | 142,163 | 144,928 |
+| `/booking/` | `js_gz` | 154,074 | 160,681 |
+| `/booking/` | `css_gz` | 15,920 | 18,207 |
+| `/login/` | `js_gz` | 150,009 | 154,018 |
+| `/account/` | `js_gz` | 149,833 | 153,742 |
+| `/provider/account/` | `js_gz` | 149,833 | 153,742 |
+| `/provider/` | `js_gz` | 174,160 | 177,053 |
+| `/provider/setup/` | `js_gz` | 170,997 | 178,041 |
+| `/provider/setup/` | `css_gz` | 15,920 | 18,207 |
+| `/provider/calendar/` | `js_gz` | 171,218 | 176,445 |
+| `/provider/calendar/` | `css_gz` | 15,920 | 18,207 |
+| `/provider/clients/` | `js_gz` | 168,187 | 172,855 |
+| `/provider/services/` | `js_gz` | 170,998 | 178,041 |
+| `/provider/services/` | `css_gz` | 15,920 | 18,207 |
+| `/provider/hours/` | `js_gz` | 170,998 | 178,041 |
+| `/provider/hours/` | `css_gz` | 15,920 | 18,207 |
+| `/provider/profile/` | `js_gz` | 170,961 | 174,751 |
+| `/business/` | `js_gz` | 165,693 | 172,222 |
+| `/discover/` | `js_gz` | 148,853 | 154,690 |

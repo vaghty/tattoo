@@ -77,3 +77,16 @@
 
 - Landing footer includes the founder-supplied eNamad badge/verification link,
   origin referrer policy and noopener. Preserve its supplied ID/code.
+
+- Provider setup refinement (2026-10-03): five sections now include username before
+  publication; the profile page no longer embeds its editor. Unsaved username or
+  uncertain rename blocks step navigation. Use the shared `DatePicker` and
+  `TimePicker` instead of raw date/time inputs. Persian DayPicker is loaded on
+  first interaction; convert selections with `dateKey` in Asia/Tehran and preserve
+  Gregorian API date strings. Do not use Playwright's replacement Date constructor
+  to test TZDate subclasses; select known grid dates across browser timezones.
+- Common hours templates only replace selected weekdays; unselected days retain
+  existing hours. Rest gaps are encoded as separate open intervals, preserving
+  the current four-interval API. Price input stays integer Rial, with exact Toman
+  words/numbers; deposit previews match the server's half-up whole-Toman rounding.
+  See `docs/provider-setup-refinement.md` for scope and verification.

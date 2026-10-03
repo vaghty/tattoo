@@ -2,28 +2,28 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, CalendarDays, Scissors, Clock3, Users, UserRound } from 'lucide-react';
-import { authClient } from '@/lib/api/auth';
+import { useSession } from './session-provider';
+import { LoadingOrb } from '@/components/ui/loading-orb';
 import type { AuthProfile, MediaFeed } from '@/lib/api/contract';
 
 export function ProfileMenu({knownProfile,profileLoading}:{knownProfile?:AuthProfile|null;profileLoading?:boolean}={}){
- const [loadedProfile,setProfile]=useState<AuthProfile|null>(null);const [localLoading,setLoading]=useState(true);
- const profile=knownProfile===undefined?loadedProfile:knownProfile;const loading=profileLoading??localLoading;const [open,setOpen]=useState(false);const [avatar,setAvatar]=useState('');
+ const providerSession=useSession('provider'),customerSession=useSession('customer');
+ const profile=knownProfile===undefined?(providerSession.status==='authenticated'?providerSession.profile:providerSession.status==='anonymous'&&customerSession.status==='authenticated'?customerSession.profile:null):knownProfile;
+ const loading=profileLoading??(providerSession.status==='unknown'||(providerSession.status==='anonymous'&&customerSession.status==='unknown'));
+ const [open,setOpen]=useState(false),[avatar,setAvatar]=useState('');
  const root=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(knownProfile===undefined)void providerSession.session.ensure()},[knownProfile,providerSession.session]);
+ useEffect(()=>{if(knownProfile===undefined&&providerSession.status==='anonymous')void customerSession.session.ensure()},[knownProfile,providerSession.status,customerSession.session]);
  useEffect(()=>{
-  const p=authClient('provider'),c=authClient('customer');let generation=0;let alive=true;
-  const load=async()=>{const g=++generation;setProfile(null);setAvatar('');setOpen(false);setLoading(true);try{let found:AuthProfile|null=null;
-   if(knownProfile!==undefined){found=knownProfile}else{try{found=await p.profile()}catch{try{found=await c.profile()}catch{}}}
-   let photo='';if(found?.realm==='provider'&&found.memberships.length){try{photo=(await p.call<MediaFeed>('/v1/provider/content')).avatar_media_id}catch{}}
-   if(alive&&g===generation){setProfile(found);setAvatar(photo)}
-  }finally{if(alive&&g===generation)setLoading(false)}};
-  const invalidate=()=>{p.dispose();c.dispose();void load()};
-  const visibility=()=>{if(document.hidden){generation++;p.dispose();c.dispose();setProfile(null);setOpen(false);setLoading(true)}else void load()};
-  const channel='BroadcastChannel'in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=invalidate;
-  document.addEventListener('visibilitychange',visibility);window.addEventListener('barbers-session',invalidate);void load();
-  return()=>{alive=false;generation++;p.dispose();c.dispose();channel?.close();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('barbers-session',invalidate)};
- },[knownProfile?.id,knownProfile===undefined]);
+  let alive=true;setOpen(false);setAvatar('');
+  if(profile?.realm==='provider'&&profile.memberships.length&&!providerSession.suspended){
+   // Avatar is secondary: it never blocks the menu or the page.
+   void providerSession.session.api.call<MediaFeed>('/v1/provider/content').then(feed=>{if(alive)setAvatar(feed.avatar_media_id)}).catch(()=>{});
+  }
+  return()=>{alive=false};
+ },[profile?.id,providerSession.suspended,providerSession.session]);
  useEffect(()=>{const outside=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false)};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside)},[]);
- if(loading)return <span className="profile-loading" role="status">در حال بررسی…</span>;
+ if(loading||providerSession.suspended||customerSession.suspended)return <LoadingOrb label="در حال بررسی…" compact/>;
  if(!profile)return <Link className="header-login" href="/login/">ورود آرایشگر</Link>;
  const provider=profile.realm==='provider';
  const links=provider?[["/","خانه",CalendarDays],["/provider/calendar/","تقویم و وقت خالی",Clock3],["/provider/clients/","مشتری‌ها",Users],["/provider/services/","خدمات",Scissors],["/provider/profile/","پروفایل آرایشگاه",UserRound],["/provider/account/","حساب و مشخصات",UserRound],["/landing/","دربارهٔ وقتی",Scissors]]as const:[["/account/","حساب من",UserRound]]as const;

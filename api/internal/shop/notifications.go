@@ -33,7 +33,7 @@ func (s Store) Notifications(ctx context.Context, actor, before int64, unread bo
 		return out, e
 	}
 	defer tx.Rollback(ctx)
-	rows, e := tx.Query(ctx, `SELECT id::text,kind,title,body,href,created_at,read_at FROM provider_notifications WHERE provider_id=$1 AND ($2::bigint=0 OR id<$2) AND (NOT $3::boolean OR read_at IS NULL) ORDER BY id DESC LIMIT 31`, actor, before, unread)
+	rows, e := tx.Query(ctx, `SELECT id::text,kind,title,body,href,created_at,read_at FROM provider_notifications WHERE provider_id=$1 AND ($2::bigint=0 OR id<$2) AND (NOT $3::boolean OR read_at IS NULL) ORDER BY provider_notifications.id DESC LIMIT 31`, actor, before, unread)
 	if e != nil {
 		return out, e
 	}
@@ -85,6 +85,7 @@ func (s Store) NotificationRevision(ctx context.Context, actor int64) (string, e
 	var revision string
 	e := s.DB.QueryRow(ctx, `SELECT concat_ws(':',
  COALESCE((SELECT revision FROM provider_notification_revisions WHERE provider_id=$1),0),
+ COALESCE((SELECT version FROM businesses WHERE owner_id=$1),0),
  COALESCE((SELECT min(a.hold_expires_at)::text FROM appointments a WHERE a.business_id=(SELECT id FROM businesses WHERE owner_id=$1) AND a.status='held' AND a.hold_expires_at>clock_timestamp()),''),
  (clock_timestamp() AT TIME ZONE 'Asia/Tehran')::date)`, actor).Scan(&revision)
 	return revision, e

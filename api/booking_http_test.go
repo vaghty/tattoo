@@ -44,3 +44,22 @@ func TestBookingHTTPRequiresCustomerIdentity(t *testing.T) {
 		t.Fatalf("cross-origin checkout got %d", rec.Code)
 	}
 }
+
+func TestCalendarHTTPRequiresProviderIdentity(t *testing.T) {
+	service, err := identity.New(nil, bytes.Repeat([]byte{61}, 32), sms.TestSender{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := routes(func(context.Context) error { return nil }, t.TempDir(), &httpapi.Auth{Service: service, Shop: &shop.Store{Identity: service}, Origin: "https://app.test"})
+	for _, tc := range []struct{ method, path string }{{"GET", "/v1/provider/calendar/range?from=2026-10-03&to=2026-10-04"}, {"POST", "/v1/provider/appointments"}, {"PATCH", "/v1/provider/appointments/apt_test/time"}} {
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(`{}`))
+		req.Header.Set("Origin", "https://app.test")
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(&http.Cookie{Name: "customer_session", Value: strings.Repeat("a", 64)})
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("customer-only browser got %d for %s", rec.Code, tc.path)
+		}
+	}
+}

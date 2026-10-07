@@ -1,0 +1,29 @@
+"use client";
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import * as Popover from 'radix-ui/popover';
+import { Clock3, Keyboard, X } from 'lucide-react';
+import type { TimePickerProps } from './time-picker';
+import { dialValue, parseClock } from '@/lib/time-clock';
+import './time-clock.css';
+const pad = (value: number) => String(value).padStart(2, '0');
+
+export default function TimeClockPopover({ label, value, onChange, disabled = false }: TimePickerProps) {
+ const [open, setOpen] = useState(true), [draft, setDraft] = useState(value || '09:00'), [view, setView] = useState<'hours' | 'minutes'>('hours'), [typing, setTyping] = useState(false), [text, setText] = useState(value || '09:00');
+ const hour = Number(draft.slice(0, 2)), minute = Number(draft.slice(3)), selected = view === 'hours' ? hour : minute;
+ const dial = useRef<HTMLDivElement>(null), typed = parseClock(text);
+ function change(n: number) { const next = view === 'hours' ? pad(n) + ':' + pad(minute) : pad(hour) + ':' + pad(n); setDraft(next); setText(next); return next; }
+ function choose(n: number) { const next = change(n); if (view === 'hours') setView('minutes'); else { onChange(next); setOpen(false); } }
+ function at(e: PointerEvent<HTMLDivElement>) { const rect = e.currentTarget.getBoundingClientRect(); return dialValue((e.clientX - rect.left - rect.width / 2) * 256 / rect.width, (e.clientY - rect.top - rect.height / 2) * 256 / rect.height, view); }
+ const radius = view === 'hours' && (hour === 0 || hour > 12) ? 64 : 101, angle = (view === 'hours' ? hour % 12 * 30 : minute * 6) - 90;
+ const numbers = view === 'hours' ? Array.from({ length: 24 }, (_, i) => i) : Array.from({ length: 12 }, (_, i) => i * 5);
+ return <div className="time-field"><span className="control-label">{label}</span><Popover.Root open={open} onOpenChange={next => { setOpen(next); if (next) { setDraft(value || '09:00'); setText(value || '09:00'); setView('hours'); setTyping(false); } }}><Popover.Trigger type="button" className="clock-trigger" disabled={disabled} aria-label={label}><Clock3 size={18}/><bdi>{value || 'انتخاب ساعت'}</bdi></Popover.Trigger><Popover.Portal><Popover.Content className="clock-popover" dir="rtl" aria-label={'انتخاب ' + label} sideOffset={8} collisionPadding={8} align="center" onOpenAutoFocus={e => { e.preventDefault(); requestAnimationFrame(() => dial.current?.focus()); }}>
+  <div className="clock-popover-heading"><span>{label}</span><small>۲۴ ساعته</small><Popover.Close aria-label="بستن ساعت"><X size={17}/></Popover.Close></div>
+  <div className="clock-digital" dir="ltr"><button type="button" aria-label="انتخاب ساعت" aria-pressed={view === 'hours' && !typing} onClick={() => { setView('hours'); setTyping(false); }}>{pad(hour)}</button><span>:</span><button type="button" aria-label="انتخاب دقیقه" aria-pressed={view === 'minutes' && !typing} onClick={() => { setView('minutes'); setTyping(false); }}>{pad(minute)}</button></div>
+  {typing ? <div className="clock-direct"><label>ساعت و دقیقه<input autoFocus aria-label="ورود مستقیم ساعت" inputMode="numeric" dir="ltr" placeholder="HH:mm" maxLength={5} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (typed) { onChange(typed); setOpen(false); } } }}/></label><small>{typed ? 'از 00:00 تا 23:59' : 'ساعت را مانند 14:30 وارد کن.'}</small></div> : <><p className="clock-instruction">{view === 'hours' ? 'ساعت را انتخاب کن' : 'دقیقه را انتخاب کن'}</p><div className="clock-dial" ref={dial} role="radiogroup" tabIndex={0} aria-label={view === 'hours' ? 'ساعت از ۰۰ تا ۲۳' : 'دقیقه از ۰۰ تا ۵۹'} onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); change(at(e)); }} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) change(at(e)); }} onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) { e.currentTarget.releasePointerCapture(e.pointerId); choose(at(e)); } }} onKeyDown={e => { if (['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); const max = view === 'hours' ? 24 : 60; change((selected + (e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : -1) + max) % max); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(selected); } }}>
+   <div className="clock-hand" style={{ width: radius, transform: `rotate(${angle}deg)` }}/><i className="clock-center"/>
+   {numbers.map(n => { const r = view === 'hours' && (n === 0 || n > 12) ? 64 : 101, a = (view === 'hours' ? n % 12 / 12 : n / 60) * 2 * Math.PI; return <button type="button" role="radio" aria-checked={n === selected} aria-label={(view === 'hours' ? 'ساعت ' : 'دقیقه ') + pad(n)} tabIndex={n === (view === 'minutes' ? Math.floor(selected / 5) * 5 : selected) ? 0 : -1} key={n} className={'clock-number ' + (r === 64 ? 'inner' : '')} style={{ left: 128 + Math.sin(a) * r, top: 128 - Math.cos(a) * r } as CSSProperties} onClick={e => { if (e.detail === 0) choose(n); }}>{pad(n)}</button>; })}
+   {view === 'minutes' && minute % 5 !== 0 ? <i className="clock-minute-dot" style={{ left: 128 + Math.sin(minute / 60 * Math.PI * 2) * 101, top: 128 - Math.cos(minute / 60 * Math.PI * 2) * 101 }}/> : null}
+  </div></>}
+  <div className="clock-footer"><button type="button" className="clock-keyboard" aria-label={typing ? 'انتخاب با صفحهٔ ساعت' : 'ورود مستقیم ساعت'} onClick={() => { setTyping(!typing); setText(draft); }}>{typing ? <Clock3 size={20}/> : <Keyboard size={20}/>}</button><span>{typing ? 'HH:mm' : view === 'hours' ? '۱. ساعت' : '۲. دقیقه'}</span><button type="button" className="clock-confirm" disabled={disabled || (typing && !typed)} onClick={() => { onChange(typing ? typed! : draft); setOpen(false); }}>تأیید ساعت</button></div>
+ </Popover.Content></Popover.Portal></Popover.Root></div>;
+}

@@ -97,11 +97,17 @@ type Calendar struct {
 	Appointments []Appointment `json:"appointments"`
 	Free         []Interval    `json:"free"`
 }
+type BookingContact struct {
+	Name  string `json:"name"`
+	Phone string `json:"phone"`
+}
 type Book struct {
-	ClientID  string `json:"client_id"`
-	ServiceID string `json:"service_id"`
-	Date      string `json:"date"`
-	Start     string `json:"start"`
+	NewClient *BookingContact `json:"new_client,omitempty"`
+	End       string          `json:"end,omitempty"`
+	ClientID  string          `json:"client_id"`
+	ServiceID string          `json:"service_id"`
+	Date      string          `json:"date"`
+	Start     string          `json:"start"`
 }
 
 func empty() Workspace {

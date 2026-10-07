@@ -16,7 +16,7 @@ func TestNotificationLifecycleIsolationAndPagination(t *testing.T) {
 	ctx := context.Background()
 	w := saveWorkspace(t, s, actor, true)
 	c := client(t, s, actor)
-	result, e := s.Book(ctx, actor, identity.NewID("key"), Book{c.ID, w.Document.Services[0].ID, time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02"), "10:00"})
+	result, e := s.Book(ctx, actor, identity.NewID("key"), Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02"), Start: "10:00"})
 	a := decode[Appointment](t, result, e)
 	page, e := s.Notifications(ctx, actor, 0, false)
 	if e != nil || len(page.Items) != 1 || page.UnreadCount != 1 {

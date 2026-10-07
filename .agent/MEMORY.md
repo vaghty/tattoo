@@ -90,3 +90,18 @@
   the current four-interval API. Price input stays integer Rial, with exact Toman
   words/numbers; deposit previews match the server's half-up whole-Toman rounding.
   See `docs/provider-setup-refinement.md` for scope and verification.
+
+- Shared calendar (2026-10-03): `components/calendar/` owns the reusable day/week/
+  Persian-month grid and anonymous public-profile calendar. Range APIs read at most
+  42 inclusive days in one snapshot. Public spans never include appointment/client
+  fields; expired checkout holds are excluded without waiting for the worker.
+  Provider range selection uses existing versioned workspace exceptions for closures;
+  bookings accept atomic `new_client` name/phone and optional manual `end`.
+  API calls omitting end retain the service duration. Unknown outcomes retain exact
+  commands. See `docs/calendar.md` and the export-only `calendar.spec.ts` tests.
+- Calendar follow-ups: precise hover preview, duration choice (default 30 minutes),
+  reopening dated closures, and immediate versioned drag/drop appointment movement
+  are supported. Provider calendar listens to SSE invalidations with polling fallback.
+  The global TimePicker now uses a lazy 24-hour analog dial plus validated HH:mm
+  entry, following the user's MUI reference. Calendar column CSS uses unique names
+  to avoid collisions with the weekly-hours editor. See docs/calendar.md.

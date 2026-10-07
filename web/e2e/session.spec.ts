@@ -37,7 +37,7 @@ test('single-click navigation reuses session and workspace across provider route
     calls.push(path);
     if (path.endsWith('/profile')) return route.fulfill({ json: { id: 'p1', realm: 'provider', name: 'آراد', phone: '+989120000000', memberships: [], version: 1 } });
     if (path.endsWith('/workspace')) return route.fulfill({ json: { id: 'w1', version: 1, published: false, document: { name: 'آراد', owner_name: 'آراد', neighborhood: 'تهران', address: 'تهران', services: [], week: [], exceptions: [] } } });
-    if (path.endsWith('/calendar')) return route.fulfill({ json: { appointments: [], free: [], date: '2026-10-03' } });
+    if (path.endsWith('/calendar/range')) return route.fulfill({ json: { days: [{date: new URL(route.request().url()).searchParams.get('from'), spans:[{start:'00:00',end:'24:00',state:'closed'}]}] } });
     return route.fulfill({ json: { items: [], next_cursor: '' } });
   });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -67,7 +67,7 @@ async function providerFixture(page: import('@playwright/test').Page) {
       if (route.request().method() === 'POST') { name = route.request().postDataJSON().document.name; version++; }
       return route.fulfill({ json: { id: 'w1', version, published: false, document: { name, owner_name: 'آراد', neighborhood: 'تهران', address: 'تهران', services: [], week: [], exceptions: [] } } });
     }
-    if (path.endsWith('/calendar')) return route.fulfill({ json: { appointments: [], free: [], date: '2026-10-03' } });
+    if (path.endsWith('/calendar/range')) return route.fulfill({ json: { days: [{date: new URL(route.request().url()).searchParams.get('from'), spans:[{start:'00:00',end:'24:00',state:'closed'}]}] } });
     if (path.endsWith('/content')) return route.fulfill({ json: { items: [], avatar_media_id: '', version: 1 } });
     return route.fulfill({ json: { items: [], next_cursor: '' } });
   });
@@ -78,7 +78,7 @@ test('calendar renders without requesting unused statistics', async ({ page }) =
   const fixture = await providerFixture(page);
   await page.route('**/v1/provider/stats?*', route => route.abort());
   await page.goto('/provider/calendar/');
-  await expect(page.locator('.day-appointments')).toBeVisible();
+  await expect(page.locator('.schedule-scroll')).toBeVisible();
   expect(fixture.calls).not.toContain('/v1/provider/stats');
 });
 
@@ -86,7 +86,7 @@ test('tab privacy preserves an unsaved draft and revalidates before revealing it
   await providerFixture(page);
   await page.goto('/provider/setup/');
   await page.getByRole('button', { name: 'آرایشگاه تو', exact: false }).click();
-  const name = page.getByLabel('نام آرایشگاه', { exact: true });
+  const name = page.getByLabel('نام آرایشگاه (ضروری)', { exact: true });
   await name.fill('پیش‌نویس من');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(name).not.toBeVisible();
@@ -104,8 +104,8 @@ test('saved workspace is shared across navigation without replaying stale cached
   await providerFixture(page);
   await page.goto('/provider/setup/');
   await page.getByRole('button', { name: 'آرایشگاه تو', exact: false }).click();
-  await page.getByLabel('نام آرایشگاه', { exact: true }).fill('نام تازه');
-  await page.getByRole('button', { name: 'ذخیرهٔ تغییرات', exact: true }).click();
+  await page.getByLabel('نام آرایشگاه (ضروری)', { exact: true }).fill('نام تازه');
+  await page.getByRole('button', { name: 'ذخیره و ادامه', exact: true }).click();
   await expect(page.locator('.saved-banner')).toBeVisible();
   await page.getByRole('link', { name: 'پروفایل', exact: true }).click();
   await expect(page.locator('.social-identity')).toContainText('نام تازه');

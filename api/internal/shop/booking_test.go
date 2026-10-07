@@ -181,13 +181,35 @@ func TestCustomerHoldExpiryAndManualCollision(t *testing.T) {
 	r, err = s.CreateBooking(ctx, customer, identity.NewID("key"), checkoutInput(t, w.Username, in, q))
 	booking := decode[map[string]any](t, r, err)
 	id := booking["id"].(string)
+	rangeBefore, err := s.Schedule(ctx, 0, w.Username, in.Date, in.Date)
+	if err != nil {
+		t.Fatal(err)
+	}
+	locked := false
+	for _, span := range rangeBefore.Days[0].Spans {
+		if span.State == "locked" {
+			locked = true
+		}
+	}
+	if !locked {
+		t.Fatal("active hold missing from calendar")
+	}
 	c := client(t, s, provider)
 	tomorrow := time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02")
-	if _, err = s.Book(ctx, provider, identity.NewID("key"), Book{c.ID, w.Document.Services[0].ID, tomorrow, "10:00"}); err == nil {
+	if _, err = s.Book(ctx, provider, identity.NewID("key"), Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: tomorrow, Start: "10:00"}); err == nil {
 		t.Fatal("manual booking displaced customer hold")
 	}
 	if _, err = s.DB.Exec(ctx, `UPDATE appointments SET hold_expires_at=now()-interval '1 minute' WHERE id=$1`, id); err != nil {
 		t.Fatal(err)
+	}
+	rangeAfter, err := s.Schedule(ctx, 0, w.Username, in.Date, in.Date)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, span := range rangeAfter.Days[0].Spans {
+		if span.State == "locked" {
+			t.Fatal("expired hold still locked")
+		}
 	}
 	if _, err = s.ConfirmBooking(ctx, customer, identity.NewID("key"), id, "success"); err == nil {
 		t.Fatal("expired hold confirmed")

@@ -166,7 +166,7 @@ func TestBookingConcurrencySnapshotsAndCalendar(t *testing.T) {
 	c := client(t, s, a)
 	ctx := context.Background()
 	date := time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02")
-	in := Book{c.ID, w.Document.Services[0].ID, date, "10:00"}
+	in := Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: date, Start: "10:00"}
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	success := 0
@@ -197,7 +197,7 @@ func TestBookingConcurrencySnapshotsAndCalendar(t *testing.T) {
 	if cal.Free[0] != (Interval{"09:00", "10:00"}) || cal.Free[1] != (Interval{"10:30", "12:00"}) {
 		t.Fatal(cal.Free)
 	}
-	if _, e = s.Book(ctx, a, identity.NewID("key"), Book{c.ID, in.ServiceID, date, "11:45"}); !errors.Is(e, ErrConflict) {
+	if _, e = s.Book(ctx, a, identity.NewID("key"), Book{ClientID: c.ID, ServiceID: in.ServiceID, Date: date, Start: "11:45"}); !errors.Is(e, ErrConflict) {
 		t.Fatal("partial fit accepted", e)
 	}
 	w.Document.Services[0].Price = "3500000"
@@ -233,7 +233,7 @@ func TestManualLifecycleIncomeAndViews(t *testing.T) {
 	ctx := context.Background()
 	tomorrow := time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02")
 	key := identity.NewID("key")
-	input := Book{c.ID, w.Document.Services[0].ID, tomorrow, "10:00"}
+	input := Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: tomorrow, Start: "10:00"}
 	r, e := s.Book(ctx, a, key, input)
 	booking := decode[Appointment](t, r, e)
 	r, e = s.Book(ctx, a, key, input)
@@ -312,7 +312,7 @@ func TestArchiveKeepsHistoryAndProfileNamesStayConsistent(t *testing.T) {
 	c := client(t, s, a)
 	ctx := context.Background()
 	date := time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02")
-	r, e := s.Book(ctx, a, identity.NewID("key"), Book{c.ID, w.Document.Services[0].ID, date, "10:00"})
+	r, e := s.Book(ctx, a, identity.NewID("key"), Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: date, Start: "10:00"})
 	_ = decode[Appointment](t, r, e)
 	if _, e = s.ArchiveClient(ctx, a, identity.NewID("key"), c.ID, c.Version); e != nil {
 		t.Fatal(e)
@@ -321,7 +321,7 @@ func TestArchiveKeepsHistoryAndProfileNamesStayConsistent(t *testing.T) {
 	if e != nil || len(list.Items) != 1 || !list.Items[0].Archived {
 		t.Fatal(list, e)
 	}
-	if _, e = s.Book(ctx, a, identity.NewID("key"), Book{c.ID, w.Document.Services[0].ID, date, "11:00"}); !errors.Is(e, ErrMissing) {
+	if _, e = s.Book(ctx, a, identity.NewID("key"), Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: date, Start: "11:00"}); !errors.Is(e, ErrMissing) {
 		t.Fatal("archived client booked", e)
 	}
 	cal, e := s.Calendar(ctx, a, date)

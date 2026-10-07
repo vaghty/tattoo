@@ -115,6 +115,14 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		body, e := aHomeCache(r.Context(), a.Principal, date, revision, s, aReadCache)
 		send(w, r, json.RawMessage(body), e)
 	})
+	mount("GET", "calendar/range", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
+		out, e := s.Schedule(r.Context(), session.Principal, "", r.URL.Query().Get("from"), r.URL.Query().Get("to"))
+		send(w, r, out, e)
+	})
+	mux.HandleFunc("GET /v1/public/businesses/{username}/calendar", func(w http.ResponseWriter, r *http.Request) {
+		out, e := s.Schedule(r.Context(), 0, r.PathValue("username"), r.URL.Query().Get("from"), r.URL.Query().Get("to"))
+		send(w, r, out, e)
+	})
 	mount("GET", "calendar", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
 		out, e := s.Calendar(r.Context(), a.Principal, r.URL.Query().Get("date"))
 		send(w, r, out, e)

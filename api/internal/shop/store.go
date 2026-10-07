@@ -324,11 +324,42 @@ func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (post
 			return nil, ErrMissing
 		}
 		end := start.Add(time.Duration(svc.Duration) * time.Minute)
+		if in.End != "" {
+			endMinute, valid := minutes(in.End)
+			if !valid || endMinute-m < 5 || endMinute-m > 480 || (endMinute-m)%5 != 0 {
+				return nil, ErrInvalid
+			}
+			end = d.Add(time.Duration(endMinute) * time.Minute)
+		}
+
 		if !fits(w.Document, start, end) {
 			return nil, ErrConflict
 		}
-		a := Appointment{ID: identity.NewID("apt"), ClientID: in.ClientID, ServiceID: svc.ID, ServiceName: svc.Name, Price: svc.Price, Start: start, End: end, Status: "confirmed", Version: 1, Services: []Service{*svc}, PaymentMode: "manual"}
-		if e = tx.QueryRow(ctx, `SELECT name FROM shop_clients WHERE business_id=$1 AND id=$2 AND NOT archived`, w.ID, in.ClientID).Scan(&a.ClientName); errors.Is(e, pgx.ErrNoRows) {
+
+		clientID := in.ClientID
+		if in.NewClient != nil {
+			if clientID != "" || !validText(in.NewClient.Name, 100, true) {
+				return nil, ErrInvalid
+			}
+			pk, encrypted, err := s.Identity.ProtectContact(in.NewClient.Phone)
+			if err != nil {
+				return nil, ErrInvalid
+			}
+			clientID = identity.NewID("cli")
+			_, err = tx.Exec(ctx, `INSERT INTO shop_clients(id,business_id,name,phone_key,phone_cipher) VALUES($1,$2,$3,$4,$5)`, clientID, w.ID, in.NewClient.Name, pk, encrypted)
+			var pe *pgconn.PgError
+			if errors.As(err, &pe) && pe.Code == "23505" {
+				return nil, ErrContact
+			}
+			if err != nil {
+				return nil, err
+			}
+			if err = event(ctx, tx, actor, w.ID, "client.saved", clientID); err != nil {
+				return nil, err
+			}
+		}
+		a := Appointment{ID: identity.NewID("apt"), ClientID: clientID, ServiceID: svc.ID, ServiceName: svc.Name, Price: svc.Price, Start: start, End: end, Status: "confirmed", Version: 1, Services: []Service{*svc}, PaymentMode: "manual"}
+		if e = tx.QueryRow(ctx, `SELECT name FROM shop_clients WHERE business_id=$1 AND id=$2 AND NOT archived`, w.ID, clientID).Scan(&a.ClientName); errors.Is(e, pgx.ErrNoRows) {
 			return nil, ErrMissing
 		}
 		if e != nil {

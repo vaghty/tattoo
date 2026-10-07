@@ -3699,6 +3699,110 @@
           }
         }
       }
+    },
+    "/v1/provider/calendar/range": {
+      "get": {
+        "operationId": "providerCalendarRange",
+        "summary": "Read up to 42 inclusive calendar days; public responses contain only anonymous availability spans",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Calendar range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarRange"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/businesses/{username}/calendar": {
+      "get": {
+        "operationId": "publicCalendarRange",
+        "summary": "Read up to 42 inclusive calendar days; public responses contain only anonymous availability spans",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Calendar range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarRange"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4256,15 +4360,33 @@
           },
           "start": {
             "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "new_client": {
+            "type": "object",
+            "required": [
+              "name",
+              "phone"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            }
           }
         },
         "required": [
-          "client_id",
           "service_id",
           "date",
           "start"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Provide exactly one of client_id or new_client. Optional end overrides duration (5–480 minutes, multiple of 5); service price is preserved."
       },
       "ResourceID": {
         "type": "object",
@@ -5143,6 +5265,69 @@
           },
           "devices": {
             "type": "integer"
+          }
+        }
+      },
+      "CalendarSpan": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "state"
+        ],
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "free",
+              "closed",
+              "locked",
+              "booked"
+            ]
+          }
+        }
+      },
+      "CalendarDay": {
+        "type": "object",
+        "required": [
+          "date",
+          "spans"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarSpan"
+            }
+          },
+          "appointments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Appointment"
+            }
+          }
+        }
+      },
+      "CalendarRange": {
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarDay"
+            }
           }
         }
       }

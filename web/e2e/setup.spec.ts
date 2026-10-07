@@ -60,8 +60,9 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await page.getByRole('button', { name: 'اعمال به ۶ روز انتخاب‌شده' }).click();
   await page.getByRole('switch', { name: 'روز کاری پنجشنبه', exact: true }).uncheck();
   await page.getByRole('button', { name: 'ویرایش شنبه', exact: true }).click();
-  await page.getByRole('combobox', { name: 'ساعت شروع شنبه بازه 1', exact: true }).click();
-  await page.getByRole('option', { name: '10', exact: true }).click();
+  await page.getByRole('button', { name: 'شروع شنبه بازه 1', exact: true }).click();
+  await page.getByRole('radio', { name: 'ساعت 10', exact: true }).click();
+  await page.getByRole('radio', { name: 'دقیقه 00', exact: true }).click();
   await page.screenshot({ path: info.outputPath('hours-mobile.png'), fullPage: true });
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
   await page.getByRole('button', { name: 'ذخیره و ادامه' }).click();
@@ -120,8 +121,9 @@ test('invalid service price and overlapping schedule remain editable without sav
   await page.getByRole('button', { name: 'بستن', exact: true }).click();
   await page.goto('/provider/hours/');
   await page.getByRole('button', { name: 'ویرایش شنبه', exact: true }).click();
-  await page.getByRole('combobox', { name: 'ساعت پایان شنبه بازه 1' }).click();
-  await page.getByRole('option', { name: '08', exact: true }).click();
+  await page.getByRole('button', { name: 'پایان شنبه بازه 1', exact: true }).click();
+  await page.getByRole('radio', { name: 'ساعت 08', exact: true }).click();
+  await page.getByRole('radio', { name: 'دقیقه 00', exact: true }).click();
   await expect(page.locator('.day-details').getByRole('alert')).toContainText('پایان هر بازه');
   await page.getByRole('button', { name: 'ذخیرهٔ تغییرات' }).click();
   expect(f.writes).toHaveLength(0);

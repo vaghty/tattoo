@@ -10,9 +10,10 @@ The landing profile menu supports hover, click, keyboard focus and Escape.
 - `/` (also `/provider/`): today's appointments with explicit start/completion, actual recorded
   receipts, clients with appointments, deduplicated profile views and simple
   recommendations based on the shop's saved state.
-- `/provider/calendar/`: day selection, appointment list, free intervals, manual
-  creation, movement and cancellation. Dates display in Persian; all schedule
-  arithmetic uses Asia/Tehran. Native date fields transport Gregorian ISO dates.
+- `/provider/calendar/`: shared day/week/Persian-month hourly calendar, manual
+  booking with inline walk-in contacts, range closures, movement, cancellation and
+  service progress. Dates display in Persian; API dates remain Gregorian ISO and
+  all schedule arithmetic uses Asia/Tehran. See [calendar](calendar.md).
 - `/provider/services/`: editable name, integer Rial price, five-minute duration
   increments, deposit percentage, archive and restore. Archived services cannot
   be selected for new appointments. Existing appointment snapshots do not change.

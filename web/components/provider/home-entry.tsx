@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useSession } from '@/components/auth/session-provider';
-import { SessionLoading } from '@/components/ui/loading-orb';
+import { SessionLoading } from '@/components/ui/loading';
 import { RequestState } from '@/components/ui/request-state';
 
 const Home = dynamic(() => import('./home').then(module => module.HomeScreen), { loading: () => <SessionLoading/> });

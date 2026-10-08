@@ -64,3 +64,15 @@ test('reads with caller abort signals remain independent',async()=>{
  let count=0;const client=createClient(async()=>{count++;return response(200,{})});
  await Promise.all([client.request('/v1/provider/home',{signal:new AbortController().signal}),client.request('/v1/provider/home',{signal:new AbortController().signal})]);assert.equal(count,2);
 });
+
+test('known offline commands never send or become an uncertain commit', async () => {
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:false}});
+ try {
+  let requests=0;const client=createClient(async()=>{requests++;return response(200,{saved:true})});
+  await assert.rejects(client.request('/v1/provider/clients',{method:'POST',key:'one',body:{name:'draft'}}),e=>e.code==='network.offline'&&!e.outcomeUnknown);
+  assert.equal(requests,0);
+ } finally {
+  if(descriptor)Object.defineProperty(globalThis,'navigator',descriptor);else delete globalThis.navigator;
+ }
+});

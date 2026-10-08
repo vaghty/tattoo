@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ConnectionStatus } from '@/components/ui/connection-status';
 import PWA from "./pwa";
 import "./globals.css";
 import { SessionProvider } from '@/components/auth/session-provider';
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "وقتی", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#ca2a02" };
+export const viewport: Viewport = { themeColor: "#ca2a02", viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head><link rel="preload" href="/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></head>
       <body>
         <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider><ConnectionStatus/>{children}</SessionProvider>
         <PWA />
       </body>
     </html>

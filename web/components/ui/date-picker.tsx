@@ -1,10 +1,11 @@
 "use client";
+import { LoadingPanel } from "@/components/ui/loading";
 import "@/components/ui/setup-controls.css";
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { CalendarDays } from 'lucide-react';
 import { dateLabel } from '@/lib/format';
-const DatePickerPopover = dynamic(() => import('./date-picker-popover'), { ssr: false, loading: () => <p role="status" className="field-note">در حال آماده‌کردن تقویم…</p> });
+const DatePickerPopover = dynamic(() => import('./date-picker-popover'), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن تقویم…" size="sm" minHeight={80}/> });
 export function DatePicker(props: { label: string; value: string; onChange: (value: string) => void; min?: string; max?: string; disabled?: boolean }) {
   const [activated, setActivated] = useState(false);
   if (activated) return <DatePickerPopover {...props}/>;

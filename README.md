@@ -2,6 +2,9 @@
 
 Minimal foundation for vaghty.com: Next.js + TypeScript + Yarn, one Go HTTP server, Postgres, and Redis. The Go server serves the exported frontend and `/v1/*` API on the same origin in production.
 
+Current pilot scope, verified checks and launch gaps: [MVP readiness](docs/mvp-readiness.md).
+Shared frontend conventions: [loading and state](docs/loading-and-state.md).
+
 ## Monorepo layout and commands
 
 This directory is one Git repository containing the complete application:
@@ -121,17 +124,17 @@ go vet ./...
 
 ## Scope
 
-This is a working application foundation and an honest prelaunch homepage, not a completed booking product. Phone OTP authentication and realm-specific account screens are implemented. Provider setup, published catalogs, working hours, manual appointments, clients, daily operations and profile media are implemented. Online customer booking and payment rails are not implemented yet. Identity data persists in Postgres; no fake catalog listings are added. Postgres and Redis clients are connected through readiness checks; cache behavior will be added with the first feature needing it.
+This is a working application foundation and an honest prelaunch homepage, not a completed booking product. Phone OTP authentication and realm-specific account screens are implemented. Provider setup, published catalogs, working hours, manual appointments, clients, daily operations and profile media are implemented. Customer availability, quotes, holds, confirmation and receipts are implemented; production payment rails are not. Start with the owner-operated manual CRM pilot described in the readiness report. Identity data persists in Postgres; no fake catalog listings are added. Postgres and Redis clients are connected through readiness checks; cache behavior will be added with the first feature needing it.
 
 The logo comes from `../assets/da7xU-removebg-preview.svg`; colors and typography follow `../ui/vaghty-design-system.html` and the provider prototype. Fonts are local with licenses in `web/public/fonts/`. Product invariants remain defined in `../docs/backend/00-CANON.md`.
 
 ## Open the local app
 
-The configured Docker runtime is available at
-[real phone login](http://127.0.0.1:18081/login/) once `docker compose up -d --wait`
-completes. It uses the existing approved Kavenegar template and a private local
-`.env`; entering your phone requests a real SMS. Actual handset receipt and public
-staging HTTPS remain acceptance gates.
+A real-SMS runtime requires your approved Kavenegar template, private `.env`,
+and the deployment settings below. Configure `PORT` for the intended loopback
+port before running `docker compose up -d --wait`. No live credentials or public
+deployment are supplied by this checkout. Actual handset receipt and public
+HTTPS remain acceptance gates.
 
 For deterministic development without sending SMS:
 

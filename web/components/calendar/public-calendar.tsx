@@ -1,10 +1,11 @@
 "use client";
+import { LoadingPanel } from "@/components/ui/loading";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/api/client';
 import type { CalendarRange } from '@/lib/api/contract';
 import { today } from '@/lib/format';
 import dynamic from 'next/dynamic';
-const Schedule = dynamic(() => import('@/components/calendar/schedule').then(m => m.Schedule), { ssr: false, loading: () => <p role="status">در حال آماده‌کردن تقویم…</p> });
+const Schedule = dynamic(() => import('@/components/calendar/schedule').then(m => m.Schedule), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن تقویم…" size="sm" minHeight={80}/> });
 export function PublicCalendar({ username }: { username: string }) {
  const [date, setDate] = useState(today), api = useRef(createClient());
  useEffect(() => { const client = api.current; return () => client.dispose(); }, []);

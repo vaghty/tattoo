@@ -5,6 +5,8 @@ import { addDays } from '../components/calendar/model';
 import { today } from '../lib/format';
 const date = addDays(today(), 1);
 test.beforeEach(async ({ page }) => {
+ // These businesses are API fixtures, not rows in the real server database.
+ await page.route('**/business/@*', async route => route.fulfill({body:await readFile(resolve('out/business/index.html')),contentType:'text/html'}));
  if (process.env.PLAYWRIGHT_EXPORT !== '1') return;
  await page.route('**/*', async route => {
   let path = new URL(route.request().url()).pathname;

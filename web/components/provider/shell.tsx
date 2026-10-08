@@ -6,7 +6,7 @@ import { Clock3, Scissors, UserRound, House } from 'lucide-react';
 import type { AuthProfile, Workspace } from '@/lib/api/contract';
 import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SessionLoading } from '@/components/ui/loading-orb';
+import { SessionLoading } from '@/components/ui/loading';
 import { ProfileMenu } from '@/components/auth/profile-menu';
 import { useSession, type SessionAPI } from '@/components/auth/session-provider';
 import { today } from '@/lib/format';

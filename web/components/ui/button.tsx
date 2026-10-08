@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as Slot from "radix-ui/slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Loading } from "./loading";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -12,8 +13,8 @@ const buttonVariants = cva(
   }, size: { default: "", sm: "min-h-11 px-3 py-2 text-xs", icon: "size-11 p-0" } }, defaultVariants: { variant: "default", size: "default" } }
 );
 
-function Button({ className, variant, size, asChild = false, ...props }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+function Button({ className, variant, size, asChild = false, loading = false, loadingLabel = "در حال ذخیره…", disabled, children, ...props }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean; loading?: boolean; loadingLabel?: string }) {
   const Component = asChild ? Slot.Root : "button";
-  return <Component data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+  return <Component data-slot="button" className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>{asChild ? children : <>{loading ? <Loading label={loadingLabel} size="sm" layout="inline" hideLabel/> : null}{children}</>}</Component>;
 }
 export { Button, buttonVariants };

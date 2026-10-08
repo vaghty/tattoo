@@ -3716,15 +3716,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"thinking-orbs@npm:^0.3.2":
-  version: 0.3.2
-  resolution: "thinking-orbs@npm:0.3.2"
-  peerDependencies:
-    react: ">=18.0.0"
-  checksum: 10c0/9cd35f72948696b725b1ee3927628ffa022b2152b5bf85fd8313d7bed9ec376b30fadf7f43ecbef8f963e69b7e2b7b3abca3e9b6570c0ad834da24b971eb5aa1
-  languageName: node
-  linkType: hard
-
 "tinyglobby@npm:^0.2.12":
   version: 0.2.17
   resolution: "tinyglobby@npm:0.2.17"
@@ -3843,7 +3834,6 @@ __metadata:
     react-dom: "npm:19.2.8"
     tailwind-merge: "npm:^3.7.0"
     tailwindcss: "npm:^4.3.3"
-    thinking-orbs: "npm:^0.3.2"
     tw-animate-css: "npm:^1.4.0"
     typescript: "npm:5.9.3"
   languageName: unknown

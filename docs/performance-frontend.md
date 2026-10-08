@@ -134,3 +134,20 @@ checks and export checks remain unchanged. No blanket tolerance increase.
 | `/provider/profile/` | `js_gz` | 170,961 | 174,751 |
 | `/business/` | `js_gz` | 165,693 | 172,222 |
 | `/discover/` | `js_gz` | 148,853 | 154,690 |
+
+## Shared recovery/loading refinement — 2026-10-08
+
+The new global offline indicator, route error boundary, command offline check,
+configurable loading primitives and request recovery add about 2–4 KiB gzip to
+most initial route graphs compared with the previous measurement. This is an
+explicit feature-cost decision, not a performance improvement claim. An initial
+implementation accidentally imported class-merging/button utilities into public
+fallbacks (+14 KiB on landing); those dependencies were removed from those paths.
+The final landing graph is approximately 148 KiB gzip rather than 145 KiB.
+
+Update only the measured JS ceilings in `perf-budgets.json` for these features;
+retain the existing 2,048-byte tolerance and CSS/HTML ceilings. Browser LCP/CLS,
+raw-script ceilings, unused-primitive checks and lazy push guards remain enforced.
+Thinking Orbs is removed entirely; no replacement canvas or animation package is
+added. Skeletons announce a polite status; busy is applied to retained content,
+not to the status node itself, to avoid suppressing announcements.

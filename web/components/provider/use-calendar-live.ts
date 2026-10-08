@@ -17,11 +17,13 @@ export function useCalendarLive(onChange: () => void) {
    stream.addEventListener('session-expired', () => { stream?.close(); stream = null; setLive(false); window.dispatchEvent(new Event('barbers-provider-revalidate')); });
    stream.onerror = () => setLive(false);
   };
-  const visibility = () => { if (document.hidden) { stream?.close(); stream = null; setLive(false); clearTimeout(timer); timer = undefined; } else connect(); };
+  const poll = setInterval(() => { if (navigator.onLine) refresh(); }, 30000);
+  const visibility = () => { if (document.hidden) { stream?.close(); stream = null; setLive(false); clearTimeout(timer); timer = undefined; } else { connect(); refresh(); } };
+  const online = () => { connect(); refresh(); };
   const offline = () => { stream?.close(); stream = null; setLive(false); };
-  const message = (event: MessageEvent) => { if (event.data?.type === 'barbers-notifications-refresh') refresh(); };
-  connect(); document.addEventListener('visibilitychange', visibility); window.addEventListener('online', connect); window.addEventListener('offline', offline); window.addEventListener('barbers-notifications-refresh', refresh); navigator.serviceWorker?.addEventListener('message', message);
-  return () => { stream?.close(); clearTimeout(timer); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('online', connect); window.removeEventListener('offline', offline); window.removeEventListener('barbers-notifications-refresh', refresh); navigator.serviceWorker?.removeEventListener('message', message); };
+  const message = (event: MessageEvent) => { if (event.data?.type === 'barbers-notification') refresh(); };
+  connect(); document.addEventListener('visibilitychange', visibility); window.addEventListener('online', online); window.addEventListener('offline', offline); window.addEventListener('barbers-notifications-refresh', refresh); navigator.serviceWorker?.addEventListener('message', message);
+  return () => { clearInterval(poll); stream?.close(); clearTimeout(timer); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('online', online); window.removeEventListener('offline', offline); window.removeEventListener('barbers-notifications-refresh', refresh); navigator.serviceWorker?.removeEventListener('message', message); };
  }, []);
  return live;
 }

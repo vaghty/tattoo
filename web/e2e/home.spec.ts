@@ -101,7 +101,8 @@ test('protected shell reserves loading space with reduced motion',async({page})=
  await page.goto('/');
  const skeleton=page.locator('.provider-main > .loading-skeleton');
  await expect(skeleton).toBeVisible();
- await expect(skeleton).toHaveAttribute('aria-busy','true');
+ await expect(skeleton).toHaveAttribute('role','status');
+ await expect(skeleton).toHaveAttribute('aria-live','polite');
  await expect(skeleton.locator('.skeleton-row b').first()).toHaveCSS('animation-name','none');
  await expect(page.locator('.dh-overview')).toHaveCount(0);
  release();await expect(page.locator('.dh-overview')).toBeVisible();

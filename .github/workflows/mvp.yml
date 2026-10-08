@@ -1,0 +1,52 @@
+name: MVP checks
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: mvp-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.0'
+          cache-dependency-path: api/go.sum
+      - name: Pinned Yarn
+        run: |
+          npm install --prefix "$RUNNER_TEMP/barbers-yarn" @yarnpkg/cli-dist@4.18.0
+          echo "$RUNNER_TEMP/barbers-yarn/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: make install
+      - run: docker compose -f compose.test.yaml up -d --wait
+      - name: Go integration and race tests
+        working-directory: api
+        env:
+          TEST_DATABASE_URL: postgres://barbers_test:local-test-only@127.0.0.1:15432/barbers_test?sslmode=disable
+        run: go test -p 1 -race -count=1 ./... && go vet ./...
+      - run: python3 scripts/test_dev.py
+      - name: Frontend checks
+        working-directory: web
+        run: yarn test && yarn build && yarn typecheck && yarn verify
+      - name: Browser setup
+        working-directory: web
+        run: yarn playwright install --with-deps chromium
+      - name: Browser acceptance
+        working-directory: web
+        run: yarn test:e2e
+      - name: Dependency advisory gate
+        working-directory: web
+        run: yarn npm audit --all --recursive
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: web/test-results/
+          retention-days: 7
+      - if: always()
+        run: docker compose -f compose.test.yaml down

@@ -144,10 +144,11 @@ test.describe('server-rendered first paint', () => {
   });
 });
 
-// T3.1: enable when the demo moved behind a real on-demand import. The test
+// The demo lives behind a real on-demand import. The test
 // discovers the demo chunk by scrolling to `#demo` and then proves a fresh
 // first load never requests that chunk before the visitor approaches it.
-test.fixme('landing does not download the demo chunk on first load', async ({ page }) => {
+test('offscreen mobile demo loads on approach, not before', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 350 });
   await anonymousFixture(page);
   const scripts: string[] = [];
   page.on('request', request => { if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname); });
@@ -155,6 +156,7 @@ test.fixme('landing does not download the demo chunk on first load', async ({ pa
   await expect(page.locator('.hero')).toBeVisible();
   await expect(page.locator('#demo')).toBeAttached();
   await page.waitForTimeout(400);
+  expect(await page.locator('.deferred-demo').evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(550);
   const before = new Set(scripts);
   await page.locator('#demo').scrollIntoViewIfNeeded();
   await page.waitForTimeout(1000);

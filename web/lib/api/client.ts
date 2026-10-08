@@ -71,6 +71,11 @@ export function createClient(fetcher: typeof fetch = fetch) {
     const ownGeneration = generation;
     const method = options.method ?? "GET";
     const mutation = method !== "GET";
+    // No command has left the browser yet: this is a known failure, not an
+    // uncertain server commit. Never queue private writes for an automatic replay.
+    if (mutation && typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new RequestError(0, { code: 'network.offline', message: 'آفلاین هستی؛ تغییرات ارسال نشد. پس از اتصال دوباره ذخیره کن.', request_id: '' });
+    }
     if (mutation) invalidateReads();
     const ownReadGeneration = readGeneration;
     const controller = new AbortController();

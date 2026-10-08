@@ -23,7 +23,7 @@ test('anonymous entry never paints protected navigation while identity is pendin
   await page.goto('/');
   await expect(page.locator('.provider-sidebar')).toHaveCount(0);
   await expect(page.locator('.session-loading')).toBeVisible();
-  await expect(page.locator('.loading-orb canvas')).toBeVisible();
+  await expect(page.locator('.loading-status')).toBeVisible();
   await page.screenshot({ path: info.outputPath('neutral-loading.png') });
   release();
   await expect(page.locator('.hero')).toBeVisible();

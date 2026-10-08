@@ -131,6 +131,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
     };
     const focus = () => { if (!document.hidden) for (const session of Object.values(sessions)) if (session.active()) void session.ensure(); };
+    const online = () => { if (!document.hidden) for (const session of Object.values(sessions)) if (session.active()) void session.resume(); };
     const changed = (event: Event | MessageEvent) => {
       const realm = event instanceof MessageEvent ? event.data?.realm : (event as CustomEvent<{ realm?: Realm }>).detail?.realm;
       const realms: Realm[] = realm === 'provider' || realm === 'customer' ? [realm] : ['provider', 'customer'];
@@ -141,13 +142,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (channel) channel.onmessage = changed;
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('focus', focus);
-    window.addEventListener('online', focus);
+    window.addEventListener('online', online);
     window.addEventListener('barbers-session', changed);
     window.addEventListener('barbers-provider-revalidate', revalidate);
     return () => {
       channel?.close(); Object.values(sessions).forEach(session => session.reset());
       document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('focus', focus); window.removeEventListener('online', focus);
+      window.removeEventListener('focus', focus); window.removeEventListener('online', online);
       window.removeEventListener('barbers-session', changed);
       window.removeEventListener('barbers-provider-revalidate', revalidate);
     };

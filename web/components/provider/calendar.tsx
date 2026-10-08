@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPanel } from "@/components/ui/loading";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import dynamic from 'next/dynamic';
-const Schedule = dynamic(() => import('@/components/calendar/schedule').then(m => m.Schedule), { ssr: false, loading: () => <p role="status">در حال آماده‌کردن تقویم…</p> });
+const Schedule = dynamic(() => import('@/components/calendar/schedule').then(m => m.Schedule), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن تقویم…" size="sm" minHeight={80}/> });
 import { closeRange, openRange, minute, clock, type Selection } from '@/components/calendar/model';
 import { useCommand } from './use-command';
 import { useCalendarLive } from './use-calendar-live';
@@ -103,7 +104,7 @@ function Calendar({ ctx }: { ctx: ProviderContext }) {
     {editor === 'close' ? <p>فقط همین تاریخ تغییر می‌کند. اگر نوبتی در این بازه باشد، زمان بسته نمی‌شود.</p> : null}
     {editor === 'cancel' ? <p>نوبت {appointment?.client_name} لغو و زمان آن آزاد می‌شود. این کار بازپرداخت بانکی انجام نمی‌دهد.</p> : null}
     {editor === 'progress' && appointment?.status === 'in_progress' ? <label>مبلغ دریافت‌شده (ریال)<input required inputMode="numeric" pattern="[0-9]+" maxLength={12} value={collected} onChange={e => setCollected(e.target.value)}/><small>فقط مبلغی که واقعاً خارج از برنامه دریافت کردی.</small></label> : null}
-   </fieldset><Button type="submit" disabled={cmd.busy || (!cmd.unknown && ((['book', 'close', 'open', 'move'].includes(editor) && !selection.start) || (['book', 'close', 'open'].includes(editor) && !selection.end)))}>{cmd.busy ? 'در حال ذخیره…' : cmd.unknown ? 'بررسی نتیجهٔ همان درخواست' : editor === 'book' ? 'ثبت نوبت' : editor === 'open' ? 'تأیید بازکردن بازه' : editor === 'close' ? 'تأیید بستن بازه' : editor === 'move' ? 'ذخیرهٔ زمان تازه' : editor === 'cancel' ? 'تأیید لغو نوبت' : 'تأیید و ذخیره'}</Button>
+   </fieldset><Button type="submit" loading={cmd.busy} disabled={cmd.busy || (!cmd.unknown && ((['book', 'close', 'open', 'move'].includes(editor) && !selection.start) || (['book', 'close', 'open'].includes(editor) && !selection.end)))}>{cmd.busy ? 'در حال ذخیره…' : cmd.unknown ? 'بررسی نتیجهٔ همان درخواست' : editor === 'book' ? 'ثبت نوبت' : editor === 'open' ? 'تأیید بازکردن بازه' : editor === 'close' ? 'تأیید بستن بازه' : editor === 'move' ? 'ذخیرهٔ زمان تازه' : editor === 'cancel' ? 'تأیید لغو نوبت' : 'تأیید و ذخیره'}</Button>
    {cmd.error && !cmd.unknown ? <Button type="button" variant="outline" onClick={async () => { setEditor(null); setRevision(n => n + 1); try { ctx.setWorkspace(await ctx.api.call<Workspace>('/v1/provider/workspace', { fresh: true })); } catch (e) { if (e instanceof Error) setError(e); } }}>خواندن تقویم تازه</Button> : null}
    </form> : null}
   </DialogContent></Dialog>

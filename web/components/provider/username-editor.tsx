@@ -29,7 +29,7 @@ export function UsernameEditor({ctx,onBlockedChange}:{ctx:ProviderContext;onBloc
    <p className="control-help">{changed?'آزاد بودن این آدرس هنگام ذخیره بررسی می‌شود.':'این آدرس برای آرایشگاه تو ثبت شده؛ می‌توانی همین را نگه داری.'}</p>
    {changed?<button type="button" className="text-action" disabled={cmd.busy||cmd.unknown} onClick={()=>setValue(ctx.workspace.username)}>نگه داشتن آدرس فعلی</button>:null}
    <RequestState error={error??cmd.error}/>
-   <div className="action-row"><Button type="submit" disabled={cmd.busy||(!cmd.unknown&&(!valid||!changed))}>{cmd.busy?'در حال ذخیره…':cmd.unknown?'بررسی نتیجهٔ درخواست':'ذخیرهٔ نام کاربری'}</Button><Button type="button" variant="outline" onClick={()=>void copy()}><Copy size={16}/>{copied?'کپی شد':'کپی لینک فعلی'}</Button>{(error||cmd.error)&&!cmd.unknown?<Button type="button" variant="outline" onClick={()=>void refresh()}>خواندن نسخهٔ تازه</Button>:null}</div>
+   <div className="action-row"><Button type="submit" loading={cmd.busy} disabled={cmd.busy||(!cmd.unknown&&(!valid||!changed))}>{cmd.busy?'در حال ذخیره…':cmd.unknown?'بررسی نتیجهٔ درخواست':'ذخیرهٔ نام کاربری'}</Button><Button type="button" variant="outline" onClick={()=>void copy()}><Copy size={16}/>{copied?'کپی شد':'کپی لینک فعلی'}</Button>{(error||cmd.error)&&!cmd.unknown?<Button type="button" variant="outline" onClick={()=>void refresh()}>خواندن نسخهٔ تازه</Button>:null}</div>
    {saved?<p role="status" className="saved-banner"><Check size={16}/>آدرس صفحه ذخیره شد.</p>:null}
   </form>
  </section>;

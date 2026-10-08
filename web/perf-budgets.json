@@ -1,79 +1,79 @@
 {
-  "note": "Per-route gzip budgets for the static export. Measured baseline 2026-10-03; ratchet down after each performance phase, never up without a recorded reason in docs/performance-frontend.md. polyfills-*.js is excluded from js_gz because module-capable browsers never fetch it.",
+  "note": "JS baselines measured 2026-10-08 after shared offline/loading/error recovery. Feature cost documented in docs/performance-frontend.md. CSS/HTML ceilings and 2048-byte tolerance retained. No increases without documented reasons.",
   "tolerance_bytes": 2048,
   "routes": {
     "/": {
-      "js_gz": 175653,
+      "js_gz": 159470,
       "css_gz": 19072,
       "html_gz": 10325
     },
     "/landing/": {
-      "js_gz": 144928,
+      "js_gz": 148122,
       "css_gz": 15920,
       "html_gz": 14977
     },
     "/booking/": {
-      "js_gz": 160681,
+      "js_gz": 164052,
       "css_gz": 18207,
       "html_gz": 2209
     },
     "/login/": {
-      "js_gz": 154018,
+      "js_gz": 156368,
       "css_gz": 15920,
       "html_gz": 2192
     },
     "/account/": {
-      "js_gz": 153742,
+      "js_gz": 156202,
       "css_gz": 15920,
       "html_gz": 2353
     },
     "/provider/account/": {
-      "js_gz": 153742,
+      "js_gz": 156202,
       "css_gz": 15920,
       "html_gz": 2404
     },
     "/provider/": {
-      "js_gz": 177053,
+      "js_gz": 180652,
       "css_gz": 19072,
       "html_gz": 2999
     },
     "/provider/setup/": {
-      "js_gz": 178041,
+      "js_gz": 181610,
       "css_gz": 18207,
       "html_gz": 2987
     },
     "/provider/calendar/": {
-      "js_gz": 176445,
+      "js_gz": 180937,
       "css_gz": 18207,
       "html_gz": 2956
     },
     "/provider/clients/": {
-      "js_gz": 172855,
+      "js_gz": 175719,
       "css_gz": 15920,
       "html_gz": 2930
     },
     "/provider/services/": {
-      "js_gz": 178041,
+      "js_gz": 181609,
       "css_gz": 18207,
       "html_gz": 3014
     },
     "/provider/hours/": {
-      "js_gz": 178041,
+      "js_gz": 181609,
       "css_gz": 18207,
       "html_gz": 3018
     },
     "/provider/profile/": {
-      "js_gz": 174751,
+      "js_gz": 177331,
       "css_gz": 15920,
       "html_gz": 2951
     },
     "/business/": {
-      "js_gz": 172222,
+      "js_gz": 175983,
       "css_gz": 15920,
       "html_gz": 2421
     },
     "/discover/": {
-      "js_gz": 154690,
+      "js_gz": 157233,
       "css_gz": 15920,
       "html_gz": 2520
     }

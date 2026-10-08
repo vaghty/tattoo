@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPanel } from "@/components/ui/loading";
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -11,7 +12,7 @@ import { RequestState } from '@/components/ui/request-state';
 import type { ProviderContext } from './shell';
 import type { ProviderNotifications as Inbox } from '@/lib/api/contract';
 
-const PushSettingsModule = dynamic(() => import('@/components/provider/push-settings').then(module => module.PushSettings), { ssr: false, loading: () => <p role="status">در حال آماده‌سازی تنظیمات دستگاه…</p> });
+const PushSettingsModule = dynamic(() => import('@/components/provider/push-settings').then(module => module.PushSettings), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌سازی تنظیمات دستگاه…" size="sm" minHeight={80}/> });
 
 // T2.4: the push/Firebase config module must not ship with the dashboard; it
 // loads only after the user asks for this device.

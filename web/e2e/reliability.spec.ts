@@ -1,0 +1,62 @@
+import { test, expect, type Page } from '@playwright/test';
+test.use({serviceWorkers:'block'});
+async function fixture(page:Page) {
+ let calendarReads=0;
+ await page.route('**/v1/**',route=>{
+  const url=new URL(route.request().url()),path=url.pathname;
+  if(path.endsWith('/profile'))return route.fulfill({json:{id:'p1',realm:'provider',name:'آراد',phone:'+989120000000',memberships:[],version:1}});
+  if(path.endsWith('/workspace'))return route.fulfill({json:{id:'w1',version:1,published:false,document:{name:'آرایشگاه',services:[],week:[],exceptions:[]}}});
+  if(path.endsWith('/calendar/range')){calendarReads++;return route.fulfill({json:{days:[{date:url.searchParams.get('from'),spans:[{start:'00:00',end:'24:00',state:'closed'}],appointments:[]}]}})}
+  if(path.endsWith('/notifications/stream'))return route.abort();
+  return route.fulfill({json:{items:[],next_cursor:''}});
+ });
+ return {reads:()=>calendarReads};
+}
+test('loading is accessible, reduced-motion aware and never loads a canvas engine',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:320,height:760});
+ let release!:()=>void;const wait=new Promise<void>(r=>{release=r});
+ await page.route('**/v1/**',async route=>{await wait;await route.fulfill({status:401,json:{code:'auth.session_expired',message:'وارد شوید'}})});
+ await page.goto('/');
+ await expect(page.locator('.session-loading .loading-status')).toBeVisible();
+ await expect(page.locator('.session-loading canvas')).toHaveCount(0);
+ expect(await page.locator('.session-loading .loading-spinner').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+ release();await expect(page.locator('.hero')).toBeVisible();
+});
+test('offline state is visible and reconnect restores the screen',async({page,context})=>{
+ await fixture(page);await page.goto('/provider/clients/');
+ await expect(page.getByRole('button',{name:'افزودن مشتری'})).toBeVisible();
+ await context.setOffline(true);
+ await expect(page.locator('.connection-banner')).toContainText('اتصال اینترنت قطع است');
+ await context.setOffline(false);
+ await expect(page.locator('.connection-banner')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'افزودن مشتری'})).toBeVisible();
+});
+test('calendar reacts to the actual worker event and polls when realtime is unavailable',async({page})=>{
+ await page.clock.install();const f=await fixture(page);await page.goto('/provider/calendar/');
+ await expect(page.locator('.schedule-scroll')).toBeVisible();
+ const before=f.reads();
+ await page.evaluate(()=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'barbers-notification'}})));
+ await expect.poll(f.reads).toBeGreaterThan(before);
+ const after=f.reads();await page.clock.fastForward(31000);
+ await expect.poll(f.reads).toBeGreaterThan(after);
+});
+test('client read failure has recovery and does not pretend the list is empty',async({page})=>{
+ await fixture(page);
+ await page.route('**/v1/provider/clients?*',route=>route.fulfill({status:503,json:{code:'test.unavailable',message:'فهرست در دسترس نیست',request_id:'req_test'}}));
+ await page.goto('/provider/clients/');
+ await expect(page.locator('.request-state[role=alert]')).toContainText('فهرست در دسترس نیست');
+ await expect(page.getByRole('heading',{name:'اولین مشتری را ثبت کن'})).toHaveCount(0);
+ await page.unroute('**/v1/provider/clients?*');await page.getByRole('button',{name:'تلاش دوباره',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'اولین مشتری را ثبت کن'})).toBeVisible();
+});
+
+test('profile menu opens on the first click and closes with Escape',async({page})=>{
+ await fixture(page);await page.goto('/provider/clients/');
+ const trigger=page.locator('.profile-trigger');await trigger.click();
+ await expect(page.getByRole('navigation',{name:'حساب کاربری'})).toBeVisible();
+ await expect(trigger).toHaveAttribute('aria-expanded','true');
+ await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
+ await expect(page.getByRole('navigation',{name:'حساب کاربری'})).toHaveCount(0);
+});

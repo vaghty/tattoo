@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPanel } from "@/components/ui/loading";
 import "@/components/ui/setup-controls.css";
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -11,8 +12,8 @@ import { commandKey, RequestError } from '@/lib/api/client';
 import type { ShopDocument, ShopService, Workspace } from '@/lib/api/contract';
 
 import dynamic from 'next/dynamic';
-const HoursFields = dynamic(() => import('./hours-fields').then(module => module.HoursFields),{loading:()=> <p role="status" className="field-note">در حال آماده‌کردن برنامهٔ کاری…</p>});
-const ServiceFields = dynamic(() => import('./service-fields').then(module => module.ServiceFields),{loading:()=> <p role="status" className="field-note">در حال آماده‌کردن فرم خدمت…</p>});
+const HoursFields = dynamic(() => import('./hours-fields').then(module => module.HoursFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن برنامهٔ کاری…" size="sm" minHeight={80}/>});
+const ServiceFields = dynamic(() => import('./service-fields').then(module => module.ServiceFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن فرم خدمت…" size="sm" minHeight={80}/>});
 import { UsernameEditor } from './username-editor';
 import { intervalError, minutesOf, tomanPreview } from '@/lib/setup/fields';
 import { useLeaveGuard } from './use-leave-guard';

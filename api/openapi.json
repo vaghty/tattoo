@@ -3212,6 +3212,26 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "getV1CustomerBookings",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        }
       }
     },
     "/v1/customer/bookings/{id}": {
@@ -3803,6 +3823,1032 @@
           }
         }
       }
+    },
+    "/v1/customer/wallet": {
+      "get": {
+        "operationId": "getV1CustomerWallet",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyWallet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        }
+      }
+    },
+    "/v1/customer/payments": {
+      "post": {
+        "operationId": "postV1CustomerPayments",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyPurchaseInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/payments/{id}": {
+      "get": {
+        "operationId": "getV1CustomerPaymentsId",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/wallet": {
+      "get": {
+        "operationId": "getV1ProviderWallet",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyWallet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        }
+      }
+    },
+    "/v1/provider/payments": {
+      "post": {
+        "operationId": "postV1ProviderPayments",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyPurchaseInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/payments/{id}": {
+      "get": {
+        "operationId": "getV1ProviderPaymentsId",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/wallet/refunds": {
+      "post": {
+        "operationId": "postV1CustomerWalletRefunds",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyAmountInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/bookings/{id}/money": {
+      "get": {
+        "operationId": "getV1CustomerBookingsIdMoney",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingMoney"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/bookings/{id}/fund": {
+      "post": {
+        "operationId": "postV1CustomerBookingsIdFund",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingFunding"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingFundInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "postV1CustomerBookingsIdCancel",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/kyc": {
+      "post": {
+        "operationId": "postV1ProviderKyc",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KYCStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancialIdentity"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/wallet/withdrawals": {
+      "post": {
+        "operationId": "postV1ProviderWalletWithdrawals",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyOutgoing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyAmountInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/appointments/{id}/settlement-request": {
+      "post": {
+        "operationId": "postV1ProviderAppointmentsIdSettlement_Request",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/campaigns": {
+      "get": {
+        "operationId": "getV1ProviderCampaigns",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SMSSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postV1ProviderCampaigns",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMSDraft"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/campaigns/{id}": {
+      "post": {
+        "operationId": "postV1ProviderCampaignsId",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMSDraft"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/campaigns/audience": {
+      "get": {
+        "operationId": "getV1ProviderCampaignsAudience",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        }
+      }
+    },
+    "/v1/provider/campaigns/{id}/estimate": {
+      "get": {
+        "operationId": "getV1ProviderCampaignsIdEstimate",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SMSEstimate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/campaigns/{id}/send": {
+      "post": {
+        "operationId": "postV1ProviderCampaignsIdSend",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMSVersionInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/clients/{id}/sms-consent": {
+      "post": {
+        "operationId": "postV1ProviderClientsIdSms_Consent",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMSConsentInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/public/sms/unsubscribe": {
+      "post": {
+        "operationId": "postV1PublicSmsUnsubscribe",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMSUnsubscribeInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payments/return": {
+      "get": {
+        "operationId": "getV1PaymentsReturn",
+        "responses": {
+          "303": {
+            "description": "Same-origin payment status screen; return does not establish payment success"
+          }
+        }
+      }
+    },
+    "/v1/provider/appointments/{id}/cash": {
+      "post": {
+        "operationId": "postV1ProviderAppointmentsIdCash",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyAmountInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4296,7 +5342,8 @@
             "enum": [
               "mock",
               "none",
-              "manual"
+              "manual",
+              "wallet"
             ]
           },
           "services": {
@@ -4304,6 +5351,15 @@
             "items": {
               "$ref": "#/components/schemas/ShopService"
             }
+          },
+          "online_rial": {
+            "type": "string"
+          },
+          "offline_rial": {
+            "type": "string"
+          },
+          "customer_booking": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -4840,7 +5896,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "none"
+              "none",
+              "wallet"
             ]
           },
           "payment_status": {
@@ -4849,7 +5906,9 @@
               "pending",
               "simulated_succeeded",
               "failed",
-              "none"
+              "none",
+              "paid",
+              "refunded"
             ]
           },
           "created_at": {
@@ -5330,6 +6389,508 @@
             }
           }
         }
+      },
+      "MoneyPayment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "amount_rial": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "redirect_url": {
+            "type": "string"
+          },
+          "booking_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "amount_rial",
+          "state",
+          "redirect_url",
+          "booking_id",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "MoneyEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amount_rial": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount_rial",
+          "kind",
+          "reference",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "MoneyOutgoing": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "amount_rial": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount_rial",
+          "state",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "KYCStatus": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "iban_last4": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "iban_last4",
+          "error_code"
+        ],
+        "additionalProperties": false
+      },
+      "MoneyWallet": {
+        "type": "object",
+        "properties": {
+          "available_rial": {
+            "type": "string"
+          },
+          "held_rial": {
+            "type": "string"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoneyEntry"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoneyPayment"
+            }
+          },
+          "outgoing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoneyOutgoing"
+            }
+          },
+          "kyc": {
+            "$ref": "#/components/schemas/KYCStatus"
+          },
+          "payments_enabled": {
+            "type": "boolean"
+          },
+          "refunds_enabled": {
+            "type": "boolean"
+          },
+          "payouts_enabled": {
+            "type": "boolean"
+          },
+          "kyc_enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available_rial",
+          "held_rial",
+          "transactions",
+          "payments",
+          "outgoing",
+          "kyc",
+          "payments_enabled",
+          "refunds_enabled",
+          "payouts_enabled",
+          "kyc_enabled"
+        ],
+        "additionalProperties": false
+      },
+      "MoneyPurchaseInput": {
+        "type": "object",
+        "properties": {
+          "amount_rial": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_rial",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "MoneyAmountInput": {
+        "type": "object",
+        "properties": {
+          "amount_rial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount_rial"
+        ],
+        "additionalProperties": false
+      },
+      "BookingFundInput": {
+        "type": "object",
+        "properties": {
+          "wallet_rial": {
+            "type": "string"
+          },
+          "topup_rial": {
+            "type": "string"
+          },
+          "settlement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "wallet_rial",
+          "topup_rial",
+          "settlement"
+        ],
+        "additionalProperties": false
+      },
+      "BookingFunding": {
+        "type": "object",
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "payment_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "state",
+          "payment_id"
+        ],
+        "additionalProperties": false
+      },
+      "BookingMoney": {
+        "type": "object",
+        "properties": {
+          "total_rial": {
+            "type": "string"
+          },
+          "online_rial": {
+            "type": "string"
+          },
+          "offline_rial": {
+            "type": "string"
+          },
+          "settlement_requested": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total_rial",
+          "online_rial",
+          "offline_rial",
+          "settlement_requested"
+        ],
+        "additionalProperties": false
+      },
+      "FinancialIdentity": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "national_code": {
+            "type": "string"
+          },
+          "birthday": {
+            "type": "string"
+          },
+          "iban": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "national_code",
+          "birthday",
+          "iban"
+        ],
+        "additionalProperties": false
+      },
+      "SMSCampaign": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "client_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer"
+          },
+          "recipients": {
+            "type": "integer"
+          },
+          "accepted": {
+            "type": "integer"
+          },
+          "delivered": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "unresolved": {
+            "type": "integer"
+          },
+          "credits": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "message",
+          "state",
+          "client_ids",
+          "version",
+          "recipients",
+          "accepted",
+          "delivered",
+          "failed",
+          "unresolved",
+          "credits"
+        ],
+        "additionalProperties": false
+      },
+      "SMSSummary": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "integer"
+          },
+          "reserved": {
+            "type": "integer"
+          },
+          "price_rial": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SMSCampaign"
+            }
+          }
+        },
+        "required": [
+          "available",
+          "reserved",
+          "price_rial",
+          "enabled",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "SMSDraft": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "client_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "message",
+          "client_ids",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SMSAudience": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "consent": {
+            "type": "boolean"
+          },
+          "opted_out": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "consent",
+          "opted_out"
+        ],
+        "additionalProperties": false
+      },
+      "SMSEstimate": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "integer"
+          },
+          "excluded": {
+            "type": "integer"
+          },
+          "credits": {
+            "type": "integer"
+          },
+          "preview": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipients",
+          "excluded",
+          "credits",
+          "preview",
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "SMSConsentInput": {
+        "type": "object",
+        "properties": {
+          "consent": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "consent",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "SMSVersionInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "SMSUnsubscribeInput": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

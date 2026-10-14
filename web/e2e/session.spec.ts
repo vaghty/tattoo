@@ -44,9 +44,11 @@ test('single-click navigation reuses session and workspace across provider route
   await page.goto('/provider/services/');
   await expect(page.getByRole('heading', { name: 'هر خدمت، قیمت و زمان روشن' })).toBeVisible();
   await page.evaluate(() => { (window as Window & { navigationSentinel?: boolean }).navigationSentinel = true; });
-  await page.getByRole('link', { name: 'زمان آزاد', exact: true }).click();
+  await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
+  await page.locator('.profile-management').getByRole('link', { name: 'ساعت کاری', exact: true }).click();
   await expect(page.locator('.weekly-editor')).toBeVisible();
-  await page.getByRole('link', { name: 'خدمات', exact: true }).click();
+  await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
+  await page.locator('.profile-management').getByRole('link', { name: 'خدمات و قیمت‌ها', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'هر خدمت، قیمت و زمان روشن' })).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { navigationSentinel?: boolean }).navigationSentinel)).toBe(true);
   expect(calls.filter(p => p === '/v1/provider/profile')).toHaveLength(1);
@@ -107,7 +109,7 @@ test('saved workspace is shared across navigation without replaying stale cached
   await page.getByLabel('نام آرایشگاه (ضروری)', { exact: true }).fill('نام تازه');
   await page.getByRole('button', { name: 'ذخیره و ادامه', exact: true }).click();
   await expect(page.locator('.saved-banner')).toBeVisible();
-  await page.getByRole('link', { name: 'پروفایل', exact: true }).click();
+  await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
   await expect(page.locator('.social-identity')).toContainText('نام تازه');
 });
 
@@ -116,7 +118,8 @@ test('customer session broadcasts do not reset the provider; provider expiry cle
   await page.goto('/provider/services/');
   await expect(page.locator('.workspace-editor')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('barbers-session', { detail: { realm: 'customer' } })));
-  await page.getByRole('link', { name: 'زمان آزاد', exact: true }).click();
+  await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
+  await page.locator('.profile-management').getByRole('link', { name: 'ساعت کاری', exact: true }).click();
   await expect(page.locator('.weekly-editor')).toBeVisible();
   expect(fixture.calls.filter(path => path === '/v1/provider/profile')).toHaveLength(1);
   fixture.expire();

@@ -10,8 +10,7 @@ export function quote(selected: Service[]) {
   const total = selected.reduce((sum, item) => sum + item.priceRial, 0);
   const minutes = selected.reduce((sum, item) => sum + item.minutes, 0);
   const deposit = selected.reduce((sum, item) => sum + Math.floor((item.priceRial * item.depositPercent + 50) / 100), 0);
-  // CANON.fee.guarantee_pct / guarantee_cap_rial / guarantee_requires_deposit.
-  const fee = deposit === 0 ? 0 : Math.min(Math.floor((total * 3 + 50) / 100), 1000000);
+  const fee = 0;
   return { total, minutes, deposit, fee, payable: deposit + fee };
 }
 export function availableSlots(minutes: number, day: number) {

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, CalendarDays, Scissors, Clock3, Users, UserRound } from 'lucide-react';
+import { ChevronDown, UserRound, Scissors } from 'lucide-react';
 import { useSession } from './session-provider';
 import { Loading } from '@/components/ui/loading';
 import type { AuthProfile, MediaFeed } from '@/lib/api/contract';
@@ -26,7 +26,7 @@ export function ProfileMenu({knownProfile,profileLoading}:{knownProfile?:AuthPro
  if(loading||providerSession.suspended||customerSession.suspended)return <Loading label="در حال بررسی…" size="sm" layout="inline" align="start"/>;
  if(!profile)return <Link className="header-login" href="/login/">ورود آرایشگر</Link>;
  const provider=profile.realm==='provider';
- const links=provider?[["/","خانه",CalendarDays],["/provider/calendar/","تقویم و وقت خالی",Clock3],["/provider/clients/","مشتری‌ها",Users],["/provider/services/","خدمات",Scissors],["/provider/profile/","پروفایل آرایشگاه",UserRound],["/provider/account/","حساب و مشخصات",UserRound],["/landing/","دربارهٔ وقتی",Scissors]]as const:[["/account/","حساب من",UserRound]]as const;
+ const links=provider?[["/provider/profile/","صفحهٔ من",UserRound],["/provider/account/","حساب و مشخصات",UserRound],["/landing/","دربارهٔ وقتی",Scissors]]as const:[["/wallet/","نوبت‌های من",UserRound],["/account/","حساب من",UserRound]]as const;
  return <div className="profile-menu" ref={root} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);root.current?.querySelector('button')?.focus()}}}>
   <button className="profile-trigger" aria-expanded={open} aria-controls="profile-links" onClick={()=>setOpen(v=>!v)}><span className="person-initial">{avatar?<img src={`/v1/provider/media/${avatar}`} alt=""/>:(profile.name||'و').slice(0,1)}</span><span>{profile.name||'حساب من'}<small>{provider?'آرایشگر':'مشتری'}</small></span><ChevronDown size={16}/></button>
   {open?<div id="profile-links" className="profile-popover"><p>{profile.name||'حساب من'}<bdi dir="ltr">{profile.phone}</bdi></p><nav aria-label="حساب کاربری">{links.map(([href,label,Icon])=><Link key={href} href={href} onClick={()=>setOpen(false)}><Icon size={18}/>{label}</Link>)}</nav></div>:null}

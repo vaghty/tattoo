@@ -54,8 +54,18 @@ for (const width of [320, 390, 1280]) test(`calendar day week month and inline c
  await page.setViewportSize({ width, height: 900 }); const writes = await fixture(page); await page.goto('/provider/calendar/?date=' + date);
  await expect(page.locator('.schedule-appointment')).toHaveCount(1);
  for (const state of ['free', 'closed', 'locked', 'booked']) await expect(page.locator('.schedule-key.' + state)).toBeVisible();
+ await expect(page.locator('.provider-shell-calendar')).toBeVisible();
+ const geometry = await page.evaluate(() => {
+  const grid = document.querySelector('.schedule-scroll')!.getBoundingClientRect();
+  const main = document.querySelector('.provider-main')!.getBoundingClientRect();
+  return { pageHeight: document.documentElement.scrollHeight, viewport: innerHeight, gridHeight: grid.height, gridWidth: grid.width, mainWidth: main.width };
+ });
+ expect(geometry.pageHeight).toBeLessThanOrEqual(geometry.viewport + 1);
+ expect(geometry.gridHeight).toBeGreaterThan(geometry.viewport * .45);
+ expect(geometry.gridWidth).toBeGreaterThanOrEqual(geometry.mainWidth - 1);
  await page.screenshot({ path: info.outputPath(`calendar-day-${width}.png`), fullPage: true });
  await page.getByRole('button', { name: 'هفته', exact: true }).click(); await expect(page.locator('.schedule-column')).toHaveCount(7);
+ await expect.poll(() => page.locator('.schedule-scroll').evaluate(el => el.scrollTop)).toBeGreaterThan(0);
  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
  await page.screenshot({ path: info.outputPath(`calendar-week-${width}.png`), fullPage: true });
  await page.getByRole('button', { name: 'ماه', exact: true }).click(); await expect(page.locator('.schedule-month-day').first()).toBeVisible();
@@ -87,7 +97,7 @@ test('drag selection and unknown booking preserve the exact request', async ({ p
 });
 test('public profile shows anonymous calendar and passes time into booking', async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 }); await fixture(page); await page.goto('/business/@arad_barber');
- await expect(page.getByRole('heading', { name: 'تقویم و زمان‌های آزاد' })).toBeVisible(); await expect(page.locator('.schedule-appointment')).toHaveCount(0); await expect(page.locator('.schedule')).not.toContainText('علی رضایی');
+ await expect(page.locator('.schedule')).toHaveCount(0); await page.getByRole('tab', { name: 'تقویم', exact: true }).click(); await expect(page.getByRole('heading', { name: 'کدام وقت برایت بهتر است؟' })).toBeVisible(); await expect(page.locator('.schedule-appointment')).toHaveCount(0); await expect(page.locator('.schedule')).not.toContainText('علی رضایی');
  await freeSelection(page); await expect(page).toHaveURL(/\/booking\/\?business=arad_barber&date=.+&start=09:00/);
  await page.getByRole('checkbox').first().check(); await page.getByRole('button', { name: 'انتخاب زمان', exact: true }).click(); await expect(page.locator('.booking-footer strong').first()).toHaveText('09:00');
 });
@@ -164,3 +174,18 @@ test.describe('touch calendar',()=>{
   expect(writes[0].body).toEqual({date,start:'11:00'});
  });
 });
+
+for (const viewport of [{width:768,height:1024},{width:844,height:390},{width:1920,height:1080}]) {
+ test(`calendar fills viewport at ${viewport.width}x${viewport.height}`, async ({page},info) => {
+  await page.setViewportSize(viewport);await fixture(page);await page.goto('/provider/calendar/?date='+date);
+  await expect(page.locator('.schedule-appointment')).toBeVisible();
+  for(const view of ['روز','ماه']) {
+   await page.getByRole('button',{name:view,exact:true}).click();
+   const overflow=await page.evaluate(()=>({x:document.documentElement.scrollWidth>innerWidth,y:document.documentElement.scrollHeight>innerHeight}));
+   expect(overflow).toEqual({x:false,y:false});
+   await expect(page.getByRole('button',{name:'نوبت دستی',exact:true})).toBeInViewport();
+   await expect(page.getByRole('button',{name:'بازهٔ بعدی'})).toBeInViewport();
+  }
+  await page.screenshot({path:info.outputPath('calendar-viewport.png'),fullPage:true});
+ });
+}

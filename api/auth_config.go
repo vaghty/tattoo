@@ -9,9 +9,11 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"vaghty.com/barbers/internal/campaign"
 	"vaghty.com/barbers/internal/httpapi"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/media"
+	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/shop"
 	"vaghty.com/barbers/internal/sms"
 )
@@ -73,6 +75,43 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		return nil, errors.New("mock payments are disabled in production")
 	}
 	auth := &httpapi.Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, MockPayments: mockPayments, NotificationMock: environment != "production"}, Media: &media.Store{DB: db}, Origin: origin, Secure: u.Scheme == "https"}
+	finance := &money.Store{DB: db, Origin: origin}
+	finance.PaymentsEnabled = os.Getenv("PAYMENTS_ENABLED") == "1"
+	finance.RefundsEnabled = os.Getenv("REFUNDS_ENABLED") == "1"
+	finance.PayoutsEnabled = os.Getenv("PAYOUTS_ENABLED") == "1"
+	finance.KYCEnabled = os.Getenv("KYC_ENABLED") == "1"
+	finance.SMSEnabled = os.Getenv("CAMPAIGNS_ENABLED") == "1"
+	if finance.PaymentsEnabled || finance.RefundsEnabled || finance.PayoutsEnabled || finance.KYCEnabled || finance.SMSEnabled || os.Getenv("VANDAR_API_KEY") != "" {
+		finance.Key, err = base64.StdEncoding.DecodeString(os.Getenv("FINANCE_KEY_B64"))
+		if err != nil || len(finance.Key) != 32 {
+			return nil, errors.New("FINANCE_KEY_B64 must contain 32 random bytes")
+		}
+		if mockPayments {
+			return nil, errors.New("real finance cannot run with mock booking payments")
+		}
+		gateway := money.Vandar{APIKey: os.Getenv("VANDAR_API_KEY"), AccessToken: os.Getenv("VANDAR_ACCESS_TOKEN"), Business: os.Getenv("VANDAR_BUSINESS"), RefundAmountUnit: os.Getenv("VANDAR_REFUND_AMOUNT_UNIT")}
+		if gateway.APIKey == "" || gateway.AccessToken == "" || gateway.Business == "" {
+			return nil, errors.New("payment credentials and business are required")
+		}
+		if finance.RefundsEnabled && gateway.RefundAmountUnit != "rial" && gateway.RefundAmountUnit != "toman" {
+			return nil, errors.New("VANDAR_REFUND_AMOUNT_UNIT must be confirmed as rial or toman")
+		}
+		if os.Getenv("VANDAR_REFRESH_TOKEN") == "" {
+			return nil, errors.New("VANDAR_REFRESH_TOKEN is required for credential renewal")
+		}
+		gateway.TokenSource = finance.TokenSource(gateway.Business, gateway.AccessToken, os.Getenv("VANDAR_REFRESH_TOKEN"), gateway)
+		finance.Gateway = gateway
+	}
+	campaigns := &campaign.Store{Money: finance, Identity: service, Enabled: finance.SMSEnabled}
+	if campaigns.Enabled {
+		if os.Getenv("KAVENEGAR_CAMPAIGN_SENDER") == "" || os.Getenv("KAVENEGAR_API_KEY") == "" {
+			return nil, errors.New("approved campaign sender and key are required")
+		}
+		campaigns.Sender = campaign.Kavenegar{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_CAMPAIGN_SENDER")}
+	}
+	auth.Money = finance
+	auth.Campaign = campaigns
+	auth.Shop.RealPayments = finance.PaymentsEnabled && finance.RefundsEnabled
 	if cidr := os.Getenv("TRUSTED_PROXY_CIDR"); cidr != "" {
 		_, auth.TrustedProxy, err = net.ParseCIDR(cidr)
 		if err != nil {

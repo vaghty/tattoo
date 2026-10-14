@@ -43,8 +43,8 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await page.getByRole('button', { name: 'ذخیره و ادامه' }).click();
   await page.getByRole('button', { name: 'کوتاهی مو', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('قیمت (ریال)').fill('۲۵۰۰۰۰۰');
-  await expect(dialog.getByLabel('قیمت (ریال)')).toHaveValue('2,500,000');
+  await dialog.getByLabel('قیمت (تومان)').fill('۲۵۰۰۰۰');
+  await expect(dialog.getByLabel('قیمت (تومان)')).toHaveValue('250000');
   await expect(dialog.locator('.price-preview')).toContainText('250,000 تومان');
   await expect(dialog.locator('.price-preview')).toContainText('دویست و پنجاه هزار تومان');
   await dialog.getByRole('button', { name: '۴۵ دقیقه', exact: true }).click();
@@ -115,9 +115,10 @@ test('invalid service price and overlapping schedule remain editable without sav
   const f = await fixture(page, true);
   await page.goto('/provider/services/');
   await page.getByRole('button', { name: 'ویرایش کوتاهی مو' }).click();
-  await page.getByLabel('قیمت (ریال)').fill('100');
+  await page.getByLabel('قیمت (تومان)').fill('100');
   await page.getByRole('button', { name: 'ثبت تغییرات خدمت' }).click();
-  await expect(page.getByRole('alert')).toContainText('حداقل بیست هزار تومان');
+  await expect(page.getByRole('alert')).toContainText('قیمت باید بین ۲۰ هزار و ۱۰ میلیارد تومان باشد.');
+  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'بستن', exact: true }).click();
   await page.goto('/provider/hours/');
   await page.getByRole('button', { name: 'ویرایش شنبه', exact: true }).click();

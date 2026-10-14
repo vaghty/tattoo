@@ -46,7 +46,7 @@ for(const width of [320,390,1280])test(`provider home at ${width}px`,async({page
  await expect(page.locator('.dh-overview')).toContainText('۳نوبت امروز۲باقی‌مانده۱انجام شده۱لغو شده');
  await expect(page.locator('.dh-appointment')).toHaveCount(2);
  await expect(page.getByRole('heading',{name:'علی رضایی'})).toBeVisible();
- await expect(page.getByRole('link',{name:'خانه',exact:true}).first()).toHaveAttribute('aria-current','page');
+ await expect(page.getByRole('link',{name:'امروز',exact:true}).first()).toHaveAttribute('aria-current','page');
  await page.waitForLoadState('networkidle');expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  await page.screenshot({path:info.outputPath(`home-${width}.png`),fullPage:true});
  await page.goto('/landing/');await expect(page.locator('.hero')).toBeVisible();

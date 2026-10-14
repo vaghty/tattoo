@@ -1,5 +1,5 @@
 {
-  "note": "JS baselines measured 2026-10-08 after shared offline/loading/error recovery. Feature cost documented in docs/performance-frontend.md. CSS/HTML ceilings and 2048-byte tolerance retained. No increases without documented reasons.",
+  "note": "JS baselines measured 2026-10-08 after shared offline/loading/error recovery. Feature cost documented in docs/performance-frontend.md. CSS/HTML ceilings and 2048-byte tolerance retained. No increases without documented reasons. New financial/campaign routes (2026-10-14) have explicit 190KB JS ceilings; existing route ceilings unchanged. Booking finance is lazy-loaded. See docs/free-wallet-sms.md.",
   "tolerance_bytes": 2048,
   "routes": {
     "/": {
@@ -76,6 +76,31 @@
       "js_gz": 157233,
       "css_gz": 15920,
       "html_gz": 2520
+    },
+    "/wallet/": {
+      "js_gz": 190000,
+      "css_gz": 22000,
+      "html_gz": 4000
+    },
+    "/payment/": {
+      "js_gz": 190000,
+      "css_gz": 22000,
+      "html_gz": 4000
+    },
+    "/provider/money/": {
+      "js_gz": 190000,
+      "css_gz": 22000,
+      "html_gz": 4000
+    },
+    "/provider/campaigns/": {
+      "js_gz": 190000,
+      "css_gz": 22000,
+      "html_gz": 4000
+    },
+    "/unsubscribe/": {
+      "js_gz": 190000,
+      "css_gz": 22000,
+      "html_gz": 4000
     }
   }
 }

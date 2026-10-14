@@ -87,8 +87,8 @@
   to test TZDate subclasses; select known grid dates across browser timezones.
 - Common hours templates only replace selected weekdays; unselected days retain
   existing hours. Rest gaps are encoded as separate open intervals, preserving
-  the current four-interval API. Price input stays integer Rial, with exact Toman
-  words/numbers; deposit previews match the server's half-up whole-Toman rounding.
+  the current four-interval API. API amounts stay integer Rial; the October 14 refinement accepts Toman in the
+  shared price input with exact conversion and preview; deposit previews match the server's half-up whole-Toman rounding.
   See `docs/provider-setup-refinement.md` for scope and verification.
 
 - Shared calendar (2026-10-03): `components/calendar/` owns the reusable day/week/
@@ -105,3 +105,21 @@
   The global TimePicker now uses a lazy 24-hour analog dial plus validated HH:mm
   entry, following the user's MUI reference. Calendar column CSS uses unique names
   to avoid collisions with the weekly-hours editor. See docs/calendar.md.
+
+- Free-wallet/SMS release (2026-10-14): commission and guarantee fee removed; `free-wallet-v1` invalidates old quotes. Migrations 012–016 add immutable money transfers, source lots, booking cancellation/completion accounting, KYC/payouts, and consent-based SMS credits/campaigns. UI: `/wallet/`, `/payment/`, `/provider/money/`, `/provider/campaigns/`, `/unsubscribe/`. Real integrations default disabled. Separate FINANCE_KEY_B64 must remain stable. Read docs/free-wallet-sms.md for configuration and operator commands. Live merchant/refund/payout/KYC/SMS acceptance remains required; never describe fixture tests as live success.
+- Migration repair (2026-10-14): persistent dev had already applied the original 012 (`a6492a5a…`). Restored those exact bytes and moved partial-payout columns/state into additive 016. Regression test pins 012's applied hash. The isolated test fixture had the later pre-release variant; after verifying equivalent columns/constraints, its 012 marker was normalized and 016 applied. Never edit applied migrations or bypass checksum enforcement in the runner.
+
+- Frontend refinement (2026-10-14): provider primary nav is Today/Calendar/Clients/My
+  page; services/hours/wallet/SMS are in My page and desktop management nav. The
+  authenticated shell owns one live invalidation stream and a lazy global inbox.
+  Notification reads use fresh requests even away from Today. Customer account
+  recovery stays inline in the customer realm. Shared dialogs become bottom sheets
+  at 640px; media is a distinct variant. `AmountInput` accepts Toman while exposing
+  exact integer-Rial values to callers; do not relabel old Rial inputs.
+- Landing copy describes free core tools and optional SMS credits; do not restore
+  commission/percentage-fee marketing or unsupported chat promises. Booking and
+  payment states must remain truthful. Public profile uses a dedicated `business.css` social profile layout and four
+  accessible tabs (portfolio/services/calendar/about). Calendar is lazy and
+  appears only in its own tab. Real posts/services provide the only counts. Wallet bookings failures and
+  portfolio failures must remain distinct from successful empty results. See
+  docs/frontend-refinement-implementation.md and export-only refinement.spec.ts.

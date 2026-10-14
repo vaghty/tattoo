@@ -43,7 +43,7 @@ export function intervalError(intervals: ShopInterval[]) {
 }
 export function serviceError(service: ShopService) {
   if (!service.name.trim()) return 'نام خدمت را بنویس.';
-  if (!/^\d+$/.test(service.price_rial) || BigInt(service.price_rial) < 200000n || BigInt(service.price_rial) > 100000000000n) return 'قیمت باید بین 200,000 و 100,000,000,000 ریال باشد (حداقل بیست هزار تومان).';
+  if (!/^\d+$/.test(service.price_rial) || BigInt(service.price_rial) < 200000n || BigInt(service.price_rial) > 100000000000n) return 'قیمت باید بین ۲۰ هزار و ۱۰ میلیارد تومان باشد.';
   if (service.duration_minutes < 5 || service.duration_minutes > 480 || service.duration_minutes % 5) return 'مدت را بین ۵ دقیقه و ۸ ساعت، با گام ۵ دقیقه انتخاب کن.';
   return '';
 }

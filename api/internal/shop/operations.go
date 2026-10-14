@@ -45,7 +45,7 @@ func (s Store) Progress(ctx context.Context, actor int64, key, id string, versio
 		if in.Status == "completed" {
 			prior = "in_progress"
 		}
-		tag, e := tx.Exec(ctx, `UPDATE appointments SET status=$4,collected_rial=$5,version=version+1,completed_at=CASE WHEN $4='completed' THEN clock_timestamp() ELSE NULL END WHERE business_id=$1 AND id=$2 AND version=$3 AND status=$6 AND (starts_at AT TIME ZONE 'Asia/Tehran')::date<=($7::timestamptz AT TIME ZONE 'Asia/Tehran')::date`, w.ID, id, version, in.Status, amount, prior, now)
+		tag, e := tx.Exec(ctx, `UPDATE appointments SET status=$4,offline_rial=$5,collected_rial=$5+online_rial,version=version+1,completed_at=CASE WHEN $4='completed' THEN clock_timestamp() ELSE NULL END WHERE business_id=$1 AND id=$2 AND version=$3 AND status=$6 AND (starts_at AT TIME ZONE 'Asia/Tehran')::date<=($7::timestamptz AT TIME ZONE 'Asia/Tehran')::date AND (payment_mode<>'wallet' OR $5+online_rial<=price_rial) AND NOT EXISTS(SELECT 1 FROM money_payments p WHERE p.booking_id=appointments.id AND p.purpose='settlement' AND p.state NOT IN ('paid','failed'))`, w.ID, id, version, in.Status, amount, prior, now)
 		if e != nil {
 			return nil, e
 		}

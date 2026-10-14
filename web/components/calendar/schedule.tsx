@@ -43,7 +43,7 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
   return () => { controller.abort(); readEpoch.current += 1; };
  }, [from, to, load, revision, refresh]);
  useEffect(() => { const update = () => { if (!document.hidden && !drag.current && !appointmentDrag.interacting.current) { setRefresh(n => n + 1); setNow(new Date()); } }; const timer = setInterval(update, 30000); document.addEventListener('visibilitychange', update); return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); }; }, []);
- useEffect(() => { if (scroll.current && data && view !== 'month' && scrolledRange.current !== from + to + view) { scrolledRange.current = from + to + view; const first = data.days.flatMap(d => d.spans.filter(s => s.state !== 'closed').map(s => minute(s.start))); scroll.current.scrollTop = Math.max(0, (first.length ? Math.min(...first) : 480) - 45); } }, [data, view, from, to]);
+ useEffect(() => { if (scroll.current && data && !loading && loadedRange.current === from + to && view !== 'month' && scrolledRange.current !== from + to + view) { scrolledRange.current = from + to + view; const first = data.days.flatMap(d => d.spans.filter(s => s.state !== 'closed').map(s => minute(s.start))); scroll.current.scrollTop = Math.max(0, (first.length ? Math.min(...first) : 480) - 45); } }, [data, loading, view, from, to]);
  const byDate = useMemo(() => new Map(data?.days.map(d => [d.date, d]) ?? []), [data]);
  const appointmentDrag = useAppointmentDrag({ days: byDate, scroll, disabled, onClick: onAppointment, onDrop: onReschedule ? async (appointment, destination) => {
   const epoch = readEpoch.current;
@@ -82,7 +82,7 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
   if (canSelect(day, start, end, state) && preview(day, start, state)) { d.moved = true; highlight(null); setSelection({ date: day.date, start: clock(start), end: clock(Math.min(end, 1439)) }); }
  }
  function finish() { const d = drag.current; drag.current = null; if (d?.moved && selection) { suppressClick.current = true; onSelect?.(selection, d.state); setSelection(null); highlight(null); } }
- return <section className="schedule" aria-label={management ? 'تقویم مدیریت نوبت‌ها' : 'تقویم زمان‌های آزاد'}>
+ return <section className={'schedule schedule-view-' + view} aria-label={management ? 'تقویم مدیریت نوبت‌ها' : 'تقویم زمان‌های آزاد'}>
   <div className="schedule-toolbar"><div className="schedule-navigation"><button type="button" aria-label="بازهٔ قبلی" onClick={() => navigate(-1)}><ChevronRight size={18}/></button><button type="button" className="schedule-today" onClick={() => onDateChange(today())}>امروز</button><button type="button" aria-label="بازهٔ بعدی" onClick={() => navigate(1)}><ChevronLeft size={18}/></button><strong aria-live="polite">{monthLabel.format(dateObject(date))}</strong></div><div className="schedule-views" role="group" aria-label="نمای تقویم">{(['day', 'week', 'month'] as const).map(v => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'روز' : v === 'week' ? 'هفته' : 'ماه'}</button>)}</div></div>
   <div className="schedule-subbar"><DatePicker label="انتخاب تاریخ تقویم" value={date} onChange={onDateChange}/><button type="button" className="schedule-refresh" aria-label="به‌روزرسانی تقویم" disabled={loading} onClick={() => setRefresh(n => n + 1)}><RefreshCw size={16}/></button><span>به وقت تهران</span></div>
   <div className="schedule-legend">{(Object.keys(stateLabels) as Array<keyof typeof stateLabels>).map(state => { const Icon = stateIcons[state]; return <span key={state} className={'schedule-key ' + state}><Icon size={13}/>{stateLabels[state]}</span>; })}</div>
@@ -115,6 +115,6 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
    </div>; })}
   </div></div> : null}
   <p className="sr-only" role="status">{appointmentDrag.notice}</p>
-  <p className="schedule-help">{view === 'month' ? 'برای دیدن ساعت‌ها، یک روز را انتخاب کن.' : management ? 'زمان آزاد یا بسته را انتخاب کن؛ مدت پیش‌فرض ۳۰ دقیقه است و قبل از ثبت قابل تغییر است.' : 'روی زمان آزاد بزن و خدمات دلخواهت را انتخاب کن.'} {management ? <span>برای جابجایی، نوبت را بکش و روی زمان آزاد رها کن؛ در موبایل ابتدا نگه دار. با کلیک هم می‌توانی زمان را ویرایش کنی.</span> : null}<span>قفل موقت: در انتظار تأیید رزرو</span></p>
+  <details className="schedule-guide"><summary>راهنمای تقویم</summary><p className="schedule-help">{view === 'month' ? 'برای دیدن ساعت‌ها، یک روز را انتخاب کن.' : management ? 'زمان آزاد یا بسته را انتخاب کن؛ مدت پیش‌فرض ۳۰ دقیقه است و قبل از ثبت قابل تغییر است.' : 'روی زمان آزاد بزن و خدمات دلخواهت را انتخاب کن.'} {management ? <span>برای جابجایی، نوبت را بکش و روی زمان آزاد رها کن؛ در موبایل ابتدا نگه دار. با کلیک هم می‌توانی زمان را ویرایش کنی.</span> : null}<span>قفل موقت: در انتظار تأیید رزرو</span></p></details>
  </section>;
 }

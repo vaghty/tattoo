@@ -1,3 +1,5 @@
+> Current policy (2026-10-14): fee-free appointments, real wallets and paid SMS are specified in [free-wallet-sms.md](free-wallet-sms.md). This supersedes older fee, commission and deferred-money/campaign statements below.
+
 # Implementation record
 
 Execution authorized 2026-09-27. `plan.md` remains the full acceptance contract;

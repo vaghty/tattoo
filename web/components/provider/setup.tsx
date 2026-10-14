@@ -29,11 +29,12 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const [error,setError]=useState<Error|null>(null);const [saved,setSaved]=useState('');const [busy,setBusy]=useState(false);const lock=useRef(false);
  const [pending,setPending]=useState<{body:{document:ShopDocument;published:boolean};version:number;key:string}|null>(null);
  const [latest,setLatest]=useState<Workspace|null>(null);const [service,setService]=useState<ShopService|null>(null);const [serviceIndex,setServiceIndex]=useState(-1);
+ const [serviceDirty,setServiceDirty]=useState(false);
  const [usernameLocked,setUsernameLocked]=useState(false);
  const heading=useRef<HTMLDivElement>(null);
  useEffect(()=>{heading.current?.focus()},[step]);
  const dirty=JSON.stringify(draft)!==JSON.stringify(workspace.document)||published!==workspace.published;
- useLeaveGuard(dirty||busy||Boolean(pending)||Boolean(service)||usernameLocked);
+ useLeaveGuard(dirty||busy||Boolean(pending)||serviceDirty||usernameLocked);
  function change(patch:Partial<ShopDocument>){setDraft(d=>({...d,...patch}));setSaved('');setError(null)}
  const checks=[Boolean(draft.name.trim()&&draft.owner_name.trim()&&draft.address.trim()&&draft.neighborhood.trim()),draft.services.some(s=>!s.archived),draft.week.some(d=>d.intervals.length),Boolean(workspace.username)];
  const scheduleError=draft.week.map(day=>intervalError(day.intervals)).find(Boolean)||draft.exceptions.map(day=>intervalError(day.intervals)).find(Boolean);
@@ -71,6 +72,6 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   </fieldset>
   {saved?<p role="status" className="saved-banner"><Check size={18}/>{saved}</p>:null}
   <div className="save-bar"><span>{busy?'در حال ذخیره…':(dirty||usernameLocked)?'تغییرات هنوز ذخیره نشده‌اند':'همهٔ تغییرات ذخیره شده‌اند'}</span><div className="action-row">{!initial&&current>0?<Button variant="ghost" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>setStep(steps[current-1].id)}>مرحلهٔ قبل</Button>:null}<Button variant="outline" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save()}>ذخیرهٔ تغییرات</Button>{!initial&&current<4?<Button disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current+1].id)}>ذخیره و ادامه<ArrowLeft size={16}/></Button>:<Button asChild variant="outline"><Link href="/provider/">رفتن به دفتر نوبت</Link></Button>}</div></div>
-  <Dialog open={Boolean(service)} onOpenChange={open=>{if(!open)setService(null)}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{service?<ServiceFields initial={service} editing={serviceIndex>=0} onSave={value=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;change({services});setService(null)}}/>:null}</DialogContent></Dialog>
+  <Dialog open={Boolean(service)} onOpenChange={open=>{if(!open&&(!serviceDirty||window.confirm('تغییرات خدمت ذخیره نشده است. پنجره بسته شود؟'))){setService(null);setServiceDirty(false)}}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{service?<ServiceFields onDirtyChange={setServiceDirty} initial={service} editing={serviceIndex>=0} onSave={value=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;change({services});setServiceDirty(false);setService(null)}}/>:null}</DialogContent></Dialog>
  </div>;
 }

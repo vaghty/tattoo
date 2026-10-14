@@ -102,3 +102,13 @@ There is no AM/PM mode: outer ring 01–12, inner ring 13–23 and 00. Selecting
 advances to minutes; selecting minutes commits. Arrow keys adjust values, and
 optional direct `HH:mm` entry accepts Persian/Arabic digits and validates 00:00–23:59.
 This uses the existing Radix popover and project styles without another UI framework.
+
+## Full-page provider workspace
+
+The provider calendar uses a viewport-height shell with a compact desktop rail and
+mobile bottom navigation. Its day/week timeline is the scroll container; the main
+page does not scroll. Month cells share the remaining height and scroll only when
+needed on short screens. Date navigation, view selection, working hours and manual
+booking remain visible above the grid. Help expands above the footer. Styling is
+scoped in `web/components/provider/calendar-workspace.css`; public calendars retain
+their embedded sizing. Day remains the default for predictable mobile use.

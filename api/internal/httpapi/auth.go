@@ -8,13 +8,17 @@ import (
 	"strconv"
 	"time"
 
+	"vaghty.com/barbers/internal/campaign"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/media"
+	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
 )
 
 type Auth struct {
+	Money        *money.Store
+	Campaign     *campaign.Store
 	ReadCache    *readcache.Cache
 	Service      *identity.Service
 	Shop         *shop.Store
@@ -25,6 +29,7 @@ type Auth struct {
 }
 
 func (a Auth) Register(mux *http.ServeMux) {
+	a.RegisterMoney(mux)
 	a.RegisterShop(mux)
 	a.RegisterBooking(mux)
 	a.RegisterNotifications(mux)

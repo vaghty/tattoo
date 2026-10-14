@@ -11,7 +11,7 @@ wrap the existing Yarn and Go commands without changing their dependency roots.
 - `compose.yaml`: app, private Postgres with persistent volume, disposable Redis.
 - Design: explicitly use `../ui/` palette and `../assets/` supplied logo.
 - Product constants/invariants: `../docs/backend/00-CANON.md`.
-- Current scope: foundation plus database/API/frontend phone OTP, realm sessions and account editing. Kavenegar adapter is implemented; real handset SMS and staging HTTPS acceptance are pending. Provider catalog, hours, manual appointments, clients and profile media are implemented; online customer booking with explicitly mocked payment is implemented; real money rails remain deferred. See `.agent/MEMORY.md` and `docs/execution.md`.
+- Current scope: foundation plus database/API/frontend phone OTP, realm sessions and account editing. Kavenegar adapter is implemented; real handset SMS and staging HTTPS acceptance are pending. Provider catalog, hours, manual appointments, clients and profile media are implemented; online customer booking with explicitly mocked payment is implemented; real money and campaign adapters are implemented behind deployment switches; live vendor acceptance remains required. See `.agent/MEMORY.md` and `docs/execution.md`.
 - Development binds to `0.0.0.0:3000`; production Go binds to `0.0.0.0:8080`.
 - Root `make backend dev` starts isolated persistent Docker dev services and the
   Go watcher on `0.0.0.0:18082`; `make frontend dev` proxies `/v1/` to it.

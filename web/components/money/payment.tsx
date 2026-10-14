@@ -1,0 +1,16 @@
+"use client";
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { ProviderGate } from '@/components/provider/shell';
+import { Button } from '@/components/ui/button';
+import { RequestState } from '@/components/ui/request-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { MoneyPayment } from '@/lib/api/contract';
+import { CustomerGate, Status, toman, type MoneyAPI } from './shared';
+export function PaymentPage(){const search=useSearchParams(),id=search.get('id')??'',realm=search.get('realm')==='provider'?'provider':'customer';return realm==='provider'?<ProviderGate title="وضعیت پرداخت" active="/provider/money/">{ctx=><PaymentPanel api={ctx.api} realm={realm} id={id}/>}</ProviderGate>:<CustomerGate title="وضعیت پرداخت">{api=><PaymentPanel api={api} realm={realm} id={id}/>}</CustomerGate>}
+function PaymentPanel({api,realm,id}:{api:MoneyAPI;realm:string;id:string}){const [payment,setPayment]=useState<MoneyPayment|null>(null),[error,setError]=useState<Error|null>(null),[revision,setRevision]=useState(0);
+ useEffect(()=>{let live=true,reading=false;const read=()=>{if(!id){setError(new Error('شناسهٔ پرداخت مشخص نیست. از کیف پول یا جزئیات نوبت ادامه بده.'));return}if(document.visibilityState==='hidden'||reading)return;reading=true;void api.call<MoneyPayment>('/v1/'+realm+'/payments/'+encodeURIComponent(id),{fresh:true}).then(p=>{if(live){setPayment(p);setError(null)}}).catch(e=>{if(live)setError(e)}).finally(()=>{reading=false})};read();const timer=setInterval(read,4000);return()=>{live=false;clearInterval(timer)}},[api,realm,id,revision]);
+ const back=realm==='provider'?(payment?.purpose==='sms'?'/provider/campaigns/':'/provider/money/'):'/wallet/';
+ return <section className="money-card money-payment"><h2>وضعیت پرداخت</h2><RequestState error={error} retry={()=>setRevision(v=>v+1)}/>{!payment?!error?<Skeleton label="در حال بررسی پرداخت…"/>:<Button asChild variant="outline"><Link href={back}>بازگشت به کیف پول</Link></Button>:<><strong className="money-amount">{toman(payment.amount_rial)}</strong><Status value={payment.state}/><p>{payment.state==='paid'?(payment.purpose==='sms'?'اعتبار پیامک به حسابت اضافه شد.':'اعتبار به کیف پولت اضافه شد. اگر مهلت نوبت گذشته باشد، اعتبارت برای رزرو تازه محفوظ است.'):payment.state==='failed'?'این پرداخت تأیید نشد.':'فقط پس از تأیید بانکی، پرداخت نهایی می‌شود. بستن این صفحه روند بررسی را متوقف نمی‌کند.'}</p>{payment.state==='ready'&&payment.redirect_url?<Button asChild><a href={payment.redirect_url} referrerPolicy="origin">رفتن به درگاه امن پرداخت</a></Button>:null}{payment.booking_id?<Button asChild variant="outline"><Link href={'/booking/?id='+payment.booking_id}>مشاهدهٔ وضعیت نوبت</Link></Button>:null}<Button asChild variant="outline"><Link href={back}>بازگشت به {realm==='provider'&&payment.purpose==='sms'?'پیامک‌ها':'کیف پول'}</Link></Button><small>شمارهٔ پیگیری: <bdi>{payment.id}</bdi></small></>}</section>
+}

@@ -36,7 +36,7 @@ func run() error {
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
-	if len(os.Args) > 1 && os.Args[1] != "migrate" {
+	if len(os.Args) > 1 && os.Args[1] != "migrate" && os.Args[1] != "money" {
 		return errors.New("unknown command")
 	}
 	if len(os.Args) == 1 && redisURL == "" {
@@ -51,6 +51,9 @@ func run() error {
 		return errors.New("invalid database configuration")
 	}
 	defer db.Close()
+	if len(os.Args) > 1 && os.Args[1] == "money" {
+		return moneyOperator(ctx, db, os.Args[2:])
+	}
 	if len(os.Args) > 1 {
 		migrationCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		defer cancel()
@@ -80,6 +83,12 @@ func run() error {
 		return err
 	}
 	auth.ReadCache = &readcache.Cache{Backend: cache}
+	if auth.Money != nil {
+		go auth.Money.Run(ctx)
+	}
+	if auth.Campaign != nil {
+		go auth.Campaign.Run(ctx)
+	}
 	go jobs.Run(ctx, db, map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob})
 	requestLimit, err := positiveEnv("HTTP_MAX_REQUESTS", 64, 1024)
 	if err != nil {

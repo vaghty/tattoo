@@ -81,7 +81,7 @@ func TestCustomerQuoteAndAtomicBooking(t *testing.T) {
 	encoded, _ := json.Marshal(quote)
 	var amounts map[string]any
 	json.Unmarshal(encoded, &amounts)
-	if amounts["duration_minutes"] != float64(50) || amounts["total_rial"] != "4000000" || amounts["deposit_rial"] != "650000" || amounts["guarantee_rial"] != "120000" || amounts["due_now_rial"] != "770000" || amounts["remaining_rial"] != "3350000" {
+	if amounts["duration_minutes"] != float64(50) || amounts["total_rial"] != "4000000" || amounts["deposit_rial"] != "650000" || amounts["guarantee_rial"] != "0" || amounts["due_now_rial"] != "650000" || amounts["remaining_rial"] != "3350000" {
 		t.Fatalf("incorrect aggregate quote: %s", encoded)
 	}
 	checkout := checkoutInput(t, w.Username, in, quote)
@@ -274,8 +274,8 @@ func TestBookingQuoteMoneyBoundaries(t *testing.T) {
 	w.Document.Services[0].Price = "100000000"
 	w.Document.Services[0].Deposit = 100
 	q, err = s.makeQuote(w, input, now)
-	if err != nil || q.Guarantee != "1000000" || q.DueNow != "101000000" || q.Remaining != "0" {
-		t.Fatal("guarantee cap", q, err)
+	if err != nil || q.Guarantee != "0" || q.DueNow != "100000000" || q.Remaining != "0" {
+		t.Fatal("free booking policy", q, err)
 	}
 	input.Prepayment = "10"
 	if _, err = s.makeQuote(w, input, now); err != ErrInvalid {

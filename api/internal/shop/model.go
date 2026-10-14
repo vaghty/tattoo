@@ -79,18 +79,21 @@ type ClientList struct {
 	Next  string   `json:"next_cursor"`
 }
 type Appointment struct {
-	Services    []Service `json:"services"`
-	PaymentMode string    `json:"payment_mode"`
-	ID          string    `json:"id"`
-	ClientID    string    `json:"client_id"`
-	ClientName  string    `json:"client_name"`
-	ServiceID   string    `json:"service_id"`
-	ServiceName string    `json:"service_name"`
-	Price       string    `json:"price_rial"`
-	Start       time.Time `json:"starts_at"`
-	End         time.Time `json:"ends_at"`
-	Status      string    `json:"status"`
-	Version     int64     `json:"version"`
+	Services        []Service `json:"services"`
+	Online          string    `json:"online_rial"`
+	Offline         string    `json:"offline_rial"`
+	CustomerBooking bool      `json:"customer_booking"`
+	PaymentMode     string    `json:"payment_mode"`
+	ID              string    `json:"id"`
+	ClientID        string    `json:"client_id"`
+	ClientName      string    `json:"client_name"`
+	ServiceID       string    `json:"service_id"`
+	ServiceName     string    `json:"service_name"`
+	Price           string    `json:"price_rial"`
+	Start           time.Time `json:"starts_at"`
+	End             time.Time `json:"ends_at"`
+	Status          string    `json:"status"`
+	Version         int64     `json:"version"`
 }
 type Calendar struct {
 	Date         string        `json:"date"`

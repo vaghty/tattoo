@@ -1,0 +1,75 @@
+/* A viewport-sized workspace. Only the time grid (or month) owns scrolling. */
+.calendar-workspace{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.calendar-workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px 8px;flex-shrink:0}
+.calendar-workspace-heading h2{font-size:18px}
+.calendar-connection{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted-foreground);margin-top:3px}
+.calendar-connection i{width:6px;height:6px;border-radius:50%;background:#a99b95}
+.calendar-connection.is-live i{background:#0e743f}
+.calendar-workspace-actions{display:flex;gap:8px;align-items:center}
+.calendar-workspace-actions [data-slot=button]{min-height:44px;font-size:13px;padding-inline:16px}
+.calendar-hours-link{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;font-size:12px}
+.calendar-hours-link:hover{background:var(--muted)}
+.calendar-hours-link:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.calendar-workspace>.saved-banner,.calendar-workspace>.setup-nudge,.calendar-workspace>.request-state{margin:4px 16px;padding:8px 12px;flex-shrink:0;max-height:25dvh;overflow:auto}
+.calendar-workspace .schedule{flex:1;min-height:0;display:flex;flex-direction:column;border:0;border-radius:0;position:relative}
+.calendar-workspace .schedule-toolbar{padding:8px 24px;gap:8px;flex-shrink:0}
+.calendar-workspace .schedule-navigation>button{min-width:44px;min-height:44px}
+.calendar-workspace .schedule-navigation strong{font-size:19px}
+.calendar-workspace .schedule-views button{min-height:44px;padding:8px 20px}
+.calendar-workspace .schedule-subbar{padding:0 24px 8px;flex-shrink:0}
+.calendar-workspace .schedule-subbar .date-trigger{min-height:44px;border-color:transparent;background:var(--background)}
+.calendar-workspace .schedule-refresh{min-width:44px;min-height:44px}
+.calendar-workspace .schedule-legend{padding:0 24px 10px;gap:18px;flex-shrink:0}
+.calendar-workspace .schedule-scroll{flex:1;min-height:0;height:auto;max-height:none;scrollbar-gutter:stable}
+.calendar-workspace .schedule-corner{inset-inline-start:0;z-index:7}
+.calendar-workspace .schedule-hours{position:sticky;inset-inline-start:0;z-index:6}
+.calendar-workspace .schedule-column-heading,.calendar-workspace .schedule-corner{height:56px}
+.calendar-workspace .schedule-span.free{background-color:#fcfefd}
+.calendar-workspace .schedule-span.closed{background:repeating-linear-gradient(135deg,#faf9f8 0,#faf9f8 5px,#eeeceb80 5px,#eeeceb80 6px)}
+.calendar-workspace .schedule-appointment{inset-inline:6px;border-radius:8px;background:#e7efff;border-color:#c3d4f4;border-inline-start:4px solid #426fc0;padding-inline:10px}
+.calendar-workspace .schedule-appointment strong{font-size:13px}
+.calendar-workspace .schedule-month{flex:1;min-height:0;overflow:auto;grid-auto-rows:minmax(64px,1fr);grid-template-rows:36px}
+.calendar-workspace .schedule-month-day{height:auto;min-height:64px;align-items:flex-start;padding:8px 12px;gap:5px}
+.calendar-workspace .schedule-month-day small{font-size:11px}
+.calendar-workspace .schedule-month-day.outside{background:#faf9f8}
+.calendar-workspace .schedule-loading{flex:1;min-height:0;height:auto;overflow:hidden}
+.schedule-guide{position:relative;font-size:11px;color:var(--muted-foreground)}
+.schedule-guide summary{cursor:pointer;padding:10px 18px;min-height:44px;display:list-item;list-style-position:inside}
+.calendar-workspace .schedule-guide{flex-shrink:0;border-top:1px solid var(--border);background:var(--card)}
+.calendar-workspace .schedule-guide[open] .schedule-help{position:absolute;bottom:100%;inset-inline:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 -8px 32px #201b1814;z-index:10;max-height:40dvh;overflow:auto}
+@media(min-width:1100px){
+ .calendar-workspace .schedule{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .calendar-workspace .schedule-toolbar{grid-column:1;grid-row:1}
+ .calendar-workspace .schedule-subbar{grid-column:2;grid-row:1;padding:8px 24px 8px 8px}
+ .calendar-workspace .schedule-subbar>span{display:none}
+ .calendar-workspace .schedule-legend{grid-column:1/-1;grid-row:2}
+ .calendar-workspace .schedule-scroll,.calendar-workspace .schedule-month,.calendar-workspace .schedule-loading{grid-column:1/-1;grid-row:3}
+ .calendar-workspace .schedule>.request-state{grid-column:1/-1;grid-row:3;z-index:8;align-self:start;background:var(--card)}
+ .calendar-workspace .schedule-guide{grid-column:1/-1;grid-row:4}
+}
+@media(max-width:760px){
+ .calendar-workspace-heading{padding:10px 12px 4px;gap:6px}
+ .calendar-workspace-heading h2{font-size:16px}
+ .calendar-workspace-actions{gap:6px}
+ .calendar-hours-link{padding:8px}.calendar-hours-link span,.calendar-connection>span{display:none}
+ .calendar-workspace-actions [data-slot=button]{font-size:12px;padding-inline:10px;gap:4px}
+ .calendar-workspace .schedule-toolbar{padding:4px 12px;gap:4px}
+ .calendar-workspace .schedule-navigation{justify-content:space-between;width:100%}
+ .calendar-workspace .schedule-navigation strong{font-size:16px;margin-inline-start:auto}
+ .calendar-workspace .schedule-views{width:100%;padding:2px;border-radius:10px}
+ .calendar-workspace .schedule-views button{flex:1;min-height:44px;padding:6px 12px}
+ .calendar-workspace .schedule-subbar{padding:4px 12px;gap:4px}
+ .calendar-workspace .schedule-subbar>.date-field{flex:1;max-width:none}
+ .calendar-workspace .schedule-subbar>span{display:none}
+ .calendar-workspace .schedule-legend{padding:4px 12px 8px;justify-content:space-between;gap:6px}
+ .calendar-workspace .schedule-key{font-size:10px;gap:4px}
+ .calendar-workspace .schedule-column-heading,.calendar-workspace .schedule-corner{height:48px}
+ .calendar-workspace .schedule-month-day{padding:5px 2px;align-items:center}
+ .calendar-workspace .schedule-month-day small{font-size:9px}
+ .calendar-workspace .schedule-guide summary{padding:8px 12px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .calendar-workspace-heading{padding-block:4px}.calendar-connection{display:none}
+ .calendar-workspace .schedule-toolbar{flex-wrap:nowrap}.calendar-workspace .schedule-views{width:auto}
+ .calendar-workspace .schedule-subbar,.calendar-workspace .schedule-legend{display:none}
+}

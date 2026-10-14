@@ -17,7 +17,7 @@ async function signIn(page:Page,realm:'customer'|'provider',number:string){
   await page.getByLabel('کد شش‌رقمی').fill('۱۲۳۴۵۶');
   await page.getByRole('button',{name:'تأیید و ورود'}).click();
   await expect(page).toHaveURL('http://127.0.0.1:18080/');
-  await expect(page.getByRole('heading',{name:'خانهٔ من'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'امروز'})).toBeVisible();
  }
  if(realm==='provider')await page.goto('/provider/account/');
  await expect(page.getByLabel('نام و نام خانوادگی')).toBeVisible();
@@ -37,7 +37,7 @@ for(const realm of ['customer','provider'] as const){
   await page.screenshot({path:testInfo.outputPath(`${realm}-account.png`),fullPage:true});
   const second=await context.newPage();await second.goto(realm==='provider'?'/provider/account/':'/account/');await expect(second.getByLabel('نام و نام خانوادگی')).toBeVisible();
   await page.getByRole('button',{name:'خروج از حساب'}).click();
-  await expect(page).toHaveURL(/\/login\//);await expect(second).toHaveURL(/\/login\//);
+  if(realm==='provider'){await expect(page).toHaveURL(/\/login\//);await expect(second).toHaveURL(/\/login\//)}else{await expect(page.getByLabel('شمارهٔ موبایل')).toBeVisible();await expect(second.getByLabel('شمارهٔ موبایل')).toBeVisible()}
   expect((await page.request.get(`/v1/${realm}/profile`)).status()).toBe(401);
  });
 }

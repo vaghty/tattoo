@@ -17,6 +17,7 @@ import (
 
 type Store struct {
 	DB               *pgxpool.Pool
+	RealPayments     bool
 	MockPayments     bool
 	NotificationMock bool
 	Identity         *identity.Service
@@ -260,13 +261,13 @@ func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar
 	if w.ID == "" {
 		return out, nil
 	}
-	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
+	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
 	if e != nil {
 		return out, e
 	}
 	for rows.Next() {
 		var a Appointment
-		if e = rows.Scan(&a.ID, &a.ClientID, &a.ClientName, &a.ServiceID, &a.ServiceName, &a.Price, &a.Start, &a.End, &a.Status, &a.Version, &a.Services, &a.PaymentMode); e != nil {
+		if e = rows.Scan(&a.ID, &a.ClientID, &a.ClientName, &a.ServiceID, &a.ServiceName, &a.Price, &a.Start, &a.End, &a.Status, &a.Version, &a.Services, &a.PaymentMode, &a.Online, &a.Offline, &a.CustomerBooking); e != nil {
 			rows.Close()
 			return out, e
 		}
@@ -386,7 +387,7 @@ func (s Store) Cancel(ctx context.Context, actor int64, key, id string, version 
 		if e != nil {
 			return nil, e
 		}
-		tag, e := tx.Exec(ctx, `UPDATE appointments SET status='cancelled',version=version+1 WHERE business_id=$1 AND id=$2 AND version=$3 AND status='confirmed'`, w.ID, id, version)
+		tag, e := tx.Exec(ctx, `UPDATE appointments SET status='cancelled',version=version+1 WHERE business_id=$1 AND id=$2 AND version=$3 AND status IN ('confirmed','in_progress')`, w.ID, id, version)
 		if e != nil {
 			return nil, e
 		}

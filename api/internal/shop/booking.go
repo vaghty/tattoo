@@ -141,15 +141,8 @@ func (s Store) makeQuote(w Workspace, in QuoteInput, now time.Time) (BookingQuot
 		}
 	}
 	guarantee := int64(0)
-	// CANON.fee: VAT-inclusive 3% of service total, capped at 1,000,000 Rial;
-	// zero prepayment has no guarantee fee. No commission is charged to customers.
-	if prepayment > 0 {
-		guarantee = ((total*3 + 500) / 1000) * 10
-		if guarantee > 1000000 {
-			guarantee = 1000000
-		}
-	}
-	q = BookingQuote{BusinessID: w.ID, Username: w.Username, BusinessName: w.Document.Name, Address: w.Document.Address, WorkspaceVersion: w.Version, Services: services, Date: in.Date, Start: in.Start, StartsAt: start, EndsAt: end, Duration: duration, Total: strconv.FormatInt(total, 10), Deposit: strconv.FormatInt(deposit, 10), Prepayment: strconv.FormatInt(prepayment, 10), Guarantee: strconv.FormatInt(guarantee, 10), DueNow: strconv.FormatInt(prepayment+guarantee, 10), Remaining: strconv.FormatInt(total-prepayment, 10), PolicyVersion: "mvp-v1", ExpiresAt: now.Add(10 * time.Minute), MockPayment: s.MockPayments}
+
+	q = BookingQuote{BusinessID: w.ID, Username: w.Username, BusinessName: w.Document.Name, Address: w.Document.Address, WorkspaceVersion: w.Version, Services: services, Date: in.Date, Start: in.Start, StartsAt: start, EndsAt: end, Duration: duration, Total: strconv.FormatInt(total, 10), Deposit: strconv.FormatInt(deposit, 10), Prepayment: strconv.FormatInt(prepayment, 10), Guarantee: strconv.FormatInt(guarantee, 10), DueNow: strconv.FormatInt(prepayment+guarantee, 10), Remaining: strconv.FormatInt(total-prepayment, 10), PolicyVersion: "free-wallet-v1", ExpiresAt: now.Add(10 * time.Minute), MockPayment: s.MockPayments}
 	return q, nil
 }
 
@@ -393,7 +386,7 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		if strings.Join(ids, ",") != strings.Join(in.Quote.ServiceIDs, ",") {
 			return postgres.Result{}, ErrQuote
 		}
-		if !s.MockPayments && fresh.DueNow != "0" {
+		if !s.MockPayments && !s.RealPayments && fresh.DueNow != "0" {
 			return postgres.Result{}, ErrPayment
 		}
 		var name string
@@ -437,6 +430,9 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		mode := "none"
 		if fresh.DueNow != "0" {
 			mode = "mock"
+			if s.RealPayments {
+				mode = "wallet"
+			}
 		}
 		names := []string{}
 		for _, v := range accepted.Services {
@@ -499,6 +495,9 @@ func (s Store) ConfirmBooking(ctx context.Context, customer int64, key, id, outc
 		}
 		if b.Status != "held" || b.HoldExpiresAt == nil || !b.HoldExpiresAt.After(now) || !w.Published {
 			return postgres.Result{}, ErrExpired
+		}
+		if b.PaymentMode == "wallet" {
+			return postgres.Result{}, ErrPayment
 		}
 		if b.PaymentMode == "mock" && !s.MockPayments {
 			return postgres.Result{}, ErrPayment

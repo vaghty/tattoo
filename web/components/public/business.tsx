@@ -1,45 +1,173 @@
 "use client";
-import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect, useRef, useState } from 'react';
+
+import { Activity, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Share2, ArrowRight, Grid3X3, Scissors, MapPin, Clock, Info, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, Grid3X3, ImageOff, Info, MapPin, Pause, Play, Scissors, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { RequestState } from '@/components/ui/request-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { createClient } from '@/lib/api/client';
 import type { Workspace, MediaFeed, MediaItem } from '@/lib/api/contract';
-import { PublicCalendar } from '@/components/calendar/public-calendar';
-import { toman } from '@/components/booking/format';
-type PublicWorkspace = Workspace & { username?: string };
-export function PublicBusiness(){
- const search=useSearchParams(),id=search.get('id')??'';
- const api=useRef(createClient()),cta=useRef<HTMLDivElement>(null);
- const [shop,setShop]=useState<PublicWorkspace|null>(null),[feed,setFeed]=useState<MediaFeed|null>(null),[error,setError]=useState<Error|null>(null),[loading,setLoading]=useState(true),[selected,setSelected]=useState<MediaItem|null>(null),[notice,setNotice]=useState(''),[tab,setTab]=useState('posts'),[sticky,setSticky]=useState(false),[paused,setPaused]=useState(false);
- async function load(){setLoading(true);setError(null);setShop(null);setFeed(null);try{
- const match=decodeURIComponent(window.location.pathname).match(/^\/business\/@([^/]+)\/?$/);
- const w=await api.current.request<PublicWorkspace>(match?'/v1/public/businesses/'+encodeURIComponent(match[1]):'/v1/public/business?id='+encodeURIComponent(id));
- setShop(w);if(w.username)window.history.replaceState(null,'','/business/@'+w.username);
- const f=await api.current.request<MediaFeed>('/v1/public/content?id='+encodeURIComponent(w.id));setFeed(f);setTab(f.items.some(i=>i.kind==='post')?'posts':'services');
- void api.current.request(`/v1/public/business/${encodeURIComponent(w.id)}/view`,{method:'POST'}).catch(()=>{});
- }catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{setLoading(false)}}
- useEffect(()=>{void load();const c=api.current;return()=>c.dispose()},[id]); // eslint-disable-line react-hooks/exhaustive-deps
- useEffect(()=>{if(!cta.current)return;const observer=new IntersectionObserver(([entry])=>setSticky(!entry.isIntersecting));observer.observe(cta.current);return()=>observer.disconnect()},[shop]);
- const stories=feed?.items.filter(i=>i.kind==='story')??[],posts=feed?.items.filter(i=>i.kind==='post')??[];
- useEffect(()=>{setPaused(false)},[selected?.id]);
- useEffect(()=>{if(selected?.kind!=='story'||paused||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const timer=setTimeout(()=>{const i=stories.findIndex(s=>s.id===selected.id);setSelected(stories[i+1]??null)},6000);return()=>clearTimeout(timer)},[selected,paused,feed]); // eslint-disable-line react-hooks/exhaustive-deps
- const booking='/booking/?business='+encodeURIComponent(shop?.username??'');
- const services=shop?.document.services.filter(s=>!s.archived)??[];
- return <div className="client-surface"><header className="client-topbar"><Link href="/discover/" className="client-icon" aria-label="آرایشگاه‌ها"><ArrowRight size={21}/></Link><bdi>{shop?.username?'@'+shop.username:'وقتی'}</bdi><button className="client-icon" aria-label="اشتراک صفحه" onClick={async()=>{try{if(navigator.share)await navigator.share({title:shop?.document.name,url:window.location.href});else{await navigator.clipboard.writeText(window.location.href);setNotice('لینک صفحه کپی شد.')}}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setNotice('لینک را از نوار آدرس کپی کن.')}}}><Share2 size={19}/></button></header>
- <main id="main" className="client-profile"><RequestState error={error} retry={()=>void load()}/>{loading&&!shop?<Skeleton label="در حال خواندن صفحهٔ آرایشگاه…" variant="profile"/>:null}{notice?<p role="status" className="client-notice">{notice}</p>:null}
- {shop?<><section className="client-identity"><div className="client-identity-row"><button className={'client-avatar '+(stories.length?'has-stories':'')} disabled={!stories.length} onClick={()=>setSelected(stories[0])} aria-label={stories.length?'دیدن استوری‌های آرایشگاه':'عکس آرایشگاه'}>{feed?.avatar_media_id?<img src={`/v1/public/media/${feed.avatar_media_id}`} alt="" width={84} height={84} decoding="async"/>:<span>{shop.document.name.slice(0,1)}</span>}</button><div><h1>{shop.document.name}</h1><p>{shop.document.owner_name}</p>{shop.document.neighborhood?<span><MapPin size={13}/>{shop.document.neighborhood}</span>:null}</div></div><p className="client-bio">{shop.document.address}</p><div ref={cta}><Button asChild className="client-book"><a href={booking}>رزرو نوبت<Scissors size={18}/></a></Button></div><p className="client-book-hint">خدمات و زمان دلخواهت را انتخاب کن</p></section>
- {stories.length?<div className="client-stories" aria-label="استوری‌ها">{stories.map((i,index)=><button key={i.id} onClick={()=>setSelected(i)}><span><img src={`/v1/public/media/${i.media_id}`} alt="" width={59} height={59} loading="lazy" decoding="async"/></span><small>{i.caption||`استوری ${(index+1).toLocaleString('fa-IR')}`}</small></button>)}</div>:null}
- <nav className="client-tabs" aria-label="بخش‌های صفحه">{[{id:'posts',label:'نمونه‌کارها',Icon:Grid3X3},{id:'services',label:'خدمات',Icon:Scissors},{id:'info',label:'اطلاعات',Icon:Info}].map(({id,label,Icon})=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}><Icon size={18}/>{label}</button>)}</nav>
- {tab==='posts'?<section aria-label="نمونه‌کارها">{loading&&!feed?<Skeleton variant="grid" label="در حال خواندن نمونه‌کارها…"/>:posts.length?<div className="portfolio-grid">{posts.map(i=><button key={i.id} className="portfolio-item" onClick={()=>setSelected(i)} aria-label={i.caption||'دیدن نمونه‌کار'}><img src={`/v1/public/media/${i.media_id}`} alt={i.caption||'نمونه‌کار آرایشگاه'} loading="lazy" decoding="async"/></button>)}</div>:<div className="client-empty"><Grid3X3/><h2>نمونه‌کارها به‌زودی اینجاست</h2><p>می‌توانی خدمات و زمان‌های قابل رزرو را ببینی.</p><Button variant="outline" onClick={()=>setTab('services')}>دیدن خدمات</Button></div>}</section>:null}
- {tab==='services'?<section className="client-service-list" aria-label="خدمات و قیمت‌ها">{services.map(s=><article key={s.id}><div><h2>{s.name}</h2><p><Clock size={13}/>{s.duration_minutes.toLocaleString('fa-IR')} دقیقه{s.deposit_percent?` · بیعانه ${s.deposit_percent.toLocaleString('fa-IR')}٪`:' · بدون بیعانه'}</p><strong>{toman(s.price_rial)}</strong></div><a className="client-select" href={booking+'&services='+encodeURIComponent(s.id)} aria-label={'انتخاب '+s.name}>انتخاب</a></article>)}{!services.length?<p className="client-empty">هنوز خدمتی برای رزرو منتشر نشده است.</p>:null}</section>:null}
- {tab==='info'?<section className="client-info"><h2>نشانی آرایشگاه</h2><p>{shop.document.address}</p></section>:null}
- <PublicCalendar username={shop.username??''}/>
+import { money, weekdays } from '@/lib/format';
+import './business.css';
 
- {sticky?<div className="client-sticky"><div><strong>{shop.document.name}</strong><small>انتخاب خدمات و زمان</small></div><Button asChild><a href={booking}>رزرو نوبت</a></Button></div>:null}</>:null}</main>
- <Dialog open={Boolean(selected)} onOpenChange={open=>{if(!open)setSelected(null)}}><DialogContent className="client-media-dialog"><DialogTitle>{selected?.kind==='story'?'استوری':'نمونه‌کار'} · {shop?.document.name}</DialogTitle><DialogDescription>{selected?.caption||'تصویر منتشرشده توسط آرایشگاه'}</DialogDescription>{selected?<><img className="client-media-image" src={`/v1/public/media/${selected.media_id}`} alt={selected.caption||'نمونه‌کار آرایشگاه'}/>{selected.kind==='story'?<div className="client-story-controls"><Button variant="outline" aria-label="استوری قبلی" disabled={stories[0]?.id===selected.id} onClick={()=>setSelected(stories[stories.findIndex(i=>i.id===selected.id)-1])}><ChevronRight/></Button><span>{(stories.findIndex(i=>i.id===selected.id)+1).toLocaleString('fa-IR')} / {stories.length.toLocaleString('fa-IR')}</span><Button variant="outline" aria-label={paused?'ادامهٔ استوری':'مکث استوری'} onClick={()=>setPaused(!paused)}>{paused?<Play/>:<Pause/>}</Button><Button variant="outline" aria-label="استوری بعدی" onClick={()=>setSelected(stories[stories.findIndex(i=>i.id===selected.id)+1]??null)}><ChevronLeft/></Button></div>:null}</>:null}</DialogContent></Dialog></div>;
+const PublicCalendar = dynamic(() => import('@/components/calendar/public-calendar').then(m => m.PublicCalendar), { ssr: false, loading: () => <Skeleton label="در حال آماده‌کردن تقویم…"/> });
+const tabs = [
+  { id: 'posts', label: 'نمونه‌کارها', Icon: Grid3X3 },
+  { id: 'services', label: 'خدمات', Icon: Scissors },
+  { id: 'calendar', label: 'تقویم', Icon: CalendarDays },
+  { id: 'info', label: 'درباره', Icon: Info },
+] as const;
+type Tab = typeof tabs[number]['id'];
+const tabFromHash = (): Tab => tabs.find(tab => '#'+tab.id === window.location.hash)?.id ?? 'posts';
+const mediaURL = (id: string) => '/v1/public/media/' + encodeURIComponent(id);
+function ProfileImage({ id, alt, eager = false, onReady }: { id: string; alt: string; eager?: boolean; onReady?: () => void }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <span className="business-image-fallback"><ImageOff size={24}/><span>تصویر در دسترس نیست</span></span> : <img src={mediaURL(id)} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={onReady} onError={() => setFailed(true)}/>;
+}
+
+export function PublicBusiness() {
+  const search = useSearchParams(), id = search.get('id') ?? '';
+  const api = useRef(createClient()), visits = useRef(createClient()), read = useRef<AbortController | null>(null), loadedPath = useRef('');
+  const actions = useRef<HTMLDivElement>(null), sections = useRef<HTMLDivElement>(null);
+  const [shop, setShop] = useState<Workspace | null>(null), [feed, setFeed] = useState<MediaFeed | null>(null);
+  const [error, setError] = useState<Error | null>(null), [mediaError, setMediaError] = useState<Error | null>(null);
+  const [loading, setLoading] = useState(true), [mediaLoading, setMediaLoading] = useState(true);
+  const [calendarVisited, setCalendarVisited] = useState(false);
+  const [tab, setTab] = useState<Tab>('posts'), [notice, setNotice] = useState(''), [sticky, setSticky] = useState(false);
+  const [selected, setSelected] = useState<MediaItem | null>(null), [paused, setPaused] = useState(false), [hidden, setHidden] = useState(false);
+  const [imageAttempt, setImageAttempt] = useState(0), [mediaReady, setMediaReady] = useState(false);
+  const opener = useRef<HTMLElement | null>(null), remaining = useRef(6000);
+  const services = shop?.document.services.filter(service => !service.archived) ?? [];
+  const posts = feed?.items.filter(item => item.kind === 'post' && !item.archived) ?? [];
+  const stories = feed?.items.filter(item => item.kind === 'story' && !item.archived) ?? [];
+  const booking = '/booking/?business=' + encodeURIComponent(shop?.username ?? '');
+  const canBook = Boolean(shop?.username && services.length);
+  const viewerItems = selected?.kind === 'story' ? stories : posts;
+  const selectedIndex = viewerItems.findIndex(item => item.id === selected?.id);
+
+  function requestPath() {
+    const match = decodeURIComponent(window.location.pathname).match(/^\/business\/@([^/]+)\/?$/);
+    return match ? '/v1/public/businesses/' + encodeURIComponent(match[1]) : '/v1/public/business?id=' + encodeURIComponent(id);
+  }
+  async function loadMedia(workspace: Workspace, signal?: AbortSignal) {
+    setMediaLoading(true); setMediaError(null);
+    try {
+      const result = await api.current.request<MediaFeed>('/v1/public/content?id=' + encodeURIComponent(workspace.id), { signal });
+      if (!signal?.aborted) setFeed(result);
+    } catch (cause) { if (!signal?.aborted && cause instanceof Error && cause.name !== 'AbortError') setMediaError(cause); }
+    finally { if (!signal?.aborted) setMediaLoading(false); }
+  }
+  async function load() {
+    read.current?.abort(); const controller = new AbortController(); read.current = controller;
+    setLoading(true); setError(null); setShop(null); setFeed(null); setMediaError(null);
+    try {
+      const path = requestPath(); loadedPath.current = path;
+      const workspace = await api.current.request<Workspace>(path, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setShop(workspace); setLoading(false);
+      if (workspace.username) {
+        loadedPath.current = '/v1/public/businesses/' + encodeURIComponent(workspace.username);
+        window.history.replaceState(null, '', '/business/@' + encodeURIComponent(workspace.username) + window.location.hash);
+      }
+      void visits.current.request(`/v1/public/business/${encodeURIComponent(workspace.id)}/view`, { method: 'POST' }).catch(() => {});
+      await loadMedia(workspace, controller.signal);
+    } catch (cause) { if (!controller.signal.aborted && cause instanceof Error && cause.name !== 'AbortError') setError(cause); }
+    finally { if (!controller.signal.aborted) setLoading(false); }
+  }
+  useEffect(() => { if (loadedPath.current !== requestPath()) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const client = api.current, counter = visits.current; return () => { read.current?.abort(); loadedPath.current = ''; client.dispose(); counter.dispose(); }; }, []);
+  useEffect(() => { const update = () => {const next=tabFromHash();setTab(next);if(next==='calendar')setCalendarVisited(true);}; update(); window.addEventListener('hashchange', update); return () => window.removeEventListener('hashchange', update); }, []);
+  useEffect(() => {
+    if (!actions.current) return;
+    const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(actions.current); return () => observer.disconnect();
+  }, [shop]);
+  useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 5000); return () => clearTimeout(timer); }, [notice]);
+  useEffect(() => { setPaused(false); setImageAttempt(0); setMediaReady(false); remaining.current = 6000; }, [selected?.id]);
+  useEffect(() => { const update = () => setHidden(document.hidden); document.addEventListener('visibilitychange', update); return () => document.removeEventListener('visibilitychange', update); }, []);
+  useEffect(() => {
+    if (selected?.kind !== 'story' || paused || hidden || !mediaReady || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const started = performance.now();
+    const timer = setTimeout(() => setSelected(stories[selectedIndex + 1] ?? null), remaining.current);
+    return () => { clearTimeout(timer); remaining.current = Math.max(0, remaining.current - (performance.now() - started)); };
+  }, [selected, paused, hidden, mediaReady, feed, selectedIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function openMedia(item: MediaItem, trigger: HTMLElement) { opener.current = trigger; setSelected(item); }
+  function changeTab(next: Tab, reveal = false) {
+    setTab(next); if(next==='calendar')setCalendarVisited(true); window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + next);
+    if (reveal) sections.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+  function tabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const direction = event.key === 'ArrowRight' ? -1 : event.key === 'ArrowLeft' ? 1 : 0;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + direction + tabs.length) % tabs.length;
+    if (!direction && !['Home', 'End'].includes(event.key)) return;
+    event.preventDefault(); changeTab(tabs[next].id); document.getElementById('business-tab-' + tabs[next].id)?.focus();
+  }
+  async function share() {
+    try {
+      const url = location.origin + (shop?.username ? '/business/@' + encodeURIComponent(shop.username) : location.pathname + location.search);
+      if (navigator.share) await navigator.share({ title: shop?.document.name ?? 'وقتی', url });
+      else { await navigator.clipboard.writeText(url); setNotice('لینک صفحه کپی شد.'); }
+    } catch (cause) { if (!(cause instanceof Error && cause.name === 'AbortError')) setNotice('لینک صفحه را از نوار آدرس کپی کن.'); }
+  }
+  async function copyAddress() {
+    if (!shop) return;
+    try { await navigator.clipboard.writeText(shop.document.address); setNotice('نشانی کپی شد.'); }
+    catch { setNotice('نشانی را از همین صفحه انتخاب و کپی کن.'); }
+  }
+
+  return <div className="business-page">
+    <header className="business-header"><div className="business-header-inner">
+      <Link href="/discover/" className="business-icon" aria-label="بازگشت به آرایشگاه‌ها"><ArrowRight size={22}/></Link>
+      <span className="business-handle"><bdi>{shop?.username ? '@' + shop.username : 'صفحهٔ آرایشگاه'}</bdi><span>وقتی</span></span>
+      <button className="business-icon" onClick={() => void share()} aria-label="اشتراک صفحه"><Share2 size={21}/></button>
+    </div></header>
+    <main id="main" className="business-main">
+      {loading ? <><h1 className="sr-only">صفحهٔ آرایشگاه</h1><Skeleton label="در حال خواندن صفحهٔ آرایشگاه…" variant="profile"/></> : null}
+      <RequestState error={error} retry={() => void load()}/>
+      {error && !shop ? <div className="business-empty"><h1>این صفحه در دسترس نیست</h1><p>لینک صفحه را بررسی کن یا آرایشگاه‌های دیگر را ببین.</p><Button asChild variant="outline"><Link href="/discover/">دیدن آرایشگاه‌ها</Link></Button></div> : null}
+      {shop ? <>
+        <section className="business-identity" aria-label="معرفی آرایشگاه">
+          <div className="business-avatar-wrap"><button className={'business-avatar ' + (stories.length ? 'has-stories' : '')} disabled={!stories.length} aria-label={stories.length ? 'دیدن استوری‌های آرایشگاه' : 'عکس آرایشگاه'} onClick={event => openMedia(stories[0], event.currentTarget)}>
+            {feed?.avatar_media_id ? <ProfileImage key={feed.avatar_media_id} id={feed.avatar_media_id} alt={shop.document.name} eager/> : <span className="business-initial">{shop.document.name.slice(0, 1)}</span>}
+          </button>{stories.length ? <span className="business-story-caption">استوری تازه</span> : null}</div>
+          <div className="business-heading"><p>آرایشگاه{shop.document.neighborhood ? ' · ' + shop.document.neighborhood : ''}</p><h1>{shop.document.name}</h1>{shop.document.owner_name ? <span>{shop.document.owner_name}</span> : null}</div>
+          <div className="business-counts">
+            <button onClick={() => changeTab('posts', true)}><strong>{feed ? posts.length.toLocaleString('fa-IR') : '—'}</strong><span>نمونه‌کار</span></button>
+            <button onClick={() => changeTab('services', true)}><strong>{services.length.toLocaleString('fa-IR')}</strong><span>خدمت</span></button>
+            <button onClick={() => changeTab('calendar', true)}><CalendarDays size={24}/><span>وقت‌های آزاد</span></button>
+          </div>
+          <div className="business-bio">{shop.document.bio ? <p>{shop.document.bio}</p> : null}{shop.document.address ? <button className="business-address-link" onClick={() => changeTab('info', true)}><MapPin size={16}/><span>{shop.document.address}</span><ChevronLeft size={16}/></button> : null}</div>
+          <div className="business-actions" ref={actions}>{canBook ? <Button asChild><a href={booking}>رزرو نوبت<ChevronLeft size={18}/></a></Button> : <span className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</span>}<Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18}/>دیدن تقویم</Button></div>
+        </section>
+        {stories.length ? <section className="business-stories" aria-label="استوری‌ها">{stories.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)}><span className="business-story-ring"><ProfileImage id={item.media_id} alt=""/></span><span>{item.caption || 'استوری ' + (index + 1).toLocaleString('fa-IR')}</span></button>)}</section> : null}
+        <div className="business-sections" ref={sections}>
+          <div className="business-tabs" role="tablist" aria-label="بخش‌های صفحه">{tabs.map(({ id, label, Icon }, index) => <button key={id} id={'business-tab-' + id} role="tab" aria-selected={tab === id} aria-controls={'business-panel-' + id} tabIndex={tab === id ? 0 : -1} onClick={() => changeTab(id)} onKeyDown={event => tabKey(event, index)}><Icon size={20}/><span>{label}</span></button>)}</div>
+          {tabs.map(panel => panel.id==='calendar'&&!calendarVisited ? null : <Activity key={panel.id} mode={tab===panel.id?'visible':'hidden'}><section className={'business-panel business-panel-' + panel.id} id={'business-panel-' + panel.id} role="tabpanel" aria-labelledby={'business-tab-' + panel.id} tabIndex={0}>
+            {panel.id === 'posts' ? mediaError ? <div className="business-panel-inset"><RequestState error={mediaError} retry={() => void loadMedia(shop)}/></div> : mediaLoading && !feed ? <Skeleton variant="grid" label="در حال خواندن نمونه‌کارها…"/> : posts.length ? <div className="business-gallery">{posts.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)} aria-label={item.caption || 'دیدن نمونه‌کار ' + (index + 1).toLocaleString('fa-IR')}><ProfileImage id={item.media_id} alt={item.caption || 'نمونه‌کار آرایشگاه'} eager={index < 3}/><span className="business-post-caption"><Grid3X3 size={16}/><span>{item.caption || 'دیدن نمونه‌کار'}</span></span></button>)}</div> : <div className="business-empty"><Grid3X3 size={34}/><h2>هنوز نمونه‌کاری منتشر نشده</h2><p>تا آن موقع، خدمات و زمان‌های آزاد را ببین.</p><Button variant="outline" onClick={() => changeTab('services')}>دیدن خدمات</Button></div> : null}
+            {panel.id === 'services' ? <div className="business-panel-inset"><div className="business-section-heading"><div><h2>برای یک رسیدگی تازه</h2><p>خدمتت را انتخاب کن؛ بعد زمان مناسب را پیدا کن.</p></div><span>{services.length.toLocaleString('fa-IR')} خدمت</span></div><div className="business-services">{services.map(service => <article key={service.id}><span className="business-service-icon"><Scissors size={22}/></span><div className="business-service-copy"><h3>{service.name}</h3><p><Clock size={14}/>{service.duration_minutes.toLocaleString('fa-IR')} دقیقه{service.deposit_percent ? <span>بیعانه {service.deposit_percent.toLocaleString('fa-IR')}٪</span> : null}</p><strong>{money(service.price_rial)}</strong></div>{canBook ? <a className="business-service-select" href={booking + '&services=' + encodeURIComponent(service.id)} aria-label={'انتخاب ' + service.name}>انتخاب<ChevronLeft size={16}/></a> : null}</article>)}</div>{!services.length ? <div className="business-empty"><Scissors size={34}/><h2>خدمات هنوز منتشر نشده‌اند</h2><p>بعد از ثبت خدمات، قیمت و زمان هرکدام را اینجا می‌بینی.</p></div> : null}</div> : null}
+            {panel.id === 'calendar' ? <div className="business-panel-inset"><div className="business-section-heading"><div><h2>کدام وقت برایت بهتر است؟</h2><p>یک بازهٔ آزاد را انتخاب کن و رزرو را ادامه بده.</p></div><span><Clock size={14}/>به وقت تهران</span></div>{canBook ? <PublicCalendar username={shop.username}/> : <div className="business-empty"><CalendarDays size={34}/><h2>رزرو هنوز آماده نیست</h2><p>بعد از انتشار خدمات، زمان‌های قابل رزرو اینجا دیده می‌شوند.</p></div>}<p className="business-calendar-note">زمان نهایی با توجه به مدت خدمات انتخابی و ظرفیت همان لحظه بررسی می‌شود.</p></div> : null}
+            {panel.id === 'info' ? <div className="business-details"><section className="business-location"><span className="business-detail-icon"><MapPin size={24}/></span><h2>اینجا پیدایمان کن</h2><p>{shop.document.address || 'نشانی هنوز ثبت نشده است.'}</p>{shop.document.neighborhood ? <small>{shop.document.neighborhood}</small> : null}{shop.document.address ? <Button variant="outline" onClick={() => void copyAddress()}><Copy size={16}/>کپی نشانی</Button> : null}<div className="business-host"><Scissors size={20}/><div><span>آرایشگر</span><strong>{shop.document.owner_name || shop.document.name}</strong></div></div></section><section className="business-hours"><div className="business-section-heading"><h2>ساعت کاری معمول</h2><Clock size={20}/></div><dl>{weekdays.map(({ day, name }) => { const intervals = shop.document.week.find(item => item.day === day)?.intervals ?? []; return <div key={day}><dt>{name}</dt><dd className={!intervals.length ? 'is-closed' : ''}>{intervals.length ? intervals.map(interval => <bdi key={interval.start}>{interval.start} – {interval.end}</bdi>) : 'تعطیل'}</dd></div>; })}</dl><p>برنامهٔ بعضی روزها ممکن است متفاوت باشد.</p><button className="business-text-action" onClick={() => changeTab('calendar')}>تقویم روز موردنظرت را ببین<ChevronLeft size={16}/></button></section></div> : null}
+          </section></Activity>)}
+        </div>
+        <footer className="business-footer"><Link href="/landing/" className="business-powered"><img src="/logo.svg" width={26} height={26} alt=""/>رزرو با وقتی</Link><nav aria-label="ناوبری مشتری"><Link href="/discover/">آرایشگاه‌ها</Link><Link href="/wallet/">نوبت‌های من</Link><Link href="/account/">حساب من</Link></nav></footer>
+        {sticky && canBook ? <div className="business-booking-bar"><div><strong>{shop.document.name}</strong><span>انتخاب خدمات و زمان دلخواهت</span></div><Button asChild><a href={booking}>رزرو نوبت<ChevronLeft size={17}/></a></Button></div> : null}
+      </> : null}
+    </main>
+    {notice ? <p role="status" className="business-toast">{notice}</p> : null}
+    <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) setSelected(null); }}><DialogContent className="business-viewer" data-variant="media" onCloseAutoFocus={event => { event.preventDefault(); opener.current?.focus(); }} onKeyDown={event => { if (event.key === 'ArrowLeft' && selectedIndex < viewerItems.length - 1) setSelected(viewerItems[selectedIndex + 1]); if (event.key === 'ArrowRight' && selectedIndex > 0) setSelected(viewerItems[selectedIndex - 1]); }}>
+      <div className="business-viewer-heading"><DialogTitle>{shop?.document.name}</DialogTitle><span>{selected?.kind === 'story' ? 'استوری' : 'نمونه‌کار'}</span></div>
+      <DialogDescription className="sr-only">{selected?.caption || 'تصویر منتشرشده توسط آرایشگاه'}</DialogDescription>
+      {selected ? <>
+        {selected.kind === 'story' ? <div className="business-story-progress" aria-hidden="true">{stories.map((item, index) => <span key={item.id} data-complete={index < selectedIndex}><i key={item.id + ':' + selected.id} data-active={index === selectedIndex} style={{ animationPlayState: paused || hidden || !mediaReady ? 'paused' : 'running' }}/></span>)}</div> : null}
+        <div className="business-viewer-image"><ProfileImage key={selected.id + ':' + imageAttempt} id={selected.media_id} alt={selected.caption || 'نمونه‌کار آرایشگاه'} eager onReady={() => setMediaReady(true)}/></div>
+        <div className="business-viewer-caption">{selected.caption ? <p>{selected.caption}</p> : null}<time dateTime={selected.created_at}>{new Date(selected.created_at).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran', day: 'numeric', month: 'long' })}</time></div>
+        <div className="business-viewer-controls"><Button variant="outline" aria-label={selected.kind === 'story' ? 'استوری قبلی' : 'نمونه‌کار قبلی'} disabled={selectedIndex <= 0} onClick={() => setSelected(viewerItems[selectedIndex - 1])}><ChevronRight size={20}/></Button><span>{(selectedIndex + 1).toLocaleString('fa-IR')} از {viewerItems.length.toLocaleString('fa-IR')}</span>{selected.kind === 'story' ? <Button variant="outline" aria-label={paused ? 'ادامهٔ استوری' : 'مکث استوری'} onClick={() => setPaused(!paused)}>{paused ? <Play size={18}/> : <Pause size={18}/>}</Button> : null}<Button variant="outline" aria-label={selected.kind === 'story' ? 'استوری بعدی' : 'نمونه‌کار بعدی'} disabled={selected.kind === 'post' && selectedIndex === viewerItems.length - 1} onClick={() => setSelected(viewerItems[selectedIndex + 1] ?? null)}><ChevronLeft size={20}/></Button><button className="business-image-retry" onClick={() => { setMediaReady(false); setImageAttempt(value => value + 1); }}>بازخوانی تصویر</button></div>
+      </> : null}
+    </DialogContent></Dialog>
+  </div>;
 }

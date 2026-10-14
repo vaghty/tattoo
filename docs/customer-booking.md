@@ -1,3 +1,5 @@
+> Current policy (2026-10-14): fee-free appointments, real wallets and paid SMS are specified in [free-wallet-sms.md](free-wallet-sms.md). This supersedes older fee, commission and deferred-money/campaign statements below.
+
 # Customer profile and booking MVP
 
 Implemented 2026-10-02. The delivery plan is in

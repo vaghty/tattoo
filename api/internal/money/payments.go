@@ -1,0 +1,461 @@
+package money
+
+import (
+	"context"
+	"fmt"
+	"github.com/jackc/pgx/v5"
+	"net/url"
+	"strconv"
+	"time"
+	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/postgres"
+)
+
+type PurchaseInput struct {
+	Amount   string `json:"amount_rial"`
+	Quantity int64  `json:"quantity"`
+}
+type FundInput struct {
+	Wallet     string `json:"wallet_rial"`
+	Topup      string `json:"topup_rial"`
+	Settlement bool   `json:"settlement"`
+}
+type Funding struct {
+	BookingID string `json:"booking_id"`
+	State     string `json:"state"`
+	PaymentID string `json:"payment_id"`
+}
+
+func (s *Store) createPayment(ctx context.Context, tx pgx.Tx, realm string, actor int64, purpose, booking string, amount, quantity int64) (Payment, error) {
+	var p Payment
+	if !s.PaymentsEnabled || s.Gateway == nil {
+		return p, ErrUnavailable
+	}
+	if amount < 1000 || amount > MaxAmount || amount%10 != 0 {
+		return p, ErrInvalid
+	}
+	var count int
+	if e := tx.QueryRow(ctx, `SELECT count(*) FROM money_payments WHERE realm=$1 AND actor_id=$2 AND created_at>clock_timestamp()-interval '1 hour'`, realm, actor).Scan(&count); e != nil {
+		return p, e
+	}
+	if count >= 20 {
+		return p, ErrConflict
+	}
+	p = Payment{ID: identity.NewID("pay"), Purpose: purpose, Amount: strconv.FormatInt(amount, 10), State: "created", BookingID: booking}
+	e := tx.QueryRow(ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,booking_id,amount,quantity) VALUES($1,$2,$3,$4,NULLIF($5,''),$6,$7) RETURNING created_at`, p.ID, realm, actor, purpose, booking, amount, quantity).Scan(&p.CreatedAt)
+	return p, e
+}
+func (s *Store) Purchase(ctx context.Context, realm string, actor int64, key string, in PurchaseInput) (postgres.Result, error) {
+	return s.Command(ctx, realm, actor, key, "money.purchase", in, func(tx pgx.Tx) (any, error) {
+		if e := LockWallet(ctx, tx, realm, actor); e != nil {
+			return nil, e
+		}
+		n, e := Amount(in.Amount)
+		if realm == "provider" {
+			if !s.SMSEnabled {
+				return nil, ErrUnavailable
+			}
+			if in.Quantity < 1 || in.Quantity > 1000000 {
+				return nil, ErrInvalid
+			}
+			return s.createPayment(ctx, tx, realm, actor, "sms", "", in.Quantity*SMSPrice, in.Quantity)
+		}
+		if e != nil || n < 1000 || in.Quantity != 0 {
+			return nil, ErrInvalid
+		}
+		if !s.RefundsEnabled {
+			return nil, ErrUnavailable
+		}
+		return s.createPayment(ctx, tx, realm, actor, "topup", "", n, 0)
+	})
+}
+func (s *Store) Payment(ctx context.Context, realm string, actor int64, id string) (Payment, error) {
+	var p Payment
+	var token string
+	e := s.DB.QueryRow(ctx, `SELECT id,purpose,amount::text,state,COALESCE(booking_id,''),COALESCE(token,''),created_at FROM money_payments WHERE id=$1 AND realm=$2 AND actor_id=$3`, id, realm, actor).Scan(&p.ID, &p.Purpose, &p.Amount, &p.State, &p.BookingID, &token, &p.CreatedAt)
+	if e == pgx.ErrNoRows {
+		return p, ErrMissing
+	}
+	if p.State == "ready" && token != "" {
+		p.Redirect = "https://ipg.vandar.io/v4/" + url.PathEscape(token)
+	}
+	return p, e
+}
+
+// lockBooking shares the existing shop lock ordering used by calendar operations.
+func lockBooking(ctx context.Context, tx pgx.Tx, customer int64, id string) (owner int64, status string, total, paid, offline int64, expires *time.Time, requested bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT b.owner_id FROM appointments a JOIN businesses b ON b.id=a.business_id WHERE a.id=$1 AND a.customer_id=$2 AND a.payment_mode<>'mock'`, id, customer).Scan(&owner)
+	if err == pgx.ErrNoRows {
+		err = ErrMissing
+	}
+	if err != nil {
+		return
+	}
+	_, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", owner))
+	if err != nil {
+		return
+	}
+	err = tx.QueryRow(ctx, `SELECT status,price_rial,online_rial,offline_rial,hold_expires_at,settlement_requested FROM appointments WHERE id=$1 FOR UPDATE`, id).Scan(&status, &total, &paid, &offline, &expires, &requested)
+	return
+}
+func allocate(ctx context.Context, tx pgx.Tx, customer int64, booking string, n int64) error {
+	if n == 0 {
+		return nil
+	}
+	available, e := balance(ctx, tx, Account("customer", customer))
+	if e != nil {
+		return e
+	}
+	if available < n {
+		return ErrFunds
+	}
+	rows, e := tx.Query(ctx, `SELECT payment_id,available FROM money_lots WHERE customer_id=$1 AND available>0 ORDER BY created_at,payment_id FOR UPDATE`, customer)
+	if e != nil {
+		return e
+	}
+	type lot struct {
+		id string
+		n  int64
+	}
+	lots := []lot{}
+	for rows.Next() {
+		var l lot
+		if e = rows.Scan(&l.id, &l.n); e != nil {
+			rows.Close()
+			return e
+		}
+		lots = append(lots, l)
+	}
+	rows.Close()
+	if e = rows.Err(); e != nil {
+		return e
+	}
+	remaining := n
+	for _, l := range lots {
+		take := min(l.n, remaining)
+		if take == 0 {
+			break
+		}
+		if _, e = tx.Exec(ctx, `UPDATE money_lots SET available=available-$2 WHERE payment_id=$1`, l.id, take); e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `INSERT INTO money_booking_lots(booking_id,payment_id,amount) VALUES($1,$2,$3) ON CONFLICT(booking_id,payment_id) DO UPDATE SET amount=money_booking_lots.amount+EXCLUDED.amount`, booking, l.id, take); e != nil {
+			return e
+		}
+		remaining -= take
+	}
+	if remaining != 0 {
+		return ErrFunds
+	}
+	return nil
+}
+func payBooking(ctx context.Context, tx pgx.Tx, customer, owner int64, id, status string, n int64, reference string) error {
+	if e := allocate(ctx, tx, customer, id, n); e != nil {
+		return e
+	}
+	destination := "booking:" + id
+	if status == "completed" {
+		destination = Account("provider", owner)
+	}
+	if e := Transfer(ctx, tx, reference, Account("customer", customer), destination, n, "booking.payment", id); e != nil {
+		return e
+	}
+	_, e := tx.Exec(ctx, `UPDATE appointments SET online_rial=online_rial+$2,payment_mode='wallet',version=version+1,collected_rial=CASE WHEN status='completed' THEN online_rial+$2+offline_rial ELSE collected_rial END WHERE id=$1`, id, n)
+	return e
+}
+func (s *Store) Fund(ctx context.Context, customer int64, key, id string, in FundInput) (postgres.Result, error) {
+	wallet, e := Amount(in.Wallet)
+	if e != nil {
+		return postgres.Result{}, e
+	}
+	topup, e := Amount(in.Topup)
+	if e != nil {
+		return postgres.Result{}, e
+	}
+	return s.Command(ctx, "customer", customer, key, "booking.fund:"+id, in, func(tx pgx.Tx) (any, error) {
+		owner, status, total, paid, offline, expiry, requested, e := lockBooking(ctx, tx, customer, id)
+		if e != nil {
+			return nil, e
+		}
+		var now time.Time
+		if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
+			return nil, e
+		}
+		due := total - paid - offline
+		if !in.Settlement {
+			if status != "held" || expiry == nil || !expiry.After(now) {
+				return nil, ErrConflict
+			}
+			var pre int64
+			if e = tx.QueryRow(ctx, `SELECT (checkout->>'prepayment_rial')::bigint FROM appointments WHERE id=$1`, id).Scan(&pre); e != nil {
+				return nil, e
+			}
+			due = pre - paid
+		} else if !requested || (status != "confirmed" && status != "in_progress" && status != "completed") {
+			return nil, ErrConflict
+		}
+		if wallet > due || wallet+topup < due || due < 0 {
+			return nil, ErrInvalid
+		}
+		if topup > 0 && (!s.RefundsEnabled || !s.PaymentsEnabled) {
+			return nil, ErrUnavailable
+		}
+		var active bool
+		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM money_payments WHERE booking_id=$1 AND state NOT IN ('paid','failed'))`, id).Scan(&active); e != nil {
+			return nil, e
+		}
+		if active {
+			return nil, ErrConflict
+		}
+		if e = LockWallet(ctx, tx, "customer", customer); e != nil {
+			return nil, e
+		}
+		if e = payBooking(ctx, tx, customer, owner, id, status, wallet, "fund:"+id+":"+key); e != nil {
+			return nil, e
+		}
+		out := Funding{BookingID: id, State: "confirmed"}
+		if topup > 0 {
+			purpose := "booking"
+			if in.Settlement {
+				purpose = "settlement"
+			}
+			p, e := s.createPayment(ctx, tx, "customer", customer, purpose, id, topup, 0)
+			if e != nil {
+				return nil, e
+			}
+			out.PaymentID = p.ID
+			out.State = "pending"
+		} else {
+			if !in.Settlement {
+				_, e = tx.Exec(ctx, `UPDATE appointments SET status='confirmed',hold_expires_at=NULL,payment_status=CASE WHEN online_rial>0 THEN 'paid' ELSE 'none' END,version=version+1 WHERE id=$1`, id)
+			} else {
+				_, e = tx.Exec(ctx, `UPDATE appointments SET settlement_requested=false,payment_status='paid' WHERE id=$1`, id)
+			}
+		}
+		return out, e
+	})
+}
+func (s *Store) processPayment(ctx context.Context, id string) error {
+	var realm, purpose, state, token, booking string
+	var actor, n, qty int64
+	e := s.DB.QueryRow(ctx, `SELECT realm,actor_id,purpose,state,COALESCE(token,''),COALESCE(booking_id,''),amount,quantity FROM money_payments WHERE id=$1`, id).Scan(&realm, &actor, &purpose, &state, &token, &booking, &n, &qty)
+	if e != nil {
+		return e
+	}
+	if state == "paid" || state == "failed" || state == "review" {
+		return nil
+	}
+	if token == "" {
+		token, e = s.Gateway.Request(ctx, id, n, s.Origin+"/v1/payments/return?id="+url.QueryEscape(id))
+		if e != nil {
+			return e
+		}
+		_, e = s.DB.Exec(ctx, `UPDATE money_payments SET token=$2,state='ready',updated_at=clock_timestamp() WHERE id=$1 AND token IS NULL`, id, token)
+		return e
+	}
+	result, e := s.Gateway.Verify(ctx, id, token, n)
+	if e != nil {
+		return e
+	}
+	if result.State == "failed" {
+		return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+			if booking != "" {
+				_, status, _, _, _, _, _, e := lockBooking(ctx, tx, actor, booking)
+				if e != nil {
+					return e
+				}
+				if status == "held" {
+					if _, e = tx.Exec(ctx, `UPDATE appointments SET status='pending',hold_expires_at=NULL,version=version+1 WHERE id=$1`, booking); e != nil {
+						return e
+					}
+				}
+			}
+			_, e := tx.Exec(ctx, `UPDATE money_payments SET state='failed',updated_at=clock_timestamp() WHERE id=$1 AND state<>'paid'`, id)
+			return e
+		})
+	}
+	if result.State != "paid" {
+		return ErrUnavailable
+	}
+	if result.Amount != n || result.Reference == "" {
+		return ErrConflict
+	}
+	return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+		var owner int64
+		var status string
+		var total, paid, offline int64
+		var expiry *time.Time
+		var requested bool
+		if booking != "" {
+			owner, status, total, paid, offline, expiry, requested, e = lockBooking(ctx, tx, actor, booking)
+			if e != nil {
+				return e
+			}
+		}
+		if e = LockWallet(ctx, tx, realm, actor); e != nil {
+			return e
+		}
+		if e = tx.QueryRow(ctx, `SELECT state FROM money_payments WHERE id=$1 FOR UPDATE`, id).Scan(&state); e != nil {
+			return e
+		}
+		if state == "paid" {
+			return nil
+		}
+		if purpose == "sms" {
+			if _, e = tx.Exec(ctx, `INSERT INTO sms_credit_entries(id,provider_id,available_delta,reserved_delta,kind,reference) VALUES($1,$2,$3,0,'purchase',$1) ON CONFLICT DO NOTHING`, id, actor, qty); e != nil {
+				return e
+			}
+			if e = Transfer(ctx, tx, "capture:"+id, "system:clearing", "system:sms", n, "sms.purchase", id); e != nil {
+				return e
+			}
+		} else {
+			if e = Transfer(ctx, tx, "capture:"+id, "system:clearing", Account("customer", actor), n, "wallet.topup", id); e != nil {
+				return e
+			}
+			if _, e = tx.Exec(ctx, `INSERT INTO money_lots(payment_id,customer_id,amount,available) VALUES($1,$2,$3,$3)`, id, actor, n); e != nil {
+				return e
+			}
+			if booking != "" {
+				var now time.Time
+				if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
+					return e
+				}
+				eligible := purpose == "booking" && status == "held" && expiry != nil && expiry.After(now)
+				if purpose == "settlement" {
+					eligible = requested && (status == "confirmed" || status == "in_progress" || status == "completed")
+				}
+				if eligible {
+					due := total - paid - offline
+					if purpose == "booking" {
+						var pre int64
+						if e = tx.QueryRow(ctx, `SELECT (checkout->>'prepayment_rial')::bigint FROM appointments WHERE id=$1`, booking).Scan(&pre); e != nil {
+							return e
+						}
+						due = pre - paid
+					}
+					if due < 0 || due > n {
+						return ErrConflict
+					}
+					if e = payBooking(ctx, tx, actor, owner, booking, status, due, "apply:"+id); e != nil {
+						return e
+					}
+					if purpose == "booking" {
+						_, e = tx.Exec(ctx, `UPDATE appointments SET status='confirmed',hold_expires_at=NULL,payment_status='paid',version=version+1 WHERE id=$1`, booking)
+					} else {
+						_, e = tx.Exec(ctx, `UPDATE appointments SET payment_status='paid',settlement_requested=false WHERE id=$1`, booking)
+					}
+					if e != nil {
+						return e
+					}
+				} else if status == "held" && expiry != nil && !expiry.After(now) {
+					if _, e = tx.Exec(ctx, `UPDATE appointments SET status='cancelled',hold_expires_at=NULL,version=version+1 WHERE id=$1`, booking); e != nil {
+						return e
+					}
+				}
+			}
+		}
+		if result.Fee > 0 {
+			if e = Transfer(ctx, tx, "fee:"+id, "system:expenses", "system:clearing", result.Fee, "gateway.fee", id); e != nil {
+				return e
+			}
+		}
+		_, e = tx.Exec(ctx, `UPDATE money_payments SET state='paid',external_id=$2,updated_at=clock_timestamp(),error_code='' WHERE id=$1`, id, result.Reference)
+		return e
+	})
+}
+func (s *Store) Cancel(ctx context.Context, customer int64, key, id string) (postgres.Result, error) {
+	return s.Command(ctx, "customer", customer, key, "booking.cancel:"+id, map[string]string{"id": id}, func(tx pgx.Tx) (any, error) {
+		_, status, _, _, _, _, _, e := lockBooking(ctx, tx, customer, id)
+		if e != nil {
+			return nil, e
+		}
+		if status == "cancelled" {
+			return map[string]string{"state": "cancelled"}, nil
+		}
+		if status != "held" && status != "confirmed" {
+			return nil, ErrConflict
+		}
+		if e = LockWallet(ctx, tx, "customer", customer); e != nil {
+			return nil, e
+		}
+		var future bool
+		if e = tx.QueryRow(ctx, `SELECT starts_at>clock_timestamp() FROM appointments WHERE id=$1`, id).Scan(&future); e != nil {
+			return nil, e
+		}
+		if status == "confirmed" && !future {
+			return nil, ErrConflict
+		}
+		_, e = tx.Exec(ctx, `UPDATE appointments SET status='cancelled',hold_expires_at=NULL,version=version+1 WHERE id=$1`, id)
+		return map[string]string{"state": "cancelled"}, e
+	})
+}
+func (s *Store) BookingMoney(ctx context.Context, customer int64, id string) (map[string]any, error) {
+	var total, paid, offline string
+	var requested bool
+	e := s.DB.QueryRow(ctx, `SELECT price_rial::text,online_rial::text,offline_rial::text,settlement_requested FROM appointments WHERE id=$1 AND customer_id=$2`, id, customer).Scan(&total, &paid, &offline, &requested)
+	if e == pgx.ErrNoRows {
+		return nil, ErrMissing
+	}
+	return map[string]any{"total_rial": total, "online_rial": paid, "offline_rial": offline, "settlement_requested": requested}, e
+}
+func (s *Store) RequestSettlement(ctx context.Context, provider int64, key, id string) (postgres.Result, error) {
+	return s.Command(ctx, "provider", provider, key, "settlement.request:"+id, map[string]string{"id": id}, func(tx pgx.Tx) (any, error) {
+		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", provider)); e != nil {
+			return nil, e
+		}
+		tag, e := tx.Exec(ctx, `UPDATE appointments a SET settlement_requested=true,version=version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.customer_id IS NOT NULL AND a.payment_mode<>'mock' AND a.status IN ('confirmed','in_progress','completed') AND a.online_rial+a.offline_rial<a.price_rial`, provider, id)
+		if e != nil {
+			return nil, e
+		}
+		if tag.RowsAffected() != 1 {
+			return nil, ErrConflict
+		}
+		return map[string]string{"booking_id": id, "href": "/booking/?id=" + id}, nil
+	})
+}
+func (s *Store) Bookings(ctx context.Context, customer int64) ([]map[string]any, error) {
+	rows, e := s.DB.Query(ctx, `SELECT id,status,starts_at,service_name,price_rial::text,online_rial::text,offline_rial::text,settlement_requested FROM appointments WHERE customer_id=$1 ORDER BY starts_at DESC LIMIT 100`, customer)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	for rows.Next() {
+		var id, state, name, total, online, offline string
+		var at time.Time
+		var requested bool
+		if e = rows.Scan(&id, &state, &at, &name, &total, &online, &offline, &requested); e != nil {
+			return nil, e
+		}
+		out = append(out, map[string]any{"id": id, "status": state, "starts_at": at, "service_name": name, "total_rial": total, "online_rial": online, "offline_rial": offline, "settlement_requested": requested})
+	}
+	return out, rows.Err()
+}
+
+// RecordCash closes an outstanding balance without ever creating wallet funds.
+func (s *Store) RecordCash(ctx context.Context, provider int64, key, id, amount string) (postgres.Result, error) {
+	n, e := Amount(amount)
+	if e != nil || n <= 0 {
+		return postgres.Result{}, ErrInvalid
+	}
+	return s.Command(ctx, "provider", provider, key, "settlement.cash:"+id, map[string]string{"amount_rial": amount}, func(tx pgx.Tx) (any, error) {
+		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", provider)); e != nil {
+			return nil, e
+		}
+		var exists bool
+		if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM money_payments WHERE booking_id=$1 AND purpose='settlement' AND state NOT IN ('paid','failed'))`, id).Scan(&exists); e != nil {
+			return nil, e
+		}
+		if exists {
+			return nil, ErrConflict
+		}
+		tag, e := tx.Exec(ctx, `UPDATE appointments a SET offline_rial=offline_rial+$3,collected_rial=online_rial+offline_rial+$3,settlement_requested=false,version=version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.status='completed' AND a.payment_mode<>'mock' AND online_rial+offline_rial+$3<=price_rial`, provider, id, n)
+		if e != nil {
+			return nil, e
+		}
+		if tag.RowsAffected() != 1 {
+			return nil, ErrConflict
+		}
+		return map[string]string{"booking_id": id, "state": "recorded"}, nil
+	})
+}

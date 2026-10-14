@@ -1,0 +1,362 @@
+package money
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var ErrDeclined = errors.New("money.declined")
+var ErrUnavailable = errors.New("money.unavailable")
+var ErrInvalid = errors.New("money.invalid")
+var ErrFunds = errors.New("money.insufficient")
+var ErrMissing = errors.New("money.not_found")
+var ErrConflict = errors.New("money.conflict")
+var ErrKYC = errors.New("money.kyc_required")
+var ErrFresh = errors.New("money.fresh_auth_required")
+
+type Identity struct {
+	FirstName    string `json:"first_name"`
+	LastName     string `json:"last_name"`
+	NationalCode string `json:"national_code"`
+	Birthday     string `json:"birthday"`
+	IBAN         string `json:"iban"`
+}
+type Capture struct {
+	Fee       int64
+	State     string
+	Reference string
+	Amount    int64
+}
+type ExternalResult struct {
+	Settled, Returned, Fee int64
+	State                  string
+	Reference              string
+}
+type Gateway interface {
+	Request(context.Context, string, int64, string) (string, error)
+	Verify(context.Context, string, string, int64) (Capture, error)
+	CheckIdentity(context.Context, string, Identity) (bool, error)
+	Payout(context.Context, string, int64, Identity) (ExternalResult, error)
+	Refund(context.Context, string, string, int64) (ExternalResult, error)
+	Inquiry(context.Context, string) (ExternalResult, error)
+}
+
+// Vandar is server-only. Errors returned to the app are deliberately generic.
+type Vandar struct {
+	TokenSource                   func(context.Context) (string, error)
+	APIKey, AccessToken, Business string
+	RefundAmountUnit              string
+	Client                        *http.Client
+}
+
+func (v Vandar) call(ctx context.Context, method, endpoint string, body any, out any) error {
+	raw, e := json.Marshal(body)
+	if e != nil {
+		return e
+	}
+	req, e := http.NewRequestWithContext(ctx, method, endpoint, bytes.NewReader(raw))
+	if e != nil {
+		return ErrUnavailable
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	if strings.HasPrefix(endpoint, "https://api.vandar.io/") {
+		token := v.AccessToken
+		if v.TokenSource != nil {
+			token, e = v.TokenSource(ctx)
+			if e != nil {
+				return ErrUnavailable
+			}
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	client := v.Client
+	if client == nil {
+		client = &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	}
+	res, e := client.Do(req)
+	if e != nil {
+		return ErrUnavailable
+	}
+	defer res.Body.Close()
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		var failure struct {
+			Code string `json:"code"`
+		}
+		_ = json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&failure)
+		if declinedCode(failure.Code) {
+			return ErrDeclined
+		}
+		return ErrUnavailable
+	}
+	if json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(out) != nil {
+		return ErrUnavailable
+	}
+	return nil
+}
+func (v Vandar) business() string {
+	return "https://api.vandar.io/v3/business/" + url.PathEscape(v.Business)
+}
+func (v Vandar) Request(ctx context.Context, id string, amount int64, callback string) (string, error) {
+	var out struct {
+		Status int    `json:"status"`
+		Token  string `json:"token"`
+	}
+	e := v.call(ctx, "POST", "https://ipg.vandar.io/api/v4/send", map[string]any{"api_key": v.APIKey, "amount": amount, "callback_url": callback, "factorNumber": id, "description": "پرداخت وقتی"}, &out)
+	if e != nil || out.Status != 1 || len(out.Token) < 8 || len(out.Token) > 512 {
+		return "", ErrUnavailable
+	}
+	return out.Token, nil
+}
+
+// Flexible scalar decoding is limited to the vendor boundary; app money is int64.
+type scalar string
+
+func (s *scalar) UnmarshalJSON(b []byte) error {
+	if len(b) > 0 && b[0] == '"' {
+		var v string
+		if e := json.Unmarshal(b, &v); e != nil {
+			return e
+		}
+		*s = scalar(v)
+		return nil
+	}
+	*s = scalar(string(b))
+	return nil
+}
+func exactRial(value scalar) (int64, error) {
+	text := string(value)
+	parts := strings.Split(text, ".")
+	if len(parts) > 2 {
+		return 0, ErrConflict
+	}
+	if len(parts) == 2 && strings.Trim(parts[1], "0") != "" {
+		return 0, ErrConflict
+	}
+	n, e := strconv.ParseInt(parts[0], 10, 64)
+	if e != nil || n < 0 {
+		return 0, ErrConflict
+	}
+	return n, nil
+}
+func (v Vandar) Verify(ctx context.Context, id, token string, expected int64) (Capture, error) {
+	type response struct {
+		Status     int    `json:"status"`
+		Code       int    `json:"code"`
+		Amount     scalar `json:"amount"`
+		RealAmount scalar `json:"realAmount"`
+		Wage       scalar `json:"wage"`
+		Shaparak   scalar `json:"shaparakWage"`
+		TransID    scalar `json:"transId"`
+		Factor     scalar `json:"factorNumber"`
+	}
+	var info response
+	body := map[string]string{"api_key": v.APIKey, "token": token}
+	if e := v.call(ctx, "POST", "https://ipg.vandar.io/api/v4/transaction", body, &info); e != nil {
+		return Capture{}, e
+	}
+	if info.Code == 3 || info.Code == 4 {
+		return Capture{State: "failed"}, nil
+	}
+	if info.Status != 1 || (info.Code != 1 && info.Code != 2) {
+		return Capture{State: "pending"}, nil
+	}
+	amount, e := exactRial(info.Amount)
+	if e != nil || amount != expected || string(info.Factor) != id || string(info.TransID) == "" {
+		return Capture{}, ErrConflict
+	}
+	// Inquiry code 2 recovers a crash after the one-shot verify succeeded remotely.
+	if info.Code == 1 {
+		var verified response
+		if e = v.call(ctx, "POST", "https://ipg.vandar.io/api/v4/verify", body, &verified); e != nil {
+			return Capture{}, e
+		}
+		if verified.Status != 1 {
+			return Capture{State: "pending"}, nil
+		}
+		n, e := exactRial(verified.Amount)
+		if e != nil || n != expected || verified.TransID != info.TransID || string(verified.Factor) != id {
+			return Capture{}, ErrConflict
+		}
+		info = verified
+	}
+	fee := int64(0)
+	if info.Wage != "" {
+		fee, e = exactRial(info.Wage)
+		if e != nil {
+			return Capture{}, e
+		}
+	}
+	if info.Shaparak != "" {
+		n, e := exactRial(info.Shaparak)
+		if e != nil {
+			return Capture{}, e
+		}
+		fee += n
+	}
+	return Capture{State: "paid", Amount: amount, Reference: string(info.TransID), Fee: fee}, nil
+}
+func (v Vandar) CheckIdentity(ctx context.Context, id string, in Identity) (bool, error) {
+	var k struct {
+		Data struct {
+			Similarity int `json:"similarity_percentage"`
+		} `json:"data"`
+	}
+	if e := v.call(ctx, "POST", v.business()+"/customers/inquiry/kyc", map[string]any{"first_name": in.FirstName, "last_name": in.LastName, "national_code": in.NationalCode, "birthday": strings.ReplaceAll(in.Birthday, "/", ""), "track_id": id + "k"}, &k); e != nil {
+		return false, e
+	}
+	if k.Data.Similarity <= 80 {
+		return false, nil
+	}
+	var b struct {
+		Data struct {
+			Result string `json:"result"`
+		} `json:"data"`
+	}
+	if e := v.call(ctx, "POST", v.business()+"/customers/inquiry/match-national-code-iban", map[string]string{"national_code": in.NationalCode, "iban": in.IBAN, "track_id": id + "b"}, &b); e != nil {
+		return false, e
+	}
+	if b.Data.Result != "MATCH" && b.Data.Result != "NOT_MATCH" {
+		return false, ErrUnavailable
+	}
+	return b.Data.Result == "MATCH", nil
+}
+func (v Vandar) Payout(ctx context.Context, id string, amount int64, in Identity) (ExternalResult, error) {
+	var out struct {
+		Status int    `json:"status"`
+		Code   string `json:"code"`
+	}
+	e := v.call(ctx, "POST", v.business()+"/settlement/store", map[string]any{"amount": amount / 10, "iban": in.IBAN, "track_id": id, "is_instant": false, "source": "WALLET", "reason_code": "19", "description": "تسویه درآمد خدمات", "receiver_information": map[string]string{"national_code": in.NationalCode, "birth_date": in.Birthday}}, &out)
+	if e != nil {
+		return ExternalResult{}, e
+	}
+	if out.Status != 1 {
+		if declinedCode(out.Code) {
+			return ExternalResult{}, ErrDeclined
+		}
+		return ExternalResult{}, ErrUnavailable
+	}
+	return ExternalResult{State: "pending", Reference: id}, nil
+}
+func (v Vandar) Refund(ctx context.Context, id, ref string, amount int64) (ExternalResult, error) {
+	if v.RefundAmountUnit == "toman" {
+		amount /= 10
+	} else if v.RefundAmountUnit != "rial" {
+		return ExternalResult{}, ErrUnavailable
+	}
+	var out struct {
+		Status int `json:"status"`
+		Data   struct {
+			Results []struct {
+				ID string `json:"id"`
+			} `json:"results"`
+		} `json:"data"`
+	}
+	e := v.call(ctx, "POST", v.business()+"/transaction/"+url.PathEscape(ref)+"/refund", map[string]any{"amount": amount, "payment_number": id, "description": "بازگشت اعتبار استفاده‌نشده"}, &out)
+	if e != nil || out.Status != 1 || len(out.Data.Results) == 0 {
+		return ExternalResult{}, ErrUnavailable
+	}
+	return ExternalResult{State: "pending", Reference: out.Data.Results[0].ID}, nil
+}
+
+type settlementRow struct {
+	Status        string `json:"status"`
+	Amount        scalar `json:"amount"`
+	Wage          scalar `json:"wage"`
+	PaymentNumber scalar `json:"payment_number"`
+	Type          string `json:"type"`
+}
+
+func settlementResult(rows []settlementRow, id string) (ExternalResult, error) {
+	result := ExternalResult{State: "pending", Reference: id}
+	terminal := 0
+	if len(rows) == 0 {
+		return result, ErrUnavailable
+	}
+	for _, row := range rows {
+		amount, e := exactRial(row.Amount)
+		if e != nil {
+			return result, e
+		}
+		switch row.Status {
+		case "DONE":
+			terminal++
+			result.Settled += amount
+		case "CANCELED", "RETURNED":
+			terminal++
+			result.Returned += amount
+		}
+		if row.Wage != "" {
+			fee, e := exactRial(row.Wage)
+			if e != nil {
+				return result, e
+			}
+			result.Fee += fee
+		}
+	}
+	if terminal == len(rows) {
+		result.State = "settled"
+		if result.Settled == 0 {
+			result.State = "failed"
+		} else if result.Returned > 0 {
+			result.State = "partial"
+		}
+	}
+	return result, nil
+}
+func (v Vandar) Inquiry(ctx context.Context, id string) (ExternalResult, error) {
+	base := "https://api.vandar.io/v4/business/" + url.PathEscape(v.Business) + "/settlement"
+	if strings.HasPrefix(id, "refund:") {
+		id = strings.TrimPrefix(id, "refund:")
+		matches := []settlementRow{}
+		for page := 1; page <= 100; page++ {
+			var out struct {
+				Data struct {
+					HasMore     scalar          `json:"has_more"`
+					Settlements []settlementRow `json:"settlements"`
+				} `json:"data"`
+			}
+			if e := v.call(ctx, "GET", base+"?per_page=100&page="+strconv.Itoa(page)+"&order=desc", nil, &out); e != nil {
+				return ExternalResult{}, e
+			}
+			for _, row := range out.Data.Settlements {
+				if string(row.PaymentNumber) == id && row.Type == "refund" {
+					matches = append(matches, row)
+				}
+			}
+			if out.Data.HasMore == "false" || out.Data.HasMore == "0" || len(out.Data.Settlements) == 0 {
+				return settlementResult(matches, id)
+			}
+		}
+		return ExternalResult{}, ErrUnavailable
+	}
+	var out struct {
+		Data struct {
+			Track       string          `json:"track_id"`
+			Settlements []settlementRow `json:"settlements"`
+		} `json:"data"`
+	}
+	if e := v.call(ctx, "GET", base+"/"+url.PathEscape(id), nil, &out); e != nil {
+		return ExternalResult{}, e
+	}
+	if out.Data.Track != id {
+		return ExternalResult{}, ErrConflict
+	}
+	return settlementResult(out.Data.Settlements, id)
+}
+
+func declinedCode(code string) bool {
+	switch code {
+	case "not_enough_resource", "iban_in_black_list", "reached_iban_daily_limit", "business_inactive", "permission_denied":
+		return true
+	}
+	return false
+}

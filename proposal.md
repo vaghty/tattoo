@@ -1,3 +1,5 @@
+> Current policy (2026-10-14): fee-free appointments, real wallets and paid SMS are specified in [free-wallet-sms.md](docs/free-wallet-sms.md). This supersedes older fee, commission and deferred-money/campaign statements below.
+
 # پیشنهاد محصول وقتی — پلتفرم نوبت‌دهی و رشد آرایشگاه‌ها
 
 **نام:** وقتی / Vaghty  

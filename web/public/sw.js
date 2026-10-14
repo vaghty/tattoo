@@ -1,4 +1,4 @@
-const CACHE = 'vaghty-offline-v1';
+const CACHE = 'vaghty-offline-v2';
 self.addEventListener('install', event => {
   // This worker caches no versioned app assets or private responses. Activate
   // updated notification handlers even while an older app tab remains open.

@@ -1,0 +1,227 @@
+package httpapi
+
+import (
+	"crypto/hmac"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"vaghty.com/barbers/internal/campaign"
+	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/money"
+	"vaghty.com/barbers/internal/postgres"
+)
+
+func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
+	status, code, message := 503, "money.unavailable", "این عملیات اکنون در دسترس نیست. وضعیت را دوباره بررسی کن."
+	switch {
+	case errors.Is(e, money.ErrInvalid):
+		status, code, message = 400, "money.invalid", "مبلغ و اطلاعات واردشده را بررسی کن."
+	case errors.Is(e, money.ErrFunds):
+		status, code, message = 409, "money.insufficient", "اعتبار کافی نیست. موجودی را افزایش بده."
+	case errors.Is(e, money.ErrMissing):
+		status, code, message = 404, "money.not_found", "این مورد در دسترس نیست."
+	case errors.Is(e, money.ErrConflict):
+		status, code, message = 409, "money.conflict", "وضعیت تغییر کرده یا درخواست دیگری در جریان است. اطلاعات را تازه کن."
+	case errors.Is(e, money.ErrKYC):
+		status, code, message = 409, "money.kyc_required", "برای برداشت، اطلاعات هویتی و شبا باید تأیید شوند."
+	case errors.Is(e, money.ErrFresh):
+		status, code, message = 403, "money.fresh_auth_required", "برای امنیت حساب، از حساب خارج شو و با کد تازه وارد شو."
+	case errors.Is(e, postgres.ErrInFlight), errors.Is(e, postgres.ErrKeyReused), errors.Is(e, postgres.ErrInvalidKey):
+		shopFail(w, r, e)
+		return
+	}
+	Fail(w, r, status, code, message)
+}
+func (a Auth) RegisterMoney(mux *http.ServeMux) {
+	if a.Money == nil {
+		return
+	}
+	s := a.Money
+	send := func(w http.ResponseWriter, r *http.Request, out any, e error) {
+		if e != nil {
+			moneyFail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	}
+	command := func(w http.ResponseWriter, r *http.Request, out postgres.Result, e error) {
+		if e != nil {
+			moneyFail(w, r, e)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
+	}
+	mount := func(realm, method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
+		mux.Handle(method+" /v1/"+realm+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			session, e := a.Service.Authenticate(r.Context(), realm, cookie(r, realm+"_session"))
+			if e != nil {
+				a.fail(w, r, e)
+				return
+			}
+			if method != "GET" && !hmac.Equal([]byte(session.CSRF), []byte(r.Header.Get("X-CSRF-Token"))) {
+				a.fail(w, r, identity.ErrCSRF)
+				return
+			}
+			fn(w, r, session)
+		})))
+	}
+	for _, realm := range []string{"customer", "provider"} {
+		mount(realm, "GET", "/wallet", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			out, e := s.Wallet(r.Context(), p.Realm, p.Principal)
+			send(w, r, out, e)
+		})
+		mount(realm, "POST", "/payments", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			var in money.PurchaseInput
+			if !Decode(w, r, &in) {
+				return
+			}
+			out, e := s.Purchase(r.Context(), p.Realm, p.Principal, r.Header.Get("Idempotency-Key"), in)
+			command(w, r, out, e)
+		})
+		mount(realm, "GET", "/payments/{id}", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			out, e := s.Payment(r.Context(), p.Realm, p.Principal, r.PathValue("id"))
+			send(w, r, out, e)
+		})
+	}
+	mount("customer", "POST", "/wallet/refunds", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Amount string `json:"amount_rial"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.Refund(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Amount)
+		command(w, r, out, e)
+	})
+	mount("customer", "GET", "/bookings", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := s.Bookings(r.Context(), p.Principal)
+		send(w, r, map[string]any{"items": out}, e)
+	})
+	mount("customer", "GET", "/bookings/{id}/money", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := s.BookingMoney(r.Context(), p.Principal, r.PathValue("id"))
+		send(w, r, out, e)
+	})
+	mount("customer", "POST", "/bookings/{id}/fund", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in money.FundInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.Fund(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), in)
+		command(w, r, out, e)
+	})
+	mount("customer", "POST", "/bookings/{id}/cancel", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := s.Cancel(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"))
+		command(w, r, out, e)
+	})
+	mount("provider", "POST", "/kyc", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		if e := s.Fresh(r.Context(), p.ID); e != nil {
+			moneyFail(w, r, e)
+			return
+		}
+		var in money.Identity
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.SubmitKYC(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in)
+		command(w, r, out, e)
+	})
+	mount("provider", "POST", "/wallet/withdrawals", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		if e := s.Fresh(r.Context(), p.ID); e != nil {
+			moneyFail(w, r, e)
+			return
+		}
+		var in struct {
+			Amount string `json:"amount_rial"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.Withdraw(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Amount)
+		command(w, r, out, e)
+	})
+	mount("provider", "POST", "/appointments/{id}/settlement-request", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := s.RequestSettlement(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"))
+		command(w, r, out, e)
+	})
+	mount("provider", "POST", "/appointments/{id}/cash", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Amount string `json:"amount_rial"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.RecordCash(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), in.Amount)
+		command(w, r, out, e)
+	})
+
+	// A return cannot assert payment success. Durable inquiry works without cookies.
+	mux.HandleFunc("GET /v1/payments/return", func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		var realm string
+		e := s.DB.QueryRow(r.Context(), `SELECT realm FROM money_payments WHERE id=$1`, id).Scan(&realm)
+		if e != nil {
+			moneyFail(w, r, money.ErrMissing)
+			return
+		}
+		_, _ = s.DB.Exec(r.Context(), `UPDATE money_payments SET updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready'`, id)
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, "/payment/?realm="+realm+"&id="+id, http.StatusSeeOther)
+	})
+	if a.Campaign == nil {
+		return
+	}
+	c := a.Campaign
+	mount("provider", "GET", "/campaigns", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.Summary(r.Context(), p.Principal)
+		send(w, r, out, e)
+	})
+	mount("provider", "GET", "/campaigns/audience", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.Audience(r.Context(), p.Principal)
+		send(w, r, map[string]any{"items": out}, e)
+	})
+	mount("provider", "POST", "/clients/{id}/sms-consent", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Consent bool   `json:"consent"`
+			Source  string `json:"source"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := c.Consent(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), in.Consent, in.Source)
+		command(w, r, out, e)
+	})
+	for _, path := range []string{"/campaigns", "/campaigns/{id}"} {
+		mount("provider", "POST", path, func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			var in campaign.Draft
+			if !Decode(w, r, &in) {
+				return
+			}
+			out, e := c.Save(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), in)
+			command(w, r, out, e)
+		})
+	}
+	mount("provider", "GET", "/campaigns/{id}/estimate", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.Estimate(r.Context(), p.Principal, r.PathValue("id"))
+		send(w, r, out, e)
+	})
+	mount("provider", "POST", "/campaigns/{id}/send", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Version int64  `json:"version"`
+			Token   string `json:"token"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := c.Send(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), in.Version, in.Token)
+		command(w, r, out, e)
+	})
+	mux.Handle("POST /v1/public/sms/unsubscribe", Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Token string `json:"token"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		send(w, r, map[string]bool{"unsubscribed": true}, c.Unsubscribe(r.Context(), in.Token))
+	})))
+}

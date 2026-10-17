@@ -64,7 +64,8 @@ func (s Store) Home(ctx context.Context, actor int64, date string) (Home, error)
 	}
 	out.Workspace = w
 	appointments := []Appointment{}
-	rows, err := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid')) ORDER BY a.starts_at,a.id`, w.ID, d, d.AddDate(0, 0, 1))
+	// Refunded is a payment outcome, not an instruction to hide lifecycle history.
+	rows, err := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid','refunded')) ORDER BY a.starts_at,a.id`, w.ID, d, d.AddDate(0, 0, 1))
 	if err != nil {
 		return out, err
 	}
@@ -94,7 +95,7 @@ func (s Store) Home(ctx context.Context, actor int64, date string) (Home, error)
  count(*) FILTER(WHERE status IN ('confirmed','in_progress','completed')),
  count(*) FILTER(WHERE status IN ('confirmed','in_progress')),
  count(*) FILTER(WHERE status='completed'),
- count(*) FILTER(WHERE status='cancelled' AND (customer_id IS NULL OR payment_status IN ('none','simulated_succeeded','paid'))),
+ count(*) FILTER(WHERE status='cancelled' AND (customer_id IS NULL OR payment_status IN ('none','simulated_succeeded','paid','refunded'))),
  COALESCE(sum(price_rial) FILTER(WHERE status IN ('confirmed','in_progress','completed')),0)::text,
  COALESCE(sum(GREATEST(price_rial-collected_rial,0)) FILTER(WHERE status='completed'),0)::text,
  count(*) FILTER(WHERE customer_id IS NOT NULL AND status IN ('confirmed','in_progress','completed')),

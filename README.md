@@ -2,8 +2,13 @@
 
 Minimal foundation for vaghty.com: Next.js + TypeScript + Yarn, one Go HTTP server, Postgres, and Redis. The Go server serves the exported frontend and `/v1/*` API on the same origin in production.
 
-Current pilot scope, verified checks and launch gaps: [MVP readiness](docs/mvp-readiness.md).
+Current scope, supported personas and decision owners: [v1.0 contract](docs/v1.0/contract.md).
 Shared frontend conventions: [loading and state](docs/loading-and-state.md).
+
+Current v1.0 implementation programme: [phased plan and next-agent handoff](docs/v1.0/README.md),
+[executable task cards](docs/v1.0/tasks.md), and [production operations runbook](docs/v1.0/production-runbook.md).
+The October 8 readiness report is historical; the October 14
+[free-wallet/SMS policy](docs/free-wallet-sms.md) supersedes its deferred-money and older fee claims.
 
 ## Monorepo layout and commands
 
@@ -124,9 +129,11 @@ go vet ./...
 
 ## Scope
 
-This is a working application foundation and an honest prelaunch homepage, not a completed booking product. Phone OTP authentication and realm-specific account screens are implemented. Provider setup, published catalogs, working hours, manual appointments, clients, daily operations and profile media are implemented. Customer availability, quotes, holds, confirmation and receipts are implemented; production payment rails are not. Start with the owner-operated manual CRM pilot described in the readiness report. Identity data persists in Postgres; no fake catalog listings are added. Postgres and Redis clients are connected through readiness checks; cache behavior will be added with the first feature needing it.
+The application supports one owner, one scheduling resource and one location per business. Providers manage setup, publication, services, hours, clients, appointments and receipts. Customers use independent OTP sessions for booking, receipts and wallets. Restricted operators investigate and reconcile obligations. See the [capability map and remaining gates](docs/v1.0/contract.md); implementation and fixture checks do not establish public-launch readiness.
 
-The logo comes from `../assets/da7xU-removebg-preview.svg`; colors and typography follow `../ui/vaghty-design-system.html` and the provider prototype. Fonts are local with licenses in `web/public/fonts/`. Product invariants remain defined in `../docs/backend/00-CANON.md`.
+The current [free-wallet policy](docs/free-wallet-sms.md) is `free-wallet-v1`: no commission, booking fee or customer penalty. Wallet, payment, refund, KYC, payout and promotional SMS adapters exist behind switches that default off. Live vendor/device/HTTPS acceptance remains open. Mock and manual receipts create no wallet funds. PostgreSQL owns bookings, funds, consent and durable work; Redis is a disposable read cache.
+
+Design assets are included at `web/public/logo.svg`, `web/app/globals.css` and `web/public/fonts/` (with licenses). This repository's contract and implementation are sufficient for a fresh clone; parent workspace documents are historical references.
 
 ## Open the local app
 

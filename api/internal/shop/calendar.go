@@ -60,7 +60,9 @@ func (s Store) Schedule(ctx context.Context, actor int64, username, from, to str
 	if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
 		return out, e
 	}
-	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND a.status IN ('held','confirmed','in_progress','completed') AND (a.status<>'held' OR a.hold_expires_at>$4) ORDER BY a.starts_at`, w.ID, first, last.AddDate(0, 0, 1), now)
+	// Provider history also resolves cancellation notices. Occupancy stays separate:
+	// calendarSpans ignores cancelled rows, and public reads never select them.
+	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.status IN ('held','confirmed','in_progress','completed') OR ($5::boolean AND a.status='cancelled' AND (a.customer_id IS NULL OR a.payment_status IN ('none','simulated_succeeded','paid','refunded')))) AND (a.status<>'held' OR a.hold_expires_at>$4) ORDER BY a.starts_at,a.id`, w.ID, first, last.AddDate(0, 0, 1), now, actor != 0)
 	if e != nil {
 		return out, e
 	}

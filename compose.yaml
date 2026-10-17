@@ -8,6 +8,9 @@ services:
     environment:
       DATABASE_URL: postgres://vaghty:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/vaghty?sslmode=disable
       REDIS_URL: redis://redis:6379/0
+      DB_POOL_MAX_CONNS: ${DB_POOL_MAX_CONNS:-16}
+      HTTP_MAX_REQUESTS: ${HTTP_MAX_REQUESTS:-64}
+      HTTP_MAX_STREAMS: ${HTTP_MAX_STREAMS:-128}
       APP_ENV: ${APP_ENV:-production}
       APP_ORIGIN: ${APP_ORIGIN:-}
       AUTH_KEY_B64: ${AUTH_KEY_B64:-}
@@ -32,8 +35,9 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
+        condition: service_started
     restart: unless-stopped
+    stop_grace_period: 40s
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/v1/ready"]
       interval: 15s

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "status": "engineering_contract_pending_privacy_approval",
+  "collection_activation": "disabled_until_V1-27_and_V1-29_verified",
+  "legacy_profile_view_counter": "existing barbers_visitor/profile_views path is not consent-certified; gate or remove optional identifier and recording in V1-27/29 before real-data analytics certification",
+  "optional_analytics_default": "unknown_denied",
+  "denied_or_withdrawn": {
+    "create_or_read_identifier": false,
+    "transmit_events": false,
+    "persist_attribution": false,
+    "replay_buffer": false,
+    "cookieless_ping": false,
+    "necessary_domain_records": "independent_purpose_and_retention",
+    "promotional_sms": "independent_business_phone_permission_and_unsubscribe"
+  },
+  "retention_proposals": {
+    "raw_optional_events_days": 90,
+    "attribution_days": 30,
+    "optional_identifier_days_from_grant_without_silent_renewal": 30,
+    "redacted_request_logs_days": 30,
+    "approved_aggregate_reports_months": 13,
+    "financial_audit_ledger_consent_days": null,
+    "denied_preference_storage_expiry": "V1-27_owner_decision_no_random_identifier"
+  },
+  "ingestion_limits": {
+    "maximum_utf8_body_bytes": 16384,
+    "maximum_events": 20,
+    "maximum_client_age_hours": 24,
+    "maximum_future_skew_minutes": 5,
+    "duplicate_json_keys": "reject",
+    "exact_event_id_retry": "count_once",
+    "same_event_id_different_payload": "conflict"
+  },
+  "owners": {
+    "purpose_notice_access_and_retention_approval": "founder/privacy owner",
+    "campaign_registry_and_spend": "growth",
+    "KPI_cohort_definitions": "product",
+    "financial_truth_and_recognition": "finance operator",
+    "implementation_and_dedupe": "engineering",
+    "operational_logs_and_recovery": "infrastructure/on-call"
+  },
+  "pending_decisions": [
+    "Named accountable controller and privacy owner",
+    "Persian notice, subject verification, withdrawal, export and deletion policy",
+    "Retention and restored-backup deletion/opt-out reapplication approval",
+    "Permitted aggregate marketing reuse of necessary records",
+    "No-show and receipt-correction rules in V1-17",
+    "Actual campaign dates, spend, and independent neighborhood denominator"
+  ],
+  "cohort_rules": {
+    "timezone": "Asia/Tehran",
+    "week_starts": "Saturday",
+    "activation_window_seconds": 604800,
+    "activation_outcome_interval": "[signup,deadline)",
+    "denominator_matures_at_deadline": true,
+    "retention_week4_offset_days": 28,
+    "retention_week_days": 7,
+    "booking_conversion_window_seconds": 86400
+  }
+}

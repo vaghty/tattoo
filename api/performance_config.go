@@ -19,6 +19,16 @@ func positiveEnv(name string, fallback, maximum int) (int, error) {
 	}
 	return n, nil
 }
+
+func httpBudgetConfig() (requests, streams int, err error) {
+	requests, err = positiveEnv("HTTP_MAX_REQUESTS", 64, 1024)
+	if err != nil {
+		return 0, 0, err
+	}
+	streams, err = positiveEnv("HTTP_MAX_STREAMS", 128, 2048)
+	return
+}
+
 func databaseConfig(url string, runtime bool) (*pgxpool.Config, error) {
 	c, e := pgxpool.ParseConfig(url)
 	if e != nil {
@@ -27,6 +37,9 @@ func databaseConfig(url string, runtime bool) (*pgxpool.Config, error) {
 	max, e := positiveEnv("DB_POOL_MAX_CONNS", 16, 128)
 	if e != nil {
 		return nil, e
+	}
+	if runtime && max < 2 {
+		return nil, errors.New("DB_POOL_MAX_CONNS must be at least 2 outside migration-only mode")
 	}
 	c.MaxConns = int32(max)
 	c.MinConns = 0

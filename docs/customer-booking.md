@@ -28,17 +28,20 @@ honestly. Providers manage their existing media and services using the provider 
 2. Choose a day and a start time that fits the full service duration. Availability
    accounts for working hours, exceptions and existing occupancy, in Tehran time.
 3. Review service snapshots, total duration, prices, minimum deposit, optional
-   prepayment, guarantee fee, amount due now and remaining service balance.
+   prepayment, amount due now and remaining service balance. The current policy
+   charges no guarantee fee, commission or cancellation penalty.
 4. Verify a customer phone through the independent customer OTP realm. A provider
    session cannot authorize checkout. An existing valid customer can explicitly
    continue with that identity. Complete the customer name if missing.
-5. Hold the selected appointment for five minutes, then confirm mock payment.
+5. Hold the selected appointment for five minutes, then confirm using zero
+   deposit, wallet funding or the configured gateway. Mock payment is a labelled
+   local/test mode; live gateway acceptance remains pending.
 6. Receive a reloadable customer-owned receipt with tracking ID and calendar export.
 
 Prices are calculated by the backend using integer Rial amounts and displayed in
 Toman. Signed quotes expire after ten minutes; modified services/prices invalidate
-old quotes. The guarantee fee is 3% of the service total, capped at 1,000,000 Rial,
-when prepayment is positive. There is no additional customer commission.
+old quotes. `free-wallet-v1` supersedes the original October 2 fee calculation;
+historical snapshots remain intact, but old-policy quotes cannot create bookings.
 
 The same quote reuses the same appointment. Idempotent confirmation and database
 exclusion constraints prevent duplicate bookings and overlapping appointments,
@@ -80,9 +83,11 @@ Migrations were exercised against the isolated test database, not a live databas
 
 ## Deliberate MVP limits
 
-Real payment capture, refunds, reconciliation, settlement, booking SMS, public
-customer cancellation/rescheduling, social follows/comments/likes and conversion
-analytics are not included. Customers coordinate changes with the provider.
+The original October 2 slice excluded real payment capture, wallets, refunds,
+settlement and customer cancellation. The October 14 implementation added those
+adapters and fee-free cancellation; see [current scope](v1.0/contract.md).
+Live vendor certification, booking SMS, atomic customer rescheduling, social
+follows/comments/likes and conversion analytics remain follow-up work.
 Mock confirmation is one transactional booking operation, without a separate
 payment-intent resource. Public profile metadata is a shared static shell; dynamic
 social-card rendering and public staging acceptance remain follow-up work.

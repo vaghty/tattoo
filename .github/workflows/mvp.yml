@@ -10,18 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24'
-      - uses: actions/setup-go@v5
+          node-version: '24.22.0'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: '1.24.0'
+          go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
       - name: Pinned Yarn
         run: |
-          npm install --prefix "$RUNNER_TEMP/barbers-yarn" @yarnpkg/cli-dist@4.18.0
-          echo "$RUNNER_TEMP/barbers-yarn/node_modules/.bin" >> "$GITHUB_PATH"
+          corepack enable
+          corepack prepare yarn@4.18.0 --activate
       - run: make install
       - run: docker compose -f compose.test.yaml up -d --wait
       - name: Go integration and race tests
@@ -30,6 +30,9 @@ jobs:
           TEST_DATABASE_URL: postgres://barbers_test:local-test-only@127.0.0.1:15432/barbers_test?sslmode=disable
         run: go test -p 1 -race -count=1 ./... && go vet ./...
       - run: python3 scripts/test_dev.py
+      - name: Go advisory gate
+        working-directory: api
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
       - name: Frontend checks
         working-directory: web
         run: yarn test && yarn build && yarn typecheck && yarn verify
@@ -42,7 +45,7 @@ jobs:
       - name: Dependency advisory gate
         working-directory: web
         run: yarn npm audit --all --recursive
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: browser-failures
@@ -50,3 +53,29 @@ jobs:
           retention-days: 7
       - if: always()
         run: docker compose -f compose.test.yaml down
+  image-advisory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build pinned images
+        run: |
+          docker build --target web-toolchain --tag barbers-ci:web-toolchain .
+          docker build --build-arg RELEASE_ID="$GITHUB_SHA" --tag barbers-ci:check .
+      - name: Install verified Trivy
+        run: |
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.76.0/trivy_0.76.0_Linux-64bit.tar.gz --output "$RUNNER_TEMP/trivy.tar.gz"
+          printf '%s  %s\n' e24b1c51293c1b15e4ba8d45bbc7891ba053f90278ec2698f3562c993e145fe7 "$RUNNER_TEMP/trivy.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$RUNNER_TEMP/trivy.tar.gz" --directory "$RUNNER_TEMP" trivy
+      - name: Toolchain and runtime advisory gates
+        run: |
+          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output node-toolchain-advisories.json barbers-ci:web-toolchain
+          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output go-toolchain-advisories.json golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output image-advisories.json barbers-ci:check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: image-advisories
+          path: '*advisories.json'
+          if-no-files-found: warn
+          retention-days: 7

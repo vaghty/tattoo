@@ -103,10 +103,12 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		finance.Gateway = gateway
 	}
 	campaigns := &campaign.Store{Money: finance, Identity: service, Enabled: finance.SMSEnabled}
-	if campaigns.Enabled {
-		if os.Getenv("KAVENEGAR_CAMPAIGN_SENDER") == "" || os.Getenv("KAVENEGAR_API_KEY") == "" {
-			return nil, errors.New("approved campaign sender and key are required")
-		}
+	if campaigns.Enabled && (os.Getenv("KAVENEGAR_CAMPAIGN_SENDER") == "" || os.Getenv("KAVENEGAR_API_KEY") == "") {
+		return nil, errors.New("approved campaign sender and key are required")
+	}
+	// Admission and recovery are separate. Existing submissions still need the
+	// configured key for status inquiry when new campaigns/credit sales are off.
+	if os.Getenv("KAVENEGAR_API_KEY") != "" {
 		campaigns.Sender = campaign.Kavenegar{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_CAMPAIGN_SENDER")}
 	}
 	auth.Money = finance

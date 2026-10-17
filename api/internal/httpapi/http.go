@@ -137,9 +137,29 @@ func Middleware(next http.Handler) http.Handler {
 				status = 200
 			}
 			if strings.HasPrefix(r.URL.Path, "/v1/") {
-				slog.Info("request", "request_id", id, "method", r.Method, "status", status, "duration_ms", time.Since(start).Milliseconds())
+				slog.Info("request", "request_id", id, "route", requestRoute(r), "method", requestMethod(r.Method), "status", status, "duration_ms", time.Since(start).Milliseconds())
 			}
 		}()
 		next.ServeHTTP(recorder, r)
 	})
+}
+
+// Only method-qualified API registrations are safe route labels. In particular,
+// older ServeMux versions can put a concrete redirect path in Pattern.
+// Unknown paths share one label rather than recording resource identifiers.
+func requestRoute(r *http.Request) string {
+	method, path, ok := strings.Cut(r.Pattern, " ")
+	if ok && requestMethod(method) == method && strings.HasPrefix(path, "/v1/") {
+		return r.Pattern
+	}
+	return "unmatched"
+}
+
+func requestMethod(method string) string {
+	switch method {
+	case "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS":
+		return method
+	default:
+		return "OTHER"
+	}
 }

@@ -1,3 +1,8 @@
+> Historical contract plan. Its absent-feature inventory, fee language and
+> parent-workspace references are superseded by the [current standalone contract](v1.0/contract.md),
+> [free-wallet policy](free-wallet-sms.md) and implemented [OpenAPI](../api/openapi.json).
+> Use [v1.0 task state](v1.0/state.json) for remaining work.
+
 # Contract and feature boundary
 
 `api/openapi.json` is valid OpenAPI 3.1 (JSON form). Its executable `paths` contain

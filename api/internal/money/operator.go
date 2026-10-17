@@ -7,13 +7,21 @@ import (
 	"github.com/jackc/pgx/v5"
 	"io"
 	"strings"
+	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
 )
 
 // Report exposes IDs and totals only, never financial identity or vendor tokens.
 func (s *Store) Report(ctx context.Context, w io.Writer) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
 	out := map[string]any{}
+	submission, e := s.submissionReport(ctx)
+	if e != nil {
+		return e
+	}
+	out["submission"] = submission
 	var mismatches, sum, pendingPayments, pendingOutgoing, review, smsPending int64
 	if e := s.DB.QueryRow(ctx, `SELECT COALESCE(sum(balance),0) FROM money_accounts`).Scan(&sum); e != nil {
 		return e
@@ -27,7 +35,7 @@ func (s *Store) Report(ctx context.Context, w io.Writer) error {
 	if e := s.DB.QueryRow(ctx, `SELECT count(*) FILTER(WHERE state IN ('created','submitting','pending') AND created_at<clock_timestamp()-interval '24 hours'),count(*) FILTER(WHERE state='review') FROM money_outgoing`).Scan(&pendingOutgoing, &review); e != nil {
 		return e
 	}
-	if e := s.DB.QueryRow(ctx, `SELECT count(*) FROM sms_recipients WHERE state IN ('queued','submitting','review') AND created_at<clock_timestamp()-interval '30 minutes'`).Scan(&smsPending); e != nil {
+	if e := s.DB.QueryRow(ctx, `SELECT count(*) FROM sms_recipients WHERE state IN ('queued','submitting','accepted','review') AND COALESCE(accepted_at,submitted_at,created_at)<clock_timestamp()-interval '30 minutes'`).Scan(&smsPending); e != nil {
 		return e
 	}
 	var rotating int64
@@ -68,6 +76,11 @@ func (s *Store) Report(ctx context.Context, w io.Writer) error {
 	return nil
 }
 func (s *Store) Reconcile(ctx context.Context, kind, id, operator, reason string) error {
+	if err := ValidateWorkerPool(s.DB); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
 	if operator == "" || len(strings.TrimSpace(reason)) < 8 || len(reason) > 500 {
 		return ErrInvalid
 	}

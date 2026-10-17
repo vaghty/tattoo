@@ -1,0 +1,2 @@
+# Test-only schema validator; no browser SDK or runtime collector dependency.
+jsonschema==4.19.2

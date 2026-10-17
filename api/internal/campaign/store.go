@@ -39,11 +39,12 @@ type Campaign struct {
 	Credits    int64    `json:"credits"`
 }
 type Summary struct {
-	Available int64      `json:"available"`
-	Reserved  int64      `json:"reserved"`
-	Price     string     `json:"price_rial"`
-	Enabled   bool       `json:"enabled"`
-	Items     []Campaign `json:"items"`
+	Available       int64      `json:"available"`
+	Reserved        int64      `json:"reserved"`
+	Price           string     `json:"price_rial"`
+	Enabled         bool       `json:"enabled"`
+	RecoveryEnabled bool       `json:"recovery_enabled"`
+	Items           []Campaign `json:"items"`
 }
 type Audience struct {
 	ID       string `json:"id"`
@@ -60,12 +61,12 @@ type Estimate struct {
 }
 
 func (s *Store) Summary(ctx context.Context, actor int64) (Summary, error) {
-	out := Summary{Price: "10000", Enabled: s.Enabled, Items: []Campaign{}}
+	out := Summary{Price: "10000", Enabled: s.Enabled, RecoveryEnabled: s.Sender != nil, Items: []Campaign{}}
 	e := s.Money.DB.QueryRow(ctx, `SELECT COALESCE((SELECT available FROM sms_balances WHERE provider_id=$1),0),COALESCE((SELECT reserved FROM sms_balances WHERE provider_id=$1),0)`, actor).Scan(&out.Available, &out.Reserved)
 	if e != nil {
 		return out, e
 	}
-	rows, e := s.Money.DB.Query(ctx, `SELECT c.id,c.title,c.message,c.client_ids,c.state,c.version,count(r.id),count(r.id) FILTER(WHERE r.state IN ('accepted','delivered','undelivered')),count(r.id) FILTER(WHERE r.state='delivered'),count(r.id) FILTER(WHERE r.state IN ('rejected','undelivered')),count(r.id) FILTER(WHERE r.state IN ('queued','submitting','review')),COALESCE(sum(r.segments),0) FROM sms_campaigns c LEFT JOIN sms_recipients r ON r.campaign_id=c.id WHERE c.provider_id=$1 GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100`, actor)
+	rows, e := s.Money.DB.Query(ctx, `SELECT c.id,c.title,c.message,c.client_ids,CASE WHEN count(r.id) FILTER(WHERE r.state='review')>0 THEN 'review' ELSE c.state END,c.version,count(r.id),count(r.id) FILTER(WHERE r.state IN ('accepted','delivered','undelivered')),count(r.id) FILTER(WHERE r.state='delivered'),count(r.id) FILTER(WHERE r.state IN ('rejected','undelivered')),count(r.id) FILTER(WHERE r.state IN ('queued','submitting','review')),COALESCE(sum(r.segments),0) FROM sms_campaigns c LEFT JOIN sms_recipients r ON r.campaign_id=c.id WHERE c.provider_id=$1 GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100`, actor)
 	if e != nil {
 		return out, e
 	}
@@ -260,7 +261,14 @@ func (s *Store) Unsubscribe(ctx context.Context, token string) error {
 	return nil
 }
 func (s *Store) Process(ctx context.Context, id int64) error {
-	if s.Sender == nil || !s.Enabled {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	release, e := s.Money.AcquireWorker(ctx)
+	if e != nil {
+		return e
+	}
+	defer release()
+	if s.Sender == nil {
 		return money.ErrUnavailable
 	}
 	conn, e := s.Money.DB.Acquire(ctx)
@@ -284,13 +292,18 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 	var phone []byte
 	var external, actor int64
 	var segments int
-	var created time.Time
+	var submitted time.Time
 	var eligible bool
-	e = s.Money.DB.QueryRow(ctx, `SELECT r.state,r.message,r.phone_cipher,COALESCE(r.external_id,0),c.provider_id,r.segments,r.created_at,r.campaign_id,COALESCE(p.consent AND NOT p.opted_out AND NOT sc.archived AND sc.phone_key=r.phone_key,false) FROM sms_recipients r JOIN sms_campaigns c ON c.id=r.campaign_id JOIN shop_clients sc ON sc.id=r.client_id LEFT JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=r.phone_key WHERE r.id=$1`, id).Scan(&state, &text, &phone, &external, &actor, &segments, &created, &campaignID, &eligible)
+	e = s.Money.DB.QueryRow(ctx, `SELECT r.state,r.message,r.phone_cipher,COALESCE(r.external_id,0),c.provider_id,r.segments,COALESCE(r.submitted_at,r.created_at),r.campaign_id,COALESCE(p.consent AND NOT p.opted_out AND NOT sc.archived AND sc.phone_key=r.phone_key,false) FROM sms_recipients r JOIN sms_campaigns c ON c.id=r.campaign_id JOIN shop_clients sc ON sc.id=r.client_id LEFT JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=r.phone_key WHERE r.id=$1`, id).Scan(&state, &text, &phone, &external, &actor, &segments, &submitted, &campaignID, &eligible)
 	if e != nil {
 		return e
 	}
 	if state != "queued" && state != "submitting" && state != "accepted" {
+		return nil
+	}
+	// A disabled admission switch pauses unsent recipients without consuming or
+	// releasing their reserved credits. Submitted work must still be inquired.
+	if state == "queued" && !s.Enabled {
 		return nil
 	}
 	result := Delivery{State: "rejected"}
@@ -299,7 +312,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
-		if _, e = s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='submitting',updated_at=clock_timestamp() WHERE id=$1`, id); e != nil {
+		if _, e = s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND state='queued'`, id); e != nil {
 			return e
 		}
 		result, e = s.Sender.Send(ctx, id, plain, text)
@@ -307,7 +320,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 			return e
 		}
 	} else if state != "queued" {
-		if external == 0 && time.Since(created) > 11*time.Hour {
+		if external == 0 && time.Since(submitted) > 11*time.Hour {
 			_, e = s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='review',updated_at=clock_timestamp() WHERE id=$1`, id)
 			return e
 		}
@@ -343,35 +356,57 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		return e
 	})
 }
+
+func (s *Store) pendingRecipients(ctx context.Context) ([]int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	// Do not let a long paused queue consume the batch limit and starve inquiry.
+	rows, err := s.Money.DB.Query(ctx, `SELECT id FROM sms_recipients WHERE (state IN ('submitting','accepted') OR ($1 AND state='queued')) AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 20`, s.Enabled)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := []int64{}
+	for rows.Next() {
+		var id int64
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func (s *Store) Run(ctx context.Context) {
+	s.RunWorker(ctx, ctx)
+}
+
+func (s *Store) RunWorker(claims, attempts context.Context) {
 	timer := time.NewTicker(3 * time.Second)
 	defer timer.Stop()
 	for {
 		select {
-		case <-ctx.Done():
+		case <-claims.Done():
 			return
 		case <-timer.C:
-			if !s.Enabled {
+			if s.Sender == nil {
 				continue
 			}
-			rows, e := s.Money.DB.Query(ctx, `SELECT id FROM sms_recipients WHERE state IN ('queued','submitting','accepted') AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 20`)
+			ids, e := s.pendingRecipients(claims)
 			if e != nil {
 				continue
 			}
-			ids := []int64{}
-			for rows.Next() {
-				var id int64
-				if rows.Scan(&id) == nil {
-					ids = append(ids, id)
-				}
-			}
-			rows.Close()
 			for _, id := range ids {
-				c, cancel := context.WithTimeout(ctx, 15*time.Second)
+				if claims.Err() != nil {
+					return
+				}
+				c, cancel := context.WithTimeout(attempts, 15*time.Second)
 				e = s.Process(c, id)
 				cancel()
 				if e != nil {
-					_, _ = s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET updated_at=clock_timestamp() WHERE id=$1`, id)
+					ack, cancelAck := context.WithTimeout(attempts, 5*time.Second)
+					_, _ = s.Money.DB.Exec(ack, `UPDATE sms_recipients SET updated_at=clock_timestamp() WHERE id=$1`, id)
+					cancelAck()
 				}
 			}
 		}

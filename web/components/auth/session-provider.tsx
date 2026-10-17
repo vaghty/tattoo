@@ -21,24 +21,29 @@ function createSession(realm: Realm) {
   const listeners = new Set<() => void>();
   let state = initial, epoch = 0, checkedAt = 0;
   let checking: Promise<void> | null = null;
+  let profileRead: AbortController | null = null;
   let loadingWorkspace: Promise<void> | null = null;
   const emit = (patch: Partial<Snapshot>) => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
   function reset(status: Snapshot['status'] = 'unknown') {
     epoch++; checkedAt = 0; checking = null; loadingWorkspace = null;
+    profileRead?.abort(); profileRead = null;
     transport.dispose(); cache.clear();
     emit({ ...initial, status, suspended: typeof document !== 'undefined' && document.hidden });
   }
   async function ensure(force = false) {
-    if (checking) return checking;
+    if (checking && !force) return checking;
     if (!force && checkedAt && Date.now() - checkedAt < 30_000) return;
     const ownEpoch = epoch;
+    profileRead?.abort();
+    const read = new AbortController(); profileRead = read;
     const work = (async () => {
       try {
-        const profile = await transport.profile().catch(error => {
-          if (ownEpoch === epoch && error instanceof Error && error.name === 'AbortError') return transport.profile();
+        const load = () => transport.call<AuthProfile>(`/v1/${realm}/profile`, { signal: read.signal });
+        const profile = await load().catch(error => {
+          if (ownEpoch === epoch && !read.signal.aborted && error instanceof Error && error.name === 'AbortError') return load();
           throw error;
         });
-        if (epoch !== ownEpoch) return;
+        if (epoch !== ownEpoch || read.signal.aborted) return;
         // A different identity or membership must never inherit private reads/drafts.
         if (state.profile && (state.profile.id !== profile.id || JSON.stringify(state.profile.memberships) !== JSON.stringify(profile.memberships))) {
           reset();
@@ -46,7 +51,7 @@ function createSession(realm: Realm) {
         checkedAt = Date.now();
         emit({ status: 'authenticated', profile, error: null, suspended: document.hidden });
       } catch (error) {
-        if (epoch !== ownEpoch || !(error instanceof Error) || error.name === 'AbortError') return;
+        if (epoch !== ownEpoch || read.signal.aborted || !(error instanceof Error) || error.name === 'AbortError') return;
         if (error instanceof RequestError && error.status === 401) { reset('anonymous'); checkedAt = Date.now(); }
         else emit({ status: 'error', error, suspended: document.hidden });
       }
@@ -110,7 +115,7 @@ function createSession(realm: Realm) {
     setWorkspace: (value: Workspace) => { cache.put('/v1/provider/workspace', value); emit({ workspace: value }); },
     setProfile: (profile: AuthProfile) => { checkedAt = Date.now(); emit({ profile, status: 'authenticated', error: null }); },
     suspend: () => { emit({ suspended: true }); },
-    resume: async () => { cache.clear(); await ensure(true); if (state.workspace) await workspace(); },
+    resume: async () => { emit({ suspended: true }); cache.clear(); await ensure(true); if (state.workspace) await workspace(); },
     active: () => state.status !== 'unknown',
   };
 }

@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "registry_version": {
+      "const": 1
+    },
+    "source": {
+      "const": "instagram"
+    },
+    "medium": {
+      "const": "organic_social"
+    },
+    "campaign_id": {
+      "const": "tehran_pilot_01"
+    },
+    "content": {
+      "type": "string",
+      "enum": [
+        "profile_demo",
+        "booking_link"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$"
+    }
+  },
+  "required": [
+    "registry_version",
+    "source",
+    "medium",
+    "campaign_id",
+    "content",
+    "occurred_at"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.vaghty.invalid/analytics/attribution-touch.schema.json"
+}

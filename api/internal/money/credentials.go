@@ -16,6 +16,8 @@ type credentials struct {
 // Seed credentials are used once; rotations never overwrite themselves from env.
 func (s *Store) TokenSource(business, access, refresh string, adapter Vandar) func(context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
 		conn, e := s.DB.Acquire(ctx)
 		if e != nil {
 			return "", e
@@ -87,6 +89,8 @@ func (s *Store) TokenSource(business, access, refresh string, adapter Vandar) fu
 	}
 }
 func (s *Store) ResetCredentials(ctx context.Context, business, access, refresh, operator, reason string) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
 	if access == "" || refresh == "" || operator == "" || len(reason) < 8 {
 		return ErrInvalid
 	}

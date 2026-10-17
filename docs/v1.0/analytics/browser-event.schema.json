@@ -1,0 +1,381 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "navigation_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$"
+    },
+    "route_name": {
+      "type": "string",
+      "enum": [
+        "landing",
+        "provider_login",
+        "setup",
+        "provider_home",
+        "provider_calendar",
+        "provider_clients",
+        "provider_profile",
+        "business",
+        "discover",
+        "booking",
+        "wallet",
+        "payment",
+        "provider_money",
+        "provider_campaigns",
+        "account",
+        "unsubscribe"
+      ]
+    },
+    "event_name": {
+      "type": "string",
+      "enum": [
+        "landing_viewed",
+        "signup_started",
+        "profile_link_shared",
+        "business_viewed",
+        "service_selected",
+        "availability_viewed",
+        "quote_viewed",
+        "flow_error_shown",
+        "flow_retry_clicked"
+      ]
+    },
+    "journey_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "properties": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "navigation_id",
+    "occurred_at",
+    "route_name",
+    "event_name",
+    "properties"
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "event_name": {
+          "const": "landing_viewed"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "landing"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "signup_started"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "landing",
+            "provider_login"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entry_source": {
+              "type": "string",
+              "enum": [
+                "landing",
+                "direct",
+                "provider_link",
+                "unattributed"
+              ]
+            }
+          },
+          "required": [
+            "entry_source"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "profile_link_shared"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "setup",
+            "provider_profile"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mechanism": {
+              "type": "string",
+              "enum": [
+                "copy",
+                "native_share"
+              ]
+            }
+          },
+          "required": [
+            "mechanism"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "business_viewed"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "business"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "entry_source": {
+              "type": "string",
+              "enum": [
+                "discover",
+                "provider_link",
+                "registered_campaign",
+                "unattributed"
+              ]
+            }
+          },
+          "required": [
+            "entry_source"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "service_selected"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "booking"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selection_count": {
+              "type": "string",
+              "enum": [
+                "zero",
+                "one",
+                "two_to_five",
+                "six_to_twenty",
+                "over_twenty"
+              ]
+            }
+          },
+          "required": [
+            "selection_count"
+          ]
+        }
+      },
+      "required": [
+        "journey_id"
+      ]
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "availability_viewed"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "booking"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "result_count": {
+              "type": "string",
+              "enum": [
+                "zero",
+                "one",
+                "two_to_five",
+                "six_to_twenty",
+                "over_twenty"
+              ]
+            }
+          },
+          "required": [
+            "result_count"
+          ]
+        }
+      },
+      "required": [
+        "journey_id"
+      ]
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "quote_viewed"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "booking"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      },
+      "required": [
+        "journey_id"
+      ]
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "flow_error_shown"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "landing",
+            "provider_login",
+            "setup",
+            "provider_home",
+            "provider_calendar",
+            "provider_clients",
+            "provider_profile",
+            "business",
+            "discover",
+            "booking",
+            "wallet",
+            "payment",
+            "provider_money",
+            "provider_campaigns",
+            "account",
+            "unsubscribe"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_input",
+                "unavailable",
+                "conflict",
+                "rate_limited",
+                "session_expired",
+                "known_offline",
+                "unknown_outcome"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "flow_retry_clicked"
+        },
+        "route_name": {
+          "type": "string",
+          "enum": [
+            "landing",
+            "provider_login",
+            "setup",
+            "provider_home",
+            "provider_calendar",
+            "provider_clients",
+            "provider_profile",
+            "business",
+            "discover",
+            "booking",
+            "wallet",
+            "payment",
+            "provider_money",
+            "provider_campaigns",
+            "account",
+            "unsubscribe"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable",
+                "conflict",
+                "rate_limited",
+                "session_expired",
+                "known_offline",
+                "unknown_outcome"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ]
+        }
+      }
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.vaghty.invalid/analytics/browser-event.schema.json"
+}

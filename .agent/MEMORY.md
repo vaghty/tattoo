@@ -1,5 +1,14 @@
 # Barbers implementation memory
 
+- v1.0 planning handoff (2026-10-17, baseline `ef1de56`): start at
+  `docs/v1.0/README.md`, then `handoff.md`, `tasks.md`, and `state.json`.
+  Thirty-nine dependency-ordered cards cover cross-feature fixes, production,
+  complete owner/customer journeys, live vendors, analytics/privacy and scale.
+  This is a plan, not implemented v1.0. Source audits and a manual runbook are
+  included; evidence distinguishes fixtures from real DB/device/vendor gates.
+  Preserve current `free-wallet-v1`; historical parent fee/penalty policy is
+  superseded for this standalone app. Do not copy old absent-feature claims.
+
 - User preference: never start the backend or frontend app processes. The user
   runs them personally in foreground terminals to see streaming logs. Docker
   infrastructure can be managed separately when requested. Do not start apps
@@ -8,7 +17,9 @@
 - User authorized the complete minimal MVP in three phases, feature by feature;
   database/API/frontend/recovery/tests belong together. HTTPS staging moves to
   Phase 1, production hardening remains Phase 3.
-- Read `proposal.md`, `plan.md`, `docs/execution.md` and parent CANON before changes.
+- Read `docs/v1.0/contract.md`, the selected task and `docs/free-wallet-sms.md`
+  before changes. `proposal.md`, `plan.md` and the parent CANON are historical
+  references; sibling workspace files are not required for this standalone app.
 - Auth is implemented in `api/internal/identity`, `internal/httpapi/auth.go`,
   `internal/sms` and migration 002. Separate realm tables, encrypted phones,
   HMAC OTP, DB rate limits, opaque HttpOnly cookies and rotating refresh families.

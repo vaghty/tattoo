@@ -1,0 +1,1410 @@
+{
+  "schema_version": 1,
+  "plan_date": "2026-10-17",
+  "repository": "vaghty/barbers",
+  "baseline_sha": "ef1de56a61db6e9f7ae8ac80c53554389b691e98",
+  "implementation_started": true,
+  "next_recommended_task": "V1-05-c2b",
+  "policy_source": "docs/free-wallet-sms.md",
+  "allowed_statuses": [
+    "pending",
+    "in_progress",
+    "blocked",
+    "implemented",
+    "verified",
+    "deferred"
+  ],
+  "release_required_optional_if_enabled": [
+    "V1-20",
+    "V1-34"
+  ],
+  "external_decisions": [
+    {
+      "id": "host",
+      "status": "pending",
+      "assumption": "Separate provider-neutral Linux/Docker staging and production; actual domain/provider/budget required."
+    },
+    {
+      "id": "scale",
+      "status": "assumed",
+      "assumption": "100 active shops / 10000 registered customers, then measured 1000-shop expansion; not capacity proof."
+    },
+    {
+      "id": "attendance_disputes",
+      "status": "pending",
+      "assumption": "No commission/penalty/automatic wallet debit; policy required for no-show held-fund disposition and disputes."
+    },
+    {
+      "id": "vendor",
+      "status": "pending",
+      "assumption": "Real merchant refund denomination/KYC/payout/SMS capabilities must be certified."
+    },
+    {
+      "id": "privacy",
+      "status": "pending",
+      "assumption": "Pre-live privacy/consent policy and jurisdiction-specific retention decisions required."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "V1-01",
+      "title": "Consolidate the v1.0 contract",
+      "size_review": "S",
+      "status": "verified",
+      "depends_on": [],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-01.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Q0 passed with independent review; pre-existing notes whitespace preserved. See evidence for exact 78-operation inventory and patch identity.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-02",
+      "title": "Reproducible dependency and CI baseline",
+      "size_review": "M, H review for risk exceptions",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-02.md",
+      "blocker": "Unresolved npm gRPC advisory disposition, actual application-image advisory scan and exact-SHA CI evidence; see V1-02 evidence. Local Q1/Q2 and export fixtures do not close these gates.",
+      "subtasks": [],
+      "notes": "Continuation: final fresh export/typecheck/unchanged budgets and35unit cases pass; latest12-package isolatedPG race+vet includes actual process-death and ownership proofs. Earlier full export111pass/1dev skip plus latest41focused poll/identity/money/session cases pass. gRPC disposition, application-image scan and exact-SHA CI remain open.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-03",
+      "title": "Preserve paid cancellations in provider history",
+      "size_review": "S, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_history",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-03.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Focused real PostgreSQL race gate and fresh export-only browser fixtures pass; independent review passed. V1-02 integration budgets tracked separately.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-04",
+      "title": "Separate campaign admission from recovery",
+      "size_review": "M, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_review",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-04.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Focused real PostgreSQL race gate and fresh export-only browser fixtures pass; independent review passed. V1-02 integration budgets tracked separately.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-05",
+      "title": "Bound financial/background work and graceful drain",
+      "size_review": "L, H",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-a.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-05-a",
+        "V1-05-b",
+        "V1-05-c",
+        "V1-05-d"
+      ],
+      "notes": "Large card split before implementation; shared pool/drain/freeze contract in worker-safety.md. Parent acceptance not waived.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-06",
+      "title": "Define readiness and expose capacity controls",
+      "size_review": "S/M",
+      "status": "implemented",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-06.md",
+      "blocker": "Q4 actual staged configuration/outage evidence and Q6 cache-loss workload remain; see V1-06-b/c.",
+      "subtasks": [
+        "V1-06-a",
+        "V1-06-b",
+        "V1-06-c"
+      ],
+      "notes": "V1-06-a verified locally. Parent acceptance retained. 07/08/35 depend on 06-a to avoid deployment/load prerequisite cycles.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-07",
+      "title": "Secure staging and production runtime",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-02",
+        "V1-06-a"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-08",
+      "title": "Useful, private observability and alerts",
+      "size_review": "M",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-06-a"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-08-a.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-08-a",
+        "V1-08-b",
+        "V1-08-c"
+      ],
+      "notes": "Split request logs, private bounded metrics/alert configuration, and actual delivered staging alert proof; parent acceptance unchanged.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-09",
+      "title": "Immutable release and compatible rollback",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-02",
+        "V1-07"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-10",
+      "title": "Scheduled recovery with both keys and PITR",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-07",
+        "V1-08"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-11",
+      "title": "Full-database client search",
+      "size_review": "M",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_history",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-11.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Real populated-PG race/search/query-plan/ownership gate, fresh export/typecheck/unchanged budgets, six focused browser cases and independent backend/frontend reviews pass. Full integration tracked in02.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-12",
+      "title": "Complete booking and financial histories",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-13",
+      "title": "Consistent mutation and money-read recovery",
+      "size_review": "L",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_review",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-13-a.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-13-a",
+        "V1-13-b",
+        "V1-13-c",
+        "V1-13-d"
+      ],
+      "notes": "Split into read recovery, actor/resource identity, poll coordination and exact ambiguous commands before implementation. Parent gate retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-14",
+      "title": "Native Back/Forward and draft safety",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-13"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-15",
+      "title": "Fresh OTP step-up for finance",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-13",
+        "V1-26"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-16",
+      "title": "Atomic customer rescheduling",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-03",
+        "V1-12",
+        "V1-13"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-17",
+      "title": "Attendance and auditable receipt corrections",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-03",
+        "V1-13",
+        "V1-22"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-18",
+      "title": "Transactional notice/reminder scheduling",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-03",
+        "V1-05",
+        "V1-16"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-19",
+      "title": "Real transactional SMS delivery and recovery",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-04",
+        "V1-08",
+        "V1-18"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-20",
+      "title": "Optional real push with correct fallback",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-09",
+        "V1-18",
+        "V1-19"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Optional; release may defer only with disabled claims and recorded decision."
+    },
+    {
+      "id": "V1-21",
+      "title": "External statement and custody reconciliation",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-05",
+        "V1-08"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-22",
+      "title": "Audited support and safe recovery tooling",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-01",
+        "V1-26"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-23",
+      "title": "Certify live payment, refund, KYC, payout and SMS",
+      "size_review": "External gate, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-04",
+        "V1-05",
+        "V1-07",
+        "V1-09",
+        "V1-10",
+        "V1-15",
+        "V1-19",
+        "V1-21",
+        "V1-22",
+        "V1-24",
+        "V1-27"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-24",
+      "title": "Campaign history, consent and send UX",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-04",
+        "V1-12",
+        "V1-13"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-25",
+      "title": "Bounded media lifecycle",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-05",
+        "V1-08"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-26",
+      "title": "Auth, authorization and security evidence",
+      "size_review": "M, H",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_review",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-26-a.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-26-a",
+        "V1-26-b",
+        "V1-26-c",
+        "V1-26-d"
+      ],
+      "notes": "Split before implementation: exact route inventory/design, real boundary negatives, sensitive audits, then browser/actual deployment acceptance. Parent gate retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-27",
+      "title": "Privacy lifecycle and operational data controls",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-07",
+        "V1-10",
+        "V1-22",
+        "V1-26"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-28",
+      "title": "Event, consent and attribution contract",
+      "size_review": "S/M",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_history",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-28.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Strict schemas, consent/attribution/KPI contract and isolated future OpenAPI draft pass 10 deterministic tests/Q0 and independent review. Runtime collection/privacy approval remain V1-27/29.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-29",
+      "title": "Implement trustworthy event collection",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-08",
+        "V1-28"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-30",
+      "title": "Operator and marketing scorecards",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-12",
+        "V1-17",
+        "V1-21",
+        "V1-29"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-31",
+      "title": "Honest marketing, public metadata and discovery",
+      "size_review": "M",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-01",
+        "V1-28"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-31-a.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-31-a",
+        "V1-31-b",
+        "V1-31-c"
+      ],
+      "notes": "Split raw-HTTP profile metadata, sitemap/private indexing/honest UI, then actual crawler/indexing acceptance; original gate retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-32",
+      "title": "Full responsive and accessibility polish",
+      "size_review": "L",
+      "status": "pending",
+      "depends_on": [
+        "V1-11",
+        "V1-12",
+        "V1-13",
+        "V1-14",
+        "V1-15",
+        "V1-16",
+        "V1-17",
+        "V1-24"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-33",
+      "title": "PWA lifecycle, updates and installation",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-09",
+        "V1-14"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-34",
+      "title": "Restrained native-feel motion",
+      "size_review": "S/M",
+      "status": "pending",
+      "depends_on": [
+        "V1-14",
+        "V1-32",
+        "V1-33"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Optional; release may defer only with disabled claims and recorded decision."
+    },
+    {
+      "id": "V1-35",
+      "title": "Reproducible production-scale workload",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-06-a",
+        "V1-08",
+        "V1-12",
+        "V1-25",
+        "V1-05-b",
+        "V1-05-c"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-36",
+      "title": "Apply measured scale changes and failover",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-09",
+        "V1-10",
+        "V1-35"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-37",
+      "title": "Integrated release candidate verification",
+      "size_review": "L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-02",
+        "V1-03",
+        "V1-04",
+        "V1-05",
+        "V1-06",
+        "V1-07",
+        "V1-08",
+        "V1-09",
+        "V1-10",
+        "V1-11",
+        "V1-12",
+        "V1-13",
+        "V1-14",
+        "V1-15",
+        "V1-16",
+        "V1-17",
+        "V1-18",
+        "V1-19",
+        "V1-21",
+        "V1-22",
+        "V1-24",
+        "V1-25",
+        "V1-26",
+        "V1-27",
+        "V1-28",
+        "V1-29",
+        "V1-30",
+        "V1-31",
+        "V1-32",
+        "V1-33",
+        "V1-35",
+        "V1-36"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-38",
+      "title": "Staged operational and user acceptance",
+      "size_review": "External gate",
+      "status": "pending",
+      "depends_on": [
+        "V1-07",
+        "V1-08",
+        "V1-09",
+        "V1-10",
+        "V1-23",
+        "V1-27",
+        "V1-30",
+        "V1-31",
+        "V1-32",
+        "V1-33",
+        "V1-37"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-39",
+      "title": "v1.0 signoff and ongoing operation",
+      "size_review": "S, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-01",
+        "V1-02",
+        "V1-03",
+        "V1-04",
+        "V1-05",
+        "V1-06",
+        "V1-07",
+        "V1-08",
+        "V1-09",
+        "V1-10",
+        "V1-11",
+        "V1-12",
+        "V1-13",
+        "V1-14",
+        "V1-15",
+        "V1-16",
+        "V1-17",
+        "V1-18",
+        "V1-19",
+        "V1-21",
+        "V1-22",
+        "V1-23",
+        "V1-24",
+        "V1-25",
+        "V1-26",
+        "V1-27",
+        "V1-28",
+        "V1-29",
+        "V1-30",
+        "V1-31",
+        "V1-32",
+        "V1-33",
+        "V1-35",
+        "V1-36",
+        "V1-37",
+        "V1-38"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": ""
+    },
+    {
+      "id": "V1-06-a",
+      "title": "Readiness policy, lifecycle diagnostics and capacity pass-through",
+      "size_review": "S/M",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-06.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Focused race/vet/rendering and actual PostgreSQL/schema failure gate passed. Shared additive OpenAPI regenerated; root independent review passed."
+    },
+    {
+      "id": "V1-06-b",
+      "title": "Staged readiness outage and deployment configuration acceptance",
+      "size_review": "External gate",
+      "status": "pending",
+      "depends_on": [
+        "V1-06-a",
+        "V1-07"
+      ],
+      "owner": "Infrastructure operator",
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-06.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent V1-06 acceptance retained; see tasks.md subcard definition."
+    },
+    {
+      "id": "V1-06-c",
+      "title": "Cache-loss workload and bounded overload acceptance",
+      "size_review": "External gate",
+      "status": "pending",
+      "depends_on": [
+        "V1-06-a",
+        "V1-35"
+      ],
+      "owner": "Infrastructure operator",
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-06.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent V1-06 acceptance retained; see tasks.md subcard definition."
+    },
+    {
+      "id": "V1-05-a",
+      "title": "Connection ownership, shutdown and freeze contract",
+      "size_review": "S design, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-a.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent acceptance retained; worker-safety.md defines files and verification."
+    },
+    {
+      "id": "V1-05-b",
+      "title": "Bounded pool work, fair selection and graceful drain",
+      "size_review": "M/L, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-05-a"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-b.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-05-b1",
+        "V1-05-b2"
+      ],
+      "notes": "Full isolated all12-package real-PG race gate+vet and independent lifecycle/ownership review pass. Parent05 freeze/crash/topology gates retained."
+    },
+    {
+      "id": "V1-05-c",
+      "title": "Durable audited submission freeze and interruption proofs",
+      "size_review": "M/L, H",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-05-b"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-c1.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-05-c1",
+        "V1-05-c2"
+      ],
+      "notes": "Split durable freeze implementation/races from actual process-death proofs before coding. Parent acceptance retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-05-d",
+      "title": "Multi-instance resource and failure proof",
+      "size_review": "M/L, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-05-b",
+        "V1-05-c",
+        "V1-35"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent acceptance retained; worker-safety.md defines files and verification."
+    },
+    {
+      "id": "V1-05-b1",
+      "title": "Shared worker guard, pool validation, deadlines and fair picks",
+      "size_review": "M, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-05-a"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-b1.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Final isolated real-PG race gate passes; pool2 starvation, poison-row progress, mixed renewal/jobs/HTTP, deadlines and independent review verified. See evidence."
+    },
+    {
+      "id": "V1-05-b2",
+      "title": "Bounded worker lifecycle, graceful drain and listener-error cleanup",
+      "size_review": "M, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-05-b1"
+      ],
+      "owner": "Codex / v106_readiness",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-b2.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Full isolated all12-package real-PG race gate+vet and independent lifecycle/ownership review pass. Parent05 freeze/crash/topology gates retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-13-a",
+      "title": "Booking funds read failure/retry and same-status receipt refresh",
+      "size_review": "M",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_review",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-13-a.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Pre-fix four browser failures reproduced; fresh build/typecheck/budget and all four recovery cases pass; independent root/history reviews passed. Parent and13-b/c/d remain open."
+    },
+    {
+      "id": "V1-13-b",
+      "title": "Realm/actor/resource read identity and truthful receipt copy",
+      "size_review": "M",
+      "status": "verified",
+      "depends_on": [
+        "V1-13-a"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-13-b.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Final Node24.22 export/typecheck/unchanged budgets and8unit files pass;59 focused browser cases58pass/1dev-only skip, all21 identity cases pass; independent review approved.13c/d and parent retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-13-c",
+      "title": "Bounded poll lifecycle and request coordination",
+      "size_review": "M",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-13-b"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-13-c.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-13-c1",
+        "V1-13-c2",
+        "V1-13-c3"
+      ],
+      "notes": "Split before implementation into payment, wallet and campaign polling; full parent gate retained.",
+      "session": "codex-2026-10-17-v1-continuation"
+    },
+    {
+      "id": "V1-13-d",
+      "title": "Retained exact mutation commands and unknown outcome recovery",
+      "size_review": "M",
+      "status": "pending",
+      "depends_on": [
+        "V1-13-c"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-13-d.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent V1-13 acceptance retained; see tasks.md subcards."
+    },
+    {
+      "id": "V1-26-a",
+      "title": "Route security inventory and isolation ADR proposal",
+      "size_review": "S design, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-01"
+      ],
+      "owner": "Codex / v101_review",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-26-a.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "78-operation inventory/ADR proposal passes exact contract parity and independent root/source/link review; isolation approval and runtime/Q2/Q3/Q4 remain unverified.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-26-b",
+      "title": "Real-session cross-realm and cross-owner boundary tests",
+      "size_review": "M, H",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-26-a"
+      ],
+      "owner": "Codex / v101_review",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-26-b.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-26-b1",
+        "V1-26-b2",
+        "V1-26-b3"
+      ],
+      "notes": "Tests-first bounded realm/CSRF suite; runtime unchanged. Cross-owner/public privacy/replay/version parent26-b acceptance retained; split if needed.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-26-c",
+      "title": "Sensitive audit and identity/proxy defect closure",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-26-b"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-26-c.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent V1-26 acceptance retained; see tasks.md subcards."
+    },
+    {
+      "id": "V1-26-d",
+      "title": "Session/PWA and deployed cookie/proxy acceptance",
+      "size_review": "M/external gate, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-26-c",
+        "V1-13",
+        "V1-07",
+        "V1-33"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-26-d.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent V1-26 acceptance retained; see tasks.md subcards."
+    },
+    {
+      "id": "V1-08-a",
+      "title": "Safe structured request route logs and redaction evidence",
+      "size_review": "S/M",
+      "status": "verified",
+      "depends_on": [
+        "V1-06-a"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-08-a.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Three pre-fix request-log failures reproduced. Final HTTP unit/race+vet and independent review pass, including supported mux/defensive redirect privacy tests. Metrics/overload correlation/deployed alert proof remain08-b/c.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-08-b",
+      "title": "Private bounded metrics and operational alert configuration",
+      "size_review": "S/M",
+      "status": "pending",
+      "depends_on": [
+        "V1-08-a"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-08-b.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Original V1-08 acceptance retained; see tasks.md."
+    },
+    {
+      "id": "V1-08-c",
+      "title": "Staging dependency/job/backup alert delivery drill",
+      "size_review": "External gate",
+      "status": "pending",
+      "depends_on": [
+        "V1-08-b",
+        "V1-07"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-08-c.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Original V1-08 acceptance retained; see tasks.md."
+    },
+    {
+      "id": "V1-05-c1",
+      "title": "Durable submission freeze, exact audited CLI and authorization races",
+      "size_review": "M, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-05-b"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-c1.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Serialized real-PG race gate for money/migrations/root, credential-renewal under frozen/missing control, CLI/audit/replay/conservation and independent finance review pass. Applied018 unchanged. c2 and parent gates retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-05-c2",
+      "title": "Actual worker and credential process-interruption recovery proofs",
+      "size_review": "M, H",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-05-c1"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-c2.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-05-c2a",
+        "V1-05-c2b",
+        "V1-05-c2c"
+      ],
+      "notes": "Split into bounded verification slices before implementation; original parent acceptance retained.",
+      "session": "codex-2026-10-17-v1-continuation"
+    },
+    {
+      "id": "V1-26-b1",
+      "title": "Real-session opposite-realm and Origin/CSRF boundary matrix",
+      "size_review": "M, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-26-a"
+      ],
+      "owner": "Codex / v101_review",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-26-b1.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Real-PG/race57 valid opposite-realm token denials+170 valid-session CSRF/Origin/cross-site negatives pass with real own-profile200 controls and zero effects; root independent review PASS.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-26-b2",
+      "title": "Cross-owner resources and public DTO privacy boundary proofs",
+      "size_review": "M, H",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-26-b1"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-26-b2.md",
+      "blocker": null,
+      "subtasks": [
+        "V1-26-b2a",
+        "V1-26-b2b",
+        "V1-26-b2c"
+      ],
+      "notes": "Split into bounded verification slices before implementation; original parent acceptance retained.",
+      "session": "codex-2026-10-17-v1-continuation"
+    },
+    {
+      "id": "V1-26-b3",
+      "title": "Scoped replay and stale-version HTTP boundary proofs",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-26-b2"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-26-b3.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent acceptance retained; see tasks.md and worker-safety/security-boundaries contract."
+    },
+    {
+      "id": "V1-31-a",
+      "title": "Escaped public profile metadata from configured origin",
+      "size_review": "S/M",
+      "status": "verified",
+      "depends_on": [
+        "V1-01",
+        "V1-28"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-31-a.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Raw HTTP publication/escaping/privacy/Host/query/alias/HEAD/dynamic gzip/stale-sidecar/error gates pass, full12-package serialPG race+vet pass and independent review approved.31b/c and parent retained.",
+      "session": "codex-2026-10-17-v1"
+    },
+    {
+      "id": "V1-31-b",
+      "title": "Publication-aware sitemap, private noindex and honest discovery UI",
+      "size_review": "S/M",
+      "status": "pending",
+      "depends_on": [
+        "V1-31-a"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-31-b.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent V1-31 acceptance retained; see tasks.md."
+    },
+    {
+      "id": "V1-31-c",
+      "title": "Actual share crawler and authorized indexing acceptance",
+      "size_review": "External gate",
+      "status": "pending",
+      "depends_on": [
+        "V1-31-b",
+        "V1-07"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": "docs/v1.0/evidence/V1-31-c.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Parent V1-31 acceptance retained; see tasks.md."
+    },
+    {
+      "id": "V1-05-c2a",
+      "title": "Outgoing actual subprocess-death and original-identity recovery",
+      "size_review": "M, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-05-c1"
+      ],
+      "owner": "Codex / metadata_gates",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-05-c2a.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "six actual refund/payout SIGKILL boundary cases passed; package40.636s; independent review approved. Full parent gates retained.",
+      "session": "codex-2026-10-17-v1-continuation"
+    },
+    {
+      "id": "V1-05-c2b",
+      "title": "Payment verification/capture subprocess-death recovery",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-05-c2a"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Full parent gate retained.",
+      "session": null
+    },
+    {
+      "id": "V1-05-c2c",
+      "title": "Credential renewal subprocess-death and uncertain-reset recovery",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-05-c2a"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Full parent gate retained.",
+      "session": null
+    },
+    {
+      "id": "V1-26-b2a",
+      "title": "Provider ownership and public calendar/media privacy proofs",
+      "size_review": "M, H",
+      "status": "verified",
+      "depends_on": [
+        "V1-26-b1"
+      ],
+      "owner": "Codex / review_freeze_final",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-26-b2a.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "three top-level real-session provider/public suites passed; package4.749s; independent review approved. Full parent gates retained.",
+      "session": "codex-2026-10-17-v1-continuation"
+    },
+    {
+      "id": "V1-26-b2b",
+      "title": "Customer money/booking and provider settlement ownership proofs",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-26-b2a"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Full parent gate retained.",
+      "session": null
+    },
+    {
+      "id": "V1-26-b2c",
+      "title": "Campaign ownership, audience exclusion and consent privacy proofs",
+      "size_review": "M, H",
+      "status": "pending",
+      "depends_on": [
+        "V1-26-b2b"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Full parent gate retained.",
+      "session": null
+    },
+    {
+      "id": "V1-13-c1",
+      "title": "Bounded payment polling and validated resumption",
+      "size_review": "S/M",
+      "status": "verified",
+      "depends_on": [
+        "V1-13-b"
+      ],
+      "owner": "Codex / root",
+      "branch": "main (reviewed local patch)",
+      "evidence": "docs/v1.0/evidence/V1-13-c1.md",
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Terminal/hidden/offline/nonoverlap/backoff/validated resume gates pass; final41focused browser cases0skip,35unit cases, fresh export/typecheck/unchanged budgets and independent review approved. Parent13-c/13 retained.",
+      "session": "codex-2026-10-17-v1-continuation"
+    },
+    {
+      "id": "V1-13-c2",
+      "title": "Bounded wallet/history polling and read coordination",
+      "size_review": "S/M",
+      "status": "pending",
+      "depends_on": [
+        "V1-13-c1"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Full parent gate retained.",
+      "session": null
+    },
+    {
+      "id": "V1-13-c3",
+      "title": "Bounded campaign polling and terminal lifecycle",
+      "size_review": "S/M",
+      "status": "pending",
+      "depends_on": [
+        "V1-13-c2"
+      ],
+      "owner": null,
+      "branch": null,
+      "evidence": null,
+      "blocker": null,
+      "subtasks": [],
+      "notes": "Full parent gate retained.",
+      "session": null
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DRAFT first-party optional analytics ingestion",
+    "version": "contract-v1",
+    "description": "Unimplemented V1-29 design only. Not merged into api/openapi.json; no route exists or is advertised. Real-data activation requires V1-27 privacy approval."
+  },
+  "servers": [],
+  "x-implementation-status": "draft-unimplemented",
+  "paths": {
+    "/v1/analytics/events": {
+      "post": {
+        "operationId": "draftAnalyticsEvents",
+        "x-implemented": false,
+        "description": "Future same-origin bounded nonblocking collection. Verify current server-owned consent; client declaration is never proof. Refuse unknown fields/forged domain events; no private payload logging. Denied/unknown/withdrawn produces no optional identifier, no events and no replay queue.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "browser-batch.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Validated consented batch accepted; dedupe by event_id; no domain conversion authority"
+          },
+          "204": {
+            "description": "Consent unavailable or withdrawn: discard without analytics identifier or event persistence"
+          },
+          "400": {
+            "description": "Invalid schema, UTC time bounds, registry tuple or client-forged domain event"
+          },
+          "413": {
+            "description": "More than 16384 UTF-8 body bytes or 20 events"
+          },
+          "429": {
+            "description": "Bounded abuse admission; client drops after bounded retry; core product never waits"
+          }
+        }
+      }
+    }
+  }
+}

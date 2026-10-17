@@ -1,6 +1,30 @@
-# Barber CRM MVP readiness — 8 October 2026
+# Historical barber CRM MVP readiness — 8 October 2026
 
-## Recommendation
+This report preserves the October 8 implementation snapshot and its recorded
+checks. It is not the current capability inventory, release gate or recommendation
+to defer already-implemented features. Results below were not rerun by this
+documentation update; the closing statement about running services describes that
+session only. Agents must not start backend/frontend servers for verification.
+
+Current scope is a single-owner, single-scheduling-resource business application
+with separate provider and customer identities. [The v1.0 contract](v1.0/README.md)
+defines the complete supported journeys; [state.json](v1.0/state.json) tracks
+remaining work and [verification.md](v1.0/verification.md) defines its evidence.
+The October 14 [free-wallet/SMS release](free-wallet-sms.md) supersedes the old
+financial and deferred-feature claims here: `free-wallet-v1` has no commission,
+booking fee or customer penalty; wallet, cancellation accounting, KYC/payout and
+consent-based paid SMS implementations exist. Live vendor acceptance remains
+required, and historical quote/transaction snapshots must remain unchanged.
+
+In particular, the capability table's customer cancellation/history absence,
+inconsistent money input, old fee marketing and the deferred payment/SMS list
+below are historical findings. Later implementation is documented in
+[free-wallet-sms.md](free-wallet-sms.md) and
+[frontend-refinement-implementation.md](frontend-refinement-implementation.md).
+Use the current task ledger for unresolved gaps such as rescheduling, full history,
+attendance correction and production acceptance.
+
+## Historical recommendation
 
 Run a small, owner-operated barber CRM pilot first: one owner and one scheduling
 resource per shop; clients, services, working hours, manual appointments, daily
@@ -36,9 +60,9 @@ A simulated payment is never revenue. Do not turn on test mode on the public hos
 
 See [loading and state conventions](loading-and-state.md) for component APIs.
 
-## Full-stack capability map
+## Capability map as inspected on 8 October 2026
 
-| Area | Current implementation | MVP limitation / next action |
+| Area | Implementation on 8 October | Limitations / next actions reported then |
 | --- | --- | --- |
 | Authentication | Separate provider/customer OTP realms, encrypted identity fields, HttpOnly rotating sessions, CSRF/origin checks, cross-tab invalidation, expiry recovery | Real handset receipt and HTTPS cookie/proxy checks required on the chosen host; no credentials supplied by this task |
 | Shop setup | Details, service create/edit/archive, weekly hours/breaks/exceptions, publish/unpublish, unique username and aliases, version conflicts | Single-owner scheduling; no staff/role/branch management |
@@ -52,7 +76,7 @@ See [loading and state conventions](loading-and-state.md) for component APIs.
 | API/database | Go 1.24, PostgreSQL migrations/checksums, exclusion constraints, optimistic versions, idempotent commands, Redis read cache, bounded requests/streams, hold-expiry jobs | No measured production load capacity, operational dashboard, alerting, scheduled backup or disaster-recovery SLO |
 | Delivery | Next static export served by Go, Compose, Nginx template, versioned release/rollback, asset budgets, CI checks | No public hostname/host/certificate deployed here; CI configuration added but not run on GitHub |
 
-## Remaining weaknesses, ordered by launch impact
+## Historical weaknesses, ordered by launch impact
 
 ### P0 — close before inviting real-data testers
 
@@ -108,7 +132,7 @@ See [loading and state conventions](loading-and-state.md) for component APIs.
   media and notification work and mention old local credentials/runtimes. Treat source
   and this report's current validation as evidence, not those historical claims.
 
-### Deliberately defer
+### Deferred in the October 8 pilot proposal — superseded
 
 Multi-barber staffing, branches, online PSP/refunds/payouts/KYC, inventory, payroll,
 loyalty, marketing automation, chat/social engagement, advanced analytics, offline
@@ -160,7 +184,7 @@ appointments, lost edits and support requests. Fix those before expanding scope.
 Acceptance requires no unexplained failed core CRUD checks, a verified restore,
 working HTTPS/OTP on target devices, and a named operator for incidents.
 
-## Validation for this change
+## Validation recorded for the October 8 change
 
 Validation uses Node 24, Go 1.24.0, Yarn 4.18.0 and installed Chromium 151.0.7922.173. Final command results are recorded below.
 Mocked browser scenarios validate UI/recovery; real provider browser journeys and

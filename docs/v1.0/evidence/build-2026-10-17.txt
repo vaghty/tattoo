@@ -1,0 +1,62 @@
+▲ Next.js 16.3.2 (webpack)
+✓ Running next.config.ts took 86ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 18.1s
+  Running TypeScript ...
+  Finished TypeScript in 7.9s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/22) ...
+  Generating static pages using 3 workers (5/22) 
+  Generating static pages using 3 workers (10/22) 
+  Generating static pages using 3 workers (16/22) 
+✓ Generating static pages using 3 workers (22/22) in 1595ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /account
+├ ○ /booking
+├ ○ /business
+├ ○ /discover
+├ ○ /landing
+├ ○ /login
+├ ○ /payment
+├ ○ /provider
+├ ○ /provider/account
+├ ○ /provider/calendar
+├ ○ /provider/campaigns
+├ ○ /provider/clients
+├ ○ /provider/hours
+├ ○ /provider/money
+├ ○ /provider/profile
+├ ○ /provider/services
+├ ○ /provider/setup
+├ ○ /unsubscribe
+└ ○ /wallet
+
+
+○  (Static)  prerendered as static content
+
+Precompressed 185 static files; 2006351 fewer bytes across their gzip variants.
+Contract checked: 78 implemented operations; 45 planned feature groups.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: /provider/profile/: js_gz is 179445 bytes, budget 177331 + tolerance 2048 (66 bytes over)
+    at file:///home/user/dev/vaghty/prime/barbers/web/scripts/verify-export.mjs:56:12
+    at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+    at async node:internal/modules/esm/loader:643:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.19.0

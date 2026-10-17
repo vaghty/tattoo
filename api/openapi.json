@@ -35,7 +35,7 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Database, schema and Redis ready",
+            "description": "PostgreSQL/schema ready; disposable cache may be degraded",
             "content": {
               "application/json": {
                 "schema": {
@@ -1836,12 +1836,47 @@
         },
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Normalized literal name substring, or complete normalized Iranian phone matched by keyed exact lookup. Partial phone returns no matches."
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "archived",
+                "all"
+              ],
+              "default": "all"
+            },
+            "description": "Archive filter; default all preserves legacy API behavior."
+          },
+          {
             "name": "cursor",
             "in": "query",
-            "required": false,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Opaque ascending-ID keyset cursor bound to actor, normalized query and archive filter. Legacy raw ID cursors accepted only with empty query and archived=all."
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 30,
+              "maxLength": 30,
+              "pattern": "^cli_[0-9A-HJKMNP-TV-Z]{26}$"
+            },
+            "description": "Exact opaque client ID hydration, tenant/archive scoped. Requires empty q and cursor; intended for a selected booking client beyond the first page."
           }
         ]
       },
@@ -4893,6 +4928,57 @@
               "ready",
               "unavailable"
             ]
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
+          },
+          "schema": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable",
+              "unchecked"
+            ]
+          },
+          "cache": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "degraded"
+            ]
+          },
+          "workers": {
+            "type": "object",
+            "properties": {
+              "jobs": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "disabled",
+                  "stopped"
+                ]
+              },
+              "money": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "disabled",
+                  "stopped"
+                ]
+              },
+              "campaign": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "disabled",
+                  "stopped"
+                ]
+              }
+            }
           }
         }
       },
@@ -6758,6 +6844,10 @@
             "items": {
               "$ref": "#/components/schemas/SMSCampaign"
             }
+          },
+          "recovery_enabled": {
+            "type": "boolean",
+            "description": "Status inquiry adapter is configured independently of new-campaign admission."
           }
         },
         "required": [

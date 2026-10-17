@@ -1,11 +1,30 @@
-> Current policy (2026-10-14): fee-free appointments, real wallets and paid SMS are specified in [free-wallet-sms.md](docs/free-wallet-sms.md). This supersedes older fee, commission and deferred-money/campaign statements below.
+# Historical launch plan — 26 September 2026
+
+This is an archived planning snapshot, not the current task list, API inventory,
+implementation status or commercial contract. Its unchecked boxes describe the
+September baseline; they do not mean those features are still absent. Retired
+commission, guarantee-fee, penalty and deferred wallet/campaign requirements below
+are preserved only as history and must not be implemented from this document.
+
+Current authority for this standalone app is [free-wallet-sms.md](docs/free-wallet-sms.md):
+`free-wallet-v1` means no commission, booking fee or customer penalty. Historical
+transaction/quote snapshots remain unchanged; old quotes cannot create new bookings.
+The supported release scope is one owner and one scheduling resource per business,
+with separate provider and customer identities. Multi-staff scheduling and chat are
+outside v1.0. Wallet, booking and consent-based paid SMS implementations already
+exist; live vendor acceptance remains required.
+
+Use the [v1.0 contract and scope](docs/v1.0/README.md),
+[current task ledger](docs/v1.0/state.json) and
+[verification contracts](docs/v1.0/verification.md) for new work. Parent-workspace
+paths cited below are historical references, not prerequisites for a fresh clone.
 
 
 ## 19. MVP launch execution plan — endpoint inventory first
 
-**Planning update: 2026-09-26. Status: proposed, not implemented or deployed.** This file is the single execution plan for the Go API and its matching frontend, including HTTPS, in-app notifications and Firebase push. It refines sections 13–17 of [proposal.md](proposal.md) without changing canonical product rules. Frontend integration work is paired with each backend step below. All steps below are future work; this task only produces this document.
+**Historical planning update: 2026-09-26.** This was the proposed execution plan for the Go API and matching frontend at that date. It refined sections 13–17 of the [historical proposal](proposal.md). The sections below record the September proposal and are superseded by the current local contract linked above.
 
-### 19.1 Endpoints that actually exist
+### 19.1 Endpoints that existed on 26 September 2026
 
 Verified in `api/main.go`; there are no booking, identity, payment, notification, or provider endpoints yet.
 
@@ -17,7 +36,7 @@ Verified in `api/main.go`; there are no booking, identity, payment, notification
 | GET, HEAD | Existing exported file/directory paths under `/` | Serves `web/out` in development or `/app/public` in the image; missing paths return 404. Includes manifest, `/sw.js`, icons, fonts, and offline page. |
 | Other methods | Non-API paths | 405. |
 
-### 19.2 Complete proposed launch endpoint inventory
+### 19.2 Historical proposed launch endpoint inventory
 
 Everything in this table is **new**, except health/readiness above. Paths follow [chapter 52](../docs/backend/52-endpoint-catalog.md) where defined. Rows marked **extension** fill explicit gaps in that broad catalog; reconcile them with the local OpenAPI contract in Step 1 before implementation. This is the complete launch surface, not a commitment to implement every endpoint from the parent platform.
 
@@ -80,7 +99,7 @@ Do not add provider-side impersonation, a generic database editor, public notifi
 
 ## 20. Evidence, scope, and decisions
 
-### 20.1 Inspected baseline
+### 20.1 Historical inspected baseline — 26 September 2026
 
 | Layer | Evidence | Implication for the plan |
 |---|---|---|
@@ -94,7 +113,7 @@ Do not add provider-side impersonation, a generic database editor, public notifi
 
 This was a source/document review, not a runtime audit. Builds, tests, Docker, PSP, Firebase, SMS, production DNS, and live delivery were not executed or verified during this planning task.
 
-### 20.2 Launch boundary
+### 20.2 Historical launch boundary — superseded
 
 **Launch loop:** a real provider publishes a priced service → a real customer discovers it or follows a direct link → verified login → valid slot and server quote → real deposit capture or legitimate no-deposit confirmation → notification/reminder → attendance/completion → remaining balance → commission/escrow accounting → eligible bank payout. Cancellation, refund, dispute, failure recovery, and reconciliation must also close successfully.
 
@@ -106,7 +125,7 @@ Keep the first release to one owner/practitioner and one location per business, 
 
 A paid booking alone is not launch success. A zero-deposit demo alone is not payment readiness. An FCM send accepted by Firebase is not proof the person received or read it.
 
-### 20.3 Decisions to close before the dependent step
+### 20.3 Historical decisions — not the current open-decision register
 
 | Decision | Proposed small default | Evidence/owner required before execution proceeds |
 |---|---|---|
@@ -235,7 +254,7 @@ Use query parameters for shareable filters/date/record IDs, never phone, OTP, ba
 
 ## 22. Ordered implementation steps and exit gates
 
-Execute in order. Each step ends with a reviewable vertical slice and its own failure cases; do not postpone frontend integration and tenant checks until a final integration sprint. All checklist items remain unchecked because no implementation is authorized by this planning-only task. Within each numbered step, complete the backend checklist, its adjacent frontend integration, and the combined exit gate before considering the slice done. Build a thin screen against the agreed contract while its API is developed; fixtures are test-only and never a production fallback.
+Historical checklist only. The boxes were left unchecked by the September planning task and do not track subsequent implementation. Execute current dependency-ready cards from [the v1.0 ledger](docs/v1.0/state.json). The remaining text in this section records the original proposed sequence and acceptance gates.
 
 ### Step 1 — Freeze the contract and restore a reproducible baseline
 
@@ -525,7 +544,7 @@ Execution commands: backend `go test ./...`, `go vet ./...`, and race-enabled te
 
 For **every included feature**, completion requires both its **Frontend proof** and its **Done** gate above. Completion requires: a working screen → authenticated endpoint → use case → persisted transaction → external side effect if needed → durable user-visible result; plus denial, retry and recovery behavior. A green HTTP response, screenshot, mocked payment or queued push alone is insufficient.
 
-## 24. Sources and follow-on boundary
+## 24. Historical sources and follow-on boundary
 
 Local scope and implementation evidence: `.agent/CONTEXT.md`, `README.md`, `api/main.go`, `api/main_test.go`, `api/go.mod`, root Docker/Compose files, frontend app/demo/PWA code, and deployment files listed in §20.1. Broader context: `../.agent/CONTEXT.md`, `WORKFLOWS.md`, `MEMORY.md`; use the Bootstrap/Feature/Release workflow sequence, adapted here to planning only. Frontend planning also uses `../.agent/frontend/{CONTEXT,RULES,ARCHITECTURE}.md`, `../next/mvp/design-system.md`, its scoped memory, and `../ui/.agent/CONTEXT.md`; apply the explicit local precedence described in §21.1.
 

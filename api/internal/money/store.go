@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
@@ -25,6 +26,9 @@ type Store struct {
 	Origin                                                                  string
 	Key                                                                     []byte
 	PaymentsEnabled, RefundsEnabled, PayoutsEnabled, KYCEnabled, SMSEnabled bool
+	workerOnce                                                              sync.Once
+	workerPool                                                              *pgxpool.Pool
+	workerSlots                                                             chan struct{}
 }
 type Payment struct {
 	ID        string    `json:"id"`

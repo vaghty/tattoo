@@ -176,29 +176,7 @@ func (s Store) Save(ctx context.Context, actor int64, key string, version int64,
 	})
 }
 func (s Store) Clients(ctx context.Context, actor int64, cursor string) (ClientList, error) {
-	out := ClientList{Items: []Client{}}
-	rows, e := s.DB.Query(ctx, `SELECT c.id,c.name,c.phone_cipher,c.version,c.archived FROM shop_clients c JOIN businesses b ON b.id=c.business_id WHERE b.owner_id=$1 AND c.id>$2 ORDER BY c.id LIMIT 51`, actor, cursor)
-	if e != nil {
-		return out, e
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var c Client
-		var encrypted []byte
-		if e = rows.Scan(&c.ID, &c.Name, &encrypted, &c.Version, &c.Archived); e != nil {
-			return out, e
-		}
-		c.Phone, e = s.Identity.ReadContact(encrypted)
-		if e != nil {
-			return out, e
-		}
-		out.Items = append(out.Items, c)
-	}
-	if len(out.Items) > 50 {
-		out.Items = out.Items[:50]
-		out.Next = out.Items[49].ID
-	}
-	return out, rows.Err()
+	return s.SearchClients(ctx, actor, ClientSearch{Cursor: cursor, Archived: "all"})
 }
 func (s Store) SaveClient(ctx context.Context, actor int64, key string, in Client) (postgres.Result, error) {
 	if !validText(in.Name, 100, true) {
@@ -261,7 +239,7 @@ func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar
 	if w.ID == "" {
 		return out, nil
 	}
-	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
+	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid','refunded')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
 	if e != nil {
 		return out, e
 	}

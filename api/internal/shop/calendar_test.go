@@ -95,3 +95,63 @@ func TestCalendarRangeAndAtomicWalkIn(t *testing.T) {
 		t.Fatal("unpublished leak", e)
 	}
 }
+
+func TestCancellationHistoryWithoutWalletFunds(t *testing.T) {
+	for _, mode := range []string{"manual", "none", "mock"} {
+		t.Run(mode, func(t *testing.T) {
+			s, actor := fixture(t)
+			s.MockPayments = mode == "mock"
+			ctx := context.Background()
+			doc := document()
+			if mode == "mock" {
+				doc.Services[0].Deposit = 20
+			}
+			r, err := s.Save(ctx, actor, identity.NewID("key"), 1, Save{Document: doc, Published: true})
+			w := decode[Workspace](t, r, err)
+			date := time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02")
+			var id string
+			if mode == "manual" {
+				c := client(t, s, actor)
+				r, err = s.Book(ctx, actor, identity.NewID("key"), Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: date, Start: "10:00"})
+				id = decode[Appointment](t, r, err).ID
+			} else {
+				customer := bookingCustomer(t, s)
+				in := bookingInput(t, w, "10:00")
+				q, err := s.Quote(ctx, w.Username, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				r, err = s.CreateBooking(ctx, customer, identity.NewID("key"), checkoutInput(t, w.Username, in, q))
+				id = decode[CustomerBooking](t, r, err).ID
+				r, err = s.ConfirmBooking(ctx, customer, identity.NewID("key"), id, "success")
+				_ = decode[CustomerBooking](t, r, err)
+			}
+			var version int64
+			if err = s.DB.QueryRow(ctx, `SELECT version FROM appointments WHERE id=$1`, id).Scan(&version); err != nil {
+				t.Fatal(err)
+			}
+			if _, err = s.Cancel(ctx, actor, identity.NewID("key"), id, version); err != nil {
+				t.Fatal(err)
+			}
+			home, err := s.Home(ctx, actor, date)
+			if err != nil || home.Summary.Cancelled != 1 || home.Summary.Total != 0 || home.Summary.FreeMinutes != 720 || home.Summary.BookedMinutes != 0 || home.Stats.Income != "0" || len(home.Calendar.Appointments) != 1 {
+				t.Fatalf("non-wallet cancellation changed: %+v %v", home, err)
+			}
+			day, err := s.Calendar(ctx, actor, date)
+			if err != nil || len(day.Appointments) != 1 || day.Appointments[0].Status != "cancelled" || day.Appointments[0].PaymentMode != mode {
+				t.Fatalf("non-wallet day history changed: %+v %v", day, err)
+			}
+			schedule, err := s.Schedule(ctx, actor, "", date, date)
+			if err != nil || len(schedule.Days[0].Appointments) != 1 || schedule.Days[0].Appointments[0].Status != "cancelled" {
+				t.Fatalf("non-wallet cancellation notice unavailable: %+v %v", schedule, err)
+			}
+			var funds int
+			if err = s.DB.QueryRow(ctx, `SELECT count(*) FROM money_transfers WHERE reference=$1`, id).Scan(&funds); err != nil || funds != 0 {
+				t.Fatalf("manual/mock/zero-deposit created wallet funds: %d %v", funds, err)
+			}
+			if _, err = s.Quote(ctx, w.Username, bookingInput(t, w, "10:00")); err != nil {
+				t.Fatalf("cancelled slot is not bookable again: %v", err)
+			}
+		})
+	}
+}

@@ -233,20 +233,25 @@ func (s *Store) processOutgoing(ctx context.Context, id string) error {
 	}
 	var result ExternalResult
 	if state == "created" {
-		if _, e = s.DB.Exec(ctx, `UPDATE money_outgoing SET state='submitting',updated_at=clock_timestamp() WHERE id=$1`, id); e != nil {
-			return e
-		}
+		// Validate local data before the durable unknown-outcome boundary. Once
+		// authorization commits, recovery only inquires using this original ID.
+		var in Identity
+		var ref string
 		if kind == "payout" {
-			var in Identity
 			if e = s.open(raw, &in); e != nil {
 				return e
 			}
-			result, e = s.Gateway.Payout(ctx, id, n, in)
 		} else {
-			var ref string
 			if e = s.DB.QueryRow(ctx, `SELECT external_id FROM money_payments WHERE id=$1 AND state='paid'`, payment).Scan(&ref); e != nil {
 				return e
 			}
+		}
+		if e = s.authorizeOutgoing(ctx, id); e != nil {
+			return e
+		}
+		if kind == "payout" {
+			result, e = s.Gateway.Payout(ctx, id, n, in)
+		} else {
 			result, e = s.Gateway.Refund(ctx, id, ref, n)
 		}
 	} else {

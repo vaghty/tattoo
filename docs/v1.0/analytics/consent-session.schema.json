@@ -1,0 +1,83 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "policy_version": {
+      "const": "analytics-v1"
+    },
+    "optional_analytics": {
+      "type": "string",
+      "enum": [
+        "unknown",
+        "granted",
+        "denied",
+        "withdrawn"
+      ]
+    },
+    "analytics_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "attribution": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "attribution-touch.schema.json"
+        }
+      ]
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "browser-event.schema.json"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "policy_version",
+    "optional_analytics",
+    "attribution",
+    "events"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "optional_analytics": {
+            "const": "granted"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "analytics_id"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "analytics_id"
+          ]
+        },
+        "properties": {
+          "attribution": {
+            "type": "null"
+          },
+          "events": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "$id": "https://schemas.vaghty.invalid/analytics/consent-session.schema.json"
+}

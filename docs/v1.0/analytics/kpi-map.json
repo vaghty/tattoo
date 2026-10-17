@@ -1,0 +1,651 @@
+{
+  "schema_version": 1,
+  "implementation_status": "definitions_only_no_measured_results",
+  "timezone": "Asia/Tehran",
+  "week_starts": "Saturday",
+  "zero_denominator": "N/A",
+  "filters": [
+    "production only",
+    "server-classified non-test/non-internal",
+    "purpose-approved cohort only"
+  ],
+  "report_metadata": [
+    "extracted_at",
+    "data_through",
+    "as_of",
+    "environment",
+    "schema_version",
+    "timezone",
+    "window",
+    "model",
+    "numerator",
+    "denominator",
+    "sample_size",
+    "consent_coverage",
+    "cohort_maturity"
+  ],
+  "metrics": [
+    {
+      "id": "provider_activation_7d",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "provider signup cohort",
+      "numerator": "Providers with first publish AND first completed appointment in [signup,signup+7d)",
+      "denominator": "All eligible new providers with signup+7d <= as_of",
+      "sources": [
+        {
+          "path": "api/migrations/002_identity.sql",
+          "relation": "providers: id,created_at",
+          "coverage": "existing"
+        },
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "provider_key",
+        "first_publication",
+        "first_completed_appointment"
+      ],
+      "window": "7*24h UTC; report signup date in Tehran; manual/online breakdown",
+      "status": "design_ready",
+      "events": [
+        "provider_created",
+        "business_published",
+        "appointment_completed"
+      ]
+    },
+    {
+      "id": "time_to_first_value",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "activated provider signup cohort",
+      "numerator": "Median and nearest-rank p90 seconds from signup to first completion in the activation window",
+      "denominator": "Number of activated provider samples; disclose all matured nonactivated providers separately",
+      "sources": [
+        {
+          "path": "api/migrations/002_identity.sql",
+          "relation": "providers: id,created_at",
+          "coverage": "existing"
+        },
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "provider_key",
+        "first_completed_appointment"
+      ],
+      "window": "Same matured 7d cohort as provider_activation_7d",
+      "status": "design_ready",
+      "events": [
+        "provider_created",
+        "appointment_completed"
+      ]
+    },
+    {
+      "id": "weekly_active_business",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "business/Tehran week",
+      "numerator": "Among the exact eligible published-at-week-start denominator population, distinct businesses with >=1 committed service,hours,client,appointment mutation",
+      "denominator": "All eligible published businesses at week start; expose count plus coverage ratio, not login/pageviews",
+      "sources": [
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "business_key",
+        "Tehran_week_start"
+      ],
+      "window": "Saturday 00:00 Tehran to next Saturday; exclude polls,views,OTP,internal/test; newly published businesses are tracked by activation, not added to this fixed cohort midweek",
+      "status": "design_ready",
+      "events": [
+        "business_operation_committed"
+      ]
+    },
+    {
+      "id": "week4_retention",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "activation-week cohort",
+      "numerator": "Activated businesses with a meaningful mutation in week4",
+      "denominator": "Activated businesses whose full week4 has ended",
+      "sources": [
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "business_key",
+        "activation_week_start"
+      ],
+      "window": "week0 contains activation; week4=[Saturday+28d,Saturday+35d), Tehran",
+      "status": "design_ready",
+      "events": [
+        "business_operation_committed",
+        "appointment_completed"
+      ]
+    },
+    {
+      "id": "consented_quote_booking_conversion",
+      "purpose": "optional_product_analytics",
+      "owner_role": "product",
+      "grain": "consented booking journey",
+      "numerator": "Distinct valid-quote journeys linked to one authoritative confirmation within 24h of first quote view",
+      "denominator": "Distinct consented valid-quote journeys whose 24h window elapsed; no observed events means unavailable, never whole-population",
+      "sources": [
+        {
+          "path": "docs/v1.0/analytics/browser-event.schema.json",
+          "relation": "consented events + restricted journey/conversion join; V1-29",
+          "coverage": "new_required"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "journey_id",
+        "first_valid_quote_view",
+        "confirmed_booking_resource_key"
+      ],
+      "window": "[first_quote_received_at,first_quote_received_at+24h); server receipt time; same still-granted consent/realm; denominator consent coverage disclosed",
+      "status": "design_ready",
+      "events": [
+        "quote_viewed",
+        "booking_confirmed"
+      ]
+    },
+    {
+      "id": "held_booking_confirmation",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "created customer hold cohort",
+      "numerator": "Distinct holds with a committed confirmation within 24h of creation",
+      "denominator": "Distinct customer holds whose 24h elapsed; expired/cancelled holds remain denominator",
+      "sources": [
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "booking_resource_key",
+        "first_confirmation"
+      ],
+      "window": "[hold_created_at,hold_created_at+24h); distinct from consented quote funnel",
+      "status": "design_ready",
+      "events": [
+        "booking_held",
+        "booking_confirmed"
+      ]
+    },
+    {
+      "id": "payment_capture_rate",
+      "purpose": "finance_reconciliation",
+      "owner_role": "finance operator",
+      "grain": "payment initiation cohort/purpose",
+      "numerator": "Distinct payment attempts with state paid",
+      "denominator": "Distinct attempts with state paid OR failed; publish pending/review separately, not as success",
+      "sources": [
+        {
+          "path": "api/migrations/012_money.sql",
+          "relation": "money_payments,money_transfers,money_accounts,money_outgoing",
+          "coverage": "existing"
+        }
+      ],
+      "dedupe_key": [
+        "money_payments.id"
+      ],
+      "window": "Initiated in selected Tehran interval, snapshot as_of; <24h cohort provisional",
+      "status": "design_ready",
+      "events": [
+        "payment_captured",
+        "payment_failed"
+      ]
+    },
+    {
+      "id": "attendance_no_show_rate",
+      "purpose": "product_operations",
+      "owner_role": "product/finance operator",
+      "grain": "scheduled appointment cohort",
+      "numerator": "Distinct appointments with an approved no-show transition",
+      "denominator": "Completed + approved no-show appointments with scheduled end < as_of; exclude cancellations",
+      "sources": [
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/contract.md",
+          "relation": "V1-17 attendance/no-show policy and immutable transitions",
+          "coverage": "policy_required"
+        }
+      ],
+      "dedupe_key": [
+        "appointment_resource_key",
+        "accepted_attendance_transition"
+      ],
+      "window": "Scheduled end cohort; no inference from missing completion; N/A until policy/source implemented",
+      "status": "blocked_V1-17_policy",
+      "events": []
+    },
+    {
+      "id": "cancellation_rate",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "first-confirmed appointment cohort",
+      "numerator": "Among the exact matured first-confirmed denominator cohort, distinct appointments with a cancellation transition by as_of",
+      "denominator": "Distinct first-confirmed appointments whose original scheduled end passed; expired unconfirmed holds excluded",
+      "sources": [
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "appointment_resource_key",
+        "first_confirmation"
+      ],
+      "window": "Freeze original scheduled-end cohort at confirmation; actor/lead-time categories; no penalty inference",
+      "status": "design_ready",
+      "events": [
+        "booking_confirmed",
+        "booking_cancelled"
+      ]
+    },
+    {
+      "id": "reschedule_rate",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "first-confirmed appointment cohort",
+      "numerator": "Among the exact matured first-confirmed denominator cohort, distinct appointments with >=1 accepted move by as_of",
+      "denominator": "Same matured first-confirmed cohort as cancellation_rate",
+      "sources": [
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "appointment_resource_key",
+        "first_confirmation"
+      ],
+      "window": "Freeze original scheduled end; multiple moves count once; movement count reported separately; do not rewrite historical cohort",
+      "status": "design_ready",
+      "events": [
+        "booking_confirmed",
+        "booking_rescheduled"
+      ]
+    },
+    {
+      "id": "net_recorded_service_receipts",
+      "purpose": "finance_reconciliation",
+      "owner_role": "finance operator",
+      "grain": "Tehran receipt day",
+      "numerator": "Exact integer-Rial completed-service receipts minus approved compensating receipt corrections",
+      "denominator": "Number of completed appointments represented; sum is an amount, not a percentage",
+      "sources": [
+        {
+          "path": "api/migrations/004_daily_operations.sql",
+          "relation": "appointments.collected_rial,completed_at",
+          "coverage": "existing"
+        },
+        {
+          "path": "api/migrations/012_money.sql",
+          "relation": "money_payments,money_transfers,money_accounts,money_outgoing",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/contract.md",
+          "relation": "V1-17 correction records",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "appointment_resource_key",
+        "receipt_or_correction_operation"
+      ],
+      "window": "Receipt/completion/correction timestamp in half-open Tehran day; no top-up/mock GMV/commission/platform revenue",
+      "status": "design_ready",
+      "events": [
+        "appointment_completed"
+      ]
+    },
+    {
+      "id": "sms_acceptance_rate",
+      "purpose": "product_operations",
+      "owner_role": "SMS operator",
+      "grain": "first-submission recipient cohort",
+      "numerator": "Distinct recipients with persisted accepted/delivered/undelivered acceptance",
+      "denominator": "Distinct eligible recipients actually submitted to vendor; exclude paused queued and consent-rejected-before-send",
+      "sources": [
+        {
+          "path": "api/migrations/013_campaigns.sql",
+          "relation": "sms_campaigns,sms_recipients",
+          "coverage": "existing"
+        },
+        {
+          "path": "api/migrations/017_campaign_submission_time.sql",
+          "relation": "sms_recipients.submitted_at",
+          "coverage": "existing"
+        }
+      ],
+      "dedupe_key": [
+        "sms_recipients.id"
+      ],
+      "window": "Selected first submitted_at cohort; <24h provisional; unknown/review counts and age disclosed; no segment denominator",
+      "status": "design_ready",
+      "events": [
+        "sms_submitted",
+        "sms_accepted",
+        "sms_rejected"
+      ]
+    },
+    {
+      "id": "sms_delivery_rate",
+      "purpose": "product_operations",
+      "owner_role": "SMS operator",
+      "grain": "first-submission recipient cohort",
+      "numerator": "Distinct accepted recipients with delivered status",
+      "denominator": "Distinct accepted recipients, including accepted awaiting delivery and undelivered",
+      "sources": [
+        {
+          "path": "api/migrations/013_campaigns.sql",
+          "relation": "sms_campaigns,sms_recipients",
+          "coverage": "existing"
+        }
+      ],
+      "dedupe_key": [
+        "sms_recipients.id"
+      ],
+      "window": "Same submission cohort/as_of as acceptance; accepted != delivered; <24h provisional; late results revise explicit snapshot",
+      "status": "design_ready",
+      "events": [
+        "sms_accepted",
+        "sms_delivered",
+        "sms_undelivered"
+      ]
+    },
+    {
+      "id": "sms_credit_cash_sales",
+      "purpose": "finance_reconciliation",
+      "owner_role": "finance operator",
+      "grain": "verified payment/Tehran day",
+      "numerator": "Sum integer-Rial gross verified provider credit purchases; refunds and merchant fees separate",
+      "denominator": "Number of distinct verified credit purchase payments; cash amount not revenue recognition",
+      "sources": [
+        {
+          "path": "api/migrations/012_money.sql",
+          "relation": "money_payments,money_transfers,money_accounts,money_outgoing",
+          "coverage": "existing"
+        }
+      ],
+      "dedupe_key": [
+        "money_payments.id",
+        "purpose=sms",
+        "state=paid"
+      ],
+      "window": "Capture timestamp and approved reconciliation; no service GMV/wallet top-up double count",
+      "status": "design_ready",
+      "events": [
+        "sms_credit_purchase_paid"
+      ]
+    },
+    {
+      "id": "channel_acquisition_cost",
+      "purpose": "optional_product_analytics",
+      "owner_role": "growth",
+      "grain": "registered campaign/mature provider cohort",
+      "numerator": "Approved integer-Rial spend for selected campaign/window",
+      "denominator": "Activated providers with a consent-permitted frozen attribution under ONE selected model; zero=>N/A",
+      "sources": [
+        {
+          "path": "docs/v1.0/analytics/campaign-registry.json",
+          "relation": "approved spend ledger and frozen acquisition snapshot; V1-29/30",
+          "coverage": "new_required"
+        },
+        {
+          "path": "docs/v1.0/analytics/domain-transition.schema.json",
+          "relation": "restricted transition outbox; V1-29 must implement",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "campaign_id",
+        "spend_operation",
+        "provider_resource_key",
+        "selected_model"
+      ],
+      "window": "30d eligible first-touch OR last-non-direct, never sum models; activation 7d maturity; show unattributed coverage",
+      "status": "design_ready",
+      "events": [
+        "provider_created",
+        "business_published",
+        "appointment_completed"
+      ]
+    },
+    {
+      "id": "neighborhood_supply_coverage",
+      "purpose": "product_operations",
+      "owner_role": "product",
+      "grain": "approved neighborhood universe",
+      "numerator": "Distinct published businesses with >=1 available future slot in next 7 Tehran days",
+      "denominator": "Independently maintained eligible business universe for that neighborhood; unavailable=>N/A",
+      "sources": [
+        {
+          "path": "api/migrations/003_provider_workspace.sql",
+          "relation": "businesses,shop_events,appointments",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/contract.md",
+          "relation": "independent supply universe and geography definitions",
+          "coverage": "external_required"
+        }
+      ],
+      "dedupe_key": [
+        "business_key",
+        "universe_version"
+      ],
+      "window": "Snapshot as_of; 7-day bookability; no inferred market denominator or 80% baseline",
+      "status": "external_denominator_required",
+      "events": []
+    },
+    {
+      "id": "core_unexpected_failure_rate",
+      "purpose": "reliability",
+      "owner_role": "on-call",
+      "grain": "bounded route category/5min",
+      "numerator": "Unexpected 5xx responses for core admitted requests; tagged intentional overload separate",
+      "denominator": "All core admitted completed HTTP requests; exclude health,monitoring,static assets and synthetic/internal",
+      "sources": [
+        {
+          "path": "docs/v1.0/tasks.md",
+          "relation": "V1-08 bounded request counters/status/reason metrics",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "request_observation_id"
+      ],
+      "window": "5min window plus Tehran daily rollup; template labels only; never request IDs as exported dimensions",
+      "status": "design_ready",
+      "events": []
+    },
+    {
+      "id": "unknown_money_max_age",
+      "purpose": "finance_reconciliation",
+      "owner_role": "finance operator",
+      "grain": "global restricted obligation snapshot",
+      "numerator": "Max(as_of-original_submission_time) for externally uncertain requesting/verifying/review payments and submitting/review outgoing",
+      "denominator": "Number of unresolved operations observed; none=>N/A age, count=0",
+      "sources": [
+        {
+          "path": "api/migrations/012_money.sql",
+          "relation": "money_payments,money_transfers,money_accounts,money_outgoing",
+          "coverage": "existing"
+        },
+        {
+          "path": "docs/v1.0/tasks.md",
+          "relation": "V1-05/29 immutable original external submission timestamp for each payment/outgoing; not currently stored. created_at is queue creation and updated_at is mutable, neither proves first submission",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "operation_kind",
+        "operation_id"
+      ],
+      "window": "Snapshot as_of; N/A until immutable first-submission source exists. Existing created_at can support separately named conservative queue age only; updated_at is never first-submission evidence",
+      "status": "immutable_first_submission_source_required",
+      "events": []
+    },
+    {
+      "id": "balance_mismatch_count",
+      "purpose": "finance_reconciliation",
+      "owner_role": "finance operator",
+      "grain": "account reconciliation snapshot",
+      "numerator": "Accounts whose balance differs from immutable transfer sum",
+      "denominator": "All money_accounts checked by money report",
+      "sources": [
+        {
+          "path": "api/migrations/012_money.sql",
+          "relation": "money_payments,money_transfers,money_accounts,money_outgoing",
+          "coverage": "existing"
+        },
+        {
+          "path": "api/internal/money/operator.go",
+          "relation": "Report consistency query",
+          "coverage": "existing"
+        }
+      ],
+      "dedupe_key": [
+        "money_accounts.id",
+        "reconciliation_run"
+      ],
+      "window": "Snapshot as_of; any mismatch blocks enrollment/spend; no raw financial identifiers in marketing exports",
+      "status": "design_ready",
+      "events": []
+    },
+    {
+      "id": "journal_sum_rial",
+      "purpose": "finance_reconciliation",
+      "owner_role": "finance operator",
+      "grain": "global journal snapshot",
+      "numerator": "Exact integer-Rial sum of all account balances; expected zero",
+      "denominator": "All money_accounts included; this is a conserved amount, not a conversion rate",
+      "sources": [
+        {
+          "path": "api/migrations/012_money.sql",
+          "relation": "money_payments,money_transfers,money_accounts,money_outgoing",
+          "coverage": "existing"
+        },
+        {
+          "path": "api/internal/money/operator.go",
+          "relation": "Report journal_sum_rial",
+          "coverage": "existing"
+        }
+      ],
+      "dedupe_key": [
+        "money_accounts.id",
+        "reconciliation_run"
+      ],
+      "window": "Snapshot as_of; never repair journals to force zero",
+      "status": "design_ready",
+      "events": []
+    },
+    {
+      "id": "verified_backup_age",
+      "purpose": "reliability",
+      "owner_role": "infrastructure operator",
+      "grain": "production recovery snapshot",
+      "numerator": "as_of minus latest successful independently verified off-host backup/WAL coverage timestamp",
+      "denominator": "One selected production topology; no verified artifact=>N/A with alert",
+      "sources": [
+        {
+          "path": "docs/v1.0/tasks.md",
+          "relation": "V1-10 off-host verified recovery catalogue",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "recovery_artifact_id",
+        "verification_run"
+      ],
+      "window": "Snapshot as_of; local dump age cannot substitute for restore/PITR acceptance",
+      "status": "design_ready",
+      "events": []
+    },
+    {
+      "id": "core_latency_p95",
+      "purpose": "reliability",
+      "owner_role": "on-call",
+      "grain": "bounded route/5min",
+      "numerator": "95th percentile observed server request duration from ingress to final response",
+      "denominator": "Count of all core admitted duration samples; n=0=>N/A; report sample count",
+      "sources": [
+        {
+          "path": "docs/v1.0/tasks.md",
+          "relation": "V1-08 bounded latency histograms",
+          "coverage": "new_required"
+        }
+      ],
+      "dedupe_key": [
+        "request_observation_id"
+      ],
+      "window": "5min histogram; timeout/error requests included; server vs vendor vs end-user timing distinct",
+      "status": "design_ready",
+      "events": []
+    }
+  ]
+}

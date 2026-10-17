@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"path"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -42,7 +43,8 @@ func run() error {
 	if len(os.Args) == 1 && redisURL == "" {
 		return errors.New("DATABASE_URL and REDIS_URL are required")
 	}
-	poolConfig, err := databaseConfig(databaseURL, len(os.Args) == 1)
+	migrationOnly := len(os.Args) > 1 && os.Args[1] == "migrate"
+	poolConfig, err := databaseConfig(databaseURL, !migrationOnly)
 	if err != nil {
 		return err
 	}
@@ -50,7 +52,12 @@ func run() error {
 	if err != nil {
 		return errors.New("invalid database configuration")
 	}
-	defer db.Close()
+	closeDatabase := true
+	defer func() {
+		if closeDatabase {
+			db.Close()
+		}
+	}()
 	if len(os.Args) > 1 && os.Args[1] == "money" {
 		return moneyOperator(ctx, db, os.Args[2:])
 	}
@@ -68,57 +75,137 @@ func run() error {
 	options.WriteTimeout = time.Second
 	options.ContextTimeoutEnabled = true
 	cache := redis.NewClient(options)
-	defer cache.Close()
-	ready := func(ctx context.Context) error {
-		if err := db.Ping(ctx); err != nil {
-			return err
+	closeCache := true
+	defer func() {
+		if closeCache {
+			_ = cache.Close()
 		}
-		if err := migrations.Check(ctx, db); err != nil {
-			return err
-		}
-		return cache.Ping(ctx).Err()
+	}()
+	ready := readinessChecks{
+		database: db.Ping,
+		schema:   func(ctx context.Context) error { return migrations.Check(ctx, db) },
+		cache:    func(ctx context.Context) error { return cache.Ping(ctx).Err() },
+	}
+	requestLimit, streamLimit, err := httpBudgetConfig()
+	if err != nil {
+		return err
 	}
 	auth, err := authConfig(db)
 	if err != nil {
 		return err
 	}
 	auth.ReadCache = &readcache.Cache{Backend: cache}
-	if auth.Money != nil {
-		go auth.Money.Run(ctx)
-	}
-	if auth.Campaign != nil {
-		go auth.Campaign.Run(ctx)
-	}
-	go jobs.Run(ctx, db, map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob})
-	requestLimit, err := positiveEnv("HTTP_MAX_REQUESTS", 64, 1024)
-	if err != nil {
-		return err
-	}
-	streamLimit, err := positiveEnv("HTTP_MAX_STREAMS", 128, 2048)
-	if err != nil {
-		return err
-	}
+	workers := newWorkerRuntime(ctx)
+	defer workers.stopClaims()
+	defer workers.cancelAttempts()
+	ready.workers = workers.health.status
+	ready.draining = func() bool { return workers.draining.Load() || workers.claims.Err() != nil }
+	workers.start(&workers.health.money, auth.Money != nil && auth.Money.Gateway != nil, func(claims, attempts context.Context) { auth.Money.RunWorker(claims, attempts) })
+	workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
+	workers.start(&workers.health.jobs, true, func(claims, attempts context.Context) {
+		jobs.RunWorker(claims, attempts, db, map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob})
+	})
 	server := &http.Server{
 		Addr:              env("ADDR", "0.0.0.0:8080"),
-		Handler:           httpapi.Budget(routes(ready, env("STATIC_DIR", "../web/out"), auth), requestLimit, streamLimit),
+		Handler:           withStreamLifecycle(workers.claims, httpapi.Budget(routesWithReadiness(ready.check, env("STATIC_DIR", "../web/out"), auth), requestLimit, streamLimit)),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
 		MaxHeaderBytes: 1 << 20,
 	}
-	result := make(chan error, 1)
-	go func() { result <- server.ListenAndServe() }()
 	slog.Info("server starting", "address", server.Addr)
-	select {
-	case err := <-result:
-		return err
-	case <-ctx.Done():
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		return server.Shutdown(shutdown)
-	}
+	// serveRuntime exclusively owns cleanup after work starts. On a drain or
+	// cleanup deadline it returns an error; main exits instead of waiting again
+	// in an unbounded deferred pool.Close while a callback still owns a session.
+	closeDatabase, closeCache = false, false
+	return serveRuntime(ctx, server, workers, func() { _ = cache.Close(); db.Close() }, defaultShutdownBudgets)
 }
 
 func routes(ready func(context.Context) error, directory string, auth ...*httpapi.Auth) http.Handler {
+	return routesWithReadiness(func(ctx context.Context) readinessStatus {
+		if ready(ctx) != nil {
+			return readinessStatus{Status: "unavailable"}
+		}
+		return readinessStatus{Status: "ready"}
+	}, directory, auth...)
+}
+
+type readinessChecks struct {
+	database func(context.Context) error
+	schema   func(context.Context) error
+	cache    func(context.Context) error
+	workers  func() map[string]string
+	draining func() bool
+}
+
+type readinessStatus struct {
+	Status   string            `json:"status"`
+	Database string            `json:"database,omitempty"`
+	Schema   string            `json:"schema,omitempty"`
+	Cache    string            `json:"cache,omitempty"`
+	Workers  map[string]string `json:"workers,omitempty"`
+}
+
+func (c readinessChecks) check(ctx context.Context) readinessStatus {
+	status := readinessStatus{Status: "ready", Database: "ready", Schema: "unchecked", Cache: "ready"}
+	if c.database(ctx) != nil {
+		status.Status, status.Database = "unavailable", "unavailable"
+	} else if c.schema(ctx) != nil {
+		status.Status, status.Schema = "unavailable", "unavailable"
+	} else {
+		status.Schema = "ready"
+	}
+	// Cache is disposable. Losing it changes the read path, not correctness or
+	// readiness; ordinary requests retain their admission and database budgets.
+	cacheCtx, cancel := context.WithTimeout(ctx, 75*time.Millisecond)
+	defer cancel()
+	if c.cache(cacheCtx) != nil {
+		status.Cache = "degraded"
+	}
+	if c.workers != nil {
+		status.Workers = c.workers()
+	}
+	if c.draining != nil && c.draining() {
+		status.Status = "unavailable"
+	}
+	return status
+}
+
+// These signals describe goroutine lifetime only. They do not certify successful
+// processing, timely inquiries, or queue freshness; those need separate alerts.
+type workerHealth struct {
+	jobs, money, campaign atomic.Uint32
+}
+
+func (h *workerHealth) status() map[string]string {
+	state := func(value uint32) string {
+		switch value {
+		case 1:
+			return "running"
+		case 2:
+			return "stopped"
+		default:
+			return "disabled"
+		}
+	}
+	return map[string]string{"jobs": state(h.jobs.Load()), "money": state(h.money.Load()), "campaign": state(h.campaign.Load())}
+}
+
+func launchWorker(ctx context.Context, state *atomic.Uint32, enabled bool, run func(context.Context)) <-chan struct{} {
+	done := make(chan struct{})
+	if !enabled {
+		close(done)
+		return done
+	}
+	state.Store(1)
+	go func() {
+		defer close(done)
+		defer state.Store(2)
+		run(ctx)
+	}()
+	return done
+}
+
+func routesWithReadiness(ready func(context.Context) readinessStatus, directory string, auth ...*httpapi.Auth) http.Handler {
 	mux := http.NewServeMux()
 	if len(auth) > 0 && auth[0] != nil {
 		auth[0].Register(mux)
@@ -129,11 +216,15 @@ func routes(ready func(context.Context) error, directory string, auth ...*httpap
 	mux.HandleFunc("GET /v1/ready", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		if ready(ctx) != nil {
-			respond(w, http.StatusServiceUnavailable, "unavailable")
-			return
+		status := ready(ctx)
+		code := http.StatusOK
+		if status.Status != "ready" {
+			code = http.StatusServiceUnavailable
 		}
-		respond(w, http.StatusOK, "ready")
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(code)
+		_ = json.NewEncoder(w).Encode(status)
 	})
 	mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.Fail(w, r, http.StatusNotFound, "request.not_found", "این مسیر وجود ندارد.")
@@ -174,10 +265,7 @@ func routes(ready func(context.Context) error, directory string, auth ...*httpap
 				http.Redirect(w, r, canonical, http.StatusTemporaryRedirect)
 				return
 			}
-			w.Header().Set("Cache-Control", "no-store")
-			if !compressedFile(w, r, directory+"/business/index.html") {
-				http.ServeFile(w, r, directory+"/business/index.html")
-			}
+			servePublicProfile(w, r, directory+"/business/index.html", auth[0].Origin, profile)
 			return
 		}
 		file, err := os.Open(directory + name)

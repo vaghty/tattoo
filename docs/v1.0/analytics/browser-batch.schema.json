@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "consent-session.schema.json"
+    },
+    {
+      "properties": {
+        "optional_analytics": {
+          "const": "granted"
+        },
+        "events": {
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "$id": "https://schemas.vaghty.invalid/analytics/browser-batch.schema.json"
+}

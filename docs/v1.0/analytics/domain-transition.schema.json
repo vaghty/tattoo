@@ -1,0 +1,504 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "source": {
+      "const": "domain"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "production",
+        "staging",
+        "test"
+      ]
+    },
+    "is_test": {
+      "type": "boolean"
+    },
+    "is_internal": {
+      "type": "boolean"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$"
+    },
+    "event_name": {
+      "type": "string",
+      "enum": [
+        "provider_created",
+        "business_published",
+        "business_operation_committed",
+        "booking_held",
+        "booking_confirmed",
+        "booking_rescheduled",
+        "booking_cancelled",
+        "appointment_completed",
+        "payment_captured",
+        "payment_failed",
+        "refund_settled",
+        "payout_settled",
+        "sms_credit_purchase_paid",
+        "campaign_submitted",
+        "sms_submitted",
+        "sms_accepted",
+        "sms_delivered",
+        "sms_rejected",
+        "sms_undelivered",
+        "sms_unsubscribed"
+      ]
+    },
+    "resource_key": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "transition_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "properties": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "source",
+    "environment",
+    "is_test",
+    "is_internal",
+    "occurred_at",
+    "event_name",
+    "resource_key",
+    "transition_version",
+    "properties"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "properties": {
+        "event_name": {
+          "const": "provider_created"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "business_published"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "first_publish": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "first_publish"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "business_operation_committed"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "type": "string",
+              "enum": [
+                "services_saved",
+                "hours_saved",
+                "client_created",
+                "client_updated",
+                "appointment_created",
+                "appointment_rescheduled",
+                "appointment_cancelled",
+                "appointment_started",
+                "appointment_completed"
+              ]
+            }
+          },
+          "required": [
+            "operation"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "booking_held"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "booking_confirmed"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "string",
+              "enum": [
+                "online",
+                "manual"
+              ]
+            },
+            "funding": {
+              "type": "string",
+              "enum": [
+                "zero_deposit",
+                "wallet",
+                "gateway",
+                "mock"
+              ]
+            }
+          },
+          "required": [
+            "origin",
+            "funding"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "booking_rescheduled"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "actor_realm": {
+              "type": "string",
+              "enum": [
+                "provider",
+                "customer"
+              ]
+            }
+          },
+          "required": [
+            "actor_realm"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "booking_cancelled"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "actor_realm": {
+              "type": "string",
+              "enum": [
+                "provider",
+                "customer",
+                "system"
+              ]
+            },
+            "lead_time": {
+              "type": "string",
+              "enum": [
+                "before_start",
+                "after_start"
+              ]
+            }
+          },
+          "required": [
+            "actor_realm",
+            "lead_time"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "appointment_completed"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "string",
+              "enum": [
+                "online",
+                "manual"
+              ]
+            }
+          },
+          "required": [
+            "origin"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "payment_captured"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "topup",
+                "booking",
+                "settlement",
+                "sms"
+              ]
+            }
+          },
+          "required": [
+            "purpose"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "payment_failed"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "topup",
+                "booking",
+                "settlement",
+                "sms"
+              ]
+            }
+          },
+          "required": [
+            "purpose"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "refund_settled"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "result": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "partial"
+              ]
+            }
+          },
+          "required": [
+            "result"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "payout_settled"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "result": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "partial"
+              ]
+            }
+          },
+          "required": [
+            "result"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "sms_credit_purchase_paid"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "campaign_submitted"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "sms_submitted"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "sms_accepted"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "sms_delivered"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "sms_rejected"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "sms_undelivered"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "properties": {
+        "event_name": {
+          "const": "sms_unsubscribed"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      }
+    }
+  ],
+  "$id": "https://schemas.vaghty.invalid/analytics/domain-transition.schema.json",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_name": {
+            "const": "booking_confirmed"
+          },
+          "properties": {
+            "properties": {
+              "funding": {
+                "const": "mock"
+              }
+            },
+            "required": [
+              "funding"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}

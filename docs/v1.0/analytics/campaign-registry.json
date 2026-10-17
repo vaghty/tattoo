@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "owner_role": "growth",
+  "privacy_review_owner": "founder/privacy owner",
+  "activation_status": "disabled_pending_V1-27",
+  "timezone": "Asia/Tehran",
+  "first_touch_window_days": 30,
+  "last_non_direct_window_days": 30,
+  "direct_overwrites_known_touch": false,
+  "query_allowlist": [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_content"
+  ],
+  "campaigns": [
+    {
+      "campaign_id": "tehran_pilot_01",
+      "source": "instagram",
+      "medium": "organic_social",
+      "contents": [
+        "profile_demo",
+        "booking_link"
+      ],
+      "state": "draft",
+      "starts_at": null,
+      "ends_at": null,
+      "owner_role": "growth",
+      "budget_rial": null
+    }
+  ]
+}

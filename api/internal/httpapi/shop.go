@@ -79,7 +79,14 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		command(w, r, out, e)
 	})
 	mount("GET", "clients", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
-		out, e := s.Clients(r.Context(), a.Principal, r.URL.Query().Get("cursor"))
+		q := r.URL.Query()
+		for _, key := range []string{"q", "archived", "cursor", "client_id"} {
+			if len(q[key]) > 1 {
+				shopFail(w, r, shop.ErrInvalid)
+				return
+			}
+		}
+		out, e := s.SearchClients(r.Context(), a.Principal, shop.ClientSearch{Query: q.Get("q"), Archived: q.Get("archived"), Cursor: q.Get("cursor"), ID: q.Get("client_id")})
 		send(w, r, out, e)
 	})
 	mount("POST", "clients", func(w http.ResponseWriter, r *http.Request, a identity.Session) {

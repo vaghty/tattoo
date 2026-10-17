@@ -1,14 +1,14 @@
 "use client";
 import { AmountInput } from '@/components/ui/amount-input';
-import { normalizeAmount } from '@/lib/money-input';
 import { useLeaveGuard } from './use-leave-guard';
 import { LoadingPanel } from "@/components/ui/loading";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Plus, Clock3, Settings2 } from 'lucide-react';
 import { ProviderGate, today, dateLabel, timeLabel, money, type ProviderContext } from './shell';
-import type { Appointment, CalendarRange, ManualBooking, ShopClients, Workspace } from '@/lib/api/contract';
+import type { Appointment, CalendarRange, ManualBooking, Workspace } from '@/lib/api/contract';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { RequestState } from '@/components/ui/request-state';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import dynamic from 'next/dynamic';
 const Schedule = dynamic(() => import('@/components/calendar/schedule').then(m => m.Schedule), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن تقویم…" size="sm" minHeight={80}/> });
+const ClientPicker = dynamic(() => import('./client-picker').then(m => m.ClientPicker), { ssr: false, loading: () => <LoadingPanel label="در حال خواندن مشتری‌ها…" size="sm"/> });
 import { closeRange, openRange, minute, clock, type Selection } from '@/components/calendar/model';
 import { useCommand } from './use-command';
 import { useCalendarLive } from './use-calendar-live';
@@ -25,47 +26,50 @@ import './calendar-workspace.css';
 
 type Editor = 'select' | 'book' | 'close' | 'open' | 'detail' | 'move' | 'cancel' | 'progress';
 export function CalendarScreen({ guest }: { dashboard?: boolean; guest?: React.ReactNode }) {
- return <ProviderGate title="تقویم نوبت‌ها" guest={guest} active="/provider/calendar/">{ctx => <Calendar ctx={ctx}/>}</ProviderGate>;
+ return <ProviderGate title="تقویم نوبت‌ها" guest={guest} active="/provider/calendar/">{ctx => <Suspense fallback={<LoadingPanel label="در حال خواندن تقویم…"/>}><Calendar ctx={ctx}/></Suspense>}</ProviderGate>;
 }
 function Calendar({ ctx }: { ctx: ProviderContext }) {
  const [date, setDate] = useState(today), [revision, setRevision] = useState(0), [editor, setEditor] = useState<Editor | null>(null);
  const [selectedState, setSelectedState] = useState<'free' | 'closed'>('free');
  const [selection, setSelection] = useState<Selection>({ date: today(), start: '', end: '' });
  const [appointment, setAppointment] = useState<Appointment | null>(null), [service, setService] = useState('');
- const [clients, setClients] = useState<ShopClients>({ items: [], next_cursor: '' }), [clientID, setClientID] = useState('');
+ const [clientID, setClientID] = useState('');
  const [newClient, setNewClient] = useState(false), [name, setName] = useState(''), [phone, setPhone] = useState('');
  const [collected, setCollected] = useState('0'), [saved, setSaved] = useState(''), [error, setError] = useState<Error | null>(null);
- const [clientsLoading, setClientsLoading] = useState(false), [clientSearch, setClientSearch] = useState(''), [edited, setEdited] = useState(false);
+ const [edited, setEdited] = useState(false);
  const dragCommand = useCommand(ctx.api);
  const [pendingMove, setPendingMove] = useState<{ appointment: Appointment; destination: Selection } | null>(null);
  const live = useCalendarLive(() => setRevision(n => n + 1));
- const cmd = useCommand(ctx.api), deepLink = useRef(false);
+ const cmd = useCommand(ctx.api), query = useSearchParams().toString();
  const active = ctx.workspace.document.services.filter(s => !s.archived);
  const ready = Boolean(ctx.workspace.id && active.length && ctx.workspace.document.week.some(d => d.intervals.length));
  const load = useCallback((from: string, to: string, signal: AbortSignal) => ctx.api.call<CalendarRange>(`/v1/provider/calendar/range?from=${from}&to=${to}`, { signal, fresh: true }), [ctx.api]);
+ // Cancellation history resolves notice links but must not cover a free slot.
+ const loadSchedule = useCallback(async (from: string, to: string, signal: AbortSignal) => {
+  const range = await load(from, to, signal);
+  return { ...range, days: range.days.map(day => ({ ...day, appointments: day.appointments?.filter(a => a.status !== 'cancelled') })) };
+ }, [load]);
  async function reschedule(appointment: Appointment, destination: Selection) {
   setPendingMove({ appointment, destination }); setSaved('');
   const ok = await dragCommand.run(`/v1/provider/appointments/${appointment.id}/time`, { method: 'PATCH', version: appointment.version, body: { date: destination.date, start: destination.start } });
   if (ok) { setPendingMove(null); setSaved(`نوبت ${appointment.client_name} به ${dateLabel(destination.date)}، ساعت ${destination.start} جابجا شد.`); }
   return ok;
  }
- async function loadClients(cursor = '') {
-  setClientsLoading(true); setError(null);
-  try { const list = await ctx.api.call<ShopClients>('/v1/provider/clients?cursor=' + encodeURIComponent(cursor), { fresh: true }); setClients(old => ({ ...list, items: cursor ? [...old.items, ...list.items] : list.items })); }
-  catch (e) { if (e instanceof Error) setError(e); } finally { setClientsLoading(false); }
- }
  function begin(s: Selection, mode: Editor = 'select', state: 'free' | 'closed' = 'free') {
-  cmd.clear(); setError(null); setSaved(''); setSelectedState(state); setSelection(s.start && !s.end ? { ...s, end: clock(Math.min(1439, minute(s.start) + (active[0]?.duration_minutes??30))) } : s); setService(active[0]?.id ?? ''); setClientID(''); setClientSearch(''); setEdited(false); setNewClient(false); setName(''); setPhone(''); setEditor(mode);
-  if (mode === 'book') void loadClients();
+  cmd.clear(); setError(null); setSaved(''); setSelectedState(state); setSelection(s.start && !s.end ? { ...s, end: clock(Math.min(1439, minute(s.start) + (active[0]?.duration_minutes??30))) } : s); setService(active[0]?.id ?? ''); setClientID(''); setEdited(false); setNewClient(false); setName(''); setPhone(''); setEditor(mode);
  }
  useEffect(() => {
-  if (deepLink.current) return; deepLink.current = true;
-  const q = new URLSearchParams(window.location.search), requested = q.get('date');
+  const controller = new AbortController();
+  const q = new URLSearchParams(query), requested = q.get('date');
   const d = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && !Number.isNaN(Date.parse(requested)) ? requested : today(); setDate(d);
   if (q.get('book') === '1') { const start = q.get('start') ?? ''; begin({ date: d, start: /^([01]\d|2[0-3]):[0-5]\d$/.test(start) ? start : '', end: '' }, 'book'); if(q.get('client'))setClientID(q.get('client')!); }
   const id = q.get('appointment');
-  if (id) void load(d, d, new AbortController().signal).then(r => { const a = r.days[0]?.appointments?.find(a => a.id === id); if (a) { setAppointment(a); setEditor('detail'); } else setSaved('این نوبت در این روز پیدا نشد؛ ممکن است زمانش تغییر کرده باشد.'); }).catch(e => setError(e));
- }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (id) {
+   setAppointment(null); setEditor(null); setError(null); setSaved('');
+   void load(d, d, controller.signal).then(r => { if (controller.signal.aborted) return; const a = r.days[0]?.appointments?.find(a => a.id === id); if (a) { setAppointment(a); setSelection({ date: d, start: '', end: '' }); setEditor('detail'); } else setSaved('این نوبت در این روز پیدا نشد؛ ممکن است زمانش تغییر کرده باشد.'); }).catch(e => { if (!controller.signal.aborted) setError(e); });
+  }
+  return () => controller.abort();
+ }, [query, load]); // eslint-disable-line react-hooks/exhaustive-deps
  async function done(message: string, workspaceChanged = false) {
   setEditor(null); setEdited(false); setSaved(message); setRevision(n => n + 1); setDate(selection.date);
   if (workspaceChanged) try { ctx.setWorkspace(await ctx.api.call<Workspace>('/v1/provider/workspace', { fresh: true })); } catch (e) { if (e instanceof Error) setError(e); }
@@ -96,14 +100,14 @@ function Calendar({ ctx }: { ctx: ProviderContext }) {
   <RequestState error={dragCommand.error}/>
   {dragCommand.unknown && pendingMove ? <Button disabled={dragCommand.busy} onClick={async () => { if (await reschedule(pendingMove.appointment, pendingMove.destination)) setRevision(n => n + 1); }}>بررسی نتیجهٔ جابجایی</Button> : null}
   {dragCommand.error && !dragCommand.unknown ? <Button variant="outline" onClick={() => { dragCommand.clear(); setPendingMove(null); setRevision(n => n + 1); }}>خواندن تقویم تازه</Button> : null}
-  {ctx.workspace.id ? <Schedule date={date} onDateChange={setDate} load={load} revision={revision} management disabled={dragCommand.busy || dragCommand.unknown || cmd.busy || cmd.unknown} onReschedule={reschedule} onSelect={(s, state) => begin(s, 'select', state)} onAppointment={(a, d) => { cmd.clear(); setError(null); setAppointment(a); setCollected('0'); setEdited(false); setSelection({ date: d, start: '', end: '' }); setEditor('detail'); }}/>:null}
+  {ctx.workspace.id ? <Schedule date={date} onDateChange={setDate} load={loadSchedule} revision={revision} management disabled={dragCommand.busy || dragCommand.unknown || cmd.busy || cmd.unknown} onReschedule={reschedule} onSelect={(s, state) => begin(s, 'select', state)} onAppointment={(a, d) => { cmd.clear(); setError(null); setAppointment(a); setCollected('0'); setEdited(false); setSelection({ date: d, start: '', end: '' }); setEditor('detail'); }}/>:null}
   <Dialog open={editor !== null} onOpenChange={open => { if (!open && !frozen && (!edited||window.confirm('تغییرات نوبت ذخیره نشده است. پنجره بسته شود؟'))) {setEditor(null);setEdited(false);} }}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{editor ? titles[editor] : ''}</DialogTitle><DialogDescription>{dateLabel(selection.date)}؛ ساعت‌ها به وقت تهران هستند.</DialogDescription>
    <RequestState error={cmd.error ?? error}/>
-   {editor === 'select' ? <><p className="calendar-selection-question">{selectedState === 'closed' ? 'چه مقدار از این زمان بسته را برای رزرو باز کنیم؟' : 'مدت دلخواهت را انتخاب کن، بعد نوبت ثبت کن یا این زمان را ببند.'}</p><DurationPicker value={selection} onChange={setSelection}/><div className="calendar-choice">{selectedState === 'closed' ? <Button onClick={() => setEditor('open')}>بازکردن بازه</Button> : <><Button disabled={!ready || minute(selection.end) - minute(selection.start) > 480} onClick={() => { setEditor('book'); void loadClients(); }}>ثبت نوبت</Button><Button variant="outline" onClick={() => setEditor('close')}>بستن بازه</Button></>}</div></> : null}
-   {editor === 'detail' && appointment ? <><div className="calendar-editor-summary"><strong>{appointment.client_name}</strong><span>{appointment.service_name}</span><span>{timeLabel(appointment.starts_at)} — {timeLabel(appointment.ends_at)}</span><span>{money(appointment.price_rial)}</span>{appointment.online_rial?<span>آنلاین: {money(appointment.online_rial)} · حضوری: {money(appointment.offline_rial??'0')}</span>:null}<span>{appointment.status === 'completed' ? 'انجام شده' : appointment.status === 'in_progress' ? 'در حال انجام' : 'پیش رو'}</span></div><div className="calendar-editor-actions">{appointment.customer_booking&&appointment.payment_mode!=='mock'&&['confirmed','in_progress','completed'].includes(appointment.status)?<Button variant="outline" disabled={cmd.busy} onClick={()=>{void cmd.run('/v1/provider/appointments/'+appointment.id+'/settlement-request',{method:'POST',body:{}}).then(ok=>{if(ok)setSaved('درخواست پرداخت ثبت شد؛ مشتری می‌تواند از بخش نوبت‌های خود پرداخت کند.')})}}>درخواست پرداخت مانده</Button>:null}{appointment.status === 'confirmed' ? <><Button variant="outline" onClick={() => { setSelection({ date: selection.date, start: '', end: '' }); setEditor('move'); }}>جابجایی</Button><Button variant="outline" onClick={() => setEditor('cancel')}>لغو نوبت</Button></> : null}{appointment.status==='completed'&&appointment.payment_mode!=='mock'?<div><AmountInput label="دریافت حضوری مانده (تومان)" value={collected} onChange={value=>{setEdited(true);setCollected(value)}} disabled={frozen}/><Button variant="outline" disabled={cmd.busy||!Number(collected)} onClick={()=>{void cmd.run('/v1/provider/appointments/'+appointment.id+'/cash',{method:'POST',body:{amount_rial:collected}}).then(ok=>{if(ok){setEditor(null);setEdited(false);setRevision(v=>v+1);setSaved('دریافت حضوری ثبت شد.')}})}}>ثبت دریافت حضوری</Button></div>:null}{['confirmed', 'in_progress'].includes(appointment.status) && selection.date <= today() ? <Button onClick={() => { setCollected('0'); setEditor('progress'); }}>{appointment.status === 'confirmed' ? 'شروع خدمت' : 'پایان خدمت'}</Button> : null}</div></> : null}
+   {editor === 'select' ? <><p className="calendar-selection-question">{selectedState === 'closed' ? 'چه مقدار از این زمان بسته را برای رزرو باز کنیم؟' : 'مدت دلخواهت را انتخاب کن، بعد نوبت ثبت کن یا این زمان را ببند.'}</p><DurationPicker value={selection} onChange={setSelection}/><div className="calendar-choice">{selectedState === 'closed' ? <Button onClick={() => setEditor('open')}>بازکردن بازه</Button> : <><Button disabled={!ready || minute(selection.end) - minute(selection.start) > 480} onClick={() => setEditor('book')}>ثبت نوبت</Button><Button variant="outline" onClick={() => setEditor('close')}>بستن بازه</Button></>}</div></> : null}
+   {editor === 'detail' && appointment ? <><div className="calendar-editor-summary"><strong>{appointment.client_name}</strong><span>{appointment.service_name}</span><span>{timeLabel(appointment.starts_at)} — {timeLabel(appointment.ends_at)}</span><span>{money(appointment.price_rial)}</span>{appointment.online_rial?<span>آنلاین: {money(appointment.online_rial)} · حضوری: {money(appointment.offline_rial??'0')}</span>:null}<span>{appointment.status === 'cancelled' ? 'لغو شده؛ زمان نوبت آزاد است' : appointment.status === 'completed' ? 'انجام شده' : appointment.status === 'in_progress' ? 'در حال انجام' : 'پیش رو'}</span></div><div className="calendar-editor-actions">{appointment.customer_booking&&appointment.payment_mode!=='mock'&&['confirmed','in_progress','completed'].includes(appointment.status)?<Button variant="outline" disabled={cmd.busy} onClick={()=>{void cmd.run('/v1/provider/appointments/'+appointment.id+'/settlement-request',{method:'POST',body:{}}).then(ok=>{if(ok)setSaved('درخواست پرداخت ثبت شد؛ مشتری می‌تواند از بخش نوبت‌های خود پرداخت کند.')})}}>درخواست پرداخت مانده</Button>:null}{appointment.status === 'confirmed' ? <><Button variant="outline" onClick={() => { setSelection({ date: selection.date, start: '', end: '' }); setEditor('move'); }}>جابجایی</Button><Button variant="outline" onClick={() => setEditor('cancel')}>لغو نوبت</Button></> : null}{appointment.status==='completed'&&appointment.payment_mode!=='mock'?<div><AmountInput label="دریافت حضوری مانده (تومان)" value={collected} onChange={value=>{setEdited(true);setCollected(value)}} disabled={frozen}/><Button variant="outline" disabled={cmd.busy||!Number(collected)} onClick={()=>{void cmd.run('/v1/provider/appointments/'+appointment.id+'/cash',{method:'POST',body:{amount_rial:collected}}).then(ok=>{if(ok){setEditor(null);setEdited(false);setRevision(v=>v+1);setSaved('دریافت حضوری ثبت شد.')}})}}>ثبت دریافت حضوری</Button></div>:null}{['confirmed', 'in_progress'].includes(appointment.status) && selection.date <= today() ? <Button onClick={() => { setCollected('0'); setEditor('progress'); }}>{appointment.status === 'confirmed' ? 'شروع خدمت' : 'پایان خدمت'}</Button> : null}</div></> : null}
    {editor && !['select', 'detail'].includes(editor) ? <form onChange={()=>setEdited(true)} onSubmit={e => { e.preventDefault(); void submit(); }}><fieldset disabled={frozen}>
     {['book', 'close', 'open', 'move'].includes(editor) ? <><DatePicker label={editor === 'move' ? 'تاریخ تازه' : 'تاریخ نوبت'} value={selection.date} min={today()} onChange={date => {setEdited(true);setSelection(s => ({ ...s, date }))}} disabled={frozen}/>{editor === 'move' ? <TimePicker label="ساعت شروع" value={selection.start} onChange={start => {setEdited(true);setSelection(s => ({ ...s, start }))}} disabled={frozen}/> : <DurationPicker value={selection} onChange={value=>{setEdited(true);setSelection(value)}} disabled={frozen} defaultDuration={editor==='book'?active.find(item=>item.id===service)?.duration_minutes??30:30} maxDuration={editor === 'book' ? 480 : 1439}/>}</> : null}
-    {editor === 'book' ? <><label>خدمت<select required value={service} onChange={e => {setService(e.target.value);const duration=active.find(s=>s.id===e.target.value)?.duration_minutes??30;if(selection.start)setSelection(s=>({...s,end:clock(Math.min(1439,minute(s.start)+duration))}));}}>{active.map(s => <option key={s.id} value={s.id}>{s.name} — {s.duration_minutes} دقیقه</option>)}</select></label><small className="field-note">مدت انتخاب‌شده برای این نوبت ثبت می‌شود. قیمت همان قیمت خدمت است.</small><div className="calendar-contact-choice"><label><input type="radio" name="client-mode" checked={!newClient} onChange={() => setNewClient(false)}/>مشتری قبلی</label><label><input type="radio" name="client-mode" checked={newClient} onChange={() => setNewClient(true)}/>مشتری تازه</label></div>{newClient ? <><label>نام مشتری<input required maxLength={100} autoComplete="off" value={name} onChange={e => setName(e.target.value)}/></label><label>شمارهٔ موبایل مشتری<input required type="tel" dir="ltr" maxLength={16} autoComplete="off" placeholder="09xxxxxxxxx" value={phone} onChange={e => setPhone(e.target.value)}/></label><p className="field-note">فقط به دفتر مشتری‌های تو اضافه می‌شود؛ نیازی به حساب کاربری ندارد.</p></> : <><label>جست‌وجوی مشتری<input type="search" value={clientSearch} onChange={e=>setClientSearch(e.target.value)} placeholder="نام یا شماره در مشتری‌های بارگذاری‌شده"/></label><label>مشتری<select required value={clientID} onChange={e => setClientID(e.target.value)}><option value="">{clientsLoading ? 'در حال خواندن مشتری‌ها…' : 'انتخاب مشتری'}</option>{clients.items.filter(c => !c.archived&&(c.id===clientID||c.name.includes(clientSearch.trim())||c.phone.includes(normalizeAmount(clientSearch).replace(/^0(?=9)/,'+98')))).map(c => <option key={c.id} value={c.id}>{c.name} — {c.phone}</option>)}</select></label>{clients.next_cursor ? <button type="button" className="text-action" onClick={() => void loadClients(clients.next_cursor)}>بارگذاری مشتری‌های بیشتر</button> : null}{error ? <button type="button" className="text-action" onClick={() => void loadClients()}>خواندن دوبارهٔ مشتری‌ها</button> : null}</>}<p className="field-note">نوبت دستی پیامک یا پرداخت آنلاین ایجاد نمی‌کند.</p></> : null}
+    {editor === 'book' ? <><label>خدمت<select required value={service} onChange={e => {setService(e.target.value);const duration=active.find(s=>s.id===e.target.value)?.duration_minutes??30;if(selection.start)setSelection(s=>({...s,end:clock(Math.min(1439,minute(s.start)+duration))}));}}>{active.map(s => <option key={s.id} value={s.id}>{s.name} — {s.duration_minutes} دقیقه</option>)}</select></label><small className="field-note">مدت انتخاب‌شده برای این نوبت ثبت می‌شود. قیمت همان قیمت خدمت است.</small><div className="calendar-contact-choice"><label><input type="radio" name="client-mode" checked={!newClient} onChange={() => setNewClient(false)}/>مشتری قبلی</label><label><input type="radio" name="client-mode" checked={newClient} onChange={() => setNewClient(true)}/>مشتری تازه</label></div>{newClient ? <><label>نام مشتری<input required maxLength={100} autoComplete="off" value={name} onChange={e => setName(e.target.value)}/></label><label>شمارهٔ موبایل مشتری<input required type="tel" dir="ltr" maxLength={16} autoComplete="off" placeholder="09xxxxxxxxx" value={phone} onChange={e => setPhone(e.target.value)}/></label><p className="field-note">فقط به دفتر مشتری‌های تو اضافه می‌شود؛ نیازی به حساب کاربری ندارد.</p></> : <ClientPicker api={ctx.api} value={clientID} onChange={setClientID}/>}<p className="field-note">نوبت دستی پیامک یا پرداخت آنلاین ایجاد نمی‌کند.</p></> : null}
     {editor === 'open' ? <p>فقط همین بازه در این تاریخ برای رزرو باز می‌شود. برنامهٔ هفتگی و سایر روزها تغییر نمی‌کنند.</p> : null}
     {editor === 'close' ? <p>فقط همین تاریخ تغییر می‌کند. اگر نوبتی در این بازه باشد، زمان بسته نمی‌شود.</p> : null}
     {editor === 'cancel' ? <p>نوبت {appointment?.client_name} لغو و زمان آن آزاد می‌شود. وضعیت مبلغ پرداخت‌شده در جزئیات نوبت مشخص می‌شود.</p> : null}

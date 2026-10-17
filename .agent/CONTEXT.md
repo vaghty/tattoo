@@ -9,8 +9,13 @@ wrap the existing Yarn and Go commands without changing their dependency roots.
 - `web/`: Next.js App Router, TypeScript, Yarn, static export, Persian RTL, installable PWA shell.
 - `api/`: Go standard-library HTTP server, pgx Postgres pool, go-redis client; serves exported frontend in production.
 - `compose.yaml`: app, private Postgres with persistent volume, disposable Redis.
-- Design: explicitly use `../ui/` palette and `../assets/` supplied logo.
-- Product constants/invariants: `../docs/backend/00-CANON.md`.
+- Current product contract: `docs/v1.0/contract.md`; commercial authority:
+  `docs/free-wallet-sms.md` (`free-wallet-v1`: no commission, booking fee or
+  customer penalty). These local documents supersede historical parent policy.
+- Scope: one owner, one scheduling resource and one location per business;
+  providers, independent customers and restricted operators are supported personas.
+- Design: use `web/app/globals.css`, existing components and `web/public/logo.svg`.
+  Parent UI/assets are historical references; a fresh clone needs no sibling files.
 - Current scope: foundation plus database/API/frontend phone OTP, realm sessions and account editing. Kavenegar adapter is implemented; real handset SMS and staging HTTPS acceptance are pending. Provider catalog, hours, manual appointments, clients and profile media are implemented; online customer booking with explicitly mocked payment is implemented; real money and campaign adapters are implemented behind deployment switches; live vendor acceptance remains required. See `.agent/MEMORY.md` and `docs/execution.md`.
 - Development binds to `0.0.0.0:3000`; production Go binds to `0.0.0.0:8080`.
 - Root `make backend dev` starts isolated persistent Docker dev services and the
@@ -21,3 +26,10 @@ wrap the existing Yarn and Go commands without changing their dependency roots.
 - PWA offline fallback caches only a static offline document. Never cache authenticated API data.
 
 Validation: `web`: `yarn build`, `yarn typecheck`, `yarn verify`, `yarn test`, `yarn test:e2e`; `api`: `go test ./...`, `go vet ./...`. Real Postgres tests require TEST_DATABASE_URL; compose.test.yaml is isolated. Migrate explicitly before starting the app.
+
+Execution: read `docs/v1.0/handoff.md`, select a dependency-ready card in
+`state.json`, inspect its source, reproduce the defect, implement one bounded
+outcome, run its verification gate and record evidence. Agents never start app
+servers; use non-server checks or export-only Playwright fixtures. Full browser
+integration belongs in CI or an explicitly operator-started app. Record external
+gates accurately and continue independent work. Never edit applied migrations.

@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "implementation_status": "contract_only",
+  "browser": {
+    "landing_viewed": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "landing"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "signup_started": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "landing",
+        "provider_login"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "profile_link_shared": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "setup",
+        "provider_profile"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "business_viewed": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "business"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "service_selected": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "booking"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "availability_viewed": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "booking"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "quote_viewed": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "booking"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "flow_error_shown": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "landing",
+        "provider_login",
+        "setup",
+        "provider_home",
+        "provider_calendar",
+        "provider_clients",
+        "provider_profile",
+        "business",
+        "discover",
+        "booking",
+        "wallet",
+        "payment",
+        "provider_money",
+        "provider_campaigns",
+        "account",
+        "unsubscribe"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    },
+    "flow_retry_clicked": {
+      "purpose": "optional_product_analytics",
+      "routes": [
+        "landing",
+        "provider_login",
+        "setup",
+        "provider_home",
+        "provider_calendar",
+        "provider_clients",
+        "provider_profile",
+        "business",
+        "discover",
+        "booking",
+        "wallet",
+        "payment",
+        "provider_money",
+        "provider_campaigns",
+        "account",
+        "unsubscribe"
+      ],
+      "dedupe_key": "event_id",
+      "retention_proposal_days": 90
+    }
+  },
+  "domain": {
+    "provider_created": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "business_published": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "business_operation_committed": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "booking_held": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "booking_confirmed": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "booking_rescheduled": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "booking_cancelled": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "appointment_completed": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "payment_captured": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "payment_failed": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "refund_settled": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "payout_settled": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "sms_credit_purchase_paid": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "campaign_submitted": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "sms_submitted": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "sms_accepted": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "sms_delivered": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "sms_rejected": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "sms_undelivered": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    },
+    "sms_unsubscribed": {
+      "purpose": "restricted_operational_outcome",
+      "dedupe_key": [
+        "event_name",
+        "resource_key",
+        "transition_version"
+      ],
+      "browser_accepted": false
+    }
+  },
+  "deferred_events": {
+    "appointment_no_show": "V1-17 policy/transition not approved",
+    "otp_verified": "Authentication support facts remain restricted operational data; optional funnel extension requires new reviewed schema",
+    "pwa_installed": "V1-33 real-device/SW signal acceptance",
+    "install_help_viewed": "V1-33 install help workflow"
+  }
+}

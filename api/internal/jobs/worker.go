@@ -16,6 +16,10 @@ type Handler func(context.Context, *postgres.Job) error
 // releases. Handlers must be idempotent by job/domain operation ID: a lease
 // cannot guarantee exactly-once external delivery after a process crash.
 func Run(ctx context.Context, pool *pgxpool.Pool, handlers map[string]Handler) {
+	RunWorker(ctx, ctx, pool, handlers)
+}
+
+func RunWorker(claims, attempts context.Context, pool *pgxpool.Pool, handlers map[string]Handler) {
 	kinds := make([]string, 0, len(handlers))
 	for kind := range handlers {
 		kinds = append(kinds, kind)
@@ -27,13 +31,15 @@ func Run(ctx context.Context, pool *pgxpool.Pool, handlers map[string]Handler) {
 	defer timer.Stop()
 	for {
 		select {
-		case <-ctx.Done():
+		case <-claims.Done():
 			return
 		case <-timer.C:
 		}
-		job, err := postgres.Claim(ctx, pool, kinds, 45*time.Second)
+		claim, cancelClaim := context.WithTimeout(claims, 5*time.Second)
+		job, err := postgres.Claim(claim, pool, kinds, 45*time.Second)
+		cancelClaim()
 		if err != nil {
-			if ctx.Err() == nil {
+			if claims.Err() == nil {
 				slog.Error("job claim failed")
 			}
 			continue
@@ -41,17 +47,20 @@ func Run(ctx context.Context, pool *pgxpool.Pool, handlers map[string]Handler) {
 		if job == nil {
 			continue
 		}
-		delivery, cancel := context.WithTimeout(ctx, 20*time.Second)
+		if claims.Err() != nil {
+			return
+		}
+		delivery, cancel := context.WithTimeout(attempts, 20*time.Second)
 		err = invoke(delivery, handlers[job.Kind], job)
 		cancel()
-		if ctx.Err() != nil {
+		if attempts.Err() != nil {
 			return
 		} // Lease expiry safely recovers interrupted work.
 		code := ""
 		if err != nil {
 			code = "job.delivery_failed"
 		}
-		ack, ackCancel := context.WithTimeout(ctx, 5*time.Second)
+		ack, ackCancel := context.WithTimeout(attempts, 5*time.Second)
 		err = postgres.Finish(ack, pool, job, code)
 		ackCancel()
 		if err != nil {

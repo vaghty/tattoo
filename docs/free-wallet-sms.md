@@ -20,7 +20,7 @@ Network I/O occurs outside transactions. Process-level work is coordinated acros
 
 ## Deployment prerequisites
 
-Additive migrations 012–016 must be applied using the existing migrate command before deploying. Back up the database and both encryption keys. Never regenerate `AUTH_KEY_B64` or `FINANCE_KEY_B64` for an existing database.
+Additive migrations 012–018 must be applied using the existing migrate command before deploying. Migration 017 records the first SMS submission time so a long-paused queue does not consume the vendor inquiry window. Back up the database and both encryption keys. Never regenerate `AUTH_KEY_B64` or `FINANCE_KEY_B64` for an existing database.
 
 Configuration is documented in `.env.example` and passed through production Compose. All feature switches default off. Set production `PAYMENT_PROVIDER=none` (not `mock`), exact HTTPS `APP_ORIGIN`, payment API key, business access token and business name, and finance encryption key. Customer top-up requires both `PAYMENTS_ENABLED=1` and `REFUNDS_ENABLED=1`. KYC and payouts have separate switches. Campaigns require an approved promotional sender and available upstream SMS funds; OTP remains a separate adapter/template.
 
@@ -32,7 +32,11 @@ The current gateway uses v4 collection/transaction/verification, v3 identity/IBA
 
 ## Operation and recovery
 
-The application polls persisted pending financial operations and SMS recipients; no additional queue process is required. Unknown SMS sends are queried using the original local ID. After eleven hours without an external ID they move to review rather than being resent beyond the documented lookup window.
+The application polls persisted pending financial operations and SMS recipients; no additional queue process is required. Unknown SMS sends are queried using the original local ID. After eleven hours from the first submission without an external ID they move to review rather than being resent beyond the documented lookup window. Historical attempts retain their earlier conservative deadline; inquiry retries never reset it.
+
+`CAMPAIGNS_ENABLED=0` stops new drafts, campaign send admission and SMS-credit purchases. It pauses already queued, unsent recipients while preserving their reserved credits and history. Restart every application instance with the same setting; an instance still running with admission enabled can still submit queued work, and a vendor submission already in progress cannot be recalled. Re-enabling allows the queue to continue, with consent, opt-out, archive and phone ownership checked again before each send. Recipient unsubscribe and existing campaign/history reads remain available while admission is off.
+
+Keep `KAVENEGAR_API_KEY` configured while any recipient is submitting, accepted or under review. Submitted and accepted recipients continue status inquiry with their original local/external IDs even when campaign admission is off; they are never resubmitted. A sender line is required for new sends, while status inquiry requires the retained API key. The summary exposes admission and recovery availability separately; the UI disables new purchase/send actions while keeping status history visible. Missing recovery credentials require operator attention, not a successful delivery claim. Accepted-but-undelivered messages remain charged; uncertain submissions keep their reservation until authoritative evidence arrives or operator review resolves them. Stale accepted recipients are included in `money report`'s `stale_sms` count and nonzero attention result.
 
 Run the built backend from a restricted operator environment:
 
@@ -42,6 +46,35 @@ Run the built backend from a restricted operator environment:
 ./barbers money reconcile outgoing OUT_ID OPERATOR 'Reason for checking this withdrawal'
 ./barbers money reconcile kyc PROVIDER_ID OPERATOR 'Reason for checking this identity'
 ```
+
+The durable submission control is separate from new-operation admission switches.
+From the same restricted operator environment, read its current version, then
+supply that version and a unique request ID to change it:
+
+```
+./barbers money submission-status
+./barbers money submission-freeze EXPECTED_VERSION REQUEST_ID OPERATOR_LABEL 'Reason for freezing new outgoing work'
+./barbers money submission-resume EXPECTED_VERSION REQUEST_ID OPERATOR_LABEL 'Reason for resuming new outgoing work'
+```
+
+Freeze/resume commits a versioned control change, immutable command result and
+audit entry together. Retry an uncertain command with exactly the same request
+ID, version, action, label and reason; it returns the original result even if a
+later command changed the control. Read status again for the current state.
+A conflicting version or reused request with changed arguments is rejected.
+The label records caller input; trusted host access authorizes the command.
+Operator authentication and permissions remain pre-live V1-22/V1-26 gates.
+
+The cutoff is the commit of an outgoing authorization: a freeze committed first
+keeps created payouts/refunds reserved and unsent. Work authorized first may
+still reach the vendor after freeze returns. Already submitting/pending work
+continues inquiry, credential renewal and settlement with its original identity;
+resume never resends unknown work. Status lists at most 100 potentially in-flight
+identifiers/states with a total and truncation flag, without bank identity.
+If control cannot be read, new authorizations fail closed while inquiries remain
+available. Before rolling back to a binary without migration 018 support, fence
+all incompatible workers: an older binary ignores an active submission freeze.
+Never drop the control/history or modify the applied migration as a rollback.
 
 The report emits only identifiers, counts and journal consistency, and exits nonzero for discrepancies/stale obligations. Reconciliation is audited and reuses the existing operation; it cannot invent a transfer or change a balance. Capture output in the existing monitoring system. Alert on nonzero report status, repeated financial worker warnings, stale SMS, low payment/SMS provider funds and credential expiry. Verify operator evidence against the upstream account before resolving any discrepancy. Do not repair financial history through raw SQL.
 

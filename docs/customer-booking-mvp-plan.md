@@ -1,3 +1,8 @@
+> Historical plan (2026-10-02), retained for implementation provenance. Its
+> guarantee-fee rules and absent-wallet/campaign claims are superseded by
+> [free-wallet-sms.md](free-wallet-sms.md) and the [current contract](v1.0/contract.md).
+> It is not the active backlog; use [v1.0 tasks](v1.0/tasks.md).
+
 # Public provider profile and customer booking MVP
 
 Status: implementation plan, not implemented. Prepared 2026-10-02 from the founder's brief and inspected Barbers source. This is the next slice of the standalone app; it does not import the parent platform architecture.

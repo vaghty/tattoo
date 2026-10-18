@@ -69,7 +69,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	if len(routes) != 57 || mutations != 34 {
+	if len(routes) != 63 || mutations != 36 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -236,7 +236,7 @@ func TestSecurityBoundaryValidOppositeRealmTokensDenied(t *testing.T) {
 				otherRealm = "customer"
 			}
 			other := f.sessions[otherRealm]
-			path := strings.ReplaceAll(route.path, "{id}", "resource_not_owned")
+			path := strings.NewReplacer("{id}", "resource_not_owned", "{plan}", "pro").Replace(route.path)
 			req := httptest.NewRequest(route.method, path, strings.NewReader(`{}`)).WithContext(f.ctx)
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Origin", securityOrigin)
@@ -275,7 +275,7 @@ func TestSecurityBoundaryValidSessionsEnforceMutationCSRFAndOrigin(t *testing.T)
 			{"cross_site_with_exact_origin", own.CSRF, securityOrigin, "cross-site", "request.origin"},
 		} {
 			t.Run(route.method+" "+route.path+"/"+test.name, func(t *testing.T) {
-				path := strings.ReplaceAll(route.path, "{id}", "resource_not_owned")
+				path := strings.NewReplacer("{id}", "resource_not_owned", "{plan}", "pro").Replace(route.path)
 				// Deliberately invalid domain payload: the security gate must reject
 				// before decoding. A later 400/404 is not an authorization pass.
 				req := httptest.NewRequest(route.method, path, strings.NewReader(`{"boundary_probe":true}`)).WithContext(f.ctx)

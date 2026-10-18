@@ -13,6 +13,7 @@ import { createClient } from '@/lib/api/client';
 import type { Workspace, MediaFeed, MediaItem } from '@/lib/api/contract';
 import { money, weekdays } from '@/lib/format';
 import './business.css';
+import { getPublicSite, publicProfileURL, publicBookingURL, platformURL, absolutePublicURL } from '@/lib/public-site';
 
 const PublicCalendar = dynamic(() => import('@/components/calendar/public-calendar').then(m => m.PublicCalendar), { ssr: false, loading: () => <Skeleton label="در حال آماده‌کردن تقویم…"/> });
 const tabs = [
@@ -31,12 +32,13 @@ function ProfileImage({ id, alt, eager = false, onReady }: { id: string; alt: st
 
 export function PublicBusiness() {
   const search = useSearchParams(), id = search.get('id') ?? '';
-  const api = useRef(createClient()), visits = useRef(createClient()), read = useRef<AbortController | null>(null), loadedPath = useRef('');
+  const api = useRef(createClient()), read = useRef<AbortController | null>(null), loadedPath = useRef('');
   const actions = useRef<HTMLDivElement>(null), sections = useRef<HTMLDivElement>(null);
   const [shop, setShop] = useState<Workspace | null>(null), [feed, setFeed] = useState<MediaFeed | null>(null);
   const [error, setError] = useState<Error | null>(null), [mediaError, setMediaError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true), [mediaLoading, setMediaLoading] = useState(true);
-  const [calendarVisited, setCalendarVisited] = useState(false);
+  const [calendarVisited, setCalendarVisited] = useState(false), [siteReady,setSiteReady] = useState(false);
+  useEffect(()=>setSiteReady(true),[]);
   const [tab, setTab] = useState<Tab>('posts'), [notice, setNotice] = useState(''), [sticky, setSticky] = useState(false);
   const [selected, setSelected] = useState<MediaItem | null>(null), [paused, setPaused] = useState(false), [hidden, setHidden] = useState(false);
   const [imageAttempt, setImageAttempt] = useState(0), [mediaReady, setMediaReady] = useState(false);
@@ -44,12 +46,14 @@ export function PublicBusiness() {
   const services = shop?.document.services.filter(service => !service.archived) ?? [];
   const posts = feed?.items.filter(item => item.kind === 'post' && !item.archived) ?? [];
   const stories = feed?.items.filter(item => item.kind === 'story' && !item.archived) ?? [];
-  const booking = '/booking/?business=' + encodeURIComponent(shop?.username ?? '');
+  const booking = publicBookingURL(shop?.username ?? '');
   const canBook = Boolean(shop?.username && services.length);
   const viewerItems = selected?.kind === 'story' ? stories : posts;
   const selectedIndex = viewerItems.findIndex(item => item.id === selected?.id);
 
   function requestPath() {
+    const site = getPublicSite();
+    if (site?.tenant && site.username) return '/v1/public/businesses/' + encodeURIComponent(site.username);
     const match = decodeURIComponent(window.location.pathname).match(/^\/business\/@([^/]+)\/?$/);
     return match ? '/v1/public/businesses/' + encodeURIComponent(match[1]) : '/v1/public/business?id=' + encodeURIComponent(id);
   }
@@ -71,15 +75,14 @@ export function PublicBusiness() {
       setShop(workspace); setLoading(false);
       if (workspace.username) {
         loadedPath.current = '/v1/public/businesses/' + encodeURIComponent(workspace.username);
-        window.history.replaceState(null, '', '/business/@' + encodeURIComponent(workspace.username) + window.location.hash);
+        window.history.replaceState(null, '', (getPublicSite()?.tenant ? '/' : '/business/@' + encodeURIComponent(workspace.username)) + window.location.search + window.location.hash);
       }
-      void visits.current.request(`/v1/public/business/${encodeURIComponent(workspace.id)}/view`, { method: 'POST' }).catch(() => {});
       await loadMedia(workspace, controller.signal);
     } catch (cause) { if (!controller.signal.aborted && cause instanceof Error && cause.name !== 'AbortError') setError(cause); }
     finally { if (!controller.signal.aborted) setLoading(false); }
   }
   useEffect(() => { if (loadedPath.current !== requestPath()) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const client = api.current, counter = visits.current; return () => { read.current?.abort(); loadedPath.current = ''; client.dispose(); counter.dispose(); }; }, []);
+  useEffect(() => { const client = api.current; return () => { read.current?.abort(); loadedPath.current = ''; client.dispose(); }; }, []);
   useEffect(() => { const update = () => {const next=tabFromHash();setTab(next);if(next==='calendar')setCalendarVisited(true);}; update(); window.addEventListener('hashchange', update); return () => window.removeEventListener('hashchange', update); }, []);
   useEffect(() => {
     if (!actions.current) return;
@@ -109,7 +112,7 @@ export function PublicBusiness() {
   }
   async function share() {
     try {
-      const url = location.origin + (shop?.username ? '/business/@' + encodeURIComponent(shop.username) : location.pathname + location.search);
+      const url = absolutePublicURL(shop?.username ? publicProfileURL(shop.username) : location.pathname + location.search);
       if (navigator.share) await navigator.share({ title: shop?.document.name ?? 'وقتی', url });
       else { await navigator.clipboard.writeText(url); setNotice('لینک صفحه کپی شد.'); }
     } catch (cause) { if (!(cause instanceof Error && cause.name === 'AbortError')) setNotice('لینک صفحه را از نوار آدرس کپی کن.'); }
@@ -122,14 +125,14 @@ export function PublicBusiness() {
 
   return <div className="business-page">
     <header className="business-header"><div className="business-header-inner">
-      <Link href="/discover/" className="business-icon" aria-label="بازگشت به آرایشگاه‌ها"><ArrowRight size={22}/></Link>
+      <Link href={siteReady?platformURL('/discover/'):'/discover/'} className="business-icon" aria-label="بازگشت به آرایشگاه‌ها"><ArrowRight size={22}/></Link>
       <span className="business-handle"><bdi>{shop?.username ? '@' + shop.username : 'صفحهٔ آرایشگاه'}</bdi><span>وقتی</span></span>
       <button className="business-icon" onClick={() => void share()} aria-label="اشتراک صفحه"><Share2 size={21}/></button>
     </div></header>
     <main id="main" className="business-main">
       {loading ? <><h1 className="sr-only">صفحهٔ آرایشگاه</h1><Skeleton label="در حال خواندن صفحهٔ آرایشگاه…" variant="profile"/></> : null}
       <RequestState error={error} retry={() => void load()}/>
-      {error && !shop ? <div className="business-empty"><h1>این صفحه در دسترس نیست</h1><p>لینک صفحه را بررسی کن یا آرایشگاه‌های دیگر را ببین.</p><Button asChild variant="outline"><Link href="/discover/">دیدن آرایشگاه‌ها</Link></Button></div> : null}
+      {error && !shop ? <div className="business-empty"><h1>این صفحه در دسترس نیست</h1><p>لینک صفحه را بررسی کن یا آرایشگاه‌های دیگر را ببین.</p><Button asChild variant="outline"><Link href={platformURL('/discover/')}>دیدن آرایشگاه‌ها</Link></Button></div> : null}
       {shop ? <>
         <section className="business-identity" aria-label="معرفی آرایشگاه">
           <div className="business-avatar-wrap"><button className={'business-avatar ' + (stories.length ? 'has-stories' : '')} disabled={!stories.length} aria-label={stories.length ? 'دیدن استوری‌های آرایشگاه' : 'عکس آرایشگاه'} onClick={event => openMedia(stories[0], event.currentTarget)}>
@@ -154,7 +157,7 @@ export function PublicBusiness() {
             {panel.id === 'info' ? <div className="business-details"><section className="business-location"><span className="business-detail-icon"><MapPin size={24}/></span><h2>اینجا پیدایمان کن</h2><p>{shop.document.address || 'نشانی هنوز ثبت نشده است.'}</p>{shop.document.neighborhood ? <small>{shop.document.neighborhood}</small> : null}{shop.document.address ? <Button variant="outline" onClick={() => void copyAddress()}><Copy size={16}/>کپی نشانی</Button> : null}<div className="business-host"><Scissors size={20}/><div><span>آرایشگر</span><strong>{shop.document.owner_name || shop.document.name}</strong></div></div></section><section className="business-hours"><div className="business-section-heading"><h2>ساعت کاری معمول</h2><Clock size={20}/></div><dl>{weekdays.map(({ day, name }) => { const intervals = shop.document.week.find(item => item.day === day)?.intervals ?? []; return <div key={day}><dt>{name}</dt><dd className={!intervals.length ? 'is-closed' : ''}>{intervals.length ? intervals.map(interval => <bdi key={interval.start}>{interval.start} – {interval.end}</bdi>) : 'تعطیل'}</dd></div>; })}</dl><p>برنامهٔ بعضی روزها ممکن است متفاوت باشد.</p><button className="business-text-action" onClick={() => changeTab('calendar')}>تقویم روز موردنظرت را ببین<ChevronLeft size={16}/></button></section></div> : null}
           </section></Activity>)}
         </div>
-        <footer className="business-footer"><Link href="/landing/" className="business-powered"><img src="/logo.svg" width={26} height={26} alt=""/>رزرو با وقتی</Link><nav aria-label="ناوبری مشتری"><Link href="/discover/">آرایشگاه‌ها</Link><Link href="/wallet/">نوبت‌های من</Link><Link href="/account/">حساب من</Link></nav></footer>
+        <footer className="business-footer"><Link href={platformURL('/landing/')} className="business-powered"><img src="/logo.svg" width={26} height={26} alt=""/>رزرو با وقتی</Link><nav aria-label="ناوبری مشتری"><Link href={platformURL('/discover/')}>آرایشگاه‌ها</Link><Link href={platformURL('/wallet/')}>نوبت‌های من</Link><Link href={platformURL('/account/')}>حساب من</Link></nav></footer>
         {sticky && canBook ? <div className="business-booking-bar"><div><strong>{shop.document.name}</strong><span>انتخاب خدمات و زمان دلخواهت</span></div><Button asChild><a href={booking}>رزرو نوبت<ChevronLeft size={17}/></a></Button></div> : null}
       </> : null}
     </main>

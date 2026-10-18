@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/publicsite"
 )
 
 var (
@@ -18,7 +19,7 @@ var (
 
 func NormalizeUsername(input string) (string, error) {
 	value := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(input), "@"))
-	if !usernamePattern.MatchString(value) {
+	if !usernamePattern.MatchString(value) && !publicsite.ValidUsername(value) {
 		return "", ErrUsernameInvalid
 	}
 	return value, nil
@@ -26,8 +27,8 @@ func NormalizeUsername(input string) (string, error) {
 
 func (s Store) RenameUsername(ctx context.Context, actor int64, key string, version int64, input string) (postgres.Result, error) {
 	username, err := NormalizeUsername(input)
-	if err != nil {
-		return postgres.Result{}, err
+	if err != nil || !publicsite.ValidUsername(username) {
+		return postgres.Result{}, ErrUsernameInvalid
 	}
 	return s.command(ctx, actor, key, "workspace.username", struct {
 		Version  int64
@@ -73,6 +74,16 @@ func (s Store) RenameUsername(ctx context.Context, actor int64, key string, vers
 		w.Version++
 		return w, event(ctx, tx, actor, w.ID, "workspace.username_changed", username)
 	})
+}
+
+// ResolveSite retains unpublished businesses and aliases for existing booking
+// recovery. Public profile/availability handlers still require publication.
+func (s Store) ResolveSite(ctx context.Context, username string) (id, canonical string, published bool, err error) {
+	err = s.DB.QueryRow(ctx, `SELECT b.id,b.username,b.published FROM business_usernames u JOIN businesses b ON b.id=u.business_id WHERE u.username=$1`, username).Scan(&id, &canonical, &published)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = ErrMissing
+	}
+	return
 }
 
 func (s Store) PublicUsername(ctx context.Context, input string) (Workspace, error) {

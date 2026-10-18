@@ -3,6 +3,7 @@
 Minimal foundation for vaghty.com: Next.js + TypeScript + Yarn, one Go HTTP server, Postgres, and Redis. The Go server serves the exported frontend and `/v1/*` API on the same origin in production.
 
 Current scope, supported personas and decision owners: [v1.0 contract](docs/v1.0/contract.md).
+Current market-launch implementation: [GTM plan, features and release gates](docs/gtm-v1/README.md).
 Shared frontend conventions: [loading and state](docs/loading-and-state.md).
 
 Current v1.0 implementation programme: [phased plan and next-agent handoff](docs/v1.0/README.md),

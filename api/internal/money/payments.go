@@ -9,6 +9,7 @@ import (
 	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/publicsite"
 )
 
 type PurchaseInput struct {
@@ -42,7 +43,23 @@ func (s *Store) createPayment(ctx context.Context, tx pgx.Tx, realm string, acto
 		return p, ErrConflict
 	}
 	p = Payment{ID: identity.NewID("pay"), Purpose: purpose, Amount: strconv.FormatInt(amount, 10), State: "created", BookingID: booking}
-	e := tx.QueryRow(ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,booking_id,amount,quantity) VALUES($1,$2,$3,$4,NULLIF($5,''),$6,$7) RETURNING created_at`, p.ID, realm, actor, purpose, booking, amount, quantity).Scan(&p.CreatedAt)
+	site := publicsite.From(ctx)
+	returnHost, returnBusiness := "", ""
+	if site.Tenant {
+		var valid bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM appointments WHERE id=$1 AND business_id=$2 AND customer_id=$3)`, booking, site.BusinessID, actor).Scan(&valid); err != nil {
+			return p, err
+		}
+		if realm != "customer" || !valid {
+			return p, ErrMissing
+		}
+		u, err := url.Parse(site.RequestOrigin)
+		if err != nil || u.Host == "" {
+			return p, ErrInvalid
+		}
+		returnHost, returnBusiness = u.Host, site.BusinessID
+	}
+	e := tx.QueryRow(ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,booking_id,amount,quantity,return_host,return_business_id) VALUES($1,$2,$3,$4,NULLIF($5,''),$6,$7,$8,NULLIF($9,'')) RETURNING created_at`, p.ID, realm, actor, purpose, booking, amount, quantity, returnHost, returnBusiness).Scan(&p.CreatedAt)
 	return p, e
 }
 func (s *Store) Purchase(ctx context.Context, realm string, actor int64, key string, in PurchaseInput) (postgres.Result, error) {
@@ -389,14 +406,51 @@ func (s *Store) Cancel(ctx context.Context, customer int64, key, id string) (pos
 		return map[string]string{"state": "cancelled"}, e
 	})
 }
-func (s *Store) BookingMoney(ctx context.Context, customer int64, id string) (map[string]any, error) {
-	var total, paid, offline string
-	var requested bool
-	e := s.DB.QueryRow(ctx, `SELECT price_rial::text,online_rial::text,offline_rial::text,settlement_requested FROM appointments WHERE id=$1 AND customer_id=$2`, id, customer).Scan(&total, &paid, &offline, &requested)
-	if e == pgx.ErrNoRows {
-		return nil, ErrMissing
+
+type BookingMoney struct {
+	Total               string   `json:"total_rial"`
+	Online              string   `json:"online_rial"`
+	Offline             string   `json:"offline_rial"`
+	SettlementRequested bool     `json:"settlement_requested"`
+	Available           string   `json:"available_rial"`
+	PaymentsEnabled     bool     `json:"payments_enabled"`
+	RefundsEnabled      bool     `json:"refunds_enabled"`
+	PendingPayment      *Payment `json:"pending_payment"`
+}
+
+// BookingMoney exposes only the account balance and this booking's payment.
+// It never embeds global payment, refund or other-business history.
+func (s *Store) BookingMoney(ctx context.Context, customer int64, id string) (BookingMoney, error) {
+	out := BookingMoney{Available: "0", PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled}
+	tx, e := s.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if e != nil {
+		return out, e
 	}
-	return map[string]any{"total_rial": total, "online_rial": paid, "offline_rial": offline, "settlement_requested": requested}, e
+	defer tx.Rollback(ctx)
+	e = tx.QueryRow(ctx, `SELECT price_rial::text,online_rial::text,offline_rial::text,settlement_requested FROM appointments WHERE id=$1 AND customer_id=$2 AND ($3='' OR business_id=$3)`, id, customer, publicsite.From(ctx).BusinessID).Scan(&out.Total, &out.Online, &out.Offline, &out.SettlementRequested)
+	if e == pgx.ErrNoRows {
+		return out, ErrMissing
+	}
+	if e != nil {
+		return out, e
+	}
+	e = tx.QueryRow(ctx, `SELECT COALESCE((SELECT balance FROM money_accounts WHERE id=$1),0)::text`, Account("customer", customer)).Scan(&out.Available)
+	if e != nil {
+		return out, e
+	}
+	var p Payment
+	var token string
+	e = tx.QueryRow(ctx, `SELECT id,purpose,amount::text,state,booking_id,created_at,COALESCE(token,'') FROM money_payments WHERE realm='customer' AND actor_id=$1 AND booking_id=$2 AND state NOT IN ('paid','failed') ORDER BY created_at DESC,id DESC LIMIT 1`, customer, id).Scan(&p.ID, &p.Purpose, &p.Amount, &p.State, &p.BookingID, &p.CreatedAt, &token)
+	if e != nil && e != pgx.ErrNoRows {
+		return out, e
+	}
+	if e == nil {
+		if p.State == "ready" && token != "" {
+			p.Redirect = "https://ipg.vandar.io/v4/" + url.PathEscape(token)
+		}
+		out.PendingPayment = &p
+	}
+	return out, tx.Commit(ctx)
 }
 func (s *Store) RequestSettlement(ctx context.Context, provider int64, key, id string) (postgres.Result, error) {
 	return s.Command(ctx, "provider", provider, key, "settlement.request:"+id, map[string]string{"id": id}, func(tx pgx.Tx) (any, error) {

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/shop"
 )
 
@@ -77,6 +78,9 @@ func (a Auth) RegisterBooking(mux *http.ServeMux) {
 	customer("POST", "", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		var in shop.CheckoutInput
 		if !Decode(w, r, &in) {
+			return
+		}
+		if site := publicsite.From(r.Context()); site.Tenant && !a.siteUsername(w, r, site, in.Username) {
 			return
 		}
 		out, e := s.CreateBooking(r.Context(), session.Principal, r.Header.Get("Idempotency-Key"), in)

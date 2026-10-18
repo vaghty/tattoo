@@ -2356,7 +2356,9 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "deprecated": true,
+        "description": "Compatibility no-op while optional analytics is disabled: no new identifier or database write; expires a legacy visitor cookie if present."
       }
     },
     "/v1/provider/media": {
@@ -2999,6 +3001,47 @@
               "type": "string"
             }
           },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "operationId": "getClientDetail",
+        "description": "Owner-only contact, encrypted private note and completed-visit summary. Private note never appears in public, customer or list DTOs.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
           {
             "name": "id",
             "in": "path",
@@ -4884,6 +4927,306 @@
           }
         ]
       }
+    },
+    "/v1/provider/plan-interest": {
+      "get": {
+        "operationId": "getPlanInterest",
+        "description": "Both future plans; no billing or marketing permission. Available before workspace creation.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanInterestList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/plan-interest/{plan}": {
+      "put": {
+        "operationId": "setPlanInterest",
+        "description": "Explicit interest or withdrawal; notice version recorded; duplicate exact commands replay.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanInterest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanInterestInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "plan",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pro",
+                "enterprise"
+              ]
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/clients/{id}/note": {
+      "patch": {
+        "operationId": "saveClientNote",
+        "description": "If-Match is note_version; plaintext excluded from durable command responses. Empty string clears note.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientNoteResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientNoteInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/clients/{id}/appointments": {
+      "get": {
+        "operationId": "getClientAppointments",
+        "description": "Newest scheduled start and ID first; fixed 50-row signed cursor bound to owner and client. Archived client history remains readable.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/reports": {
+      "get": {
+        "operationId": "getBusinessReport",
+        "description": "Inclusive Tehran start-date cohort, at most 366 days; defaults to last 30 days. Current recorded receipts against services, not cash flow or profit. Mock money and abandoned holds excluded.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6088,7 +6431,9 @@
         "type": "object",
         "properties": {
           "username": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,28}[a-z0-9]$",
+            "description": "Canonical DNS-safe name; platform reserved names rejected. Legacy underscore aliases remain readable."
           }
         },
         "required": [
@@ -6727,13 +7072,37 @@
           },
           "settlement_requested": {
             "type": "boolean"
+          },
+          "available_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "payments_enabled": {
+            "type": "boolean"
+          },
+          "refunds_enabled": {
+            "type": "boolean"
+          },
+          "pending_payment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyPayment"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "total_rial",
           "online_rial",
           "offline_rial",
-          "settlement_requested"
+          "settlement_requested",
+          "available_rial",
+          "payments_enabled",
+          "refunds_enabled",
+          "pending_payment"
         ],
         "additionalProperties": false
       },
@@ -6979,6 +7348,479 @@
         },
         "required": [
           "token"
+        ],
+        "additionalProperties": false
+      },
+      "PlanInterest": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "pro",
+              "enterprise"
+            ]
+          },
+          "interested": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "plan",
+          "interested",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "PlanInterestList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanInterest"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "PlanInterestInput": {
+        "type": "object",
+        "properties": {
+          "interested": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "interested"
+        ],
+        "additionalProperties": false
+      },
+      "ClientDetail": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/ShopClient"
+          },
+          "private_note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "note_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "last_visit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_visit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completed_appointments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recorded_receipts_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          }
+        },
+        "required": [
+          "client",
+          "private_note",
+          "note_version",
+          "last_visit",
+          "next_visit",
+          "completed_appointments",
+          "recorded_receipts_rial"
+        ],
+        "additionalProperties": false
+      },
+      "ClientHistoryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string"
+          },
+          "service_id": {
+            "type": "string"
+          },
+          "service_name": {
+            "type": "string"
+          },
+          "price_rial": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string"
+          },
+          "ends_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "in_progress",
+              "completed",
+              "cancelled",
+              "held",
+              "pending"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "payment_mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "none",
+              "manual",
+              "wallet"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopService"
+            }
+          },
+          "online_rial": {
+            "type": "string"
+          },
+          "offline_rial": {
+            "type": "string"
+          },
+          "customer_booking": {
+            "type": "boolean"
+          },
+          "collected_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          }
+        },
+        "required": [
+          "id",
+          "client_id",
+          "client_name",
+          "service_id",
+          "service_name",
+          "price_rial",
+          "starts_at",
+          "ends_at",
+          "status",
+          "version",
+          "collected_rial"
+        ],
+        "additionalProperties": false
+      },
+      "ClientHistory": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientHistoryItem"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "ClientNoteInput": {
+        "type": "object",
+        "properties": {
+          "private_note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "private_note"
+        ],
+        "additionalProperties": false
+      },
+      "ClientNoteResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "note_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "note_version"
+        ],
+        "additionalProperties": false
+      },
+      "ReportTotals": {
+        "type": "object",
+        "properties": {
+          "appointments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "online_bookings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "manual_bookings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_value_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "recorded_receipts_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "online_receipts_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "offline_receipts_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "completed_outstanding_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          }
+        },
+        "required": [
+          "appointments",
+          "completed",
+          "cancelled",
+          "online_bookings",
+          "manual_bookings",
+          "scheduled_minutes",
+          "scheduled_value_rial",
+          "recorded_receipts_rial",
+          "online_receipts_rial",
+          "offline_receipts_rial",
+          "completed_outstanding_rial"
+        ],
+        "additionalProperties": false
+      },
+      "ReportDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "appointments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "online_bookings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "manual_bookings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_value_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "recorded_receipts_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "online_receipts_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "offline_receipts_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "completed_outstanding_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          }
+        },
+        "required": [
+          "date",
+          "appointments",
+          "completed",
+          "cancelled",
+          "online_bookings",
+          "manual_bookings",
+          "scheduled_minutes",
+          "scheduled_value_rial",
+          "recorded_receipts_rial",
+          "online_receipts_rial",
+          "offline_receipts_rial",
+          "completed_outstanding_rial"
+        ],
+        "additionalProperties": false
+      },
+      "ReportService": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "completed_selections": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "completed_selections"
+        ],
+        "additionalProperties": false
+      },
+      "BusinessReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string",
+            "enum": [
+              "Asia/Tehran"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "appointment_start_date"
+            ]
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReportTotals"
+          },
+          "completed_clients": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "new_clients": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "returning_clients": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportDay"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportService"
+            }
+          },
+          "services_truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "timezone",
+          "basis",
+          "generated_at",
+          "summary",
+          "completed_clients",
+          "new_clients",
+          "returning_clients",
+          "days",
+          "services",
+          "services_truncated"
         ],
         "additionalProperties": false
       }

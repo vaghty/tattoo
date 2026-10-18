@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"vaghty.com/barbers/internal/campaign"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/money"
@@ -157,15 +158,24 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 	// A return cannot assert payment success. Durable inquiry works without cookies.
 	mux.HandleFunc("GET /v1/payments/return", func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("id")
-		var realm string
-		e := s.DB.QueryRow(r.Context(), `SELECT realm FROM money_payments WHERE id=$1`, id).Scan(&realm)
+		var realm, returnHost, returnBusiness string
+		e := s.DB.QueryRow(r.Context(), `SELECT realm,return_host,COALESCE(return_business_id,'') FROM money_payments WHERE id=$1`, id).Scan(&realm, &returnHost, &returnBusiness)
 		if e != nil {
 			moneyFail(w, r, money.ErrMissing)
 			return
 		}
 		_, _ = s.DB.Exec(r.Context(), `UPDATE money_payments SET updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready'`, id)
 		w.Header().Set("Cache-Control", "no-store")
-		http.Redirect(w, r, "/payment/?realm="+realm+"&id="+id, http.StatusSeeOther)
+		target := "/payment/?realm=" + url.QueryEscape(realm) + "&id=" + url.QueryEscape(id)
+		if a.Sites != nil && realm == "customer" && returnBusiness != "" {
+			if handle, ok := a.Sites.Host(returnHost); ok && handle != "" {
+				if business, _, _, err := a.Shop.ResolveSite(r.Context(), handle); err == nil && business == returnBusiness {
+					site := a.Sites.Site(returnHost, business, handle, false)
+					target = site.RequestOrigin + target
+				}
+			}
+		}
+		http.Redirect(w, r, target, http.StatusSeeOther)
 	})
 	if a.Campaign == nil {
 		return

@@ -67,13 +67,13 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
   await page.getByRole('button', { name: 'ذخیره و ادامه' }).click();
   await expect(page.getByRole('heading', { name: 'آدرس اختصاصی صفحه' })).toBeVisible();
-  await page.getByLabel('نام کاربری').fill('arad_studio');
+  await page.getByLabel('نام کاربری').fill('arad-studio');
   await expect(page.getByRole('button', { name: 'ذخیره و ادامه' })).toBeDisabled();
   await page.getByRole('button', { name: 'ذخیرهٔ نام کاربری', exact: true }).click();
   await expect(page.getByText('آدرس صفحه ذخیره شد.')).toBeVisible();
   await page.getByRole('button', { name: 'ذخیره و ادامه' }).click();
   await page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'دیدن صفحهٔ عمومی' })).toHaveAttribute('href', '/business/@arad_studio');
+  await expect(page.getByRole('link', { name: 'دیدن صفحهٔ عمومی' })).toHaveAttribute('href', '/business/@arad-studio');
   expect(f.workspace().published).toBe(true);
   expect(f.workspace().document.services[0]).toMatchObject({ price_rial: '2500000', duration_minutes: 45, deposit_percent: 26 });
   expect(f.workspace().document.week.find(day => day.day === 4)?.intervals).toEqual([]);
@@ -133,11 +133,11 @@ test('invalid service price and overlapping schedule remain editable without sav
 test('username errors retain the edit and an uncertain rename reuses its key', async ({ page }) => {
   const f = await fixture(page, true);
   await page.goto('/provider/setup/');
-  await page.getByLabel('نام کاربری').fill('taken_name');
+  await page.getByLabel('نام کاربری').fill('taken-name');
   await page.route('**/v1/provider/workspace/username', route => route.fulfill({ status: 409, json: { code: 'shop.username_taken', message: 'این نام کاربری قبلاً انتخاب شده است.', request_id: 'test' } }));
   await page.getByRole('button', { name: 'ذخیرهٔ نام کاربری', exact: true }).click();
   await expect(page.locator('.request-state[role=alert]')).toContainText('قبلاً انتخاب');
-  await expect(page.getByLabel('نام کاربری')).toHaveValue('taken_name');
+  await expect(page.getByLabel('نام کاربری')).toHaveValue('taken-name');
   await expect(page.getByRole('button', { name: 'ذخیره و ادامه' })).toBeDisabled();
   await page.unroute('**/v1/provider/workspace/username');
   const keys: string[] = [];
@@ -146,14 +146,14 @@ test('username errors retain the edit and an uncertain rename reuses its key', a
     if (keys.length === 1) return route.abort('failed');
     return route.fallback();
   });
-  await page.getByLabel('نام کاربری').fill('fresh_name');
+  await page.getByLabel('نام کاربری').fill('fresh-name');
   await page.getByRole('button', { name: 'ذخیرهٔ نام کاربری', exact: true }).click();
   await expect(page.getByRole('button', { name: 'بررسی نتیجهٔ درخواست', exact: true })).toBeVisible();
   await expect(page.getByLabel('نام کاربری')).toBeDisabled();
   await page.getByRole('button', { name: 'بررسی نتیجهٔ درخواست', exact: true }).click();
   await expect(page.getByText('آدرس صفحه ذخیره شد.')).toBeVisible();
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
-  expect(f.workspace().username).toBe('fresh_name');
+  expect(f.workspace().username).toBe('fresh-name');
   await expect(page.getByRole('button', { name: 'ذخیره و ادامه' })).toBeEnabled();
 });
 

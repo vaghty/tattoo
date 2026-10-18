@@ -17,7 +17,7 @@ const NotificationCenter = dynamic(() => import('./notification-center').then(m 
 
 export type ProviderContext = { profile: AuthProfile; workspace: Workspace; setWorkspace: (w: Workspace) => void; api: SessionAPI };
 const links = [['/', 'امروز', House], ['/provider/calendar/', 'تقویم', CalendarDays], ['/provider/clients/', 'مشتری‌ها', Users], ['/provider/profile/', 'صفحهٔ من', UserRound]] as const;
-const management = [['/provider/services/', 'خدمات'], ['/provider/hours/', 'ساعت کاری'], ['/provider/money/', 'کیف پول'], ['/provider/campaigns/', 'پیامک']] as const;
+const management = [['/provider/services/', 'خدمات'], ['/provider/hours/', 'ساعت کاری'], ['/provider/reports/', 'گزارش کسب‌وکار'], ['/provider/money/', 'کیف پول'], ['/provider/campaigns/', 'پیامک']] as const;
 function ShellInbox({ api }: { api: SessionAPI }) {
   const { revision } = useProviderLive();
   return <NotificationCenter api={api} revision={revision}/>;

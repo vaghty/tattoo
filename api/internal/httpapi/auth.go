@@ -12,6 +12,7 @@ import (
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/media"
 	"vaghty.com/barbers/internal/money"
+	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
 )
@@ -26,11 +27,14 @@ type Auth struct {
 	Origin       string
 	Secure       bool
 	TrustedProxy *net.IPNet
+	Sites        *publicsite.Config
 }
 
 func (a Auth) Register(mux *http.ServeMux) {
 	a.RegisterMoney(mux)
 	a.RegisterShop(mux)
+	a.RegisterPlanInterest(mux)
+	a.RegisterClientReports(mux)
 	a.RegisterBooking(mux)
 	a.RegisterNotifications(mux)
 	a.RegisterMedia(mux)

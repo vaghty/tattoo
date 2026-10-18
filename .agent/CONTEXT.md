@@ -9,6 +9,9 @@ wrap the existing Yarn and Go commands without changing their dependency roots.
 - `web/`: Next.js App Router, TypeScript, Yarn, static export, Persian RTL, installable PWA shell.
 - `api/`: Go standard-library HTTP server, pgx Postgres pool, go-redis client; serves exported frontend in production.
 - `compose.yaml`: app, private Postgres with persistent volume, disposable Redis.
+- GTM extension: `docs/gtm-v1/README.md` and `state.json` cover tenant sites,
+  marketing pages, private customer records, business reports and share tools.
+  Tenant rollout defaults off. That ledger does not supersede V1 live release gates.
 - Current product contract: `docs/v1.0/contract.md`; commercial authority:
   `docs/free-wallet-sms.md` (`free-wallet-v1`: no commission, booking fee or
   customer penalty). These local documents supersede historical parent policy.

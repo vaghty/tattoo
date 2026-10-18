@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "engineering_contract_pending_privacy_approval",
   "collection_activation": "disabled_until_V1-27_and_V1-29_verified",
-  "legacy_profile_view_counter": "existing barbers_visitor/profile_views path is not consent-certified; gate or remove optional identifier and recording in V1-27/29 before real-data analytics certification",
+  "legacy_profile_view_counter": "2026-10-18: legacy HTTP endpoint is a no-store204 no-op; existing cookie expires, no new identifier/write, automatic frontend call removed. Historical table retained. Optional collection remains disabled.",
   "optional_analytics_default": "unknown_denied",
   "denied_or_withdrawn": {
     "create_or_read_identifier": false,

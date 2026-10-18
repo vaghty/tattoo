@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import './landing.css';
+
+import { useState, type KeyboardEvent } from "react";
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
-import { ArrowLeft, CalendarDays, Check, ChevronLeft, Clock3, Grid3X3, Heart, MapPin, MessageCircle, Plus, Scissors, Send, Share2, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ChevronLeft, Clock3, Grid3X3, MapPin, Plus, Scissors, Share2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { availableSlots, clock, fa, quote, services, toman } from "@/lib/demo";
@@ -26,12 +28,20 @@ export function ProductDemo() {
   const slots = availableSlots(summary.minutes, day);
   const toggle = (id: string) => { setSelected(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]); setSlot(null); };
   function changeView(next: View) { setView(next); setCompleted(false); }
+  function tabKey(event: KeyboardEvent<HTMLButtonElement>, current: View) {
+    const views: View[] = ['posts', 'services', 'calendar'];
+    const direction = event.key === 'ArrowLeft' ? 1 : event.key === 'ArrowRight' ? -1 : 0;
+    if (!direction && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (views.indexOf(current) + direction + views.length) % views.length;
+    changeView(views[index]); document.getElementById('tab-' + views[index])?.focus();
+  }
 
   return <LazyMotion features={domAnimation}>
     <div className="profile-stage" id="demo">
       <div className="demo-label"><span className="live-dot" /> پیش‌نمایش تعاملی · اطلاعات نمونه</div>
       <div className="profile-window">
-        <div className="profile-top"><span className="flex items-center gap-2"><Scissors size={18}/> <b dir="ltr">arad.barber</b></span><Button size="icon" variant="ghost" aria-label="اشتراک لینک نمونه" onClick={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/#demo`); setCopied(true); } catch { setCopied(false); } }}><Share2 size={17}/></Button></div>
+        <div className="profile-top"><span className="flex items-center gap-2"><Scissors size={18}/> <b dir="ltr">arad.barber</b></span><Button size="icon" variant="ghost" aria-label="اشتراک لینک نمونه" onClick={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/landing/#demo`); setCopied(true); } catch { setCopied(false); } }}><Share2 size={17}/></Button></div>
         {copied && <p className="copy-notice" role="status">لینک نمونه کپی شد.</p>}
         <div className="profile-info">
           <button className="avatar-ring" onClick={() => setStory(0)} aria-label="دیدن استوری نمونه آراد"><img src={pictures[0]} width={74} height={74} alt="تصویرسازی آرایشگر نمونه" /></button>
@@ -39,9 +49,9 @@ export function ProductDemo() {
         </div>
         <div className="profile-actions"><Button size="sm" onClick={() => changeView("services")}><CalendarDays/> انتخاب خدمات و نوبت</Button><Button variant="outline" size="sm" onClick={() => changeView("calendar")}><Clock3/> وقت‌های آزاد</Button></div>
         <div className="stories">{["نمونه‌کار", "حال‌وهوای ما", "خدمات"].map((title,index) => <button key={title} onClick={() => index === 2 ? changeView("services") : setStory(index === 0 ? 1 : 2)}><span className={cn("story-circle", index === 2 && "story-service")}>{index === 2 ? <Scissors size={21}/> : <img src={pictures[index === 0 ? 1 : 2]} width={50} height={50} alt=""/>}</span><span>{title}</span></button>)}</div>
-        <div className="profile-tabs" role="tablist" aria-label="بخش‌های پروفایل نمونه">{([{ key:"posts", label:"نمونه‌کار", icon:Grid3X3 },{ key:"services", label:"خدمات", icon:Scissors },{ key:"calendar", label:"نوبت‌ها", icon:CalendarDays }] as const).map(tab => <button key={tab.key} role="tab" id={`tab-${tab.key}`} aria-controls={`panel-${tab.key}`} aria-selected={view===tab.key} onClick={() => changeView(tab.key)}><tab.icon size={15}/>{tab.label}</button>)}</div>
+        <div className="profile-tabs" role="tablist" aria-label="بخش‌های پروفایل نمونه">{([{ key:"posts", label:"نمونه‌کار", icon:Grid3X3 },{ key:"services", label:"خدمات", icon:Scissors },{ key:"calendar", label:"نوبت‌ها", icon:CalendarDays }] as const).map(tab => <button key={tab.key} role="tab" id={`tab-${tab.key}`} aria-controls={`panel-${tab.key}`} aria-selected={view===tab.key} tabIndex={view===tab.key?0:-1} onKeyDown={event=>tabKey(event,tab.key)} onClick={() => changeView(tab.key)}><tab.icon size={15}/>{tab.label}</button>)}</div>
         <m.div key={view} initial={{ opacity: 0, y: reducedMotion ? 0 : 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .18 }} className="profile-content" id={`panel-${view}`} role="tabpanel" aria-labelledby={`tab-${view}`}>
-          {view === "posts" && <><div className="post-grid">{[...pictures, pictures[1], pictures[2], pictures[0]].map((src,index) => <button key={index} aria-label={`دیدن نمونه‌کار ${fa(index+1)}`} onClick={() => setStory(index%3)}><img src={src} width={150} height={180} alt={titles[index%3]}/>{index===0 && <span><Heart size={13}/></span>}</button>)}</div><p className="demo-hint">روی «خدمات» بزن و رزرو نمونه را امتحان کن.</p></>}
+          {view === "posts" && <><div className="post-grid">{[...pictures, pictures[1], pictures[2], pictures[0]].map((src,index) => <button key={index} aria-label={`دیدن نمونه‌کار ${fa(index+1)}`} onClick={() => setStory(index%3)}><img src={src} width={150} height={150} alt={titles[index%3]}/></button>)}</div><p className="demo-hint">روی «خدمات» بزن و رزرو نمونه را امتحان کن.</p></>}
           {view === "services" && <div className="service-list"><p className="panel-caption">خدمات دلخواهت را انتخاب کن</p>{services.map(service => <button className={cn("service-row", selected.includes(service.id) && "selected")} aria-pressed={selected.includes(service.id)} onClick={() => toggle(service.id)} key={service.id}><span className="service-check">{selected.includes(service.id) ? <Check size={14}/> : <Plus size={14}/>}</span><span className="grow text-start"><b>{service.name}</b><small>{fa(service.minutes)} دقیقه · بیعانه {fa(service.depositPercent)}٪</small></span><span className="service-price">{toman(service.priceRial)}<small>تومان</small></span></button>)}<div className="selection-summary" aria-live="polite"><span>{fa(summary.minutes)} دقیقه</span><b>{toman(summary.total)} تومان</b></div><Button className="w-full" disabled={!selected.length} onClick={() => changeView("calendar")}>انتخاب زمان <ArrowLeft/></Button></div>}
           {view === "calendar" && <div className="calendar-panel"><p className="panel-caption">زمان کافی برای {fa(summary.minutes)} دقیقه خدمات</p><div className="day-options">{["شنبه، روز نمونه اول", "یکشنبه، روز نمونه دوم"].map((title,index) => <button aria-pressed={day===index} className={cn(day===index && "active")} key={title} onClick={() => {setDay(index);setSlot(null);}}>{title.split("،")[0]}</button>)}</div><div className="time-options">{slots.map(start => <button aria-pressed={slot===start} className={cn(slot===start && "active")} onClick={() => setSlot(start)} key={start}>{clock(start)}</button>)}</div>{!selected.length && <p className="text-xs text-muted-foreground">اول یک خدمت انتخاب کن.</p>}<Button className="w-full" disabled={slot===null} onClick={() => setCheckout(true)}>دیدن جزئیات رزرو <ChevronLeft/></Button><p className="demo-hint">زمان‌های نمونه؛ نوبتی در تقویم واقعی ثبت نمی‌شود.</p></div>}
         </m.div>

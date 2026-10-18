@@ -92,3 +92,15 @@ These remain contract gaps for owning implementation cards. V1-01 evidence recor
 new endpoints and schema changes belong to their implementing task, with
 generated types updated together. No parent workspace files are required to
 determine scope, commercial policy or the task execution protocol.
+
+## GTM extension, 2026-10-18
+
+Current additions are tracked separately in [GTM state](../gtm-v1/state.json):
+optional tenant sites, private customer note/history, service-cohort reports,
+share/QR starter kit, marketing/pricing/help and reversible plan interest. The
+implemented API inventory is now 84 operations; six new provider operations
+(client detail/history/note, business report, interest read/write) are included
+in the security route matrix: 63 private routes, 36 mutations. The baseline counts
+above retain their historical meaning. Automatic profile-view collection has
+been disabled; the optional first-party collector and governed marketing report
+are not yet implemented. GTM fixtures do not close existing production gates.

@@ -67,7 +67,7 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
   const f = await fixture(page, 'create');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/provider/profile/');
-  await page.getByRole('button', { name: 'پست تازه', exact: true }).click();
+  await page.getByRole('button', { name: 'نمونه‌کار تازه', exact: true }).click();
   const dialog = page.getByRole('dialog'), caption = dialog.getByRole('textbox', { name: 'توضیح', exact: true }), file = dialog.getByLabel('انتخاب عکس');
   await file.setInputFiles({ name: 'portfolio.png', mimeType: 'image/png', buffer: image });
   await caption.fill('پیش‌نویس نگه‌داشته');
@@ -95,7 +95,7 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
 
   await retry.click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'ویرایش پست پیش‌نویس نگه‌داشته', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ویرایش نمونه‌کار پیش‌نویس نگه‌داشته', exact: true })).toBeVisible();
   expect(f.uploads).toHaveLength(2); // The accepted asset is reused after the content response is lost.
   expect(f.commands).toHaveLength(2); expect(f.commands[0].key).toBeTruthy();
   expect(f.commands[0]).toEqual(f.commands[1]);
@@ -108,7 +108,7 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
 test('existing content deletion retries the original DELETE and version after a lost response', async ({ page }) => {
   const f = await fixture(page, 'delete');
   await page.goto('/provider/profile/');
-  await page.getByRole('button', { name: 'ویرایش پست ' + existing.caption, exact: true }).click();
+  await page.getByRole('button', { name: 'ویرایش نمونه‌کار ' + existing.caption, exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'حذف', exact: true }).click();
   await dialog.getByRole('button', { name: 'تأیید حذف محتوا', exact: true }).click();

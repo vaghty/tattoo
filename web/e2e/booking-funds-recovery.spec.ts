@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function fixture(page: Page) {
-  const state = { fail: '' as '' | 'wallet' | 'money', settlement: false, online: '200000', walletReads: 0, moneyReads: 0, receiptReads: 0 };
+  const state = { fail: '' as '' | 'money', settlement: false, online: '200000', walletReads: 0, moneyReads: 0, receiptReads: 0 };
   const mutations: string[] = [];
   const quote = {
     business_id: 'biz_fixture', username: 'arad', business_name: 'آرایشگاه آراد', address: 'نشانی نمونه', workspace_version: 1,
@@ -41,18 +41,18 @@ async function fixture(page: Page) {
     }
     if (path === '/v1/customer/wallet') {
       state.walletReads++;
-      return state.fail === 'wallet' ? unavailable() : send({ available_rial: '2000000', held_rial: '0', transactions: [], payments: [], outgoing: [], payments_enabled: true, refunds_enabled: true });
+      return send({ available_rial: '2000000', held_rial: '0', transactions: [], payments: [], outgoing: [], payments_enabled: true, refunds_enabled: true });
     }
     if (path === '/v1/customer/bookings/apt_fixture/money') {
       state.moneyReads++;
-      return state.fail === 'money' ? unavailable() : send({ total_rial: '1000000', online_rial: state.online, offline_rial: '0', settlement_requested: state.settlement });
+      return state.fail === 'money' ? unavailable() : send({ total_rial: '1000000', online_rial: state.online, offline_rial: '0', settlement_requested: state.settlement, available_rial:'2000000', payments_enabled:true, refunds_enabled:true, pending_payment:null });
     }
     return send({ code: 'request.not_found', message: 'پیدا نشد', request_id: 'fixture' }, 404);
   });
   return { state, mutations };
 }
 
-for (const failure of ['wallet', 'money'] as const) {
+for (const failure of ['money'] as const) {
   test(`${failure} read failure ends loading and an explicit retry restores booking funds`, async ({ page }, info) => {
     const f = await fixture(page);
     f.state.fail = failure;
@@ -72,7 +72,7 @@ for (const failure of ['wallet', 'money'] as const) {
     await expect(funds.getByText('در حال بررسی موجودی…', { exact: true })).toHaveCount(0);
     await expect(funds.locator('.money-row').filter({ hasText: 'پرداخت آنلاین' })).toContainText('۲۰٬۰۰۰ تومان');
     await expect(funds.getByRole('link', { name: 'مشاهدهٔ کیف پول و نوبت‌ها' })).toBeVisible();
-    expect(f.state.walletReads).toBe(2);
+    expect(f.state.walletReads).toBe(0);
     expect(f.state.moneyReads).toBe(2);
     expect(f.mutations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

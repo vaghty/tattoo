@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path"
@@ -18,6 +19,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"vaghty.com/barbers/internal/httpapi"
 	"vaghty.com/barbers/internal/jobs"
+	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
 	"vaghty.com/barbers/migrations"
@@ -209,6 +211,7 @@ func routesWithReadiness(ready func(context.Context) readinessStatus, directory 
 	mux := http.NewServeMux()
 	if len(auth) > 0 && auth[0] != nil {
 		auth[0].Register(mux)
+		registerDiscoveryMetadata(mux, auth[0])
 	}
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, http.StatusOK, "ok")
@@ -237,18 +240,38 @@ func routesWithReadiness(ready func(context.Context) readinessStatus, directory 
 			return
 		}
 		name := path.Clean("/" + r.URL.Path)
+		site := publicsite.From(r.Context())
+		if site.ApexOrigin != "" && !site.Tenant && name == "/booking" && r.URL.Query().Get("id") == "" && r.URL.Query().Get("business") != "" {
+			profile, err := auth[0].Shop.PublicUsername(r.Context(), r.URL.Query().Get("business"))
+			if err == nil {
+				if origin := auth[0].Sites.TenantOrigin(profile.Username); origin != "" {
+					query := url.Values{"business": []string{profile.Username}}
+					for _, key := range []string{"services", "date", "start"} {
+						if values := r.URL.Query()[key]; len(values) == 1 && len(values[0]) <= 512 {
+							query.Set(key, values[0])
+						}
+					}
+					w.Header().Set("Cache-Control", "no-store")
+					http.Redirect(w, r, origin+"/booking/?"+query.Encode(), http.StatusTemporaryRedirect)
+					return
+				}
+			}
+		}
 		for _, part := range strings.Split(name, "/") {
 			if strings.HasPrefix(part, ".") {
 				http.NotFound(w, r)
 				return
 			}
 		}
-		if strings.HasPrefix(name, "/business/@") {
+		if strings.HasPrefix(name, "/business/@") || (site.Tenant && (name == "/" || name == "/business")) {
 			if len(auth) == 0 || auth[0] == nil || auth[0].Shop == nil {
 				http.NotFound(w, r)
 				return
 			}
 			handle := strings.TrimPrefix(name, "/business/@")
+			if site.Tenant && (name == "/" || name == "/business") {
+				handle = site.Username
+			}
 			profile, err := auth[0].Shop.PublicUsername(r.Context(), handle)
 			if err != nil {
 				w.Header().Set("Cache-Control", "no-store")
@@ -260,12 +283,31 @@ func routesWithReadiness(ready func(context.Context) readinessStatus, directory 
 				return
 			}
 			canonical := "/business/@" + profile.Username
-			if r.URL.Path != canonical {
+			if auth[0].Sites != nil {
+				urls := auth[0].Sites.Site(r.Host, profile.ID, profile.Username, profile.Published)
+				urls.Tenant = site.Tenant
+				site = urls
+				if site.Tenant {
+					canonical = site.ApexOrigin + "/business/@" + profile.Username
+					if site.TenantOrigin != "" {
+						canonical = site.TenantOrigin + "/"
+					}
+				}
+			}
+			current := r.URL.Path
+			if site.Tenant {
+				current = site.RequestOrigin + r.URL.Path
+			}
+			if current != canonical {
 				w.Header().Set("Cache-Control", "no-store")
 				http.Redirect(w, r, canonical, http.StatusTemporaryRedirect)
 				return
 			}
-			servePublicProfile(w, r, directory+"/business/index.html", auth[0].Origin, profile)
+			if auth[0].Sites != nil {
+				servePublicProfile(w, r, directory+"/business/index.html", auth[0].Origin, profile, site)
+			} else {
+				servePublicProfile(w, r, directory+"/business/index.html", auth[0].Origin, profile)
+			}
 			return
 		}
 		file, err := os.Open(directory + name)
@@ -284,6 +326,16 @@ func routesWithReadiness(ready func(context.Context) readinessStatus, directory 
 			}
 			return
 		}
+		if site.ApexOrigin != "" {
+			shell := directory + name
+			if strings.HasSuffix(r.URL.Path, "/") {
+				shell = strings.TrimSuffix(shell, "/") + "/index.html"
+			}
+			if strings.HasSuffix(shell, ".html") {
+				serveSiteShell(w, r, shell, site)
+				return
+			}
+		}
 		if strings.HasPrefix(name, "/_next/static/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		} else if strings.HasPrefix(name, "/fonts/") || name == "/logo.svg" || name == "/icon-192.png" || name == "/icon-512.png" {
@@ -300,7 +352,11 @@ func routesWithReadiness(ready func(context.Context) readinessStatus, directory 
 		}
 		files.ServeHTTP(w, r)
 	})
-	return httpapi.Middleware(mux)
+	var handler http.Handler = mux
+	if len(auth) > 0 && auth[0] != nil {
+		handler = auth[0].SiteBoundary(handler)
+	}
+	return httpapi.Middleware(handler)
 }
 
 func respond(w http.ResponseWriter, status int, message string) {

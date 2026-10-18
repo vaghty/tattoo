@@ -14,14 +14,16 @@ import { createClient, commandKey, RequestError } from '@/lib/api/client';
 import { authClient } from '@/lib/api/auth';
 import type { AuthProfile, Workspace } from '@/lib/api/contract';
 import type { Booking, Quote, QuoteInput } from './types';
-import { CustomerAuth } from './customer-auth';
+// Customer authentication is needed only after the public service/time review.
+const CustomerAuth=dynamic(()=>import('./customer-auth').then(m=>m.CustomerAuth),{ssr:false,loading:()=> <p role="status">در حال بررسی حساب مشتری…</p>});
 import { toman, addDays, persianDate } from './format';
 import { today } from '@/lib/format';
+import { getPublicSite, publicProfileURL, platformURL } from '@/lib/public-site';
 const titles=['چه خدماتی می‌خواهی؟','چه زمانی برایت مناسب است؟','جزئیات نوبت','تأیید شماره برای ثبت نوبت','تأیید نهایی نوبت','نوبتت ثبت شد'];
 type PublicWorkspace=Workspace&{username?:string};
-export function BookingJourney(){const search=useSearchParams(),id=search.get('id')??'';return <Journey key={id?'receipt:'+id:'business:'+(search.get('business')??'')}/>}
+export function BookingJourney(){const search=useSearchParams(),id=search.get('id')??'';return <Journey key={id?'receipt:'+id:'business:'+(search.get('business')??getPublicSite()?.username??'')}/>}
 function Journey(){
- const search=useSearchParams(),handle=search.get('business')??'',receiptID=search.get('id')??'';
+ const search=useSearchParams(),handle=search.get('business')??getPublicSite()?.username??'',receiptID=search.get('id')??'';
  const api=useRef(createClient()),customer=useRef(authClient('customer')),heading=useRef<HTMLHeadingElement>(null),lock=useRef(false),intent=useRef<{key:string;body:unknown}|null>(null),confirmKey=useRef(''),customerID=useRef(''),sessionEpoch=useRef(0),receiptRead=useRef<AbortController|null>(null),revalidate=useRef<()=>void>(()=>{});
  const [shop,setShop]=useState<PublicWorkspace|null>(null),[ids,setIDs]=useState<string[]>([]),[date,setDate]=useState(today),[start,setStart]=useState(''),[slots,setSlots]=useState<{start:string;end:string}[]>([]),[quote,setQuote]=useState<Quote|null>(null),[booking,setBooking]=useState<Booking|null>(null),[step,setStep]=useState(0),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState<Error|null>(null),[now,setNow]=useState(Date.now()),[reload,setReload]=useState(0),[receiptAuth,setReceiptAuth]=useState(false),[draftReady,setDraftReady]=useState(false),[prepayment,setPrepayment]=useState(''),[protectedBlocked,setProtectedBlocked]=useState(false);
  function beginReceiptRead(){receiptRead.current?.abort();const controller=new AbortController();receiptRead.current=controller;return controller}
@@ -65,7 +67,7 @@ function Journey(){
  function hold(){void run(async()=>{if(!quote)return;const epoch=sessionEpoch.current;if(!intent.current)intent.current={key:commandKey(),body:{username:handle,quote:input,quote_token:quote.token}};const b=await customer.current.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);window.history.replaceState(null,'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());setStep(4)})}
  function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.current.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
  const expired=booking?.hold_expires_at?now>=Date.parse(booking.hold_expires_at):false,seconds=booking?.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;
- const username=quote?.username??shop?.username??handle,publicURL=username?'/business/@'+encodeURIComponent(username):receiptID?'/wallet/':'/';
+ const username=quote?.username??shop?.username??handle,publicURL=username?(getPublicSite()?.tenant?'/':publicProfileURL(username)):receiptID?platformURL('/wallet/'):'/';
  const viewEpoch=sessionEpoch.current;
  const complete=booking&&['confirmed','in_progress','completed'].includes(booking.status);
  const receiptTitle=booking?.status==='completed'?'نوبت انجام شد':booking?.status==='in_progress'?'نوبت در حال انجام است':booking?.status==='cancelled'?'نوبت لغو شده است':complete?titles[5]:'وضعیت نوبت';

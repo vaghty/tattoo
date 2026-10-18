@@ -174,7 +174,7 @@ func TestPublicUsernameStaticShell(t *testing.T) {
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "نام عمومی تازه | وقتی") || strings.Contains(w.Body.String(), "private-script") {
 		t.Fatal("republication returned stale profile metadata", w.Code, w.Body.String())
 	}
-	renamed := "new_" + username[7:]
+	renamed := "new-" + username[7:]
 	if _, err = store.RenameUsername(ctx, session.Principal, identity.NewID("rename"), version, renamed); err != nil {
 		t.Fatal(err)
 	}

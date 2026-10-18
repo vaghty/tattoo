@@ -6,8 +6,8 @@ import { SessionProvider } from '@/components/auth/session-provider';
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vaghty.com"),
-  title: "وقتی | وقت خوب برای خودت",
-  description: "وقتی؛ پلتفرم رزرو آنلاین نوبت آرایشگاه و خدمات زیبایی. مدیریت نوبت‌ها، خدمات و صفحهٔ اختصاصی آرایشگاه.",
+  title: "وقتی | نوبت‌دهی آنلاین برای آرایشگرها",
+  description: "صفحهٔ اختصاصی آرایشگاه، رزرو آنلاین، تقویم و مدیریت مشتری‌ها. ابزارهای پایه رایگان؛ خدمات و برنامهٔ کاری در اختیار آرایشگر.",
   icons: { icon: "/logo.svg", apple: "/icon-192.png" },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "وقتی", statusBarStyle: "default" },

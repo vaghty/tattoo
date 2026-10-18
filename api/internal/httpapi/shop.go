@@ -179,14 +179,10 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		send(w, r, out, e)
 	})
 	mux.Handle("POST /v1/public/business/{id}/view", Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		visitor := cookie(r, "barbers_visitor")
-		if len(visitor) < 20 || len(visitor) > 100 {
-			visitor = identity.NewID("visitor")
-			http.SetCookie(w, &http.Cookie{Name: "barbers_visitor", Value: visitor, Path: "/v1/public/", MaxAge: 2592000, HttpOnly: true, Secure: a.Secure, SameSite: http.SameSiteLaxMode})
-		}
-		if e := s.View(r.Context(), r.PathValue("id"), visitor); e != nil {
-			shopFail(w, r, e)
-			return
+		// Compatibility for older clients: optional measurement stays disabled
+		// until V1-27/29 provides trusted consent. Never mint a visitor identifier.
+		if cookie(r, "barbers_visitor") != "" {
+			http.SetCookie(w, &http.Cookie{Name: "barbers_visitor", Value: "", Path: "/v1/public/", MaxAge: -1, HttpOnly: true, Secure: a.Secure, SameSite: http.SameSiteLaxMode})
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(204)
@@ -204,7 +200,7 @@ func shopFail(w http.ResponseWriter, r *http.Request, e error) {
 	status, code, message := 500, "shop.unavailable", "ارتباط برقرار نشد. وضعیت را دوباره بررسی کنید."
 	switch {
 	case errors.Is(e, shop.ErrUsernameInvalid):
-		status, code, message = 400, "shop.username_invalid", "نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد و با حرف شروع شود."
+		status, code, message = 400, "shop.username_invalid", "نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا خط تیره باشد؛ با حرف شروع شود و با حرف یا عدد پایان بگیرد."
 	case errors.Is(e, shop.ErrUsernameTaken):
 		status, code, message = 409, "shop.username_taken", "این نام کاربری قبلاً انتخاب شده است."
 	case errors.Is(e, shop.ErrUsernameCooldown):

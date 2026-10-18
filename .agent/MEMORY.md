@@ -134,3 +134,14 @@
   appears only in its own tab. Real posts/services provide the only counts. Wallet bookings failures and
   portfolio failures must remain distinct from successful empty results. See
   docs/frontend-refinement-implementation.md and export-only refinement.spec.ts.
+
+- GTM implementation (2026-10-18): see docs/gtm-v1/README.md/state.json and evidence.
+  Solo owner/resource/location first; teams/chat/subscriptions are roadmap. New
+  landing/pricing/help, explicit future-plan interest, encrypted customer notes
+  and history, service-cohort reports, publication share kit/QR and optional
+  username subdomains. Migrations019–021 additive; do not edit applied bytes.
+  Subdomains default off, configured APP_ORIGIN + TENANT_BASE_DOMAIN; retain
+  aliases and existing booking obligations. Optional profile-view collection is
+  disabled; no analytics identifiers are created. V1-29/30 remain separate work.
+  Policies/support and live DNS/TLS/vendor/device/operational acceptance remain
+  release gates. No app servers or live sends/deploys started by agents.

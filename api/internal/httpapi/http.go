@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"vaghty.com/barbers/internal/publicsite"
 )
 
 type requestKey struct{}
@@ -83,7 +84,11 @@ func Version(w http.ResponseWriter, r *http.Request) (int64, bool) {
 // browser mutation originated in this app. Vendor callbacks use separate routes.
 func Origin(origin string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" && (r.Header.Get("Origin") != origin || r.Header.Get("Sec-Fetch-Site") == "cross-site") {
+		expected := origin
+		if site := publicsite.From(r.Context()); site.RequestOrigin != "" {
+			expected = site.RequestOrigin
+		}
+		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" && (r.Header.Get("Origin") != expected || r.Header.Get("Sec-Fetch-Site") == "cross-site") {
 			Fail(w, r, 403, "request.origin", "این درخواست از نشانی مجاز ارسال نشده است.")
 			return
 		}

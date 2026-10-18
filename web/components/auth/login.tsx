@@ -6,7 +6,8 @@ import { AppShell } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { createClient, RequestError } from '@/lib/api/client';
-import { notifySession, safeNext } from '@/lib/api/auth';
+import { notifySession } from '@/lib/api/auth';
+import { safeNext } from '@/lib/safe-next';
 import { useSession } from './session-provider';
 import type { AuthProfile, OTPChallenge } from '@/lib/api/contract';
 

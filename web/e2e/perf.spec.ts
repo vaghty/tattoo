@@ -133,7 +133,7 @@ test.describe('server-rendered first paint', () => {
     await anonymousFixture(page);
     await page.goto('/landing/');
     await expect(page.locator('.hero h1')).toBeVisible();
-    await expect(page.locator('.site-header .brand')).toBeVisible();
+    await expect(page.locator('.mkt-header .mkt-brand')).toBeVisible();
   });
   // Root is deliberately neutral until identity resolves; the public landing stays crawlable.
   test('root renders a neutral loading screen without JavaScript', async ({ page }) => {

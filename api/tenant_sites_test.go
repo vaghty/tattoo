@@ -1,0 +1,199 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"vaghty.com/barbers/internal/httpapi"
+	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/money"
+	"vaghty.com/barbers/internal/publicsite"
+	"vaghty.com/barbers/internal/shop"
+	"vaghty.com/barbers/internal/sms"
+	"vaghty.com/barbers/migrations"
+)
+
+func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL required")
+	}
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = migrations.Apply(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	ident, err := identity.New(db, bytes.Repeat([]byte{51}, 32), sms.TestSender{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ident.UseTestCode("123456")
+	login := func(realm string) identity.Session {
+		phone := fmt.Sprintf("+989%09d", time.Now().UnixNano()%1000000000)
+		challenge, e := ident.Request(ctx, realm, phone, phone)
+		if e != nil {
+			t.Fatal(e)
+		}
+		session, e := ident.Verify(ctx, realm, challenge.ID, "123456")
+		if e != nil {
+			t.Fatal(e)
+		}
+		return session
+	}
+	ownerA, ownerB, customer := login("provider"), login("provider"), login("customer")
+	type business struct{ id, name, booking, payment string }
+	create := func(owner identity.Session, offset int) business {
+		b := business{id: identity.NewID("biz"), booking: identity.NewID("apt"), payment: identity.NewID("pay")}
+		if err = db.QueryRow(ctx, `INSERT INTO businesses(id,owner_id,document,published) VALUES($1,$2,'{"name":"آرایشگاه نمونه","bio":"برای مشتری‌های خودمان","services":[],"week":[]}',true) RETURNING username`, b.id, owner.Principal).Scan(&b.name); err != nil {
+			t.Fatal(err)
+		}
+		client := identity.NewID("cli")
+		if _, err = db.Exec(ctx, `INSERT INTO shop_clients(id,business_id,name,phone_key,phone_cipher) VALUES($1,$2,'private-client',$3,$3)`, client, b.id, []byte(client)); err != nil {
+			t.Fatal(err)
+		}
+		quote, _ := json.Marshal(map[string]string{"business_id": b.id, "username": b.name})
+		start := time.Now().Add(time.Duration(24+offset) * time.Hour)
+		if _, err = db.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,customer_id,service_id,service_name,price_rial,starts_at,ends_at,status,payment_mode,checkout) VALUES($1,$2,$3,$4,'s','service',1000000,$5,$6,'confirmed','wallet',$7)`, b.booking, b.id, client, customer.Principal, start, start.Add(30*time.Minute), quote); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = db.Exec(ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,booking_id,amount,return_host,return_business_id) VALUES($1,'customer',$2,'booking',$3,200000,$4,$5)`, b.payment, customer.Principal, b.booking, b.name+".vaghty.test", b.id); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	a, b := create(ownerA, 0), create(ownerB, 2)
+	config, err := publicsite.New("https://vaghty.test", "vaghty.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	for _, name := range []string{"", "business", "booking", "payment", "provider"} {
+		if err = os.MkdirAll(filepath.Join(directory, name), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(filepath.Join(directory, name, "index.html"), []byte(`<html><head><title>shell</title></head><body>exported-shell</body></html>`), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	auth := &httpapi.Auth{Service: ident, Shop: &shop.Store{DB: db, Identity: ident}, Money: &money.Store{DB: db, Origin: config.Origin, PaymentsEnabled: true, RefundsEnabled: true}, Origin: config.Origin, Secure: true, Sites: config}
+	handler := routes(func(context.Context) error { return nil }, directory, auth)
+	request := func(method, host, path, origin, body string, session *identity.Session) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, "https://"+host+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		if origin != "" {
+			r.Header.Set("Origin", origin)
+		}
+		if session != nil {
+			r.AddCookie(&http.Cookie{Name: session.Realm + "_session", Value: session.Access})
+			r.Header.Set("X-CSRF-Token", session.CSRF)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	host := a.name + ".vaghty.test"
+	for _, tc := range []struct {
+		host, path string
+		code       int
+	}{
+		{host, "/", 200}, {"vaghty.test", "/business/@" + a.name, 200},
+		{host, "/provider/", 404}, {host, "/v1/provider/profile", 404},
+		{host, "/v1/public/businesses/" + b.name, 404}, {host, "/v1/public/content?id=" + b.id, 404},
+		{host, "/v1/public/business?id=" + b.id, 404}, {host, "/booking/?business=" + b.name, 404},
+		{"unknown.vaghty.test", "/", 404}, {"www.vaghty.test", "/", 404}, {host + ".evil.test", "/", 404},
+	} {
+		t.Run(tc.host+tc.path, func(t *testing.T) {
+			w := request("GET", tc.host, tc.path, "", "", nil)
+			if w.Code != tc.code {
+				t.Fatalf("got %d %s", w.Code, w.Body.String())
+			}
+		})
+	}
+	w := request("GET", host, "/", "", "", nil)
+	if !strings.Contains(w.Body.String(), `href="https://`+host+`/"`) || !strings.Contains(w.Body.String(), `id="vaghty-site"`) || strings.Contains(w.Body.String(), "private-client") {
+		t.Fatal("incorrect tenant shell", w.Body.String())
+	}
+	w = request("GET", "vaghty.test", "/booking/?business="+a.name+"&services=s&date=2026-10-18&start=10%3A00&return=https://evil.test", "", "", nil)
+	if w.Code != 307 || !strings.HasPrefix(w.Header().Get("Location"), "https://"+host+"/booking/?") || strings.Contains(w.Header().Get("Location"), "evil") {
+		t.Fatal("new journey redirect", w.Code, w.Header())
+	}
+	for _, origin := range []string{"https://" + b.name + ".vaghty.test", "https://vaghty.test", ""} {
+		w = request("POST", host, "/v1/customer/auth/otp/request", origin, `{"phone":"09120000000"}`, nil)
+		if w.Code != 403 {
+			t.Fatalf("sibling/missing Origin accepted %s %d", origin, w.Code)
+		}
+	}
+	// One customer owns both bookings: tenant scoping must still reject the other shop.
+	for _, path := range []string{"/v1/customer/bookings/" + b.booking, "/v1/customer/bookings/" + b.booking + "/money", "/v1/customer/payments/" + b.payment, "/v1/customer/wallet", "/v1/customer/bookings"} {
+		w = request("GET", host, path, "", "", &customer)
+		if w.Code != 404 {
+			t.Fatalf("foreign/global data %s %d %s", path, w.Code, w.Body.String())
+		}
+	}
+	w = request("GET", host, "/v1/customer/bookings/"+a.booking+"/money", "", "", &customer)
+	if w.Code != 200 || strings.Contains(w.Body.String(), b.payment) || !strings.Contains(w.Body.String(), a.payment) || strings.Contains(w.Body.String(), "transactions") {
+		t.Fatal("booking money scope", w.Code, w.Body.String())
+	}
+	w = request("POST", host, "/v1/customer/bookings", "https://"+host, `{"username":"`+b.name+`","quote":{},"quote_token":"invalid"}`, &customer)
+	if w.Code != 404 {
+		t.Fatal("foreign checkout body", w.Code, w.Body.String())
+	}
+	newName := "new-" + a.name[7:]
+	if _, err = auth.Shop.RenameUsername(ctx, ownerA.Principal, identity.NewID("key"), 1, newName); err != nil {
+		t.Fatal(err)
+	}
+	w = request("GET", host, "/", "", "", nil)
+	if w.Code != 307 || w.Header().Get("Location") != "https://"+newName+".vaghty.test/" {
+		t.Fatal("old host lost canonical redirect", w.Code, w.Header())
+	}
+	if w = request("GET", host, "/booking/?id="+a.booking, "", "", nil); w.Code != 200 {
+		t.Fatal("rename stranded old receipt", w.Code)
+	}
+	if _, err = db.Exec(ctx, `UPDATE businesses SET published=false WHERE id=$1`, a.id); err != nil {
+		t.Fatal(err)
+	}
+	if w = request("GET", host, "/", "", "", nil); w.Code != 404 {
+		t.Fatal("unpublished profile visible", w.Code)
+	}
+	for _, path := range []string{"/booking/?id=" + a.booking, "/v1/customer/bookings/" + a.booking + "/money", "/v1/customer/payments/" + a.payment} {
+		if w = request("GET", host, path, "", "", &customer); w.Code != 200 {
+			t.Fatal("unpublish stranded recovery", path, w.Code, w.Body.String())
+		}
+	}
+	w = request("GET", "vaghty.test", "/v1/payments/return?id="+a.payment+"&return=https://evil.test", "", "", nil)
+	if w.Code != 303 || w.Header().Get("Location") != "https://"+host+"/payment/?realm=customer&id="+a.payment {
+		t.Fatal("wrong continuation", w.Code, w.Header())
+	}
+	var state string
+	if err = db.QueryRow(ctx, `SELECT state FROM money_payments WHERE id=$1`, a.payment).Scan(&state); err != nil || state != "created" {
+		t.Fatal("callback changed financial truth", state, err)
+	}
+	// Host-only cookie attributes are preserved for a fresh tenant login.
+	challenge, e := ident.Request(ctx, "customer", fmt.Sprintf("+989%09d", time.Now().UnixNano()%1000000000), identity.NewID("ip"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	w = request("POST", host, "/v1/customer/auth/otp/verify", "https://"+host, `{"challenge_id":"`+challenge.ID+`","code":"123456"}`, nil)
+	if w.Code != 200 {
+		t.Fatal("tenant OTP", w.Code, w.Body.String())
+	}
+	for _, cookie := range w.Result().Cookies() {
+		if cookie.Domain != "" || !cookie.Secure || cookie.SameSite != http.SameSiteLaxMode {
+			t.Fatal("shared or insecure cookie", cookie.Name)
+		}
+	}
+}

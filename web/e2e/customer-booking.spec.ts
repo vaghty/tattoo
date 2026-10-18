@@ -39,7 +39,7 @@ async function setup(page:Page,{empty=false,conflict=false,walletMode=false}={})
    booking={id:'apt_test',status:'held',quote:quote(route.request().postDataJSON().quote),hold_expires_at:new Date(Date.now()+300000).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};return send(booking);
   }
   if(path==='/v1/customer/wallet')return send({available_rial:'2000000',held_rial:'0',transactions:[],payments:[],outgoing:[],payments_enabled:true,refunds_enabled:true});
-  if(path==='/v1/customer/bookings/apt_test/money')return send({total_rial:booking.quote.total_rial,online_rial:booking.status==='confirmed'?booking.quote.prepayment_rial:'0',offline_rial:'0',settlement_requested:false});
+  if(path==='/v1/customer/bookings/apt_test/money')return send({total_rial:booking.quote.total_rial,online_rial:booking.status==='confirmed'?booking.quote.prepayment_rial:'0',offline_rial:'0',settlement_requested:false,available_rial:'2000000',payments_enabled:true,refunds_enabled:true,pending_payment:null});
   if(path==='/v1/customer/bookings/apt_test/fund'){
    expect(route.request().postDataJSON()).toEqual({wallet_rial:'800000',topup_rial:'0',settlement:false});
    booking={...booking,status:'confirmed',payment_status:'paid',hold_expires_at:null};

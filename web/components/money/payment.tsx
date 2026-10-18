@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { platformURL } from '@/lib/site-context';
 import { ProviderGate } from '@/components/provider/shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
@@ -39,6 +40,6 @@ function PaymentPanel({api,realm,id}:{api:MoneyAPI;realm:string;id:string}){cons
   document.addEventListener('visibilitychange',visibility);window.addEventListener('offline',pause);
   return()=>{live=false;pause();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('offline',pause)};
  },[api,realm,id,revision]);
- const back=realm==='provider'?(payment?.purpose==='sms'?'/provider/campaigns/':'/provider/money/'):'/wallet/';
+ const back=realm==='provider'?(payment?.purpose==='sms'?'/provider/campaigns/':'/provider/money/'):platformURL('/wallet/');
  return <section className="money-card money-payment"><h2>وضعیت پرداخت</h2><RequestState error={error} retry={()=>setRevision(v=>v+1)}/>{!payment?!error?<Skeleton label="در حال بررسی پرداخت…"/>:<Button asChild variant="outline"><Link href={back}>بازگشت به کیف پول</Link></Button>:<><strong className="money-amount">{toman(payment.amount_rial)}</strong><Status value={payment.state}/><p>{payment.state==='paid'?(payment.purpose==='sms'?'اعتبار پیامک به حسابت اضافه شد.':'اعتبار به کیف پولت اضافه شد. اگر مهلت نوبت گذشته باشد، اعتبارت برای رزرو تازه محفوظ است.'):payment.state==='failed'?'این پرداخت تأیید نشد.':'فقط پس از تأیید بانکی، پرداخت نهایی می‌شود. بستن این صفحه روند بررسی را متوقف نمی‌کند.'}</p>{payment.state==='ready'&&payment.redirect_url?<Button asChild><a href={payment.redirect_url} referrerPolicy="origin">رفتن به درگاه امن پرداخت</a></Button>:null}{payment.booking_id?<Button asChild variant="outline"><Link href={'/booking/?id='+payment.booking_id}>مشاهدهٔ وضعیت نوبت</Link></Button>:null}<Button asChild variant="outline"><Link href={back}>بازگشت به {realm==='provider'&&payment.purpose==='sms'?'پیامک‌ها':'کیف پول'}</Link></Button><small>شمارهٔ پیگیری: <bdi>{payment.id}</bdi></small></>}</section>
 }

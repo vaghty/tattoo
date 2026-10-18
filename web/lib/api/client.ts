@@ -22,7 +22,7 @@ export class RequestError extends Error {
 }
 
 export type Options = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   key?: string;
   version?: number;

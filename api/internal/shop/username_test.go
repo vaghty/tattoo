@@ -10,13 +10,13 @@ import (
 )
 
 func TestNormalizeUsername(t *testing.T) {
-	for input, want := range map[string]string{" @Username_Barber ": "username_barber", "abc": "abc", "A12": "a12"} {
+	for input, want := range map[string]string{" @Username_Barber ": "username_barber", "abc": "abc", "A12": "a12", "a-bc": "a-bc"} {
 		got, err := NormalizeUsername(input)
 		if err != nil || got != want {
 			t.Errorf("%q: %q %v", input, got, err)
 		}
 	}
-	for _, input := range []string{"ab", "1abc", "@@abc", "a-bc", "آرایشگر", "a/b", "abc.def", "abcdefghijklmnopqrstuvwxyz12345", "a bc"} {
+	for _, input := range []string{"ab", "1abc", "@@abc", "آرایشگر", "a/b", "abc.def", "abcdefghijklmnopqrstuvwxyz12345", "a bc"} {
 		if _, err := NormalizeUsername(input); err != ErrUsernameInvalid {
 			t.Errorf("accepted %q", input)
 		}
@@ -31,7 +31,7 @@ func TestUsernameAliasesCooldownAndPublication(t *testing.T) {
 		t.Fatal("invalid generated handle", w.Username)
 	}
 	old := w.Username
-	name := "barber_" + strings.ToLower(identity.NewID("u")[2:20])
+	name := "barber-" + strings.ToLower(identity.NewID("u")[2:20])
 	// Normalize the random identifier and keep the public handle within its limit.
 	key := identity.NewID("key")
 	r, err := s.RenameUsername(ctx, a, key, w.Version, name)
@@ -50,7 +50,7 @@ func TestUsernameAliasesCooldownAndPublication(t *testing.T) {
 			t.Fatalf("alias %q: %+v %v", handle, got, err)
 		}
 	}
-	if _, err = s.RenameUsername(ctx, a, identity.NewID("key"), next.Version, "another_valid_name"); !errors.Is(err, ErrUsernameCooldown) {
+	if _, err = s.RenameUsername(ctx, a, identity.NewID("key"), next.Version, "another-valid-name"); !errors.Is(err, ErrUsernameCooldown) {
 		t.Fatal(err)
 	}
 	_, err = s.Save(ctx, a, identity.NewID("key"), next.Version, Save{Document: next.Document, Published: false})
@@ -68,7 +68,7 @@ func TestUsernameConcurrentClaims(t *testing.T) {
 	_, b := fixture(t)
 	wa := saveWorkspace(t, s, a, true)
 	wb := saveWorkspace(t, s, b, true)
-	name := "barber_" + strings.ToLower(identity.NewID("u")[2:20])
+	name := "barber-" + strings.ToLower(identity.NewID("u")[2:20])
 	var wg sync.WaitGroup
 	results := make(chan error, 2)
 	for _, owner := range []struct{ actor, version int64 }{{a, wa.Version}, {b, wb.Version}} {

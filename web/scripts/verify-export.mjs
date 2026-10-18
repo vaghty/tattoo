@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 const root = resolve(import.meta.dirname, "../out");
 const budgets = JSON.parse(readFileSync(resolve(import.meta.dirname, "../perf-budgets.json"), "utf8"));
 // Add a route only when its complete feature is implemented.
-const routes = ["/wallet/", "/payment/", "/provider/money/", "/provider/campaigns/", "/unsubscribe/", "/", "/landing/", "/booking/", "/login/", "/account/", "/provider/account/", "/provider/", "/provider/setup/", "/provider/calendar/", "/provider/clients/", "/provider/services/", "/provider/hours/", "/provider/profile/", "/business/", "/discover/"];
+const routes = ["/pricing/", "/help/", "/privacy/", "/terms/", "/provider/reports/", "/wallet/", "/payment/", "/provider/money/", "/provider/campaigns/", "/unsubscribe/", "/", "/landing/", "/booking/", "/login/", "/account/", "/provider/account/", "/provider/", "/provider/setup/", "/provider/calendar/", "/provider/clients/", "/provider/services/", "/provider/hours/", "/provider/profile/", "/business/", "/discover/"];
 assert.deepEqual(
   [...routes].sort(),
   Object.keys(budgets.routes).sort(),
@@ -36,6 +36,10 @@ for (const route of routes) {
   assert(!/fonts\.googleapis|fonts\.gstatic|NEXT_PUBLIC_|process\.env/.test(html), `${route}: unresolved config or remote font`);
   for (const [, asset] of html.matchAll(/(?:src|href)="(\/_next\/static\/[^"?]+)[^"]*"/g)) {
     assert(statSync(join(root, asset)).size > 0, `${route}: missing ${asset}`);
+  }
+
+  if (route.startsWith('/provider/') || ['/login/','/account/','/booking/','/wallet/','/payment/','/unsubscribe/','/business/'].includes(route)) {
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"\/>/, `${route}: private/generic page must stay noindex`);
   }
 
   // Initial bytes a modern browser downloads: module scripts only (the

@@ -6,12 +6,13 @@ tracking tag or report job. The existing `profile_views` table counts
 business/day/browser-token observations, not identified people. Domain records
 remain the source of booking, money and promotional-SMS truth.
 
-Existing measurement is not consent-certified: `POST /v1/public/business/{id}/view`
-currently creates the `barbers_visitor` cookie and writes `profile_views` without
-the new optional-consent gate. A profile view counter is measurement, not a
-necessary booking/finance record. V1-27/29 must gate or remove that identifier and
-its optional recording before certifying denied-consent behavior on real data.
-This documentation does not claim the existing path already honors the contract.
+2026-10-18 GTM implementation: the legacy
+`POST /v1/public/business/{id}/view` is now a no-store 204 compatibility response
+with no database write or new identifier; an existing legacy visitor cookie is
+expired if sent. The public profile no longer calls it, and the home view-count
+card was removed. Historical data/schema remain unchanged. Optional collection
+stays disabled until V1-27/29; this does not install the future collector or
+certify production consent controls. Tests are recorded in docs/gtm-v1/evidence.
 
 The [current product contract](contract.md) and [free-wallet policy](../free-wallet-sms.md)
 remain authoritative. Analytics cannot introduce fees, penalties or a new use of

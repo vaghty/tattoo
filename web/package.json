@@ -20,6 +20,7 @@
     "motion": "^13.4.3",
     "next": "16.3.8",
     "postcss": "^8.5.28",
+    "qrcode-generator": "^2.0.4",
     "radix-ui": "^1.6.7",
     "react": "19.2.8",
     "react-day-picker": "9.14.0",
@@ -33,6 +34,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "jsqr": "^1.4.0",
     "typescript": "5.9.3"
   }
 }

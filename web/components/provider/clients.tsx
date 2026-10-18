@@ -10,10 +10,12 @@ import type { ShopClient, ShopClients } from '@/lib/api/contract';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 const ClientEditor = dynamic(() => import('./client-editor').then(m => m.ClientEditor), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن فرم مشتری…"/> });
+const ClientDetail = dynamic(() => import('./client-detail').then(m => m.ClientDetail), { ssr: false, loading: () => <LoadingPanel label="در حال باز کردن پروندهٔ مشتری…"/> });
 export function ClientsScreen() { return <ProviderGate title="مشتری‌های تو" active="/provider/clients/">{ctx => <Clients ctx={ctx}/>}</ProviderGate>; }
 function Clients({ ctx }: { ctx: ProviderContext }) {
   const [list, setList] = useState<ShopClients>({ items: [], next_cursor: '' }), [loading, setLoading] = useState(true), [error, setError] = useState<Error | null>(null);
   const [editing, setEditing] = useState<ShopClient | null>(null), [search, setSearch] = useState(''), [saved, setSaved] = useState(false), [showArchived, setShowArchived] = useState(false);
+  const [detailID, setDetailID] = useState<string | null>(null);
   const read = useRef<AbortController | null>(null);
   const load = useCallback(async (cursor = '') => {
     if (!ctx.workspace.id) { setLoading(false); return; }
@@ -39,10 +41,11 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
     <RequestState error={error} retry={() => void load()}/>{saved ? <p role="status" className="saved-banner">مشتری ذخیره شد.</p> : null}
     <label className="client-search">جست‌وجو در همهٔ مشتری‌ها<input type="search" maxLength={100} value={search} onChange={e => { read.current?.abort(); read.current = null; setList({ items: [], next_cursor: '' }); setLoading(true); setSearch(e.target.value); }} placeholder="نام یا شمارهٔ کامل موبایل"/></label>
     <p className="field-note">بخشی از نام یا شمارهٔ کامل موبایل را بنویس؛ جست‌وجوی بخشی از شماره پشتیبانی نمی‌شود.</p>
-    <LoadingLayer pending={loading && visible.length > 0}><div className="client-list">{visible.map(c => <article key={c.id}><span className="person-initial">{c.name.slice(0, 1)}</span><div><h2>{c.name}{c.archived ? <span className="quiet-badge">بایگانی</span> : null}</h2><a dir="ltr" href={`tel:${c.phone}`}>{c.phone}</a></div><div className="client-row-actions">{!c.archived ? <Button asChild><Link href={'/provider/calendar/?book=1&client=' + encodeURIComponent(c.id)}>نوبت</Link></Button> : null}<Button variant="outline" onClick={() => { setEditing(c); setSaved(false); }}>ویرایش<span className="sr-only"> {c.name}</span></Button></div></article>)}</div></LoadingLayer>
+    <LoadingLayer pending={loading && visible.length > 0}><div className="client-list">{visible.map(c => <article key={c.id}><span className="person-initial">{c.name.slice(0, 1)}</span><div><h2>{c.name}{c.archived ? <span className="quiet-badge">بایگانی</span> : null}</h2><a dir="ltr" href={`tel:${c.phone}`}>{c.phone}</a></div><div className="client-row-actions"><Button variant="outline" onClick={() => setDetailID(c.id)}>پرونده<span className="sr-only"> {c.name}</span></Button>{!c.archived ? <Button asChild><Link href={'/provider/calendar/?book=1&client=' + encodeURIComponent(c.id)}>نوبت</Link></Button> : null}<Button variant="outline" onClick={() => { setEditing(c); setSaved(false); }}>ویرایش<span className="sr-only"> {c.name}</span></Button></div></article>)}</div></LoadingLayer>
     {!loading && !error && !visible.length ? <div className="empty-workspace"><Users size={34}/>{search.trim() ? <p role="status">مشتری‌ای با این جست‌وجو و فیلتر پیدا نشد.</p> : <><h2>{showArchived ? 'اولین مشتری را ثبت کن' : 'مشتری فعالی در فهرست نیست'}</h2><p>مشتری تازه ثبت کن یا نمایش بایگانی را بررسی کن.</p></>}</div> : null}
     {loading && !visible.length ? <Skeleton label="در حال خواندن مشتری‌ها…"/> : null}
     {list.next_cursor ? <Button variant="outline" disabled={loading} onClick={() => void load(list.next_cursor)}>مشتری‌های بیشتر</Button> : null}
     {editing ? <ClientEditor key={editing.id || 'new'} client={editing} api={ctx.api} onClose={() => setEditing(null)} onSaved={savedClient} onRefresh={() => { setEditing(null); void load(); }}/> : null}
+    {detailID ? <ClientDetail key={detailID} id={detailID} ctx={ctx} onClose={() => setDetailID(null)}/> : null}
   </>;
 }

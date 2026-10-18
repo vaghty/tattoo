@@ -14,6 +14,7 @@ import (
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/media"
 	"vaghty.com/barbers/internal/money"
+	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/shop"
 	"vaghty.com/barbers/internal/sms"
 )
@@ -75,6 +76,14 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		return nil, errors.New("mock payments are disabled in production")
 	}
 	auth := &httpapi.Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, MockPayments: mockPayments, NotificationMock: environment != "production"}, Media: &media.Store{DB: db}, Origin: origin, Secure: u.Scheme == "https"}
+	if enabled := os.Getenv("TENANT_SITES_ENABLED"); enabled != "" && enabled != "0" && enabled != "1" {
+		return nil, errors.New("TENANT_SITES_ENABLED must be 0 or 1")
+	} else if enabled == "1" {
+		auth.Sites, err = publicsite.New(origin, os.Getenv("TENANT_BASE_DOMAIN"))
+		if err != nil {
+			return nil, err
+		}
+	}
 	finance := &money.Store{DB: db, Origin: origin}
 	finance.PaymentsEnabled = os.Getenv("PAYMENTS_ENABLED") == "1"
 	finance.RefundsEnabled = os.Getenv("REFUNDS_ENABLED") == "1"

@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "plan_date": "2026-10-18",
+  "repository": "vaghty/barbers",
+  "baseline_sha": "38cdb7e",
+  "policy_source": "docs/free-wallet-sms.md",
+  "operational_ledger": "docs/v1.0/state.json",
+  "production_ready": false,
+  "next_recommended_task": "integration verification and GTM-11 dependency-ready privacy/measurement work",
+  "tasks": [
+    {
+      "id": "GTM-01",
+      "title": "Founder decisions and scope",
+      "status": "implemented",
+      "depends_on": [],
+      "notes": "Approved decisions and source authority recorded; preserve solo-first scope and current free-wallet-v1.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-02",
+      "title": "Brand, copy and experience contract",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-01"
+      ],
+      "notes": "Fire identity, Persian language rules, truthful claims and page hierarchy recorded.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-03",
+      "title": "Free business subdomain routing",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-01",
+        "V1-31-a"
+      ],
+      "notes": "Additive migration019, DNS-safe names, legacy aliases, configured exact-host routing and canonical URLs implemented; real DNS/TLS remains open.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-04",
+      "title": "Tenant checkout and payment recovery",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-03",
+        "V1-26"
+      ],
+      "notes": "Host-scoped APIs, customer-owned money reads, fixed persisted gateway continuation implemented; actual PSP return acceptance remains open.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-05",
+      "title": "Publication and sharing starter kit",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-03"
+      ],
+      "notes": "Published-only share panel, current canonical URL, copy/share, printable locally generated QR and owner-controlled captions implemented.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-06",
+      "title": "Private customer records and history",
+      "status": "implemented",
+      "depends_on": [
+        "V1-11",
+        "V1-12"
+      ],
+      "notes": "Encrypted owner-only private note, versioned exact replay, history pagination and rebook implemented; focused real-PG race tests pass.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-07",
+      "title": "Business reports and aggregate CSV",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-06",
+        "V1-03"
+      ],
+      "notes": "Tehran appointment-start cohort reporting, exact recorded receipts and zero/date rules implemented; CSV/mock-exclusion finishing verification.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-08",
+      "title": "Marketing pages and demonstration",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-02"
+      ],
+      "notes": "Landing/pricing/help and explicitly draft legal pages implemented.15marketing/perf browser cases pass; support/policy approval still required.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-09",
+      "title": "Whole-product consistency and recovery",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-02",
+        "V1-13",
+        "V1-14",
+        "V1-16",
+        "V1-24",
+        "V1-32"
+      ],
+      "notes": "Provider navigation/naming and customer cross-host links refined; broad regression pending. Existing V1 rescheduling, payout and real-device gates remain in that ledger.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-10",
+      "title": "Future-plan interest registration",
+      "status": "implemented",
+      "depends_on": [
+        "GTM-08"
+      ],
+      "notes": "Explicit authenticated interest and withdrawal before workspace creation. No subscription, SMS consent, automatic post-login write or notification. Focused HTTP/store verification pending.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-11",
+      "title": "Privacy, measurement and discovery",
+      "status": "in_progress",
+      "depends_on": [
+        "V1-27",
+        "V1-28",
+        "V1-29",
+        "V1-30",
+        "V1-31"
+      ],
+      "notes": "Legacy optional view recording removed; new sitemap/robots/noindex work in verification. V1-29 optional collector and V1-30 governed operator marketing scorecard are still pending; do not call provider reports a marketing scorecard.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-12",
+      "title": "Production acceptance",
+      "status": "blocked",
+      "depends_on": [
+        "GTM-03",
+        "GTM-04",
+        "GTM-05",
+        "GTM-06",
+        "GTM-07",
+        "GTM-08",
+        "GTM-09",
+        "GTM-10",
+        "GTM-11"
+      ],
+      "notes": "Blocked on documented live vendor/HTTPS/device/recovery/security/capacity/policy and named-owner evidence. Local fixtures cannot establish readiness.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    },
+    {
+      "id": "GTM-13",
+      "title": "Pilot and growth execution",
+      "status": "blocked",
+      "depends_on": [
+        "GTM-12"
+      ],
+      "notes": "Playbook, growth packages and scorecard definitions delivered. Real recruiting/onboarding/pilot days need founder execution after release acceptance.",
+      "evidence": "docs/gtm-v1/evidence/implementation.md"
+    }
+  ]
+}

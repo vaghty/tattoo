@@ -56,7 +56,7 @@ async function fixture(page: Page) {
     if (path === '/v1/customer/bookings') return send({ items: [] });
     if (path === '/v1/customer/wallet') return send({ available_rial: '5000000', held_rial: '0', transactions: [], payments: [], outgoing: [], kyc: { state: 'missing', iban_last4: '', error_code: '' }, payments_enabled: true, refunds_enabled: true, payouts_enabled: false, kyc_enabled: false });
     if (path === '/v1/customer/wallet/refunds') return state.refundFailure ? send({ code: 'money.unavailable', message: 'نتیجهٔ بازگشت وجه مشخص نیست.', request_id: 'fixture-refund' }, 503) : send({ items: [] });
-    if (path === '/v1/customer/bookings/apt_A/money') return send({ total_rial: '1000000', online_rial: '200000', offline_rial: '0', settlement_requested: false });
+    if (path === '/v1/customer/bookings/apt_A/money') return send({ total_rial: '1000000', online_rial: '200000', offline_rial: '0', settlement_requested: false, available_rial:'5000000', payments_enabled:true, refunds_enabled:true, pending_payment:null });
     if (path === '/v1/customer/bookings/apt_A/cancel') {
       if (state.delayCancel) await cancel;
       try { return await send({ id: 'apt_A', status: 'cancelled' }); }

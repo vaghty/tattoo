@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ProductPoster } from './marketing/product-poster';
 
 const ProductDemo = dynamic(() => import('./product-demo').then(module => module.ProductDemo), {
  ssr: false,
@@ -21,5 +22,5 @@ export function DeferredProductDemo() {
   observer.observe(container.current);
   return () => observer.disconnect();
  }, []);
- return <div ref={container} className="deferred-demo">{visible ? <ProductDemo/> : <div id="demo"><Skeleton variant="profile" label="پیش‌نمایش تعاملی"/></div>}</div>;
+ return <div ref={container} className="deferred-demo">{visible ? <ProductDemo/> : <div id="demo"><ProductPoster/><p className="mkt-caption">پیش‌نمایش رزرو نمونه</p></div>}</div>;
 }

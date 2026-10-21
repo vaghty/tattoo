@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import '@/components/marketing/articles.css';
 import { Check } from 'lucide-react';
 import { MarketingFrame, StartLink } from '@/components/marketing/frame';
 import { PlanInterest } from '@/components/marketing/plan-interest';

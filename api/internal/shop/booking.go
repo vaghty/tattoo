@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 )
 
@@ -27,33 +28,40 @@ var (
 )
 
 type QuoteInput struct {
+	OfferID    string   `json:"offer_id,omitempty"`
 	ServiceIDs []string `json:"service_ids"`
 	Date       string   `json:"date"`
 	Start      string   `json:"start"`
 	Prepayment string   `json:"prepayment_rial,omitempty"`
 }
 type BookingQuote struct {
-	BusinessID       string    `json:"business_id"`
-	Username         string    `json:"username"`
-	BusinessName     string    `json:"business_name"`
-	Address          string    `json:"address"`
-	WorkspaceVersion int64     `json:"workspace_version"`
-	Services         []Service `json:"services"`
-	Date             string    `json:"date"`
-	Start            string    `json:"start"`
-	StartsAt         time.Time `json:"starts_at"`
-	EndsAt           time.Time `json:"ends_at"`
-	Duration         int       `json:"duration_minutes"`
-	Total            string    `json:"total_rial"`
-	Deposit          string    `json:"deposit_rial"`
-	Prepayment       string    `json:"prepayment_rial"`
-	Guarantee        string    `json:"guarantee_rial"`
-	DueNow           string    `json:"due_now_rial"`
-	Remaining        string    `json:"remaining_rial"`
-	PolicyVersion    string    `json:"policy_version"`
-	ExpiresAt        time.Time `json:"expires_at"`
-	Token            string    `json:"token"`
-	MockPayment      bool      `json:"mock_payment"`
+	Original         string             `json:"original_rial,omitempty"`
+	Discount         string             `json:"discount_rial,omitempty"`
+	AppliedOffer     *offers.Snapshot   `json:"applied_offer,omitempty"`
+	EligibleOffers   []offers.Choice    `json:"eligible_offers,omitempty"`
+	PriceLines       []offers.PriceLine `json:"price_lines,omitempty"`
+	CustomerKey      string             `json:"customer_binding,omitempty"`
+	BusinessID       string             `json:"business_id"`
+	Username         string             `json:"username"`
+	BusinessName     string             `json:"business_name"`
+	Address          string             `json:"address"`
+	WorkspaceVersion int64              `json:"workspace_version"`
+	Services         []Service          `json:"services"`
+	Date             string             `json:"date"`
+	Start            string             `json:"start"`
+	StartsAt         time.Time          `json:"starts_at"`
+	EndsAt           time.Time          `json:"ends_at"`
+	Duration         int                `json:"duration_minutes"`
+	Total            string             `json:"total_rial"`
+	Deposit          string             `json:"deposit_rial"`
+	Prepayment       string             `json:"prepayment_rial"`
+	Guarantee        string             `json:"guarantee_rial"`
+	DueNow           string             `json:"due_now_rial"`
+	Remaining        string             `json:"remaining_rial"`
+	PolicyVersion    string             `json:"policy_version"`
+	ExpiresAt        time.Time          `json:"expires_at"`
+	Token            string             `json:"token"`
+	MockPayment      bool               `json:"mock_payment"`
 }
 type CheckoutInput struct {
 	Username   string     `json:"username"`
@@ -224,6 +232,9 @@ func (s Store) Availability(ctx context.Context, username, date string, ids []st
 	return out, nil
 }
 func (s Store) Quote(ctx context.Context, username string, in QuoteInput) (BookingQuote, error) {
+	return s.QuoteForCustomer(ctx, username, in, 0)
+}
+func (s Store) QuoteForCustomer(ctx context.Context, username string, in QuoteInput, customer int64) (BookingQuote, error) {
 	w, e := s.PublicUsername(ctx, username)
 	if e != nil {
 		return BookingQuote{}, e
@@ -232,7 +243,37 @@ func (s Store) Quote(ctx context.Context, username string, in QuoteInput) (Booki
 	if e = s.DB.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
 		return BookingQuote{}, e
 	}
-	q, e := s.makeQuote(w, in, now)
+	var q BookingQuote
+	if customer > 0 {
+		e = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+			var owner int64
+			if err := tx.QueryRow(ctx, `SELECT owner_id FROM businesses WHERE id=$1`, w.ID).Scan(&owner); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", owner)); err != nil {
+				return err
+			}
+			var err error
+			w, err = read(ctx, tx, owner, false)
+			if err != nil {
+				return err
+			}
+			if !w.Published {
+				return ErrMissing
+			}
+			client, err := (offers.Store{DB: s.DB, Identity: s.Identity}).EnsureCustomerClient(ctx, tx, w.ID, customer)
+			if err != nil {
+				return err
+			}
+			q, _, err = s.offerQuote(ctx, tx, w, in, now, client, customer)
+			return err
+		})
+	} else {
+		q, e = s.makeQuote(w, in, now)
+		if in.OfferID != "" {
+			return q, offers.ErrChanged
+		}
+	}
 	if e != nil {
 		return q, e
 	}
@@ -250,7 +291,9 @@ func (s Store) Quote(ctx context.Context, username string, in QuoteInput) (Booki
 	if !found {
 		return q, ErrConflict
 	}
-	raw, e := json.Marshal(q)
+	signed := q
+	signed.EligibleOffers = nil
+	raw, e := json.Marshal(signed)
 	if e != nil {
 		return q, e
 	}
@@ -372,11 +415,18 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		if !errors.Is(e, pgx.ErrNoRows) {
 			return postgres.Result{}, e
 		}
-		fresh, e := s.makeQuote(w, in.Quote, now)
+		if accepted.CustomerKey != "" && accepted.CustomerKey != s.Identity.SignBookingQuote([]byte(fmt.Sprintf("offers.customer:%d", customer))) {
+			return postgres.Result{}, ErrQuote
+		}
+		clientID, e := (offers.Store{DB: s.DB, Identity: s.Identity}).EnsureCustomerClient(ctx, tx, w.ID, customer)
 		if e != nil {
 			return postgres.Result{}, e
 		}
-		if !accepted.ExpiresAt.After(now) || accepted.BusinessID != w.ID || accepted.WorkspaceVersion != w.Version || fresh.Total != accepted.Total || fresh.Prepayment != accepted.Prepayment || !fresh.StartsAt.Equal(accepted.StartsAt) || !fresh.EndsAt.Equal(accepted.EndsAt) || fresh.PolicyVersion != accepted.PolicyVersion {
+		fresh, pricing, e := s.offerQuote(ctx, tx, w, in.Quote, now, clientID, customer)
+		if e != nil {
+			return postgres.Result{}, e
+		}
+		if !accepted.ExpiresAt.After(now) || accepted.BusinessID != w.ID || accepted.WorkspaceVersion != w.Version || fresh.Total != accepted.Total || fresh.Prepayment != accepted.Prepayment || !sameOffer(fresh.AppliedOffer, accepted.AppliedOffer) || !fresh.StartsAt.Equal(accepted.StartsAt) || !fresh.EndsAt.Equal(accepted.EndsAt) || fresh.PolicyVersion != accepted.PolicyVersion {
 			return postgres.Result{}, ErrQuote
 		}
 		ids := []string{}
@@ -405,7 +455,6 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		if e != nil {
 			return postgres.Result{}, e
 		}
-		clientID := identity.NewID("cli")
 		var archived bool
 		e = tx.QueryRow(ctx, `SELECT id,archived FROM shop_clients WHERE business_id=$1 AND phone_key=$2`, w.ID, pk).Scan(&clientID, &archived)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -443,6 +492,9 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,customer_id,service_id,service_name,price_rial,starts_at,ends_at,status,services,checkout,quote_key,hold_expires_at,payment_mode,payment_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'held',$10,$11,$12,$13,$14,'pending')`, id, w.ID, clientID, customer, accepted.Services[0].ID, strings.Join(names, " + "), accepted.Total, accepted.StartsAt, accepted.EndsAt, services, snapshot, quoteKey, expiry, mode)
 		if e != nil {
 			return postgres.Result{}, overlapError(e)
+		}
+		if e = (offers.Store{DB: s.DB, Identity: s.Identity}).Reserve(ctx, tx, id, w.ID, clientID, pricing.Pricing, pricing.Facts); e != nil {
+			return postgres.Result{}, e
 		}
 		payload, _ := json.Marshal(map[string]string{"id": id})
 		if e = postgres.Enqueue(ctx, tx, "booking.hold_expire", "expire:"+id, payload, expiry); e != nil {
@@ -509,6 +561,11 @@ func (s Store) ConfirmBooking(ctx context.Context, customer int64, key, id, outc
 		if outcome == "failure" {
 			status = "pending"
 			payment = "failed"
+		}
+		if outcome == "success" {
+			if e = (offers.Store{DB: s.DB, Identity: s.Identity}).ValidateReservation(ctx, tx, id); e != nil {
+				return postgres.Result{}, e
+			}
 		}
 		_, e = tx.Exec(ctx, `UPDATE appointments SET status=$3,payment_status=$4,hold_expires_at=NULL,version=version+1 WHERE id=$1 AND customer_id=$2`, id, customer, status, payment)
 		if e != nil {

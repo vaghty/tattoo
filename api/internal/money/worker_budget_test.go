@@ -148,11 +148,15 @@ func TestIndependentCredentialCallbackHasDeadline(t *testing.T) {
 
 type timeoutOperationGateway struct {
 	Gateway
-	poison string
+	poison  string
+	started chan struct{}
 }
 
 func (g timeoutOperationGateway) Request(ctx context.Context, id string, amount int64, callback string) (string, error) {
 	if id == g.poison {
+		if g.started != nil {
+			close(g.started)
+		}
 		<-ctx.Done()
 		return "", ctx.Err()
 	}
@@ -161,6 +165,9 @@ func (g timeoutOperationGateway) Request(ctx context.Context, id string, amount 
 
 func (g timeoutOperationGateway) Inquiry(ctx context.Context, id string) (ExternalResult, error) {
 	if strings.TrimPrefix(id, "refund:") == g.poison {
+		if g.started != nil {
+			close(g.started)
+		}
 		<-ctx.Done()
 		return ExternalResult{}, ctx.Err()
 	}
@@ -174,7 +181,7 @@ func TestTimedOutOldestOperationDoesNotStarveLaterWork(t *testing.T) {
 			ctx := context.Background()
 			ids := []string{}
 			table := "money_payments"
-			wantState := "created"
+			wantState := "requesting"
 			if kind == "outgoing" {
 				table, wantState = "money_outgoing", "pending"
 				topup(t, s, customer, 100000)
@@ -207,7 +214,7 @@ func TestTimedOutOldestOperationDoesNotStarveLaterWork(t *testing.T) {
 			for index, id := range ids {
 				at := oldest.AddDate(0, 0, index)
 				// Table names are the fixed allowlist above, never external input.
-				if _, err := s.DB.Exec(ctx, "UPDATE "+table+" SET updated_at=$2 WHERE id=$1", id, at); err != nil {
+				if _, err := s.DB.Exec(ctx, "UPDATE "+table+" SET updated_at=$2,next_attempt_at=$2 WHERE id=$1", id, at); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -220,11 +227,20 @@ func TestTimedOutOldestOperationDoesNotStarveLaterWork(t *testing.T) {
 			if err := s.DB.QueryRow(ctx, "SELECT created_at FROM "+table+" WHERE id=$1", ids[0]).Scan(&createdBefore); err != nil {
 				t.Fatal(err)
 			}
-			s.Gateway = timeoutOperationGateway{Gateway: s.Gateway, poison: ids[0]}
-			attempt, cancel := context.WithTimeout(ctx, 40*time.Millisecond)
-			err := s.Process(attempt, kind, ids[0])
+			started := make(chan struct{})
+			s.Gateway = timeoutOperationGateway{Gateway: s.Gateway, poison: ids[0], started: started}
+			attempt, cancel := context.WithCancel(ctx)
+			done := make(chan error, 1)
+			go func() { done <- s.Process(attempt, kind, ids[0]) }()
+			select {
+			case <-started:
+			case <-time.After(5 * time.Second):
+				cancel()
+				t.Fatal("gateway did not start")
+			}
 			cancel()
-			if !errors.Is(err, context.DeadlineExceeded) {
+			err := <-done
+			if !errors.Is(err, context.Canceled) {
 				t.Fatalf("timeout poison fixture did not time out: %v", err)
 			}
 			work, err := s.pendingWork(ctx)

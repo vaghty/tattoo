@@ -26,6 +26,12 @@ wrap the existing Yarn and Go commands without changing their dependency roots.
   Use `DEV_ORIGIN` for the exact browser origin when accessing via a LAN address.
   This explicitly enables network access to the test-SMS fixture (code 123456).
   `make backend kill`, `make frontend kill`, or `make kill` stop managed apps.
+- `admin/` contains the separate Refine/shadcn staff console. `make admin dev`
+  starts it on port 3001 with a development proxy to the shared Go backend.
+  `make app` waits for backend → frontend → admin readiness and streams labeled,
+  colored logs; Ctrl+C / `make app kill` stop its managed processes, leaving Docker
+  services/data available. Staff authentication remains separately configured;
+  see `admin/README.md`. Agents must still never start app processes to verify.
 - PWA offline fallback caches only a static offline document. Never cache authenticated API data.
 
 Validation: `web`: `yarn build`, `yarn typecheck`, `yarn verify`, `yarn test`, `yarn test:e2e`; `api`: `go test ./...`, `go vet ./...`. Real Postgres tests require TEST_DATABASE_URL; compose.test.yaml is isolated. Migrate explicitly before starting the app.

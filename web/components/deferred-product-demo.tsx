@@ -1,26 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { MarketingButton } from './marketing/action';
+import { Loading } from '@/components/ui/loading';
 import { ProductPoster } from './marketing/product-poster';
 
-const ProductDemo = dynamic(() => import('./product-demo').then(module => module.ProductDemo), {
- ssr: false,
- loading: () => <Skeleton variant="profile" label="در حال آماده‌سازی پیش‌نمایش…"/>,
-});
-
 export function DeferredProductDemo() {
- const container = useRef<HTMLDivElement>(null);
- const [visible, setVisible] = useState(false);
- useEffect(() => {
-  if (!container.current) return;
-  if (!('IntersectionObserver' in window)) { setVisible(true); return; }
-  const observer = new IntersectionObserver(entries => {
-   if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
-  }, { rootMargin: '200px' });
-  observer.observe(container.current);
-  return () => observer.disconnect();
- }, []);
- return <div ref={container} className="deferred-demo">{visible ? <ProductDemo/> : <div id="demo"><ProductPoster/><p className="mkt-caption">پیش‌نمایش رزرو نمونه</p></div>}</div>;
+  const container = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [Demo, setDemo] = useState<ComponentType | null>(null);
+  const [error, setError] = useState(false), [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const reveal = () => { if (window.location.hash === '#demo') setVisible(true); };
+    reveal(); window.addEventListener('hashchange', reveal);
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer?.disconnect(); }
+    }, { rootMargin: '200px' }) : null;
+    if (container.current) observer?.observe(container.current);
+    return () => { observer?.disconnect(); window.removeEventListener('hashchange', reveal); };
+  }, []);
+  useEffect(() => {
+    if (!visible || Demo) return;
+    let active = true;
+    import('./product-demo').then(module => { if (active) setDemo(() => module.ProductDemo); })
+      .catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [visible, Demo, attempt]);
+  return <div ref={container} className="deferred-demo" id="demo" aria-busy={visible && !Demo && !error}>
+    {Demo ? <Demo/> : <><ProductPoster/>
+      <div className="mkt-demo-loader">{error ? <><p role="alert">پیش‌نمایش آماده نشد. دوباره امتحان کن.</p><MarketingButton variant="outline" onClick={() => { setError(false); setAttempt(value => value + 1); }}>تلاش دوبارهٔ پیش‌نمایش</MarketingButton></>
+        : visible ? <Loading label="در حال آماده‌سازی پیش‌نمایش…" size="sm" layout="inline"/>
+        : <MarketingButton variant="outline" onClick={() => setVisible(true)}>امتحان رزرو نمونه</MarketingButton>}</div>
+      <noscript>برای امتحان رزرو نمونه، جاوااسکریپت را فعال کن.</noscript>
+    </>}
+  </div>;
 }

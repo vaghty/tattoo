@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -23,6 +24,7 @@ var ErrKYC = errors.New("money.kyc_required")
 var ErrFresh = errors.New("money.fresh_auth_required")
 
 type Identity struct {
+	Mobile       string `json:"mobile,omitempty"`
 	FirstName    string `json:"first_name"`
 	LastName     string `json:"last_name"`
 	NationalCode string `json:"national_code"`
@@ -36,6 +38,7 @@ type Capture struct {
 	Amount    int64
 }
 type ExternalResult struct {
+	Destinations           []string
 	Settled, Returned, Fee int64
 	State                  string
 	Reference              string
@@ -52,17 +55,27 @@ type Gateway interface {
 // Vandar is server-only. Errors returned to the app are deliberately generic.
 type Vandar struct {
 	TokenSource                   func(context.Context) (string, error)
+	Wait                          func(context.Context, string) error
 	APIKey, AccessToken, Business string
 	RefundAmountUnit              string
 	Client                        *http.Client
 }
 
 func (v Vandar) call(ctx context.Context, method, endpoint string, body any, out any) error {
+	if v.Wait != nil {
+		if e := v.Wait(ctx, method); e != nil {
+			return e
+		}
+	}
 	raw, e := json.Marshal(body)
 	if e != nil {
 		return e
 	}
-	req, e := http.NewRequestWithContext(ctx, method, endpoint, bytes.NewReader(raw))
+	var reader io.Reader
+	if body != nil {
+		reader = bytes.NewReader(raw)
+	}
+	req, e := http.NewRequestWithContext(ctx, method, endpoint, reader)
 	if e != nil {
 		return ErrUnavailable
 	}
@@ -93,9 +106,13 @@ func (v Vandar) call(ctx context.Context, method, endpoint string, body any, out
 		}
 		_ = json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&failure)
 		if declinedCode(failure.Code) {
-			return ErrDeclined
+			return &GatewayError{Status: res.StatusCode, Code: failure.Code, Cause: ErrDeclined}
 		}
-		return ErrUnavailable
+		cause := ErrUnavailable
+		if res.StatusCode == 400 && failure.Code == "UNMATCHED" {
+			cause = ErrIdentityMismatch
+		}
+		return &GatewayError{Status: res.StatusCode, Code: failure.Code, Cause: cause}
 	}
 	if json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(out) != nil {
 		return ErrUnavailable
@@ -106,6 +123,9 @@ func (v Vandar) business() string {
 	return "https://api.vandar.io/v3/business/" + url.PathEscape(v.Business)
 }
 func (v Vandar) Request(ctx context.Context, id string, amount int64, callback string) (string, error) {
+	if amount < 1000 || amount > MaxAmount || amount%10 != 0 {
+		return "", ErrInvalid
+	}
 	var out struct {
 		Status int    `json:"status"`
 		Token  string `json:"token"`
@@ -135,10 +155,15 @@ func (s *scalar) UnmarshalJSON(b []byte) error {
 func exactRial(value scalar) (int64, error) {
 	text := string(value)
 	parts := strings.Split(text, ".")
-	if len(parts) > 2 {
+	if len(parts) > 2 || len(parts[0]) == 0 {
 		return 0, ErrConflict
 	}
-	if len(parts) == 2 && strings.Trim(parts[1], "0") != "" {
+	for _, c := range parts[0] {
+		if c < '0' || c > '9' {
+			return 0, ErrConflict
+		}
+	}
+	if len(parts) == 2 && (parts[1] == "" || strings.Trim(parts[1], "0") != "") {
 		return 0, ErrConflict
 	}
 	n, e := strconv.ParseInt(parts[0], 10, 64)
@@ -163,7 +188,7 @@ func (v Vandar) Verify(ctx context.Context, id, token string, expected int64) (C
 	if e := v.call(ctx, "POST", "https://ipg.vandar.io/api/v4/transaction", body, &info); e != nil {
 		return Capture{}, e
 	}
-	if info.Code == 3 || info.Code == 4 {
+	if info.Status == 1 && (info.Code == 3 || info.Code == 4) {
 		return Capture{State: "failed"}, nil
 	}
 	if info.Status != 1 || (info.Code != 1 && info.Code != 2) {
@@ -200,36 +225,86 @@ func (v Vandar) Verify(ctx context.Context, id, token string, expected int64) (C
 		if e != nil {
 			return Capture{}, e
 		}
+		if fee > math.MaxInt64-n {
+			return Capture{}, ErrConflict
+		}
 		fee += n
 	}
 	return Capture{State: "paid", Amount: amount, Reference: string(info.TransID), Fee: fee}, nil
 }
 func (v Vandar) CheckIdentity(ctx context.Context, id string, in Identity) (bool, error) {
-	var k struct {
-		Data struct {
-			Similarity int `json:"similarity_percentage"`
-		} `json:"data"`
+	for _, check := range []string{"identity", "iban", "mobile"} {
+		if check == "mobile" && in.Mobile == "" {
+			continue
+		}
+		ok, e := v.CheckIdentityStage(ctx, id, check, in)
+		if e != nil || !ok {
+			return ok, e
+		}
 	}
-	if e := v.call(ctx, "POST", v.business()+"/customers/inquiry/kyc", map[string]any{"first_name": in.FirstName, "last_name": in.LastName, "national_code": in.NationalCode, "birthday": strings.ReplaceAll(in.Birthday, "/", ""), "track_id": id + "k"}, &k); e != nil {
-		return false, e
+	return true, nil
+}
+func (v Vandar) CheckIdentityStage(ctx context.Context, id, check string, in Identity) (bool, error) {
+	switch check {
+	case "identity":
+		var out struct {
+			Data struct {
+				Similarity *int `json:"similarity_percentage"`
+			} `json:"data"`
+		}
+		e := v.call(ctx, "POST", v.business()+"/customers/inquiry/kyc", map[string]string{"first_name": in.FirstName, "last_name": in.LastName, "national_code": in.NationalCode, "birthday": strings.ReplaceAll(in.Birthday, "/", ""), "track_id": id + "k"}, &out)
+		if e != nil {
+			return false, e
+		}
+		if out.Data.Similarity == nil || *out.Data.Similarity < 0 || *out.Data.Similarity > 100 {
+			return false, ErrUnavailable
+		}
+		return *out.Data.Similarity > 80, nil
+	case "iban":
+		var out struct {
+			Data struct {
+				Result string `json:"result"`
+			} `json:"data"`
+		}
+		e := v.call(ctx, "POST", v.business()+"/customers/inquiry/match-national-code-iban", map[string]string{"national_code": in.NationalCode, "iban": in.IBAN, "track_id": id + "b"}, &out)
+		if e != nil {
+			return false, e
+		}
+		if out.Data.Result != "MATCH" && out.Data.Result != "NOT_MATCH" {
+			return false, ErrUnavailable
+		}
+		return out.Data.Result == "MATCH", nil
+	case "mobile":
+		if in.Mobile == "" {
+			return false, ErrInvalid
+		}
+		mobile := in.Mobile
+		if strings.HasPrefix(mobile, "+98") {
+			mobile = "0" + strings.TrimPrefix(mobile, "+98")
+		}
+		var out struct {
+			Data struct {
+				Status string `json:"status"`
+			} `json:"data"`
+		}
+		e := v.call(ctx, "POST", v.business()+"/customers/inquiry/shahkar", map[string]string{"national_code": in.NationalCode, "mobile": mobile, "track_id": id + "m"}, &out)
+		if errors.Is(e, ErrIdentityMismatch) {
+			return false, nil
+		}
+		if e != nil {
+			return false, e
+		}
+		if out.Data.Status != "MATCHED" {
+			return false, ErrUnavailable
+		}
+		return true, nil
 	}
-	if k.Data.Similarity <= 80 {
-		return false, nil
-	}
-	var b struct {
-		Data struct {
-			Result string `json:"result"`
-		} `json:"data"`
-	}
-	if e := v.call(ctx, "POST", v.business()+"/customers/inquiry/match-national-code-iban", map[string]string{"national_code": in.NationalCode, "iban": in.IBAN, "track_id": id + "b"}, &b); e != nil {
-		return false, e
-	}
-	if b.Data.Result != "MATCH" && b.Data.Result != "NOT_MATCH" {
-		return false, ErrUnavailable
-	}
-	return b.Data.Result == "MATCH", nil
+	return false, ErrInvalid
 }
 func (v Vandar) Payout(ctx context.Context, id string, amount int64, in Identity) (ExternalResult, error) {
+	if amount < 50000 || amount > MaxAmount || amount%10 != 0 {
+		return ExternalResult{}, ErrInvalid
+	}
 	var out struct {
 		Status int    `json:"status"`
 		Code   string `json:"code"`
@@ -247,6 +322,9 @@ func (v Vandar) Payout(ctx context.Context, id string, amount int64, in Identity
 	return ExternalResult{State: "pending", Reference: id}, nil
 }
 func (v Vandar) Refund(ctx context.Context, id, ref string, amount int64) (ExternalResult, error) {
+	if amount <= 0 || amount > MaxAmount || amount%10 != 0 || ref == "" {
+		return ExternalResult{}, ErrInvalid
+	}
 	if v.RefundAmountUnit == "toman" {
 		amount /= 10
 	} else if v.RefundAmountUnit != "rial" {
@@ -268,6 +346,8 @@ func (v Vandar) Refund(ctx context.Context, id, ref string, amount int64) (Exter
 }
 
 type settlementRow struct {
+	ID            scalar `json:"transaction_id"`
+	IBAN          string `json:"iban"`
 	Status        string `json:"status"`
 	Amount        scalar `json:"amount"`
 	Wage          scalar `json:"wage"`
@@ -278,13 +358,26 @@ type settlementRow struct {
 func settlementResult(rows []settlementRow, id string) (ExternalResult, error) {
 	result := ExternalResult{State: "pending", Reference: id}
 	terminal := 0
+	seen := map[scalar]bool{}
 	if len(rows) == 0 {
 		return result, ErrUnavailable
 	}
 	for _, row := range rows {
+		if row.IBAN != "" {
+			result.Destinations = append(result.Destinations, row.IBAN)
+		}
+		if row.ID != "" {
+			if seen[row.ID] {
+				return result, ErrConflict
+			}
+			seen[row.ID] = true
+		}
 		amount, e := exactRial(row.Amount)
 		if e != nil {
 			return result, e
+		}
+		if amount <= 0 || amount > MaxAmount || result.Settled > MaxAmount-amount || result.Returned > MaxAmount-amount {
+			return result, ErrConflict
 		}
 		switch row.Status {
 		case "DONE":
@@ -298,6 +391,9 @@ func settlementResult(rows []settlementRow, id string) (ExternalResult, error) {
 			fee, e := exactRial(row.Wage)
 			if e != nil {
 				return result, e
+			}
+			if result.Fee > math.MaxInt64-fee {
+				return result, ErrConflict
 			}
 			result.Fee += fee
 		}
@@ -329,6 +425,9 @@ func (v Vandar) Inquiry(ctx context.Context, id string) (ExternalResult, error) 
 			}
 			for _, row := range out.Data.Settlements {
 				if string(row.PaymentNumber) == id && row.Type == "refund" {
+					if row.ID == "" || row.ID == "null" {
+						return ExternalResult{}, ErrConflict
+					}
 					matches = append(matches, row)
 				}
 			}
@@ -349,6 +448,11 @@ func (v Vandar) Inquiry(ctx context.Context, id string) (ExternalResult, error) 
 	}
 	if out.Data.Track != id {
 		return ExternalResult{}, ErrConflict
+	}
+	for _, row := range out.Data.Settlements {
+		if row.ID == "" || row.ID == "null" || row.IBAN == "" {
+			return ExternalResult{}, ErrConflict
+		}
 	}
 	return settlementResult(out.Data.Settlements, id)
 }

@@ -29,9 +29,10 @@ export function useAppointmentDrag({ days, scroll, disabled, onDrop, onClick }: 
   if (next.date !== liveDrag.current?.date || next.start !== liveDrag.current?.start || next.valid !== liveDrag.current?.valid) update(next);
  }
  function autoScroll() {
-  if (!gesture.current?.active) return;
+  const current = gesture.current;
+  if (!current?.active) return;
   const el = scroll.current;
-  if (el) {
+  if (el && Math.hypot(pointer.current.x - current.x, pointer.current.y - current.y) >= 6) {
    const bounds = el.getBoundingClientRect(), { x, y } = pointer.current;
    if (x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom) {
     const vertical = y < bounds.top + 100 ? -7 : y > bounds.bottom - 40 ? 7 : 0;
@@ -48,6 +49,7 @@ export function useAppointmentDrag({ days, scroll, disabled, onDrop, onClick }: 
   return {
    onPointerDown(e: PointerEvent<HTMLButtonElement>) {
     if (disabled || liveDrag.current?.saving || e.button !== 0 || !onDrop || appointment.status !== 'confirmed') return;
+    if (e.pointerType === 'touch' && !(e.target instanceof Element && e.target.closest('.schedule-drag-handle'))) return;
     suppressClick.current = false; pointer.current = { x: e.clientX, y: e.clientY };
     gesture.current = { appointment, sourceDate, x: e.clientX, y: e.clientY, offset: e.clientY - e.currentTarget.getBoundingClientRect().top, pointerID: e.pointerId, active: false, element: e.currentTarget };
     e.currentTarget.setPointerCapture(e.pointerId);

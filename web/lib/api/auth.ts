@@ -19,7 +19,7 @@ export function authClient(realm: Realm) {
     save:(name:string,version:number)=>client.authenticated<AuthProfile>(`/v1/${realm}/profile`,{method:'PATCH',body:{name},version,csrf:csrf(realm)},rotate),
     logout:()=>client.request<void>(`/v1/${realm}/auth/logout`,{method:'POST',csrf:csrf(realm)}) };
 }
-export function notifySession(realm: Realm) {
- window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm}}));
-  if('BroadcastChannel' in window){const c=new BroadcastChannel('barbers-session');c.postMessage({realm});c.close();}
+export function notifySession(realm: Realm, options: {revalidate?:boolean} = {}) {
+ window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm,...options}}));
+  if('BroadcastChannel' in window){const c=new BroadcastChannel('barbers-session');c.postMessage({realm,...options});c.close();}
 }

@@ -1,5 +1,14 @@
 # Barbers implementation memory
 
+- Vandar integration plan (2026-10-21, baseline `4c57455`): start at
+  `docs/vandar/README.md`, then `implementation.md`, `testing.md` and `services.md`.
+  Covers wallet provenance for customer/provider identities, split payment,
+  KYC/Shahkar/IBAN, refunds/payouts, optional services and local-to-live gates.
+  The original research is followed by a minimal v1 implementation; see
+  `docs/vandar/local-and-release.md` and `verification.md`. Broader VD cards and
+  live acceptance are not all completed.
+  Preserve the existing fee-free policy and independent realm authorization.
+
 - v1.0 planning handoff (2026-10-17, baseline `ef1de56`): start at
   `docs/v1.0/README.md`, then `handoff.md`, `tasks.md`, and `state.json`.
   Thirty-nine dependency-ordered cards cover cross-feature fixes, production,
@@ -145,3 +154,58 @@
   disabled; no analytics identifiers are created. V1-29/30 remain separate work.
   Policies/support and live DNS/TLS/vendor/device/operational acceptance remain
   release gates. No app servers or live sends/deploys started by agents.
+
+- Finance v1 implementation (2026-10-21): docs/vandar/local-and-release.md and
+  verification.md describe current behavior and remaining vendor/release gates.
+  Additive migrations022–024; do not edit applied bytes. Provider purchased
+  funds use provider_spending:<id>, never withdrawable provider:<id> income.
+  Payment token requests persist requesting before I/O; unknown token outcomes
+  go to review, never resend. KYC stages persist per version, include login-phone
+  Shahkar, and pause ambiguous paid inquiries. Refund scans save one page per
+  attempt. Statement evidence is redacted/immutable and never mints ledger funds.
+  scripts/finance.py simulator|live uses separate volumes/ports, loads .env as
+  data, and supports read-only preflight. Simulator production use and switching
+  a simulated-data DB to live are rejected. Finance key provisioned in ignored
+  .env; preserve it with encrypted-data backups. No app servers/live money calls
+  or production deployment were started. Broader VD roadmap is not all complete.
+
+  Finance verification: full Go race suite passed, subsequent finance race and
+  simulator configuration checks passed; production build, frontend unit tests,
+  static/contract verification and 49 export-only finance/session browser tests
+  passed. Inline OTP preserves the amount and fixes duplicate local/broadcast
+  session events. No live merchant acceptance or production capacity claim.
+
+### 2026-10-21 — automatic profile/setup persistence
+- Profile/setup generic Save buttons removed. Details save on blur, working-hour document changes coalesce, and step navigation persists before advancing. Incomplete draft fields can persist; forward navigation validates required information. Backward navigation remains available for incomplete steps.
+- Service editors save on blur and remain open while editing; Continue closes only after successful persistence. Existing exact-key workspace retry and version-conflict recovery remain explicit, including inside the modal. Failed service creation does not append an extra unsaved item to the parent draft.
+- Username and account-name edits save on blur. Media captions save on blur, avatar selection saves automatically, and closing a dirty media editor attempts persistence. Upload/create/delete uncertainty retains original request keys and commands.
+- Accessible status/error toasts do not intercept pointer input. Rejected edits retain their values and restore field focus. Publishing, deletion, schedule-template application, and exceptional-day addition remain explicit domain actions.
+- Username editor loads only when needed, matching the existing lazy hours/service/media editors; performance budgets are unchanged. No app servers or live vendor transactions were started.
+- Final autosave validation: production build and TypeScript passed; all 11 frontend test files passed; API/static export verification passed with unchanged budgets (setup initial JS gzip 182,617 bytes). Export-only setup/profile-editor/session/read-identity suite: 39 passed, including full mobile setup, blur persistence, rejected-field focus, service autosave without premature close, account-name autosave, uncertain upload/rename recovery, and actor isolation. `git diff --check` clean.
+
+### 2026-10-21 — Kavenegar SMS planning
+- Start at `docs/kavenegar/README.md`; design, complete REST capability review, K01–K15 dependency cards and verification/runbooks are planning artifacts, not implementation/live acceptance. Source audit includes the current uncommitted finance v1 work.
+- Extend existing campaign/OTP/money code; preserve 1,000 Toman per segment per recipient, fee-free bookings and uncertain-send recovery. Proposed platform-funded transactionals and contact release on first positive booking allocation need policy recording before activation.
+- Add actual vendor cost/reversal attribution, prepaid-credit/profit separation, both provider wallet sources, complete all-client snapshots and batch recovery. Batching has no documented unit-price discount; account-specific tariff/quota/callback evidence remains a live gate. No SMS, live money calls or app servers were started for this plan.
+
+### 2026-10-21 — Kavenegar SMS implementation
+- Core implementation: `docs/kavenegar/local-and-release.md`; evidence: `docs/kavenegar/evidence.md`. Additive migrations025–033; never edit applied bytes. Both-party appointment/payment SMS uses `internal/notify` with transactional event facts, dedicated encrypted SMS payloads and common `internal/sms` transport/control/cost records.
+- Campaigns now batch Send/SendArray and status inquiry, retain unknown original identities, paginate client/recipient/credit history, snapshot all eligible clients up to10,000, and cancel only unsent work. Provider wallet credit purchase explicitly selects purchased or settled earned funds; funding lots and consumption preserve revenue provenance.
+- New flags default off: `TRANSACTIONAL_SMS_ENABLED`, approved `KAVENEGAR_TRANSACTIONAL_SENDER`, `SMS_CALLBACK_ENABLED`. Explicit SMS_CREDITS_ENABLED=0 separates sales admission from campaigns. Recipient business contact is explicitly set in provider SMS tools, never silently inferred from a private login phone.
+- `sms` CLI: report/preflight/reconcile, versioned freeze/resume/tariff, manual funding/cost-refund evidence, protect-history, terminal-payload redact. Fence old campaign workers before new code/encrypted payload backfill; keep original keys and inquiry credentials. Only isolated PostgreSQL was migrated. No app servers/live sends/payments/deployments were started.
+- Read evidence for actual validation and remaining live/capacity/restore gates. Do not mark K14/K15 complete from fixtures.
+- Preserve `KAVENEGAR_ACCOUNT_ALIAS` across API-key rotation; accounting identity is independent of credentials. A genuinely different vendor account needs a distinct alias and an explicit migration/recovery plan.
+
+### 2026-10-21 — provider contact import and private profiles
+- See `docs/client-contacts.md`. Additive migration034 adds purpose-separated, business/client-bound encrypted profile JSON, honest contact timestamps and scoped recent activity. Existing client name is the provider alias; customer account names and other providers' records remain independent.
+- Native Contact Picker is feature-detected on secure top-level pages; UTF-8 CSV/vCard is the cross-browser fallback. Local preview accepts up to5MiB/10,000 entries, supports exclusions and invalid-row reasons. Sequential import batches are at most100 rows and under64KiB with durable exact-key recovery. Reimports are insert-only; preserve aliases, private notes, archive and consent. Import creates no account/SMS/consent.
+- Client popup edits name/mobile/email/alternate phone/company/address/birthday/description, retains independent encrypted notes, paginated appointments and latest50 activity entries. Contact saves preserve unsaved notes and their original version. New APIs are POST clients/import and PATCH clients/{id}/contact; both are included in the OpenAPI/generated types and private-route security inventory.
+- Never start app servers; use export-only browser fixtures. Migration034 was applied only by isolated test-DB validation; production/device address-book acceptance remains separate. Preserve existing in-flight finance/SMS/autosave changes.
+- Contact verification: full serial backend race suite passed at the contact baseline; later concurrent edits to035 caused the shared DB checksum guard to reject a follow-up. Do not normalize that checksum. The imported-contact → later registration/booking → independent provider rename regression passed in a fresh temporary schema with current migrations; the helper removed only its schema. Final `go vet`, private-route inventory, production build/TypeScript, 12 frontend test files, unchanged export budgets and all14 contact/import/search browser fixtures passed. See `docs/client-contacts.md` for commands and limits.
+
+### 2026-10-21 — premium mobile experience 2.0
+- Shared light/dark materials and motion intent live in `web/app/experience.css`; existing module palettes resolve through those semantics. The prepaint appearance preference stores only `vaghty-appearance`. See `docs/design/ui-audit.md` and `premium-implementation.md` for scope/evidence and remaining device/vendor gates.
+- Radix retains modal focus/inertness and guarded close behavior; mobile sheet handles request that same close path. VisualViewport handling accommodates keyboards, and provider tab scroll positions stay only in memory.
+- Public media supports keyboard/swipe/back dismissal. Discovery keeps neighborhood filters in the URL. Existing quote/hold/payment/auth/CRM command and data ownership remain unchanged. Booking confirmation motion runs only following acknowledged success, never receipt reload.
+- Calendar touch dragging starts from its visible handle; ordinary card touches can scroll. A stationary long press must not auto-scroll: edge scrolling waits for actual finger movement. Keep the corresponding native-touch regression.
+- PWA still caches only the static offline document and never forces an active money flow to reload. No new dependencies or unbuilt social/video/team functionality. Export-only browser fixtures remain the verification method; never start app servers.

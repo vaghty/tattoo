@@ -26,6 +26,8 @@ async function fixture(page: Page, hydration: 'normal' | 'fail-once' | 'missing'
   await page.route('**/v1/**', async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     const send = (json: unknown, status = 200) => route.fulfill({ json, status });
+    // Fixture for the implemented client-offers contract.
+    if(path.startsWith('/v1/provider/clients/')&&path.endsWith('/offers'))return route.fulfill({json:{items:[],history:[],notifications:[],preferences:{birthday:'',notifications:true,measurements:false},next_cursor:''}});
     if (path.endsWith('/notifications/stream')) return route.abort();
     if (path.endsWith('/profile')) return send({ id: 'provider-search', realm: 'provider', name: 'آراد', phone: '+989120000000', version: 1, csrf_token: 'csrf', memberships: [], test_mode: true });
     if (path.endsWith('/workspace')) return send({ id: 'biz-search', username: 'search_fixture', version: 1, published: true, document: { name: 'آرایشگاه آزمون', services: [{ id: 'service', name: 'کوتاهی', price_rial: '1000000', duration_minutes: 30, deposit_percent: 0, archived: false }], week: Array.from({ length: 7 }, (_, day) => ({ day, intervals: [{ start: '09:00', end: '18:00' }] })), exceptions: [] } });

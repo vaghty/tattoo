@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/shop"
 )
 
 // RegisterClientReports adds owner-only CRM and reporting routes. Root app
@@ -35,6 +36,42 @@ func (a Auth) RegisterClientReports(mux *http.ServeMux) {
 			return
 		}
 		JSON(w, 200, out)
+	})
+	mount("POST", "clients/import", func(w http.ResponseWriter, r *http.Request, s identity.Session) {
+		var in shop.ClientImportInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, err := a.Shop.ImportClients(r.Context(), s.Principal, r.Header.Get("Idempotency-Key"), in)
+		if err != nil {
+			shopFail(w, r, err)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
+	})
+	mount("PATCH", "clients/{id}/contact", func(w http.ResponseWriter, r *http.Request, s identity.Session) {
+		version, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		var in struct {
+			Name    *string             `json:"name"`
+			Phone   *string             `json:"phone"`
+			Profile *shop.ClientProfile `json:"profile"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		if in.Name == nil || in.Phone == nil || in.Profile == nil {
+			shopFail(w, r, shop.ErrInvalid)
+			return
+		}
+		out, err := a.Shop.SaveClientContact(r.Context(), s.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), version, shop.ClientContactInput{Name: *in.Name, Phone: *in.Phone, Profile: *in.Profile})
+		if err != nil {
+			shopFail(w, r, err)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
 	})
 	mount("PATCH", "clients/{id}/note", func(w http.ResponseWriter, r *http.Request, s identity.Session) {
 		v, ok := Version(w, r)

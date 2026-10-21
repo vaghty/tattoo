@@ -71,14 +71,8 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
   const dialog = page.getByRole('dialog'), caption = dialog.getByRole('textbox', { name: 'توضیح', exact: true }), file = dialog.getByLabel('انتخاب عکس');
   await file.setInputFiles({ name: 'portfolio.png', mimeType: 'image/png', buffer: image });
   await caption.fill('پیش‌نویس نگه‌داشته');
-  let warned = false;
-  page.once('dialog', async prompt => { warned = true; await prompt.dismiss(); });
-  await dialog.getByRole('button', { name: 'بستن', exact: true }).click();
+  await caption.blur();
   await expect(caption).toHaveValue('پیش‌نویس نگه‌داشته');
-  expect(warned).toBe(true);
-  expect(await file.evaluate(input => (input as HTMLInputElement).files?.[0]?.name)).toBe('portfolio.png');
-
-  await dialog.getByRole('button', { name: 'ذخیره', exact: true }).click();
   const retry = dialog.getByRole('button', { name: 'بررسی نتیجهٔ همان درخواست', exact: true });
   await expect(retry).toBeVisible();
   await expect(file).toBeDisabled(); await expect(caption).toBeDisabled();

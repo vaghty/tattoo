@@ -107,8 +107,8 @@ test('saved workspace is shared across navigation without replaying stale cached
   await page.goto('/provider/setup/');
   await page.getByRole('button', { name: 'آرایشگاه تو', exact: false }).click();
   await page.getByLabel('نام آرایشگاه (ضروری)', { exact: true }).fill('نام تازه');
-  await page.getByRole('button', { name: 'ذخیره و ادامه', exact: true }).click();
-  await expect(page.locator('.saved-banner')).toBeVisible();
+  await page.getByRole('button', { name: 'ادامه', exact: true }).click();
+  await expect(page.locator('.autosave-toast')).toBeVisible();
   await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
   await expect(page.locator('.social-identity')).toContainText('نام تازه');
 });
@@ -126,4 +126,25 @@ test('customer session broadcasts do not reset the provider; provider expiry cle
   await page.evaluate(() => { const channel = new BroadcastChannel('barbers-session'); channel.postMessage({ realm: 'provider' }); channel.close(); });
   await expect(page).toHaveURL(/\/login\//);
   await expect(page.locator('.provider-shell')).toHaveCount(0);
+});
+
+test('account name saves on blur and a rejected edit stays focused',async({page})=>{
+  await providerFixture(page);
+  let name='آراد',version=1;
+  await page.route('**/v1/provider/profile',route=>{
+    if(route.request().method()==='PATCH'){
+      const next=route.request().postDataJSON().name;
+      if(next==='نام نامعتبر')return route.fulfill({status:422,json:{code:'profile.invalid',message:'نام معتبر وارد کن.',request_id:'profile-test'}});
+      name=next;version++;
+    }
+    return route.fulfill({json:{id:'p1',realm:'provider',name,phone:'+989120000000',memberships:[],version,csrf_token:'csrf'}});
+  });
+  await page.goto('/provider/account/');
+  const input=page.getByLabel('نام و نام خانوادگی',{exact:true});
+  await input.fill('نام تازه');await input.blur();
+  await expect(page.getByRole('status')).toContainText('نام ذخیره شد');
+  expect(name).toBe('نام تازه');
+  await input.fill('نام نامعتبر');await input.blur();
+  await expect(page.locator('.request-state[role=alert]')).toContainText('نام معتبر وارد کن');
+  await expect(input).toHaveValue('نام نامعتبر');await expect(input).toBeFocused();
 });

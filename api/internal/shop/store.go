@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 )
 
@@ -169,6 +170,11 @@ func (s Store) Save(ctx context.Context, actor int64, key string, version int64,
 		if in.Document.OwnerName != "" {
 			_, e = tx.Exec(ctx, `UPDATE providers SET name=$2,version=version+1 WHERE id=$1 AND name<>$2`, actor, in.Document.OwnerName)
 			if e != nil {
+				return nil, e
+			}
+		}
+		if w.Published {
+			if _, e = tx.Exec(ctx, `INSERT INTO jobs(kind,dedupe_key,payload,available_at) SELECT 'offers.tick',$2,jsonb_build_object('business_id',$1::text),clock_timestamp() WHERE EXISTS(SELECT 1 FROM offers WHERE business_id=$1 AND status='active') ON CONFLICT(dedupe_key) DO NOTHING`, w.ID, fmt.Sprintf("offers:workspace:%s:%d", w.ID, w.Version)); e != nil {
 				return nil, e
 			}
 		}
@@ -345,12 +351,26 @@ func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (post
 			return nil, e
 		}
 		lineItems, _ := json.Marshal(a.Services)
-		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at,services) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, a.ID, w.ID, a.ClientID, a.ServiceID, a.ServiceName, a.Price, a.Start, a.End, lineItems)
+		var employee string
+		if e = tx.QueryRow(ctx, `SELECT id FROM practitioners WHERE business_id=$1`, w.ID).Scan(&employee); e != nil && !errors.Is(e, pgx.ErrNoRows) {
+			return nil, e
+		}
+		price, _ := strconv.ParseInt(svc.Price, 10, 64)
+		pricing, facts, e := (offers.Store{DB: s.DB, Identity: s.Identity}).Evaluate(ctx, tx, offers.Selection{BusinessID: w.ID, EmployeeID: employee, Now: now, Start: start, End: end, Lines: []offers.Line{{ID: svc.ID, Price: price, DepositPercent: svc.Deposit}}}, clientID, 0, "")
+		if e != nil {
+			return nil, e
+		}
+		a.Price = pricing.Total
+		checkout, _ := json.Marshal(pricing)
+		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at,services,checkout) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, a.ID, w.ID, a.ClientID, a.ServiceID, a.ServiceName, a.Price, a.Start, a.End, lineItems, checkout)
 		var pe *pgconn.PgError
 		if errors.As(e, &pe) && pe.Code == "23P01" {
 			return nil, ErrConflict
 		}
 		if e != nil {
+			return nil, e
+		}
+		if e = (offers.Store{DB: s.DB, Identity: s.Identity}).Reserve(ctx, tx, a.ID, w.ID, clientID, pricing, facts); e != nil {
 			return nil, e
 		}
 		return a, event(ctx, tx, actor, w.ID, "appointment.created", a.ID)

@@ -1,3 +1,6 @@
 give to claude opus-5.5, motions and user experience inside the pwa app:
 i want to add native navigation ability from the pwa app the way use can use native os navigation moving back and forward and sliding between pages with motion video and better gifs and animations + 3d modeling some items and elements on the screen with sharper and smoother 3d ui design, research about the most simple and easy way to use and apply all this to this nextjs pwa + go backend project where i want to move the use experience to another level,
 ui is the first step and step by step we improve the flows and journeies and infomation gathering inside the app way smarter and easier to happen, so now plan a complete todo list and step by step search the repository first, then search the web and articles and User Experience research and with proper ways packages and frameworks to achive a minimal and simple implementation + UX User Friendly and come up with application plan 
+
+
+ui design enhancement:

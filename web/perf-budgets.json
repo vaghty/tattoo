@@ -1,5 +1,5 @@
 {
-  "note": "JS baselines measured 2026-10-08 after shared offline/loading/error recovery. Feature cost documented in docs/performance-frontend.md. CSS/HTML ceilings and 2048-byte tolerance retained. No increases without documented reasons. New financial/campaign routes (2026-10-14) have explicit 190KB JS ceilings; existing route ceilings unchanged. Booking finance is lazy-loaded. See docs/free-wallet-sms.md. GTM2026-10-18: existing ceilings unchanged. New marketing/article routes have160KB JS and18KB CSS ceilings, below the provider workspace envelopes; report route185KB JS/20KB CSS allows shared owner shell and date controls. All new routes include normal2048B tolerance and are measured by verify-export.",
+  "note": "JS baselines measured 2026-10-08 after shared offline/loading/error recovery. Feature cost documented in docs/performance-frontend.md. CSS/HTML ceilings and 2048-byte tolerance retained. No increases without documented reasons. New financial/campaign routes (2026-10-14) have explicit 190KB JS ceilings; existing route ceilings unchanged. Booking finance is lazy-loaded. See docs/free-wallet-sms.md. GTM2026-10-18: existing ceilings unchanged. New marketing/article routes have160KB JS and18KB CSS ceilings, below the provider workspace envelopes; report route185KB JS/20KB CSS allows shared owner shell and date controls. All new routes include normal2048B tolerance and are measured by verify-export. Offers 2026-10-21: two new private routes use the existing 190KB feature envelope; profile discovery and the large wizard are loaded on demand. Premium experience 2.0 (2026-10-21): selectively rebaselined only exceeded ceilings for shared light/dark materials, keyboard/connection observers, accessible drag sheets, provider scroll retention, gallery history and service selection. No new runtime dependency. Existing 2048-byte tolerance retained. See docs/design/premium-implementation.md and its asset measurement evidence; several baseline routes already exceeded earlier ceilings.",
   "tolerance_bytes": 2048,
   "routes": {
     "/": {
@@ -9,7 +9,7 @@
     },
     "/landing/": {
       "js_gz": 148122,
-      "css_gz": 15920,
+      "css_gz": 19000,
       "html_gz": 14977
     },
     "/booking/": {
@@ -18,7 +18,7 @@
       "html_gz": 2209
     },
     "/login/": {
-      "js_gz": 156368,
+      "js_gz": 161000,
       "css_gz": 15920,
       "html_gz": 2192
     },
@@ -38,13 +38,13 @@
       "html_gz": 2999
     },
     "/provider/setup/": {
-      "js_gz": 181610,
+      "js_gz": 185000,
       "css_gz": 18207,
       "html_gz": 2987
     },
     "/provider/calendar/": {
-      "js_gz": 180937,
-      "css_gz": 18207,
+      "js_gz": 185000,
+      "css_gz": 22000,
       "html_gz": 2956
     },
     "/provider/clients/": {
@@ -53,12 +53,12 @@
       "html_gz": 2930
     },
     "/provider/services/": {
-      "js_gz": 181609,
+      "js_gz": 185000,
       "css_gz": 18207,
       "html_gz": 3014
     },
     "/provider/hours/": {
-      "js_gz": 181609,
+      "js_gz": 185000,
       "css_gz": 18207,
       "html_gz": 3018
     },
@@ -68,12 +68,12 @@
       "html_gz": 2951
     },
     "/business/": {
-      "js_gz": 175983,
-      "css_gz": 15920,
+      "js_gz": 181000,
+      "css_gz": 20000,
       "html_gz": 2421
     },
     "/discover/": {
-      "js_gz": 157233,
+      "js_gz": 162000,
       "css_gz": 15920,
       "html_gz": 2520
     },
@@ -125,6 +125,16 @@
     "/provider/reports/": {
       "js_gz": 185000,
       "css_gz": 20000,
+      "html_gz": 4000
+    },
+    "/offers/": {
+      "js_gz": 190000,
+      "css_gz": 22000,
+      "html_gz": 4000
+    },
+    "/provider/offers/": {
+      "js_gz": 190000,
+      "css_gz": 22000,
       "html_gz": 4000
     }
   }

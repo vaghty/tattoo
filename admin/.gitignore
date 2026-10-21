@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+.yarn/*
+!.yarn/releases/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+.build/
+.env*
+!.env.example

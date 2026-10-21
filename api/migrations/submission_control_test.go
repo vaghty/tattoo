@@ -94,7 +94,7 @@ func TestSubmissionControlUpgradePreservesPriorSchemaChecksumsAndRows(t *testing
 		t.Fatal(err)
 	}
 	var before, after string
-	if err = pool.QueryRow(ctx, `SELECT row_to_json(o)::text FROM money_outgoing o WHERE id='legacy-outgoing'`).Scan(&before); err != nil {
+	if err = pool.QueryRow(ctx, `SELECT (to_jsonb(o)-'attempts'-'next_attempt_at')::text FROM money_outgoing o WHERE id='legacy-outgoing'`).Scan(&before); err != nil {
 		t.Fatal(err)
 	}
 	if err = Apply(ctx, pool); err != nil {
@@ -109,7 +109,7 @@ func TestSubmissionControlUpgradePreservesPriorSchemaChecksumsAndRows(t *testing
 			t.Fatalf("changed prior checksum %s: %s %v", name, got, err)
 		}
 	}
-	if err = pool.QueryRow(ctx, `SELECT row_to_json(o)::text FROM money_outgoing o WHERE id='legacy-outgoing'`).Scan(&after); err != nil || after != before {
+	if err = pool.QueryRow(ctx, `SELECT (to_jsonb(o)-'attempts'-'next_attempt_at')::text FROM money_outgoing o WHERE id='legacy-outgoing'`).Scan(&after); err != nil || after != before {
 		t.Fatalf("upgrade changed legacy outgoing: %s -> %s %v", before, after, err)
 	}
 	var frozen bool

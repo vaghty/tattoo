@@ -19,6 +19,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"vaghty.com/barbers/internal/httpapi"
 	"vaghty.com/barbers/internal/jobs"
+	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
@@ -39,7 +40,7 @@ func run() error {
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
-	if len(os.Args) > 1 && os.Args[1] != "migrate" && os.Args[1] != "money" {
+	if len(os.Args) > 1 && os.Args[1] != "migrate" && os.Args[1] != "money" && os.Args[1] != "sms" && os.Args[1] != "admin" {
 		return errors.New("unknown command")
 	}
 	if len(os.Args) == 1 && redisURL == "" {
@@ -60,6 +61,12 @@ func run() error {
 			db.Close()
 		}
 	}()
+	if len(os.Args) > 1 && os.Args[1] == "admin" {
+		return adminOperator(ctx, db, os.Args[2:])
+	}
+	if len(os.Args) > 1 && os.Args[1] == "sms" {
+		return smsOperator(ctx, db, os.Args[2:])
+	}
 	if len(os.Args) > 1 && os.Args[1] == "money" {
 		return moneyOperator(ctx, db, os.Args[2:])
 	}
@@ -104,8 +111,9 @@ func run() error {
 	ready.draining = func() bool { return workers.draining.Load() || workers.claims.Err() != nil }
 	workers.start(&workers.health.money, auth.Money != nil && auth.Money.Gateway != nil, func(claims, attempts context.Context) { auth.Money.RunWorker(claims, attempts) })
 	workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
+	workers.start(&workers.health.notices, auth.Notices != nil, func(claims, attempts context.Context) { auth.Notices.RunWorker(claims, attempts) })
 	workers.start(&workers.health.jobs, true, func(claims, attempts context.Context) {
-		jobs.RunWorker(claims, attempts, db, map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob})
+		jobs.RunWorker(claims, attempts, db, map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob, "offers.tick": (offers.Store{DB: db, Identity: auth.Service}).Tick})
 	})
 	server := &http.Server{
 		Addr:              env("ADDR", "0.0.0.0:8080"),
@@ -175,7 +183,7 @@ func (c readinessChecks) check(ctx context.Context) readinessStatus {
 // These signals describe goroutine lifetime only. They do not certify successful
 // processing, timely inquiries, or queue freshness; those need separate alerts.
 type workerHealth struct {
-	jobs, money, campaign atomic.Uint32
+	jobs, money, campaign, notices atomic.Uint32
 }
 
 func (h *workerHealth) status() map[string]string {
@@ -189,7 +197,7 @@ func (h *workerHealth) status() map[string]string {
 			return "disabled"
 		}
 	}
-	return map[string]string{"jobs": state(h.jobs.Load()), "money": state(h.money.Load()), "campaign": state(h.campaign.Load())}
+	return map[string]string{"jobs": state(h.jobs.Load()), "money": state(h.money.Load()), "campaign": state(h.campaign.Load()), "notices": state(h.notices.Load())}
 }
 
 func launchWorker(ctx context.Context, state *atomic.Uint32, enabled bool, run func(context.Context)) <-chan struct{} {

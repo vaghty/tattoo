@@ -1,0 +1,3480 @@
+{
+  "retrieved_on": "2026-10-21",
+  "repository_baseline": "4c57455",
+  "entrypoint": "https://docs.vandar.io/",
+  "coverage": {
+    "linked_documentation_urls": 195,
+    "distinct_documentation_sections": 194,
+    "sections_with_request_examples": 147,
+    "missing_target_sections": [],
+    "complete_html_responses": 193,
+    "incomplete_page_sections_recovered_from_complete_group_pages": true
+  },
+  "method": "Extract all public navigation links, retrieve linked HTML, retain complete expanded sections from the page group, inspect endpoint contracts and cross-check the public Postman inventory. Documentation may repeat expanded sections across URLs. No private dashboard or authenticated APIs were queried.",
+  "postman": {
+    "url": "https://docs-backend.vandar.io/docs/api/sections/postman",
+    "sha256": "05c1b3aeee0ee998e88c88c4062b3d7c0cd08bdf0d6521bfc08ee0765372db3e",
+    "request_count": 150
+  },
+  "pages": [
+    {
+      "url": "https://docs.vandar.io/",
+      "bytes": 345933,
+      "html_complete": true,
+      "sha256": "b5f43c146c10d29eee2f4daa6f065c3cb392ea12d53c548ceec6af99a85dd19a"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/account_operation",
+      "bytes": 429822,
+      "html_complete": true,
+      "sha256": "1f02befc8c4243bf44324f48e2e1caebab431435867082e7b1aa7f02804ad3c8"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/account_operation/balance",
+      "bytes": 429840,
+      "html_complete": true,
+      "sha256": "5b1658ccc2ef4ceaad9e1b2fd05a9f02def1db69d8e1ba8774b3e3f2d9be5068"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/account_operation/realtime_statement",
+      "bytes": 429862,
+      "html_complete": true,
+      "sha256": "4485caefd3de99a24736c2b189ae96b3741c0e043a4832b95f9372d734ad5260"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/account_operation/settlement",
+      "bytes": 429846,
+      "html_complete": true,
+      "sha256": "12bcdd8284cc9cb39310ce1ab5c6d8ebdd5f089447c0e294c5b063795ce51a41"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/account_operation/statement",
+      "bytes": 429844,
+      "html_complete": true,
+      "sha256": "fb1d49582c5af7d5e5726f5773306950ccd017b7e62cd8f14921f284069c4c24"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/avand",
+      "bytes": 345642,
+      "html_complete": true,
+      "sha256": "92e6238b5e16bc575176b136e5b08b13088883ee2d20de85ebddd2a16fb89485"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code",
+      "bytes": 458938,
+      "html_complete": true,
+      "sha256": "54779eda54c9366ef6672d4bd305bfdee472504fe3751f99f0e7a9fa843006b6"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/business_cash_in_code",
+      "bytes": 110,
+      "html_complete": true,
+      "sha256": "5b80b1566219a6c3321b14127ebae23f73a18fd50a0751d2179e42d461e9ad39"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/customer_cash_in_code",
+      "bytes": 458984,
+      "html_complete": true,
+      "sha256": "018f1076786810cb9d82cf21d7732a7bc6b793942e04afa8a5ff1737fe18390d"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/suspicious_list",
+      "bytes": 458972,
+      "html_complete": true,
+      "sha256": "13f4ecb8b3cec6fa165d8d5b6578e894892bde9255361ae70aa6269fa66d3c47"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/suspicious_payment",
+      "bytes": 458978,
+      "html_complete": true,
+      "sha256": "283414335762b836cf14c957d8220151d7b1130640cbf5b3c4d8d1ed01dffed1"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/transaction_list",
+      "bytes": 458974,
+      "html_complete": true,
+      "sha256": "f4630004085449e169b3c6a789c115208855c87ad4e26bae8b76495e7d91ae44"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/webhook",
+      "bytes": 458956,
+      "html_complete": true,
+      "sha256": "39aee11bd7f157e9ea11bbb8d5e5fb913a758161777ad817a52a7a8692831d9d"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/transaction_operation",
+      "bytes": 364308,
+      "html_complete": true,
+      "sha256": "a78239f8ed4e764848195b3ddef1134fe5b6be4e07ee35e452b2b86f7db29cc7"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/transaction_operation/delete",
+      "bytes": 364324,
+      "html_complete": true,
+      "sha256": "e596fecf2db40eafb864cd0d535d6cab0efd170aa28e49dbd8f570b78999ad17"
+    },
+    {
+      "url": "https://docs.vandar.io/avand_service/transaction_operation/store",
+      "bytes": 364322,
+      "html_complete": true,
+      "sha256": "0725e723520586330e88bc822b66b1c9d2a6939dfab82d8d10eb96e0df7f0270"
+    },
+    {
+      "url": "https://docs.vandar.io/business_service/business",
+      "bytes": 376190,
+      "html_complete": true,
+      "sha256": "245f77780dee1c5ac2263056ebe6c29d215c429141b4bff797f0f7a66534c090"
+    },
+    {
+      "url": "https://docs.vandar.io/business_service/business/list",
+      "bytes": 376202,
+      "html_complete": true,
+      "sha256": "157db49fa6c8637d98f0084a18536b7b47d8accc667fa5a092ffa37cef504d7a"
+    },
+    {
+      "url": "https://docs.vandar.io/business_service/business/users",
+      "bytes": 376204,
+      "html_complete": true,
+      "sha256": "73ce3008bafe139df67a0c9392feec240679bb53bb16aee7ead7537e809d610f"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/authentication",
+      "bytes": 375997,
+      "html_complete": true,
+      "sha256": "1dd292e2b1cff7b83e70906f318045fb2ff17ea30c2017c3ccd1cab3a9883fd2"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/authentication/kyc",
+      "bytes": 376007,
+      "html_complete": true,
+      "sha256": "052d3d68d28132ae85551df161b2705828e507fff554788db652f91bf74439b8"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/authentication/shahkar",
+      "bytes": 376015,
+      "html_complete": true,
+      "sha256": "3512fbac9f4bd4fc413905f8033f03bd2ed718e1bb91484c989022654c1eb296"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cards",
+      "bytes": 415192,
+      "html_complete": true,
+      "sha256": "ec13b379f73f7ddc57c84fd738cac18e3708ded4c05bdd4aa4e0b9442e36704b"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cards/create",
+      "bytes": 415208,
+      "html_complete": true,
+      "sha256": "85290cdc7883221470fa4dc0f2a927c2efb64e520560d0ed97f13412d316bd35"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cards/default",
+      "bytes": 415210,
+      "html_complete": true,
+      "sha256": "dc571341914321e05f2b42c965dfb35af2f083c9745a35e285fe8f26a5352c81"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cards/delete",
+      "bytes": 415208,
+      "html_complete": true,
+      "sha256": "3092bea60030d99f6e43be137cedfe1fff99e4cf2f4d4e86299ab672745d7fcd"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cards/inquiry",
+      "bytes": 415210,
+      "html_complete": true,
+      "sha256": "441bdd457f1d6cb9ff4757554d273d8edbe22cd332765615a5ddaf5efa95f0ee"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cards/list",
+      "bytes": 415204,
+      "html_complete": true,
+      "sha256": "cf1063f6c1a54dac38abb7ac06a3056d4c883bf878f97d5e0f6a9bb392c6102e"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cards/to_iban",
+      "bytes": 415210,
+      "html_complete": true,
+      "sha256": "295291e0e4f0cd31efe673b753043fb73736855d8790883910d224d165e67772"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cash_in_code",
+      "bytes": 358963,
+      "html_complete": true,
+      "sha256": "4be46837a209f3b64a2a1143fef4421382abfe8f6795edf4138b25dfaaaf3085"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cash_in_code/destroy",
+      "bytes": 358981,
+      "html_complete": true,
+      "sha256": "9003df0fdff40e8eb87c3ba23142c6f73ca3582a2475cb604853c5bf9ccabad5"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/cash_in_code/list",
+      "bytes": 358975,
+      "html_complete": true,
+      "sha256": "b21d61b773946727b28d97b067cec3264e7abd290f15843c28cecde30149c8f5"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers",
+      "bytes": 462057,
+      "html_complete": true,
+      "sha256": "c7fcf5403df06ab357c0c5505cddd7fc3022352abab4c96937879f65dcdc7aa2"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers/create_individual",
+      "bytes": 462095,
+      "html_complete": true,
+      "sha256": "89257c55cdad242b5bde2116b0fa33077e35f1c0461722fc7cf6099817b14ded"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers/create_legal",
+      "bytes": 462085,
+      "html_complete": true,
+      "sha256": "36e9c36560f3e5d7796af88351fd2afcc584ed14c708e9089b3e402f17e29f6c"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers/delete",
+      "bytes": 462073,
+      "html_complete": true,
+      "sha256": "21123b1f4bf3500fcbff91856f8c39164a641243f7b601de958ffc7ecb6bad41"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers/edit_individual",
+      "bytes": 462091,
+      "html_complete": true,
+      "sha256": "3921c5e134bbf4824a4047f0e01665fb046971534106fd67a5188002b01860d0"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers/edit_legal",
+      "bytes": 462081,
+      "html_complete": true,
+      "sha256": "67d3939597756a58ad04a2df21b723935ba70e6c200b1ab0d8eb69df5c9dddd3"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers/list",
+      "bytes": 462069,
+      "html_complete": true,
+      "sha256": "e6dfd4391b72c597b0d35e2667887c2d1c8357c5cb19b6e6fcf4c21a6c7f5001"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/customers/show",
+      "bytes": 462069,
+      "html_complete": true,
+      "sha256": "d30c43324c409bd56ace2d9f831b330503760f6feba38d13727c4ea40365df52"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/field",
+      "bytes": 386245,
+      "html_complete": true,
+      "sha256": "93d74518dfa9db6a1ce934bfd33f6ce67939abc81fdb541c66e388df9fd8ab25"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/field/create",
+      "bytes": 386261,
+      "html_complete": true,
+      "sha256": "207637002d0385cd4206fedf1314a571d38d80f32dad94f2047df50d6aa84ffc"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/field/delete",
+      "bytes": 386261,
+      "html_complete": true,
+      "sha256": "1436e1fa9cf42a1ee9610f720aca85034341cc4893e7c182ecd2781a0434b258"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/field/edit",
+      "bytes": 386257,
+      "html_complete": true,
+      "sha256": "7362d90fac5817fb69f6af5c15daf2b038c1352fcaa993b41563586543ed3492"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/field/list",
+      "bytes": 110,
+      "html_complete": true,
+      "sha256": "5b80b1566219a6c3321b14127ebae23f73a18fd50a0751d2179e42d461e9ad39"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/field/show",
+      "bytes": 386257,
+      "html_complete": true,
+      "sha256": "89c2249bbcffcc378e1d67b228bceca7a5b3090d67f0ed71aa11c94866db9800"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/ibans",
+      "bytes": 398398,
+      "html_complete": true,
+      "sha256": "b64572e2d2992f1230db12e8cb341c621b81cce5a993a80b9d390d903d106308"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/ibans/create",
+      "bytes": 398414,
+      "html_complete": true,
+      "sha256": "45a3fc2b3a61e9da6469cd26562db137d740cef3fa81f9162318dfbcb2bb7841"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/ibans/default",
+      "bytes": 398416,
+      "html_complete": true,
+      "sha256": "80109f3fa2ca4ddfc3ccc2d2a09e5133cf2ebc89bffe59b9cc3fe59c722f488f"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/ibans/delete",
+      "bytes": 398414,
+      "html_complete": true,
+      "sha256": "24332d878add9984edfbb9d623565657a54259b4815a8f28660cdc1e7661e789"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/ibans/inquiry",
+      "bytes": 398416,
+      "html_complete": true,
+      "sha256": "ed4b5da89994e273257baa1dd308557a2bb3dbbd4e88bbf41b1e5ad8c80f489c"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/ibans/list",
+      "bytes": 398410,
+      "html_complete": true,
+      "sha256": "9331f7a21b11f316ef20a9d2e05b573c4fa7a09673efcc401c52cdb0763f7b5a"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/transactions",
+      "bytes": 367971,
+      "html_complete": true,
+      "sha256": "2b01e5c92d553f71475cf3ffac5613fbabe16900d5fa1ba666a53ce6b8ee3f5b"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/transactions/list",
+      "bytes": 367983,
+      "html_complete": true,
+      "sha256": "907d9294546ae53287008b4298d6edffaf2c13eac0943377f8a9ba7d2a5edef7"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/wallet",
+      "bytes": 369964,
+      "html_complete": true,
+      "sha256": "cc1b5937c46cde30ddf32dadb60d2e8fda5b4b3c1c386d01f2e5c1e81707fa49"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/wallet/balance",
+      "bytes": 369982,
+      "html_complete": true,
+      "sha256": "ddbe83b1c9291e3db77075d44850963cca553f37fb541068984bf9316836817c"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/wallet/deposit",
+      "bytes": 369982,
+      "html_complete": true,
+      "sha256": "2afd5600bae0e606b69911ddaf96b0667f7e0adec57343f85493fdf61612aa15"
+    },
+    {
+      "url": "https://docs.vandar.io/customers_service/wallet/withdraw",
+      "bytes": 369984,
+      "html_complete": true,
+      "sha256": "2ea94665a3fd4d48ba6389e7ef67861cb77986383031aceaa8cb606b0c6418d2"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/banks",
+      "bytes": 403529,
+      "html_complete": true,
+      "sha256": "0ccc1a6c43fe8126b512248eaa5771b84e97e26d463be8c8c970a2f526f824c7"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/banks/business",
+      "bytes": 403549,
+      "html_complete": true,
+      "sha256": "d255cb08dc09517f091846b981df5affb74bb1cbf03a5e997581f8dcaf097b2e"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/direct_debit",
+      "bytes": 345670,
+      "html_complete": true,
+      "sha256": "36fb901f525c09bc1395f55eeca83b785c17c09e6c15dff1d2ea2ed489956fdf"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate",
+      "bytes": 567199,
+      "html_complete": true,
+      "sha256": "072028c8700bd8b1e77fc7d8ac854a6fb92a254bdb03890b97780f3776e65c44"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/calculation",
+      "bytes": 567225,
+      "html_complete": true,
+      "sha256": "183b3b6a73182d2c56f6f89a41c32cf25be2989cd7174cd895449217e1c78a73"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/create",
+      "bytes": 567215,
+      "html_complete": true,
+      "sha256": "df3e7348317a9a8b0d25ae7d858be0ee5ace5a96f799051c342ce47e8cf1dbfd"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/errors",
+      "bytes": 567215,
+      "html_complete": true,
+      "sha256": "a799de920eadfbf4e2f6371a46e61c1e3f93be62df3aaeb5ae0bd6e4b6d4b5f7"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/index",
+      "bytes": 567213,
+      "html_complete": true,
+      "sha256": "ed003eb48945c3e3ac41d9e199903931bb46fdcdad16381112526c3b039df682"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/redirect",
+      "bytes": 567219,
+      "html_complete": true,
+      "sha256": "e42465e154ea8290d6adbb1d15680ebf8dbd7c9a3d50e20577f88e467916b289"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/redirect_for_update",
+      "bytes": 567241,
+      "html_complete": true,
+      "sha256": "99c5724e8d3295bb2c10fd041247c7503e32f985fb0374f411c1abc061cb7971"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/revoke",
+      "bytes": 567215,
+      "html_complete": true,
+      "sha256": "cb1e4d5d924d54689ab87e115708d4af4bab67199af6c14667cf4fa9800e0f18"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/search",
+      "bytes": 567215,
+      "html_complete": true,
+      "sha256": "4ca3d31ed3f04028c5ef306322fbc2eb4238925307d00732e2044a6ae144a925"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/update",
+      "bytes": 567215,
+      "html_complete": true,
+      "sha256": "27574ee418fc820bc88dbbead17e5ab0ee3eba8a037b15cbd6ad870a98b10752"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/verify",
+      "bytes": 567215,
+      "html_complete": true,
+      "sha256": "0985f62847fdefbf543ef329e861b8bceae9cb91da6fe73873cd9c3fabb89846"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/refund",
+      "bytes": 433564,
+      "html_complete": true,
+      "sha256": "e5425236fc9dd2ec7059a263a05afa9fcb57b7ca4d541bf965b4c565f151a89d"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/refund/create",
+      "bytes": 433580,
+      "html_complete": true,
+      "sha256": "66bf76b979973f91e514204f04cceb4b9423197c8b9396b28429e46ee78f157d"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/refund/index",
+      "bytes": 433578,
+      "html_complete": true,
+      "sha256": "8c78ae72f6ecfc70ee8b4231efc1ac7fa104be06d9e0121828bcd6fefc8e7306"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/refund/show",
+      "bytes": 433576,
+      "html_complete": true,
+      "sha256": "efe075d5702ae8b9fabaa8709a70b47969ab57052ddf8adc237e9839ccc56f15"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal",
+      "bytes": 597906,
+      "html_complete": true,
+      "sha256": "c5bd91890b4647847aa378a1f6757c449b6c45f91311566d0d8a43ea295906ed"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/cancel",
+      "bytes": 597922,
+      "html_complete": true,
+      "sha256": "516b4a4e3360ea61227e88bfff712b2b0bfecb8cf3d4e16473531b76c31f3936"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/create",
+      "bytes": 597922,
+      "html_complete": true,
+      "sha256": "b7e5b3c7eab4bd0361c9baae8259cc534a660820b7a110746c5e48cf61c18657"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/errors",
+      "bytes": 597922,
+      "html_complete": true,
+      "sha256": "84b81f128a597a8ae765aa5a5bea90f921642f363d72e6a4d8469a83ac4beab9"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/index",
+      "bytes": 597920,
+      "html_complete": true,
+      "sha256": "4f0b0f61c18e33c3ebc73ed35eddd294b723faf5968ab5fa1656b39f2fe6e5cc"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/index_with_mandate_id",
+      "bytes": 597952,
+      "html_complete": true,
+      "sha256": "7b5fb83210a9223a7b855eee0204ce9c0d4c00c6519b2883419f798e7322908e"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/show",
+      "bytes": 597918,
+      "html_complete": true,
+      "sha256": "f3cf1258d205aa1c2c917b92539b178a1a49466a7347220872957fd3a3557b2c"
+    },
+    {
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/show_with_track_id",
+      "bytes": 597946,
+      "html_complete": true,
+      "sha256": "7d7a2e017f32953b2d828ff975e4a9fc65527d16c57e4bfe479fd2b7c2627339"
+    },
+    {
+      "url": "https://docs.vandar.io/errors",
+      "bytes": 345957,
+      "html_complete": true,
+      "sha256": "5c1f4c56aca1dd11ee3e0940e44a63093eb594bddc49c4f439b055613f4b8a88"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry",
+      "bytes": 487039,
+      "html_complete": true,
+      "sha256": "fba0887e9ca47b7dd99dde69465e780d8b88c57d9249eef8e8f1906927b37c16"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/card",
+      "bytes": 487051,
+      "html_complete": true,
+      "sha256": "1fc3af4e5bef6e740b7a3192ab130985e9b74e99e127773d6a1cc26641f14553"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/card_to_iban",
+      "bytes": 487067,
+      "html_complete": true,
+      "sha256": "ff94f00efb7c63f455e66492215a37311ed33acdaec443537d5399fd6e9ac0d3"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/company_information",
+      "bytes": 487081,
+      "html_complete": true,
+      "sha256": "f4888d3378193010c3fe005ffc4a878199a78589ed3044cd99535e314127e7d9"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/company_information_signature",
+      "bytes": 487101,
+      "html_complete": true,
+      "sha256": "2ca2ab62bddaf1ff9f4005f1ff16a336d5f3a5d1c6032abe2e0ddb19f0233718"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/company_signature",
+      "bytes": 487077,
+      "html_complete": true,
+      "sha256": "7d4f75503757ba09f8be3fe75e27ae4bd5f66ce60db8cdd55db60099a64ad9ce"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/foreigner_fida",
+      "bytes": 487071,
+      "html_complete": true,
+      "sha256": "a9d0af75788bb05fd6ea102c621e9546ba5215bd392e42477699baeddca5480a"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/iban",
+      "bytes": 487051,
+      "html_complete": true,
+      "sha256": "754fa6a5b93afea1e26747bf1e9fe7b2882a09b50d98282ecca8e6aa75af64dd"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/kyc_not_registered",
+      "bytes": 487079,
+      "html_complete": true,
+      "sha256": "6cfd3a3823ae679922f712318b4ce3f3f9830fd05cbfa84d92361bb73bde08d2"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/match_mobile_card",
+      "bytes": 487077,
+      "html_complete": true,
+      "sha256": "c9d09824801495484845ca8bed733c64969b8474b140c9bd6fe0d44cdf59eae3"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/match_national_code_iban",
+      "bytes": 487091,
+      "html_complete": true,
+      "sha256": "e90e776998036d68d591af5d6be520593f1593e9431725ede803277c8281e283"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/national_code",
+      "bytes": 487069,
+      "html_complete": true,
+      "sha256": "c6d2e4b1cb05e2b6ee67324a5484bac06ff35518b9c44f1b6c23a22e284e40eb"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/national_code_image",
+      "bytes": 487081,
+      "html_complete": true,
+      "sha256": "30ac0fb8a8272939b23416317afde82830b2ae44ece076150f0ea943629498c6"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/postal_code",
+      "bytes": 487065,
+      "html_complete": true,
+      "sha256": "03e8c5a310ca75b20b7f06bb0aecc0a8a5047b1253021aefbb8af484d61b4046"
+    },
+    {
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/shahkar_not_registered",
+      "bytes": 487087,
+      "html_complete": true,
+      "sha256": "81e25c2cfe9222449a69c9ef57273a8e56074dabd6ee104195f488d00b8783c3"
+    },
+    {
+      "url": "https://docs.vandar.io/introduction",
+      "bytes": 345969,
+      "html_complete": true,
+      "sha256": "ed89eafc51d0b8fd4fde72eb7360fcc9df8b657ebb3ba904f75b56ad1e0eca34"
+    },
+    {
+      "url": "https://docs.vandar.io/invoice_service/invoice",
+      "bytes": 435665,
+      "html_complete": true,
+      "sha256": "b3f01c6393316a9d674359a633936a1e86dc5e2057a319facf80752e06eabed9"
+    },
+    {
+      "url": "https://docs.vandar.io/invoice_service/invoice/transactions",
+      "bytes": 435693,
+      "html_complete": true,
+      "sha256": "cfa96ddb4a61414f2e8c985078b22b66aca391728ecc9b86ee76c440b1e94438"
+    },
+    {
+      "url": "https://docs.vandar.io/invoice_service/invoice/wallet",
+      "bytes": 435681,
+      "html_complete": true,
+      "sha256": "3acd3a3a7b6dc7ff4443fd21804a5b39dfec07c068c873607ff8d04d207423cc"
+    },
+    {
+      "url": "https://docs.vandar.io/ipg_service/ipg",
+      "bytes": 418146,
+      "html_complete": true,
+      "sha256": "a246c365468fa0cc64d9ac9e7e192c62920368a3953ee7848279bcbb657324ab"
+    },
+    {
+      "url": "https://docs.vandar.io/ipg_service/ipg/redirect",
+      "bytes": 418166,
+      "html_complete": true,
+      "sha256": "e637e459f8fcb17fea87167ba9d9e92d0dda01fcdd5691b3a1cee95df19d3ba7"
+    },
+    {
+      "url": "https://docs.vandar.io/ipg_service/ipg/send",
+      "bytes": 418158,
+      "html_complete": true,
+      "sha256": "12fdff1df0824f16fce23fecedd97e6ab40e0d8e52840a63aa34d21f3cc6b392"
+    },
+    {
+      "url": "https://docs.vandar.io/ipg_service/ipg/transaction",
+      "bytes": 418172,
+      "html_complete": true,
+      "sha256": "fbe6eb03e043d083efd3b37fe5e9eff6c4ac56b3b4aa925c3e84df630a0b4342"
+    },
+    {
+      "url": "https://docs.vandar.io/ipg_service/ipg/verify",
+      "bytes": 418162,
+      "html_complete": true,
+      "sha256": "67d83a59997f9b74e758ba647daa5f7233f64c9e96fdcbd5ad7e64db6657ab86"
+    },
+    {
+      "url": "https://docs.vandar.io/ipg_service/refund",
+      "bytes": 358395,
+      "html_complete": true,
+      "sha256": "7525300c80e5b8e62434faaa0e9400cbdde7078f4659ffa6b63b40e101756cb1"
+    },
+    {
+      "url": "https://docs.vandar.io/ipg_service/refund/store",
+      "bytes": 358409,
+      "html_complete": true,
+      "sha256": "80b74bc2bf6996b7f110f62699f3f6b20458a5ca7c5f580b5866cd9523a82e23"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement",
+      "bytes": 743498,
+      "html_complete": true,
+      "sha256": "7352b4f4421381478c44b68649b03f7189279d519491065059d7fdd85abadf42"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement/banks_list",
+      "bytes": 743522,
+      "html_complete": true,
+      "sha256": "ffb62deba77ae25b5f1667cf4dfbcd0bf3d6463920719b6558dcf5e6857b6c4e"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement/cancel",
+      "bytes": 743514,
+      "html_complete": true,
+      "sha256": "d80092c38272b1319e22560696bc6969e49249225c644f22fba41dbb1cb25323"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement/inquiry",
+      "bytes": 743516,
+      "html_complete": true,
+      "sha256": "3ba4294d2d3301006ce4e1b0b4e012e0927fa31bfcac4bef8568f0b2aa1e4af6"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement/list",
+      "bytes": 743510,
+      "html_complete": true,
+      "sha256": "77b4ce92da4012bb86c7f68484674b6ef907ee74dcad9aca9db1261470a3c57a"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement/store",
+      "bytes": 743512,
+      "html_complete": true,
+      "sha256": "8ce0bec742dec58cb4c8aab1694ffbb60b3710605e0f26b873790670e877bbdc"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_batch",
+      "bytes": 420324,
+      "html_complete": true,
+      "sha256": "d44858fafba335b9cffc1ce135591c5fa1ea11f814546a71d87f6d313d459177"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_batch/list",
+      "bytes": 420336,
+      "html_complete": true,
+      "sha256": "a1d0edd59593680c4dee980d1fbc8d789c666dc4dd8892b74ceac777d87dac1a"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_batch/show",
+      "bytes": 420336,
+      "html_complete": true,
+      "sha256": "6710ca09a08e6a44915407831e78de0d3a13dec1aa01c01d28d43340dd74b410"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_batch/store",
+      "bytes": 420338,
+      "html_complete": true,
+      "sha256": "8f87053e24510994e865205a86fa38894c918439ca5744a7b165b479140f7aa3"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_queued",
+      "bytes": 442827,
+      "html_complete": true,
+      "sha256": "ff07562104fe32fcfafb5247e51392624b22cc81588092a3ca67df955b066840"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/cancel",
+      "bytes": 442843,
+      "html_complete": true,
+      "sha256": "a1e53c9c1047098aa5b65a96053c5fc297705fad389ca3446d759624a5fca537"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/list",
+      "bytes": 442839,
+      "html_complete": true,
+      "sha256": "bec408fba78bfb686e2b89fa9fbf9f64e2e5be4f7be23ea4b0c43a3d172e4db8"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/show",
+      "bytes": 442839,
+      "html_complete": true,
+      "sha256": "200c132df11c3e0d9b560b2eae341241166fc8d2a0585542e05280f50693372a"
+    },
+    {
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/store",
+      "bytes": 442841,
+      "html_complete": true,
+      "sha256": "ff6bbd690748ba7c4aac91d342e24ceb3830d0c7c0ae0d7adb2e5b96c6ab8611"
+    },
+    {
+      "url": "https://docs.vandar.io/postman",
+      "bytes": 345959,
+      "html_complete": true,
+      "sha256": "c4294b468ecf3cdf9d0c31d4ce978481a6103fb782ebf7cc853f997210e0d9f5"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_card_issue",
+      "bytes": 372531,
+      "html_complete": true,
+      "sha256": "b4ce5a01c723b51ea083cfb6e684252a1c3ac78c406400f63e2558713b394ee0"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_card_issue/redirect",
+      "bytes": 372551,
+      "html_complete": true,
+      "sha256": "bba98bd0e22fafef69ce1c42869adead33fa7cbce3c78599fe2771d1aab024b5"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_card_issue/token",
+      "bytes": 372545,
+      "html_complete": true,
+      "sha256": "b871f59197dad96e387fb62341baa44364d7ae7ffc72a24844e83f8298499d75"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation",
+      "bytes": 512670,
+      "html_complete": true,
+      "sha256": "83fe3e2655d8cc5f680f8867a8e2ad3a789b5e68c92e5bd51b2d986dcad78d89"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/accounts_info",
+      "bytes": 512700,
+      "html_complete": true,
+      "sha256": "d70dc45fa3ff278f78aad93791c5ceddfd1a6cdc2e0f93563626ed65ef578881"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/balance",
+      "bytes": 512688,
+      "html_complete": true,
+      "sha256": "c625965a04c60f9731ddb985b2c4aca855315020c6fddc2a3a87ef4979b572e3"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/bank_statement",
+      "bytes": 512702,
+      "html_complete": true,
+      "sha256": "f80e4c241c16919ad21c70446d810f0db594d29ac9d220fd3f2dcb9ecd5ee8ff"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/confirm_otp",
+      "bytes": 512696,
+      "html_complete": true,
+      "sha256": "e7239ac2b94c06e30df3a5b7a2e332fa0f68726986aa59cce9d977192ed70ac1"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/paya_satna_inquiry",
+      "bytes": 512710,
+      "html_complete": true,
+      "sha256": "4cfa6c41ea2b1836ce3a65300381439b36e000344eea5aaa2a9b8efee7e40bf9"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/reason",
+      "bytes": 512686,
+      "html_complete": true,
+      "sha256": "b7c07b8d7750c0569c1001eda912c2b9de78c6f4e4b385609d01d92c16254b14"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/retry_otp",
+      "bytes": 512692,
+      "html_complete": true,
+      "sha256": "a679a565b0b65ff53fbe54b3712440a8a6933890d73b59c21dd6f57f1d736848"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/transfer",
+      "bytes": 512690,
+      "html_complete": true,
+      "sha256": "606772c32b40c6d64e8344e39535a92675bc40fdc4fc7677e44ce6b3b3d5881d"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/transfer_inquiry",
+      "bytes": 512706,
+      "html_complete": true,
+      "sha256": "c2a9f8edead9b2951539b57f4dd4d256a218e8e852a77fdaa0c48d09a8d96d19"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_activate",
+      "bytes": 364528,
+      "html_complete": true,
+      "sha256": "92b9d9384cb13dcad426eb56325096a71d2475b89cc27f664658e8745e595dcb"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_activate/redirect",
+      "bytes": 364548,
+      "html_complete": true,
+      "sha256": "90d5af24033c8ab2e8914a6b78f72281ccec49ef0a71238d19032ba4ff108bc6"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_activate/token",
+      "bytes": 364542,
+      "html_complete": true,
+      "sha256": "bda38c38e3c70ab4631a9116e359b6f2cb850ed76c43004483fb0d52ecec93a5"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_block",
+      "bytes": 363060,
+      "html_complete": true,
+      "sha256": "07f133bbcdbbf04f449923ace5b47cca1bc95e3cfa715ccc3cd3a8accc44b187"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_block/redirect",
+      "bytes": 363080,
+      "html_complete": true,
+      "sha256": "072a626a05d513568f5072f8bbf82f5623336162275f5ef56a5945de403c5a3e"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_block/token",
+      "bytes": 363074,
+      "html_complete": true,
+      "sha256": "6da1c8da78af0494b2baeff4c07d5895f0d01046a775c3c0f24394fac47b3bad"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_change_pin",
+      "bytes": 361061,
+      "html_complete": true,
+      "sha256": "b88062548462686e6d5c86c104ab267f1e4c05e724e21b401e06a33b61181ed5"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_change_pin/redirect",
+      "bytes": 361081,
+      "html_complete": true,
+      "sha256": "b20cf9e990302449600500c7fc06709ee2acbb89f8463a8052d6ef7c0bf72f31"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_change_pin/token",
+      "bytes": 361075,
+      "html_complete": true,
+      "sha256": "62ffcaabb4976a1c00f27a73d8ddda55b338a6c41907e76ef651d52e4d7d5406"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_operation",
+      "bytes": 413979,
+      "html_complete": true,
+      "sha256": "6c04b65d2f7b7f48a95e691bb364263365418bda819cb73e8217574608d84235"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_operation/card_status",
+      "bytes": 414005,
+      "html_complete": true,
+      "sha256": "3203d1496b1f51e0cfcced0c2d279a11c7a14fd5e525e626198f6f85ed42a852"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_operation/card_transfer",
+      "bytes": 414009,
+      "html_complete": true,
+      "sha256": "1140dfd23b31535f8ceab58426d8fdf1a2b36f3bcf7dc13f0a23dfabfe5b300c"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_operation/card_transfer_confirm_otp",
+      "bytes": 414033,
+      "html_complete": true,
+      "sha256": "297db8f1e752a183d9df69ffab03b98f993b19b9da27897edfa5909b8d244b10"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_operation/redirect",
+      "bytes": 413999,
+      "html_complete": true,
+      "sha256": "e274e2db348fadac124207e10257a9e53aafde741ea178ad671078a9a7630a9e"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_reissue",
+      "bytes": 376849,
+      "html_complete": true,
+      "sha256": "5393aca6771b3d72332107872acc236ce28e2870ebe9f295d95af6f488470cf1"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_reissue/confirm_otp",
+      "bytes": 376875,
+      "html_complete": true,
+      "sha256": "611b961f5470908e8572120e4a4645ff48faf38fee7232fd4d96d8f68a8a5887"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_reissue/request",
+      "bytes": 376867,
+      "html_complete": true,
+      "sha256": "6a0aa691254fc2f77cdb7eb82fb63fd87270a47f4442f5639d2d068b1fb5dfa7"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/card_reissue/retry_otp",
+      "bytes": 376871,
+      "html_complete": true,
+      "sha256": "fe0df982fd07d7fb1caec889f0f462541aeeed428cc770e9b95a96907be18501"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder",
+      "bytes": 571374,
+      "html_complete": true,
+      "sha256": "9c2a022e3e5132b7d92e2647e1e02fa03fcdf7d3288e1d7a096185df53b97aa5"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/card_post_tracking",
+      "bytes": 571414,
+      "html_complete": true,
+      "sha256": "2c814c603c57fe706cccb8c638396c7aaa9fc8507850c49953d740af324117d5"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/card_template",
+      "bytes": 571404,
+      "html_complete": true,
+      "sha256": "2694b0c6281affe28b59dce7c3564e81efcb409e20bef267c73156ca5f4bb243"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/finalize",
+      "bytes": 571394,
+      "html_complete": true,
+      "sha256": "753d597db09906f0206ee18860b35bc3be75375c8157863b695c74c7c0d97bf0"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/get_video_caption",
+      "bytes": 571412,
+      "html_complete": true,
+      "sha256": "3bd0b69abd5d3ba8657bfe1d3ba5d4dbcb69ab57885864eb5725ad56f39086fc"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/inquiry",
+      "bytes": 571392,
+      "html_complete": true,
+      "sha256": "156004fabeea43f99f02955dfc20ebf754e0d16da9bbb6778a9c8abbf3f11d90"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/store",
+      "bytes": 571388,
+      "html_complete": true,
+      "sha256": "c0e6363f85c582a28243aab185570327e70b142ea1d17f9744b4a1a05b67243d"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/update",
+      "bytes": 571390,
+      "html_complete": true,
+      "sha256": "037bdc1c170f865867457e9d9015c328701b7a38e82d6799ea5ed88286bee370"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/cardholder/upload_files",
+      "bytes": 571402,
+      "html_complete": true,
+      "sha256": "3ade3cfa4c92312fa32057f7a69fc1a67a78af190b459da6f4acc1fe5fcfc5c8"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit",
+      "bytes": 110,
+      "html_complete": true,
+      "sha256": "5b80b1566219a6c3321b14127ebae23f73a18fd50a0751d2179e42d461e9ad39"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry",
+      "bytes": 501729,
+      "html_complete": true,
+      "sha256": "9e86f94876676c9da0ac4f6e31137e4826b37bd224f4a09730cb3446cbc7d0e4"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/adjustment",
+      "bytes": 501717,
+      "html_complete": true,
+      "sha256": "82f31789488f2e7ffa5c5c7eeab118a12cdb2ce35f44f076e58d1bb952293c7b"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/adjustment_inquiry",
+      "bytes": 501733,
+      "html_complete": true,
+      "sha256": "f65fd54718ec06940f01caf5ab10ed1978b145be79c22baeaf251691620e4769"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/all_payments_inquiry",
+      "bytes": 501737,
+      "html_complete": true,
+      "sha256": "53183d24b17272f55c25c272f79f9cf121104a64bfb95fffcca6f00707507f1d"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/batch_adjustment",
+      "bytes": 501729,
+      "html_complete": true,
+      "sha256": "8c854ede27004d7836de1c0da134f73de2f73126df3354b1beb24a93f27d56ca"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/batch_adjustment_inquiry",
+      "bytes": 501745,
+      "html_complete": true,
+      "sha256": "3d800de683391bf2fe7fa151244298a26cb3d9a8040252bacaedbf2e1a04f30c"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/payments_inquiry",
+      "bytes": 0,
+      "html_complete": false,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/register",
+      "bytes": 501713,
+      "html_complete": true,
+      "sha256": "77e81193ad393ff544b1dece2c3d2d3607b628eb496aae1756cf3eea73093200"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/credit/update_status",
+      "bytes": 501723,
+      "html_complete": true,
+      "sha256": "54a0628d426803bad917845b2c14ee4f2aebded9b0bd15c3833a6212392ffea8"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/direct_debit",
+      "bytes": 404101,
+      "html_complete": true,
+      "sha256": "a635f07c3358122ecfcd1fced984ffc4a91c0075d9e9ff17219502cd7918b75a"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/grants",
+      "bytes": 0,
+      "html_complete": false,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/redirect",
+      "bytes": 404121,
+      "html_complete": true,
+      "sha256": "2bc2da3e65fd1a610ac2ee2fd1e4701c57ad968dfe77de50e08adc8bd58f3e4f"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/revoke",
+      "bytes": 404117,
+      "html_complete": true,
+      "sha256": "f079fae5122677c7a4d817af868cacd7f3fe9e63c62869a192668326ccc9a3d7"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/token",
+      "bytes": 404115,
+      "html_complete": true,
+      "sha256": "ae335cb5df7f86d1170984305a186d929ab3f0952c6f7394f013d59feec559a6"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/transfer",
+      "bytes": 404121,
+      "html_complete": true,
+      "sha256": "d31d378dfb0cea92b831b797a200e3b2192033079acd66d73200c603f45e5487"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/ravand",
+      "bytes": 345646,
+      "html_complete": true,
+      "sha256": "9b0c9817eabf8ec55198f2de3bab2abc0b94c83ee9b377e73b9b021f2e506bcf"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/setting",
+      "bytes": 385372,
+      "html_complete": true,
+      "sha256": "603b067d7ee5279e7e70a8895181a37902b19d1030f373fff341d20a0794ba83"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/setting/set_config",
+      "bytes": 385396,
+      "html_complete": true,
+      "sha256": "f5cea73222cb0f36d7e46f56c3ff4fd16ad03fd2b61863d9b328fdbdaee11c26"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/static",
+      "bytes": 384981,
+      "html_complete": true,
+      "sha256": "faa013125907c4209053d3217898e558fd126bb34c1442b4f14af10052e1760e"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/static/city",
+      "bytes": 384993,
+      "html_complete": true,
+      "sha256": "d3b76a5339045b51d7509e360fde1514a56ac31d5329b2193f5125fb0d7d6a5b"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/static/education",
+      "bytes": 385003,
+      "html_complete": true,
+      "sha256": "719c358e3d5c3d41b6bfa2e847130d9eacd37433a2353863bfb14c48370fb091"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/static/guild",
+      "bytes": 384995,
+      "html_complete": true,
+      "sha256": "5bcaec982485937310f5c905123a9e64de67c14c55541b82fb6ef76e6c01a587"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/static/occupations",
+      "bytes": 385007,
+      "html_complete": true,
+      "sha256": "5b69527b591d758a330ff89bbb308fb6333c81e45b80d945ad67453d37047a8c"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/static/province",
+      "bytes": 385001,
+      "html_complete": true,
+      "sha256": "fca64538c181cbd6d4ee65783ebeec94a264ce42c0fe0fab91e470c560be1934"
+    },
+    {
+      "url": "https://docs.vandar.io/ravand_service/step_guid",
+      "bytes": 345652,
+      "html_complete": true,
+      "sha256": "7b9b8156246133a0f454027bed0730503d0c3f8aa75e7472e6ad16cb8a74ebea"
+    },
+    {
+      "url": "https://docs.vandar.io/refresh_token",
+      "bytes": 345971,
+      "html_complete": true,
+      "sha256": "436876d013ac74e7c105cdbd7171c3707d558208dd7ddb6b2589a70b874f273a"
+    }
+  ],
+  "sections": [
+    {
+      "section": "avand_service/account_operation",
+      "url": "https://docs.vandar.io/avand_service/account_operation",
+      "title": "عملیات حساب",
+      "examples": [],
+      "section_sha256": "0ac34788f5d085f202416d0a35240e367c9a074029ad646320ec0c7345bfb5d8",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "avand_service/account_operation/balance",
+      "url": "https://docs.vandar.io/avand_service/account_operation/balance",
+      "title": "موجودی حساب",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "v3/business/:business/settlement/account/:iban/last-balance"
+        }
+      ],
+      "section_sha256": "6b008a89fb58e761c481f9a61f262a549f4a82719b9e686c14c9042e4ccf6632",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/account_operation"
+    },
+    {
+      "section": "avand_service/account_operation/realtime_statement",
+      "url": "https://docs.vandar.io/avand_service/account_operation/realtime_statement",
+      "title": "صورتحساب لحظه‌ای",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/settlement/account/realtime-statement"
+        }
+      ],
+      "section_sha256": "c44dc3a5efdd85a2b460d902a074105f0fec2c8c8b4b73d6b9dc6bf59e97f8ab",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/account_operation"
+    },
+    {
+      "section": "avand_service/account_operation/settlement",
+      "url": "https://docs.vandar.io/avand_service/account_operation/settlement",
+      "title": "ثبت تسویه",
+      "examples": [],
+      "section_sha256": "4932d0a92f3fd0e0b848e6eff02b4289e32fb0aa8b04481e587e8afe5f05345d",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/account_operation"
+    },
+    {
+      "section": "avand_service/account_operation/statement",
+      "url": "https://docs.vandar.io/avand_service/account_operation/statement",
+      "title": "صورتحساب",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/settlement/account/statement"
+        }
+      ],
+      "section_sha256": "3fc446128b41ad0dca03e657b92d6bb24cdf0d3412682fee86a034be904329c8",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/account_operation"
+    },
+    {
+      "section": "avand_service/avand",
+      "url": "https://docs.vandar.io/avand_service/avand",
+      "title": "آوند",
+      "examples": [],
+      "section_sha256": "f38a19800df0bebf658a789264b6ec2b1f45499ec841566f55a5ce5a226cda76",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "avand_service/cash_in_by_code",
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code",
+      "title": "واریز شناسه‌دار",
+      "examples": [],
+      "section_sha256": "d4b19b249a88f4ddb699c758bddce75af2b92e9df16224208a975ddab21b3fb0",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "avand_service/cash_in_by_code/business_cash_in_code",
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/business_cash_in_code",
+      "title": "دریافت شناسه واریز کسب‌وکار",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/cash-in/code"
+        }
+      ],
+      "section_sha256": "6184ce613c477881701057ddddfbbd596fb150b4a7e0404cc34d228c6c30b3e4",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/cash_in_by_code"
+    },
+    {
+      "section": "avand_service/cash_in_by_code/customer_cash_in_code",
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/customer_cash_in_code",
+      "title": "دریافت شناسه واریز مشتریان",
+      "examples": [],
+      "section_sha256": "74af47349ea36efb1188f1d397a2268d82040380929a52fda886c1d973b455a0",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/cash_in_by_code"
+    },
+    {
+      "section": "avand_service/cash_in_by_code/suspicious_list",
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/suspicious_list",
+      "title": "لیست تراکنش‌های مشکوک",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/cash-in/suspicious-payment"
+        }
+      ],
+      "section_sha256": "66c65486f6e0d4de0e872f3a35735b9e815484dd971d963c6309661fc7c44d67",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/cash_in_by_code"
+    },
+    {
+      "section": "avand_service/cash_in_by_code/suspicious_payment",
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/suspicious_payment",
+      "title": "تایید یا رد تراکنش مشکوک",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/cash-in/suspicious-payment/:id"
+        }
+      ],
+      "section_sha256": "10e93c239b698043bca38436346be15fb7c18d5a5bf6735ea708587756858e5c",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/cash_in_by_code"
+    },
+    {
+      "section": "avand_service/cash_in_by_code/transaction_list",
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/transaction_list",
+      "title": "لیست تراکنش‌های واریز شناسه دار",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/cash-in/pic/transactions"
+        }
+      ],
+      "section_sha256": "3a2c0170979a2005ae8efcaf9854e8a117ab62366c1ed2c22135e6e201e6b604",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/cash_in_by_code"
+    },
+    {
+      "section": "avand_service/cash_in_by_code/webhook",
+      "url": "https://docs.vandar.io/avand_service/cash_in_by_code/webhook",
+      "title": "وب هوک",
+      "examples": [],
+      "section_sha256": "0448b4fbda3d1d4fe5bbd3cb3255063ce25574690d2618bd7bf987f255218e47",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/cash_in_by_code"
+    },
+    {
+      "section": "avand_service/transaction_operation",
+      "url": "https://docs.vandar.io/avand_service/transaction_operation",
+      "title": "عملیات تراکنش",
+      "examples": [],
+      "section_sha256": "2a6a496248853dc08c0cf63c8f433e9e575302e7fe595c2350696584c73252b2",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "avand_service/transaction_operation/delete",
+      "url": "https://docs.vandar.io/avand_service/transaction_operation/delete",
+      "title": "حذف لیبل تراکنش",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v3/business/:business/settlement/account/:iban/transaction/:tracking_code/label"
+        }
+      ],
+      "section_sha256": "11516b2c1f6e9f8f41ec6fd8d05bd48a2ad9006a06f68fe547f397f5ecb5dc71",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/transaction_operation"
+    },
+    {
+      "section": "avand_service/transaction_operation/store",
+      "url": "https://docs.vandar.io/avand_service/transaction_operation/store",
+      "title": "ثبت لیبل تراکنش",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/settlement/account/:iban/transaction/:tracking_code/label"
+        }
+      ],
+      "section_sha256": "277dee8ff1f1e01ce9cd71a1f3db74e13141ff457e9d3689fa3d8345b21690d9",
+      "expanded_section_source_url": "https://docs.vandar.io/avand_service/transaction_operation"
+    },
+    {
+      "section": "business_service/business",
+      "url": "https://docs.vandar.io/business_service/business",
+      "title": "کسب و کار",
+      "examples": [],
+      "section_sha256": "055fca9deaf723304871774f86818e0712283624361baa76a070dc8121a8a6dc",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "business_service/business/list",
+      "url": "https://docs.vandar.io/business_service/business/list",
+      "title": "اطلاعات کسب و کار",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business"
+        }
+      ],
+      "section_sha256": "f5196c48efed90badc820d37e49dc9f3a12eb933d1cb463281fdc8ecb3beae7f",
+      "expanded_section_source_url": "https://docs.vandar.io/business_service/business"
+    },
+    {
+      "section": "business_service/business/users",
+      "url": "https://docs.vandar.io/business_service/business/users",
+      "title": "کاربران کسب و کار",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business/iam?page=1&per_page=10"
+        }
+      ],
+      "section_sha256": "67d637559573f3b6297b2f49e69f3d7412bc5bcc2bf86039926cc9b20f274c9f",
+      "expanded_section_source_url": "https://docs.vandar.io/business_service/business"
+    },
+    {
+      "section": "customers_service/authentication",
+      "url": "https://docs.vandar.io/customers_service/authentication",
+      "title": "احراز هویت",
+      "examples": [],
+      "section_sha256": "f7165ddce37f2a86b70b0502d3c110389e6a0bfecf0e08bdf86fe15ef3609c18",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/authentication/kyc",
+      "url": "https://docs.vandar.io/customers_service/authentication/kyc",
+      "title": "KYC",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/authentication/kyc"
+        }
+      ],
+      "section_sha256": "dce6733ebab84f685e648d75e2cb3eedb66b0002aeff06d53c9b0533c2da14de",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/authentication"
+    },
+    {
+      "section": "customers_service/authentication/shahkar",
+      "url": "https://docs.vandar.io/customers_service/authentication/shahkar",
+      "title": "شاهکار",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/authentication/shahkar"
+        }
+      ],
+      "section_sha256": "f6d0aebf55b528ac27da77cfbe1e916ef360f2df712db438ceed622cc8ccbc20",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/authentication"
+    },
+    {
+      "section": "customers_service/cards",
+      "url": "https://docs.vandar.io/customers_service/cards",
+      "title": "کارت",
+      "examples": [],
+      "section_sha256": "99d9489601c2623eacfe77bedb7b03ab88bf80fbfedca44e64e540672731c51d",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/cards/create",
+      "url": "https://docs.vandar.io/customers_service/cards/create",
+      "title": "ثبت شماره کارت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/cards"
+        }
+      ],
+      "section_sha256": "645778f54d67cce1bdbd775f022b015bceaddd0cae7751793cea8c9efc75ad54",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cards"
+    },
+    {
+      "section": "customers_service/cards/default",
+      "url": "https://docs.vandar.io/customers_service/cards/default",
+      "title": "تنظیم شماره کارت پیشفرض",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/cards/:card/set-default"
+        }
+      ],
+      "section_sha256": "8651f4337517779ffa67f53043a8eee7fe857e3d26a3c869c21f4140ef3fda50",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cards"
+    },
+    {
+      "section": "customers_service/cards/delete",
+      "url": "https://docs.vandar.io/customers_service/cards/delete",
+      "title": "حذف شماره کارت",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v3/business/:business/customers/:customer/cards/:card"
+        }
+      ],
+      "section_sha256": "7314ee8bab7153f20db3e447c067c2e2301177885a4ebe32601b5d1e03364879",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cards"
+    },
+    {
+      "section": "customers_service/cards/inquiry",
+      "url": "https://docs.vandar.io/customers_service/cards/inquiry",
+      "title": "استعلام شماره کارت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/cards/:card/inquiry"
+        }
+      ],
+      "section_sha256": "c017fac79ada6a3a6973fbdd40cdd2326d62e6e0770e9e785e0172ccc933167f",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cards"
+    },
+    {
+      "section": "customers_service/cards/list",
+      "url": "https://docs.vandar.io/customers_service/cards/list",
+      "title": "لیست شماره کارت‌ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/customers/:customer/cards"
+        }
+      ],
+      "section_sha256": "14c1baeddf2196538c00b6da0d6c1802ef452cc86d02fd93fc3c8bd84fda8ab9",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cards"
+    },
+    {
+      "section": "customers_service/cards/to_iban",
+      "url": "https://docs.vandar.io/customers_service/cards/to_iban",
+      "title": "تبدیل شماره کارت به شبا",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/cards/to-iban"
+        }
+      ],
+      "section_sha256": "78c2967146a7757baa52e2c9b17c1bbb94d9fa203ecae59edc56f5c712a56188",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cards"
+    },
+    {
+      "section": "customers_service/cash_in_code",
+      "url": "https://docs.vandar.io/customers_service/cash_in_code",
+      "title": "شناسه واریز",
+      "examples": [],
+      "section_sha256": "b18443bd569fc34d4c6c917b5edf792e63974bd8b36ae61b2cf663140c60468a",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/cash_in_code/destroy",
+      "url": "https://docs.vandar.io/customers_service/cash_in_code/destroy",
+      "title": "حذف شناسه واریز",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v3/business/:business/customers/:customer/cash-in-code/destroy"
+        }
+      ],
+      "section_sha256": "7e0e097e912773f19564f707e94ff79bf005d7ca6a4d4fe80c6f2a1f728b297c",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cash_in_code"
+    },
+    {
+      "section": "customers_service/cash_in_code/list",
+      "url": "https://docs.vandar.io/customers_service/cash_in_code/list",
+      "title": "لیست شناسه واریز",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/customers/:customer/cash-in-code"
+        }
+      ],
+      "section_sha256": "cf0bed057f854e2db4125ae264c623dbe1ca57ff284fd272c5dc2ef4b4b164c8",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/cash_in_code"
+    },
+    {
+      "section": "customers_service/customers",
+      "url": "https://docs.vandar.io/customers_service/customers",
+      "title": "مشتریان",
+      "examples": [],
+      "section_sha256": "912df94fb600efd4cae90a55944a6ed3cf022d3254b949a0adcf4edb618180c4",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/customers/create_individual",
+      "url": "https://docs.vandar.io/customers_service/customers/create_individual",
+      "title": "ثبت مشتری حقیقی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers"
+        }
+      ],
+      "section_sha256": "f19115320f7884e26a6d36786d3a316ed953dd3effffd6b41bdd8272cd245ce8",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/customers"
+    },
+    {
+      "section": "customers_service/customers/create_legal",
+      "url": "https://docs.vandar.io/customers_service/customers/create_legal",
+      "title": "ثبت مشتری حقوقی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers"
+        }
+      ],
+      "section_sha256": "46b27fcfcb17654af9f83cb2fd00d4f884206b5aebd875aa2ede8d0c9aef15e3",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/customers"
+    },
+    {
+      "section": "customers_service/customers/delete",
+      "url": "https://docs.vandar.io/customers_service/customers/delete",
+      "title": "حذف مشتری",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v2/business/:business/customers/:customer"
+        }
+      ],
+      "section_sha256": "88e9250e64a84fbc99b2e7584b7218fb264737a8565844f184b8774d67de8145",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/customers"
+    },
+    {
+      "section": "customers_service/customers/edit_individual",
+      "url": "https://docs.vandar.io/customers_service/customers/edit_individual",
+      "title": "ویرایش اطلاعات مشتری حقیقی",
+      "examples": [
+        {
+          "method": "PUT",
+          "path": "/v3/business/:business/customers/:customer"
+        }
+      ],
+      "section_sha256": "73b8d57e34a1a8c1af30f28fe32ef05fedb1783762027303cd05c093c24bb266",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/customers"
+    },
+    {
+      "section": "customers_service/customers/edit_legal",
+      "url": "https://docs.vandar.io/customers_service/customers/edit_legal",
+      "title": "ویرایش اطلاعات مشتری حقوقی",
+      "examples": [
+        {
+          "method": "PUT",
+          "path": "/v3/business/:business/customers/:customer"
+        }
+      ],
+      "section_sha256": "81468172b37efd6903324307d1833431a18832693a005d47b17838e2c326de5a",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/customers"
+    },
+    {
+      "section": "customers_service/customers/list",
+      "url": "https://docs.vandar.io/customers_service/customers/list",
+      "title": "لیست مشتریان",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business/customers"
+        }
+      ],
+      "section_sha256": "59fd5705b07089586753e4cdf0f46ad616bd24dc4365045d7fbbcf78726e2409",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/customers"
+    },
+    {
+      "section": "customers_service/customers/show",
+      "url": "https://docs.vandar.io/customers_service/customers/show",
+      "title": "نمایش اطلاعات مشتری",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business/customers/:customer"
+        }
+      ],
+      "section_sha256": "230eb69a291e4a06970ea152e5da26a9bd465610ae009d4525bd287df16de2c8",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/customers"
+    },
+    {
+      "section": "customers_service/field",
+      "url": "https://docs.vandar.io/customers_service/field",
+      "title": "فیلد اختصاصی",
+      "examples": [],
+      "section_sha256": "ef39ed098ef68671064165e7d774fedbd5d2aa2a2805daea27d2a6a971a56a51",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/field/create",
+      "url": "https://docs.vandar.io/customers_service/field/create",
+      "title": "ثبت فیلد",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v2/business/:business/customers/fields"
+        }
+      ],
+      "section_sha256": "20c8448b405abf041bdb9034973fade3c1370e9dc6bf92ca3153ee95683303d2",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/field"
+    },
+    {
+      "section": "customers_service/field/delete",
+      "url": "https://docs.vandar.io/customers_service/field/delete",
+      "title": "حذف فیلد",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v2/business/:business/customers/fields/:field_id"
+        }
+      ],
+      "section_sha256": "7926e81b7386f60c6054ac573938fc525fa0ac63e7b7671a701d0dd2b79d1488",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/field"
+    },
+    {
+      "section": "customers_service/field/edit",
+      "url": "https://docs.vandar.io/customers_service/field/edit",
+      "title": "ویرایش فیلد",
+      "examples": [
+        {
+          "method": "PUT",
+          "path": "/v2/business/:business/customers/fields/:field_id"
+        }
+      ],
+      "section_sha256": "1b89eb99f87b2baccffeae0f704710c8e96fbf520b5d1a42f60420a6388d52fa",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/field"
+    },
+    {
+      "section": "customers_service/field/list",
+      "url": "https://docs.vandar.io/customers_service/field/list",
+      "title": "لیست فیلدها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business/customers/fields"
+        }
+      ],
+      "section_sha256": "f827235f9a11967f90abb7e3a1e7456d6fd7a5d90fdb04e552a6cd69b5609d2d",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/field"
+    },
+    {
+      "section": "customers_service/field/show",
+      "url": "https://docs.vandar.io/customers_service/field/show",
+      "title": "نمایش فیلد",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business/customers/fields/:field_id"
+        }
+      ],
+      "section_sha256": "ed34530b0935bfd5902a386a616fc7dd384f93d4dc3e7a92f9ecadd9c6db10dc",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/field"
+    },
+    {
+      "section": "customers_service/ibans",
+      "url": "https://docs.vandar.io/customers_service/ibans",
+      "title": "شبا",
+      "examples": [],
+      "section_sha256": "56fa261b3354d9a469d305b0def2d7ec84b8a333303032806c810d751a2bc216",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/ibans/create",
+      "url": "https://docs.vandar.io/customers_service/ibans/create",
+      "title": "ثبت شماره شبا",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/ibans"
+        }
+      ],
+      "section_sha256": "0d031933de88219d0e0e9aa3d47f219ab048c6917321eb306b3174531487eb11",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/ibans"
+    },
+    {
+      "section": "customers_service/ibans/default",
+      "url": "https://docs.vandar.io/customers_service/ibans/default",
+      "title": "تنظیم شماره شبا پیشفرض",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/ibans/:iban/set-default"
+        }
+      ],
+      "section_sha256": "2394f708815667368c2daaf90b537666a179ecdf9259cee64674295ae2a2d203",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/ibans"
+    },
+    {
+      "section": "customers_service/ibans/delete",
+      "url": "https://docs.vandar.io/customers_service/ibans/delete",
+      "title": "حذف شماره شبا",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v3/business/:business/customers/:customer/ibans/:iban"
+        }
+      ],
+      "section_sha256": "26e344d20d85b3d4ca3321f74d3d910ed2cd3bc6a5f0143b845fee96b8d0c180",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/ibans"
+    },
+    {
+      "section": "customers_service/ibans/inquiry",
+      "url": "https://docs.vandar.io/customers_service/ibans/inquiry",
+      "title": "استعلام شماره شبا",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/:customer/ibans/:iban/inquiry"
+        }
+      ],
+      "section_sha256": "cc13ba9259e53dcbda428c07ae0f923fcaba875fafa57172030ad73a7f69547d",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/ibans"
+    },
+    {
+      "section": "customers_service/ibans/list",
+      "url": "https://docs.vandar.io/customers_service/ibans/list",
+      "title": "لیست شماره شبا‌ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/customers/:customer/ibans"
+        }
+      ],
+      "section_sha256": "eb8f911f5ac1fafe88369325aea66e506bd7499535dd3303d0f6b84aa49ef1a3",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/ibans"
+    },
+    {
+      "section": "customers_service/transactions",
+      "url": "https://docs.vandar.io/customers_service/transactions",
+      "title": "تراکنش‌ها",
+      "examples": [],
+      "section_sha256": "b6823e34edc418015928e98b28e6ec6c24285fb99873e53ee697ad1d36085dcb",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/transactions/list",
+      "url": "https://docs.vandar.io/customers_service/transactions/list",
+      "title": "لیست تراکنش‌ها",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v2/business/:business/customers/:customer/transactions"
+        }
+      ],
+      "section_sha256": "751a35346ec322c5b30ede81a4b88cd20b8aa015a29ad22f529fae12bb9d214a",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/transactions"
+    },
+    {
+      "section": "customers_service/wallet",
+      "url": "https://docs.vandar.io/customers_service/wallet",
+      "title": "حساب کاربری",
+      "examples": [],
+      "section_sha256": "bd457e7e5797e1710090fc84ac68b69b577b0213b2d7533a9bebed1af9d14bb1",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "customers_service/wallet/balance",
+      "url": "https://docs.vandar.io/customers_service/wallet/balance",
+      "title": "موجودی حساب کاربری",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business/customers/:customer/wallet"
+        }
+      ],
+      "section_sha256": "b0e184c6e6882157477cb29b3005a1afd326beb19e785021d21022d18e7e5b5a",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/wallet"
+    },
+    {
+      "section": "customers_service/wallet/deposit",
+      "url": "https://docs.vandar.io/customers_service/wallet/deposit",
+      "title": "واریز به حساب کاربری",
+      "examples": [
+        {
+          "method": "POT",
+          "path": "/v2/business/:business/customers/:customer/wallet/deposit"
+        }
+      ],
+      "section_sha256": "b03b9a6eb1d33ca243b96aafef4eb0743d4e7d6ee934e6bc9baa9a92af6925ab",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/wallet"
+    },
+    {
+      "section": "customers_service/wallet/withdraw",
+      "url": "https://docs.vandar.io/customers_service/wallet/withdraw",
+      "title": "برداشت از حساب کاربری",
+      "examples": [
+        {
+          "method": "POT",
+          "path": "/v2/business/:business/customers/:customer/wallet/withdraw"
+        }
+      ],
+      "section_sha256": "ad457e19174392acd55eb2aff5148b441608f40d3f7dcd5418c4298af2622542",
+      "expanded_section_source_url": "https://docs.vandar.io/customers_service/wallet"
+    },
+    {
+      "section": "direct_debit_service/banks",
+      "url": "https://docs.vandar.io/direct_debit_service/banks",
+      "title": "بانک‌ها",
+      "examples": [],
+      "section_sha256": "419a39ec49b2792f930b17b4f325f6505834230928ecc281eb8d7f0d8fd7a026",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "direct_debit_service/banks/business",
+      "url": "https://docs.vandar.io/direct_debit_service/banks/business",
+      "title": "لیست بانک‌های فعال کسب‌وکار",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/banks/actives"
+        }
+      ],
+      "section_sha256": "4ced066a0c45c87e95dd0d828306deabeb62616878bce0e6130c08c17839306a",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/banks"
+    },
+    {
+      "section": "direct_debit_service/direct_debit",
+      "url": "https://docs.vandar.io/direct_debit_service/direct_debit",
+      "title": "پرداخت خودکار",
+      "examples": [],
+      "section_sha256": "ae0a93b39ba31e0bbf33adde8301b1f0f8057a11e90106bf0edda84d871ce9e0",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "direct_debit_service/mandate",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate",
+      "title": "مجوز پرداخت از حساب",
+      "examples": [],
+      "section_sha256": "01c2ae048eae07dcd5f8d679eefa854d362d271727821ef2ac8bf9eb917269bc",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "direct_debit_service/mandate/calculation",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/calculation",
+      "title": "گزارش محاسبات تجمیعی مجوز",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/authorization/:authorization_id/calculation"
+        }
+      ],
+      "section_sha256": "f83e8e56ffa13d67178083ab96c2f5382ef8b198cd2b558133e2736314fbef35",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/create",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/create",
+      "title": "ایجاد مجوز",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/subscription/authorization/store"
+        }
+      ],
+      "section_sha256": "36064a8fbe94e0c0dba48341a4a9e657bc7f0c4c8c09ef69edbf45048da06fc2",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/errors",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/errors",
+      "title": "خطاها",
+      "examples": [],
+      "section_sha256": "5b4462a8d3f8c95d9557514a05e6852d5a41e5a9a3a084f9478f37abd6460714",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/index",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/index",
+      "title": "لیست مجوزها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/authorization"
+        }
+      ],
+      "section_sha256": "57d3102526f10561d826bc4c66cd8842d8ed1e06fd7ebd511218f18376547d4d",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/redirect",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/redirect",
+      "title": "انتقال کاربر به بانک",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://subscription.vandar.io/authorizations/:token"
+        }
+      ],
+      "section_sha256": "f716362dec6ccb73b6543e85f11c648d3a491e8fa20985a7f8cdd7a0d8492e3a",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/redirect_for_update",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/redirect_for_update",
+      "title": "انتقال کاربر به بانک جهت ویرایش مجوز",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://subscription.vandar.io/authorizations/update/:token"
+        }
+      ],
+      "section_sha256": "d95e7c0bdd57bf66e01bea94ff30ff29dfe1bbceb0fc7012734e9efcfecf9c1c",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/revoke",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/revoke",
+      "title": "لغو مجوز",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v3/business/:business/subscription/authorization/:authorization_id"
+        }
+      ],
+      "section_sha256": "6ea417f59f979b31aa1439c152358f12485dc94e874b3b6c2553573ba6a2eec4",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/search",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/search",
+      "title": "نمایش جزییات یک مجوز",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/authorization/:authorization_id/search"
+        }
+      ],
+      "section_sha256": "c9d9af9ec632987d9569c17f83500c8e65af7fc31289bf2de629dec909a6b9cb",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/update",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/update",
+      "title": "ویرایش مجوز",
+      "examples": [
+        {
+          "method": "PUT",
+          "path": "/v3/business/:business/subscription/authorization/:authorization_id"
+        }
+      ],
+      "section_sha256": "974e96902e1eb1d1efb7bedde03982afa9efb062de545d50878a8b87262219c7",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/mandate/verify",
+      "url": "https://docs.vandar.io/direct_debit_service/mandate/verify",
+      "title": "تایید مجوز",
+      "examples": [
+        {
+          "method": "PATCH",
+          "path": "/v3/business/:business/subscription/authorization/:authorization_id/verify"
+        }
+      ],
+      "section_sha256": "febb24a8fde7e672bd0cbdf15dd4eca6e1b0ae90a7c289275de64bbb288f6fb1",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/mandate"
+    },
+    {
+      "section": "direct_debit_service/refund",
+      "url": "https://docs.vandar.io/direct_debit_service/refund",
+      "title": "استرداد وجه",
+      "examples": [],
+      "section_sha256": "47eff1d400cd81dd5229ec26f4dfc4e6935ce763939ac1b8ff976ed0f746b6fc",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "direct_debit_service/refund/create",
+      "url": "https://docs.vandar.io/direct_debit_service/refund/create",
+      "title": "ثبت درخواست استرداد وجه",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/subscription/refunds"
+        }
+      ],
+      "section_sha256": "6bc63c96cb770ff05c3a738275fc668dbf9fa7dc09a5506701194be84f5600dd",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/refund"
+    },
+    {
+      "section": "direct_debit_service/refund/index",
+      "url": "https://docs.vandar.io/direct_debit_service/refund/index",
+      "title": "لیست استرداد وجه‌های ثبت شده",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/refunds"
+        }
+      ],
+      "section_sha256": "c730f3ae47e3827c6fa423ce814d516b793ec268b089bfd26e1f51a4da52bb8a",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/refund"
+    },
+    {
+      "section": "direct_debit_service/refund/show",
+      "url": "https://docs.vandar.io/direct_debit_service/refund/show",
+      "title": "نمایش یک استرداد وجه",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/refunds/:refund_id"
+        }
+      ],
+      "section_sha256": "dd54abde6ea818dffba0e918fbd2ebad794acc02c611b221f26d00826419eef8",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/refund"
+    },
+    {
+      "section": "direct_debit_service/withdrawal",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal",
+      "title": "پرداخت از حساب",
+      "examples": [],
+      "section_sha256": "ad1e931f43f9e645cecd2cff14a92ccf59b1f5713e20f592193a51a2f8e1bff8",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "direct_debit_service/withdrawal/cancel",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/cancel",
+      "title": "انصراف از برداشت وجه",
+      "examples": [
+        {
+          "method": "PUT",
+          "path": "/v3/business/:business/subscription/withdrawal/:withdrawal_id"
+        }
+      ],
+      "section_sha256": "30510bd0c6620d639d50246dd8c9bebce892fef584c24055fc675a00d0ea300c",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/withdrawal"
+    },
+    {
+      "section": "direct_debit_service/withdrawal/create",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/create",
+      "title": "ثبت درخواست برداشت وجه",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/subscription/withdrawal/store"
+        }
+      ],
+      "section_sha256": "5d2a7ad946e7cb95ebb1a01e3296cabdabe6867c98fb6c8e25215b06247293c9",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/withdrawal"
+    },
+    {
+      "section": "direct_debit_service/withdrawal/errors",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/errors",
+      "title": "خطاها",
+      "examples": [],
+      "section_sha256": "067fa8686421bc4188a09307ed5dfd6658513c19a578d62999fa333a91d78e1f",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/withdrawal"
+    },
+    {
+      "section": "direct_debit_service/withdrawal/index",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/index",
+      "title": "تراکنش‌های برداشت وجه‌",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/withdrawal"
+        }
+      ],
+      "section_sha256": "c88f7179518208f6aee0b5b1f59bc1ee79c9e35b58e5fa268ace4f8b13631921",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/withdrawal"
+    },
+    {
+      "section": "direct_debit_service/withdrawal/index_with_mandate_id",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/index_with_mandate_id",
+      "title": "تراکنش های برداشت وجه یک مجوز",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/withdrawal?q=:authorization_id"
+        }
+      ],
+      "section_sha256": "f6e608aa678b94869e2ca75f84c990a64a907daf67937a9d7f4395cbad33384a",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/withdrawal"
+    },
+    {
+      "section": "direct_debit_service/withdrawal/show",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/show",
+      "title": "نمایش یک برداشت وجه",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/withdrawal/:withdrawal_id"
+        }
+      ],
+      "section_sha256": "216fa5ea5acfd2dcbaa47ade73073b7c8cb204914569a5f06e806657ce09f685",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/withdrawal"
+    },
+    {
+      "section": "direct_debit_service/withdrawal/show_with_track_id",
+      "url": "https://docs.vandar.io/direct_debit_service/withdrawal/show_with_track_id",
+      "title": "نمایش بر اساس شناسه پیگیری",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/subscription/withdrawal/track-id/:track_id"
+        }
+      ],
+      "section_sha256": "b3db13ad31545c3f049e3a391fc99bb52806cdbe3fd10ccbb7211985692078cf",
+      "expanded_section_source_url": "https://docs.vandar.io/direct_debit_service/withdrawal"
+    },
+    {
+      "section": "errors",
+      "url": "https://docs.vandar.io/errors",
+      "title": "خطاها",
+      "examples": [],
+      "section_sha256": "ea2a778dcf61be87603704ad195e2872c5590f090e8ddee229f6884b3aeb1552",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "inquiry_service/inquiry",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry",
+      "title": "استعلام ها",
+      "examples": [],
+      "section_sha256": "1745ef510e8a3efbe2cc5e243dfd8bcd6b1511ce462f44cce0e40577c68f11e0",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "inquiry_service/inquiry/card",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/card",
+      "title": "استعلام شماره کارت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/card"
+        }
+      ],
+      "section_sha256": "cc4020c7585096a8ba10aa766c2abf1af85aac3a7dee58a0467b53ccbc8e4b4e",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/card_to_iban",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/card_to_iban",
+      "title": "تبدیل شماره کارت به شبا",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/card-to-iban"
+        }
+      ],
+      "section_sha256": "1d8c023613f23eb7893146d44a4fce728ff19e7fe145354d9cc10b1649deed07",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/company_information",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/company_information",
+      "title": "استعلام اطلاعات شرکت با شناسه ملی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/company-information"
+        }
+      ],
+      "section_sha256": "aedfe0e72362c01ce38835bff4f37d3ab87846a3665b48cc504087effd36693d",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/company_information_signature",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/company_information_signature",
+      "title": "استعلام اطلاعات، اشخاص و تغییرات شرکت با شناسه ملی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/company-information-signature"
+        }
+      ],
+      "section_sha256": "cf2e82b750e060f9825055fe57e36815873b973e48d2d8af593f06bd57af1de7",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/company_signature",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/company_signature",
+      "title": "استعلام صاحبین امضا شرکت با شناسه ملی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/company-signature"
+        }
+      ],
+      "section_sha256": "d9ab48a4ea2dbb8e5ff3f83e8ad3ad6c07d8f8488476e25bea3401552cd1334d",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/foreigner_fida",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/foreigner_fida",
+      "title": "استعلام هویت اتباع خارجی براساس کدفیدا",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/fida"
+        }
+      ],
+      "section_sha256": "d61f48eac9f9e5590d4b379d2bb71b536797ccd0f23ae8d0480d86f4f7217a9e",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/iban",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/iban",
+      "title": "استعلام شماره شبا",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/iban"
+        }
+      ],
+      "section_sha256": "b3ee67b396bee7a3a1bfe1b5de34d416573f8f455843f3483464cf0800eaacec",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/kyc_not_registered",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/kyc_not_registered",
+      "title": "KYC",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/kyc"
+        }
+      ],
+      "section_sha256": "7631d3c2f25035f3b6a2d2145b47ab20d7f1e6671efe32c396e4d4028eda1ac7",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/match_mobile_card",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/match_mobile_card",
+      "title": "تطبیق شماره موبایل با شماره کارت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/match-mobile-card"
+        }
+      ],
+      "section_sha256": "cc431fde7251506e115ea0f0265c5dd3cf7e3bc24dc0d9d308d535a94c33e9b0",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/match_national_code_iban",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/match_national_code_iban",
+      "title": "تطبیق کدملی و شبا",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/match-national-code-iban"
+        }
+      ],
+      "section_sha256": "a443ff725aa3bf80b0ec1e2e6fbfb3e6e9e4ade9caeaf8ba4b930710868aa668",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/national_code",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/national_code",
+      "title": "استعلام هویت براساس کدملی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/nid"
+        }
+      ],
+      "section_sha256": "06d5480eaa46de6f585b548cc565aefe830dc1603c56ff528b552752540a3424",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/national_code_image",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/national_code_image",
+      "title": "استعلام تصویر پرسنلی کارت ملی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/nid-image"
+        }
+      ],
+      "section_sha256": "7b29405e5d989f957a7c0a4fcb66f2feed2eba0210d5a1fee13279ee457a216b",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/postal_code",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/postal_code",
+      "title": "استعلام آدرس براساس کدپستی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/postal-code"
+        }
+      ],
+      "section_sha256": "66c64f0b12e6cbaf2c9e198fce424d89d3a6657615b9020d522b6dcc5b9e04d4",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "inquiry_service/inquiry/shahkar_not_registered",
+      "url": "https://docs.vandar.io/inquiry_service/inquiry/shahkar_not_registered",
+      "title": "شاهکار",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/customers/inquiry/shahkar"
+        }
+      ],
+      "section_sha256": "75e3f90b570c393e3e92d48f5bf2388fb732484aef347379f08ce19876aef9b5",
+      "expanded_section_source_url": "https://docs.vandar.io/inquiry_service/inquiry"
+    },
+    {
+      "section": "introduction",
+      "url": "https://docs.vandar.io/introduction",
+      "title": "مقدمه",
+      "examples": [],
+      "section_sha256": "3aad155a08cd93328ccd1d757fca5cce1215d3502a88870e9ed312d273273de6",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "invoice_service/invoice",
+      "url": "https://docs.vandar.io/invoice_service/invoice",
+      "title": "صورت حساب",
+      "examples": [],
+      "section_sha256": "1ab79b3fc98e825978de6a5c8aa63adf93e292c7ad0a50408f3ba7470c67148d",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "invoice_service/invoice/transactions",
+      "url": "https://docs.vandar.io/invoice_service/invoice/transactions",
+      "title": "لیست تراکنش‌ها و تسویه‌ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/transaction"
+        }
+      ],
+      "section_sha256": "e4d0fa502635d0825c13acddfe10f0284a145f5195736f60371cd073938ac03d",
+      "expanded_section_source_url": "https://docs.vandar.io/invoice_service/invoice"
+    },
+    {
+      "section": "invoice_service/invoice/wallet",
+      "url": "https://docs.vandar.io/invoice_service/invoice/wallet",
+      "title": "اعتبار حساب کاربری",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v2/business/:business/balance"
+        }
+      ],
+      "section_sha256": "99da645d5d3f91e2d9260f953434e1577d17d9a6b799ad1544276131a1fbbe32",
+      "expanded_section_source_url": "https://docs.vandar.io/invoice_service/invoice"
+    },
+    {
+      "section": "ipg_service/ipg",
+      "url": "https://docs.vandar.io/ipg_service/ipg",
+      "title": "درگاه پرداخت IPG",
+      "examples": [],
+      "section_sha256": "e0912e82d9ddc2f23e456e13a416f5831865489dd36b1115944a3f5edb51fc75",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ipg_service/ipg/redirect",
+      "url": "https://docs.vandar.io/ipg_service/ipg/redirect",
+      "title": "انتقال کاربر به صفحه پرداخت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://ipg.vandar.io/v4/:token"
+        }
+      ],
+      "section_sha256": "63057f3f52e2edf0f6510f3d668bc7e0b4813dfbc559c44662ba9e74ff2870e5",
+      "expanded_section_source_url": "https://docs.vandar.io/ipg_service/ipg"
+    },
+    {
+      "section": "ipg_service/ipg/send",
+      "url": "https://docs.vandar.io/ipg_service/ipg/send",
+      "title": "ارسال اطلاعات و دریافت توکن",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "https://ipg.vandar.io/api/v4/send"
+        }
+      ],
+      "section_sha256": "4c81aa1acd12c8053dd2529462a9434eade1fa8a5ec244d8498f9dc0b231cbfa",
+      "expanded_section_source_url": "https://docs.vandar.io/ipg_service/ipg"
+    },
+    {
+      "section": "ipg_service/ipg/transaction",
+      "url": "https://docs.vandar.io/ipg_service/ipg/transaction",
+      "title": "دریافت اطلاعات تراکنش",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "https://ipg.vandar.io/api/v4/transaction"
+        }
+      ],
+      "section_sha256": "20353854b1034bde6cddc75fe10948c0f1b1de0ee09d124083b49ba4d35f07dc",
+      "expanded_section_source_url": "https://docs.vandar.io/ipg_service/ipg"
+    },
+    {
+      "section": "ipg_service/ipg/verify",
+      "url": "https://docs.vandar.io/ipg_service/ipg/verify",
+      "title": "تائید تراکنش",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "https://ipg.vandar.io/api/v4/verify"
+        }
+      ],
+      "section_sha256": "cfaf321c184b98dcc5ddd5e344b599e1a88bd13ea77a37a395c048388da2e42d",
+      "expanded_section_source_url": "https://docs.vandar.io/ipg_service/ipg"
+    },
+    {
+      "section": "ipg_service/refund",
+      "url": "https://docs.vandar.io/ipg_service/refund",
+      "title": "استرداد وجه",
+      "examples": [],
+      "section_sha256": "275899ec04bce8e460bbfe5055b9bff950eca9d078c847dd226ad25692960efa",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ipg_service/refund/store",
+      "url": "https://docs.vandar.io/ipg_service/refund/store",
+      "title": "ثبت درخواست استرداد وجه",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "https://api.vandar.io/v3/business/:business/transaction/:transaction_id/refund"
+        }
+      ],
+      "section_sha256": "2683eeaeffc7b54df512e360678ba9cc687e42218f10246e1b523ae6a5188102",
+      "expanded_section_source_url": "https://docs.vandar.io/ipg_service/refund"
+    },
+    {
+      "section": "payout_service/settlement",
+      "url": "https://docs.vandar.io/payout_service/settlement",
+      "title": "تسویه",
+      "examples": [],
+      "section_sha256": "1a5f1fb7b1c0305d0aed448dc2072660d79fc3df895a3b892e93780b7d60164e",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "payout_service/settlement/banks_list",
+      "url": "https://docs.vandar.io/payout_service/settlement/banks_list",
+      "title": "وضعیت سلامت بانک‌های سرویس تسویه",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/settlement/banks"
+        }
+      ],
+      "section_sha256": "e291779171d20a99893e6a1a2be86a037dc8b26f8123ab5d8c99a0d759b4c674",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement/cancel",
+      "url": "https://docs.vandar.io/payout_service/settlement/cancel",
+      "title": "لغو یک تسویه",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v4/business/:business/settlement/:track_id"
+        }
+      ],
+      "section_sha256": "e25f3158460859fcfdceeb7f611cfe0ab19c3fac7806e96c138f791e98f5239a",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement/inquiry",
+      "url": "https://docs.vandar.io/payout_service/settlement/inquiry",
+      "title": "استعلام یک تسویه",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v4/business/:business/settlement/:track_id"
+        }
+      ],
+      "section_sha256": "e25cbbcd157c9f93a19f406e2da1307192e7ea58215fea6c3b0660c64c16960f",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement/list",
+      "url": "https://docs.vandar.io/payout_service/settlement/list",
+      "title": "لیست تسویه های ثبت شده",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v4/business/:business/settlement"
+        }
+      ],
+      "section_sha256": "73f154e0dfe951048ebf8043d0b3f0a6bb35ccaafdd281552adfc49c524bcb33",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement/store",
+      "url": "https://docs.vandar.io/payout_service/settlement/store",
+      "title": "ثبت درخواست تسویه",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/settlement/store"
+        }
+      ],
+      "section_sha256": "d455bff2e413ec3be0a234f79f4b49fd564a688d1d4ed3e76db86983a3f2b7bf",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement_batch",
+      "url": "https://docs.vandar.io/payout_service/settlement_batch",
+      "title": "تسویه گروهی",
+      "examples": [],
+      "section_sha256": "fcfe450e3106450ddc9096a069bdcf6db6d435bbf74283909e1fad1b2abffd83",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "payout_service/settlement_batch/list",
+      "url": "https://docs.vandar.io/payout_service/settlement_batch/list",
+      "title": "لیست یک تسویه گروهی",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://batch.vandar.io/api/v2/business/:business/batches?per_page=20&page=1&status=SUBMITTED"
+        }
+      ],
+      "section_sha256": "85b158fdad71fc76c9d91dd04770d08e1a8570bc37ae2b3cab7db4aeb914e85b",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement_batch/show",
+      "url": "https://docs.vandar.io/payout_service/settlement_batch/show",
+      "title": "جزییات یک تسویه گروهی",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://batch.vandar.io/api/v2/business/:business/batch-settlements/:batch_id"
+        }
+      ],
+      "section_sha256": "72c7ce2c9cce9fd7979ebb788ca3d0714b03f53a56034f080671fbacfcec379e",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement_batch/store",
+      "url": "https://docs.vandar.io/payout_service/settlement_batch/store",
+      "title": "ثبت درخواست تسویه گروهی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "https://batch.vandar.io/api/v2/business/:business/batches-settlement"
+        }
+      ],
+      "section_sha256": "0b7c20e8ecc79bc073acaea71e7ff97d24bcbffd6c459fa862621da2a30694bd",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement_queued",
+      "url": "https://docs.vandar.io/payout_service/settlement_queued",
+      "title": "تسویه در نوبت",
+      "examples": [],
+      "section_sha256": "9b8610cb37fd350db3a092d8f9d78477e23ec77ef3632ad86c37376cfda9b380",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "payout_service/settlement_queued/cancel",
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/cancel",
+      "title": "کنسل کردن تسویه در نوبت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/settlement/queued/cancel"
+        }
+      ],
+      "section_sha256": "c6e8138e41762d376de8a2b8e78c0d25a6a5e0d054ddb55033595429e6933dc9",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement_queued/list",
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/list",
+      "title": "لیست تسویه در نوبت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v3/business/:business/settlement/queued?page=1&status=PENDING"
+        }
+      ],
+      "section_sha256": "5f19abf3ca797a8bfafca7380e8148ce60e5b8622474b4f359cf476e72ce1e77",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement_queued/show",
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/show",
+      "title": "جزییات تسویه در نوبت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://api.vandar.io/v3/business/:business/settlement/queued/:queue_id"
+        }
+      ],
+      "section_sha256": "b6b365829861edda35cc1492c4cfc7199a78d6ccd9fa259227380e884fd1cf4c",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "payout_service/settlement_queued/store",
+      "url": "https://docs.vandar.io/payout_service/settlement_queued/store",
+      "title": "ثبت درخواست در نوبت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/business/:business/settlement/queued"
+        }
+      ],
+      "section_sha256": "5a59a143a33e06d84d470135496199ff9ae42947fcbf52851bddbdc431f1b2fc",
+      "expanded_section_source_url": "https://docs.vandar.io/payout_service/settlement"
+    },
+    {
+      "section": "postman",
+      "url": "https://docs.vandar.io/postman",
+      "title": "کالکشن Postman",
+      "examples": [],
+      "section_sha256": "8dfd1d86f0a4f0ca4d04c901ab17039acb9b10051a6445f473622c944b4d0c60",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/bank_card_issue",
+      "url": "https://docs.vandar.io/ravand_service/bank_card_issue",
+      "title": "صدور کارت از طریق لندینگ بانک",
+      "examples": [],
+      "section_sha256": "75b4d37c06dc703b0649ea17e6b69643cae06754a2074886512e0fd92548cb6b",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/bank_card_issue/redirect",
+      "url": "https://docs.vandar.io/ravand_service/bank_card_issue/redirect",
+      "title": "انتقال به صفحه بانک",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://ravand.vandar.io/v1/redirect/card-issue/bank/:token"
+        }
+      ],
+      "section_sha256": "8609cd0ec08d9d142a1404f5036514bb4ad9b61a4af87df2916d91e9740b0875",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_card_issue"
+    },
+    {
+      "section": "ravand_service/bank_card_issue/token",
+      "url": "https://docs.vandar.io/ravand_service/bank_card_issue/token",
+      "title": "دریافت توکن",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/card-issue/bank"
+        }
+      ],
+      "section_sha256": "a1f02f20f20a14836b4de764e8481245c1ee678328bf3ac8bfc581b9423bdf0c",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_card_issue"
+    },
+    {
+      "section": "ravand_service/bank_operation",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation",
+      "title": "عملیات بانکی",
+      "examples": [],
+      "section_sha256": "56051ac0153f0e10bd4239525c3b7626677639f0a40ed00a6de1e20d3ac76b39",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/bank_operation/accounts_info",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/accounts_info",
+      "title": "دریافت اطلاعات حساب",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/accounts-info"
+        }
+      ],
+      "section_sha256": "bb66396cad4253b7852c5f0326401ab917267426c1e6eff3e84bc5ef1bad8a85",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/balance",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/balance",
+      "title": "موجودی حساب",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/balance"
+        }
+      ],
+      "section_sha256": "355421b1868172727cf9c53cbd7e4ea709511ee594b717a12cf6dbdfd80b6df6",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/bank_statement",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/bank_statement",
+      "title": "دریافت صورتحساب",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/bank-statement"
+        }
+      ],
+      "section_sha256": "5454db8556885d1bab3d6fba0a2a9cc3d242919f1e192ba59d8c0934f3c4d705",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/confirm_otp",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/confirm_otp",
+      "title": "تایید تراکنش",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/transfer/confirm-otp"
+        }
+      ],
+      "section_sha256": "7a62f94c08b0ae77e9257bf13e7e700e24c6340a1193fd9b1e0db6738a178332",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/paya_satna_inquiry",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/paya_satna_inquiry",
+      "title": "پیگیری تراکنش های پایا و ساتنا",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/transfer/inquiry/paya-satna"
+        }
+      ],
+      "section_sha256": "2baea331c85ac729462244f3a9a6440d8c56b14ab2a98dd7e8a7d0d5de08d43d",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/reason",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/reason",
+      "title": "دریافت کد بابت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/reasons"
+        }
+      ],
+      "section_sha256": "896f965c64c0ae0cc9f6d00cdf15a0009d4eb3ba00f8365d9f328ef640da1746",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/retry_otp",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/retry_otp",
+      "title": "ارسال مجدد رمز یکبار مصرف",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/transfer/retry-otp"
+        }
+      ],
+      "section_sha256": "5c826e8d816b705ee71254e382743b3f5129ae6c4fa0630674b2dc68305dc79d",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/transfer",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/transfer",
+      "title": "انتقال وجه",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/transfer"
+        }
+      ],
+      "section_sha256": "5736e78cadb1d6ff3ecbd67bb556aca40ae7b4380ffb3e50a4916f7174ab4001",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/bank_operation/transfer_inquiry",
+      "url": "https://docs.vandar.io/ravand_service/bank_operation/transfer_inquiry",
+      "title": "پیگیری تراکنش ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/transfer/inquiry"
+        }
+      ],
+      "section_sha256": "92f1de2053e6b56ad5b7213aaf051937edd5c35b16d3644e3f791466a9ab5c3d",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/bank_operation"
+    },
+    {
+      "section": "ravand_service/card_activate",
+      "url": "https://docs.vandar.io/ravand_service/card_activate",
+      "title": "فعالسازی کارت",
+      "examples": [],
+      "section_sha256": "86e0e46e63282f2251d19be0692d8d506aea15aafee71fb90e26ae8a3a790b51",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/card_activate/redirect",
+      "url": "https://docs.vandar.io/ravand_service/card_activate/redirect",
+      "title": "انتقال به صفحه فعالسازی",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://ravand.vandar.io/v1/redirect/card/activate/:token"
+        }
+      ],
+      "section_sha256": "85ededfd76f077295021b9cc85bf563193872738b5c572a148b72c1feed194cd",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_activate"
+    },
+    {
+      "section": "ravand_service/card_activate/token",
+      "url": "https://docs.vandar.io/ravand_service/card_activate/token",
+      "title": "دریافت توکن",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card/activate/token"
+        }
+      ],
+      "section_sha256": "a69be59b655961748ec1ed62596fb9c6b7233a1c9e5666bbbb01d969454f7204",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_activate"
+    },
+    {
+      "section": "ravand_service/card_block",
+      "url": "https://docs.vandar.io/ravand_service/card_block",
+      "title": "مسدود سازی کارت",
+      "examples": [],
+      "section_sha256": "4dbb915205089e61d3df2d80d3951e262c36156d0089b7f532e10d74882f9cb4",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/card_block/redirect",
+      "url": "https://docs.vandar.io/ravand_service/card_block/redirect",
+      "title": "انتقال به صفحه مسدودی کارت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://ravand.vandar.io/v1/redirect/card/block/:token"
+        }
+      ],
+      "section_sha256": "5f716f18628454240340542f861458314351e088f75785c7f784544413a658c3",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_block"
+    },
+    {
+      "section": "ravand_service/card_block/token",
+      "url": "https://docs.vandar.io/ravand_service/card_block/token",
+      "title": "دریافت توکن",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card/block/token"
+        }
+      ],
+      "section_sha256": "e776041d85461636e41ba41db9787ee9fe8cc4af7c4635f8c747863bec7c0437",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_block"
+    },
+    {
+      "section": "ravand_service/card_change_pin",
+      "url": "https://docs.vandar.io/ravand_service/card_change_pin",
+      "title": "تغییر رمز اول کارت",
+      "examples": [],
+      "section_sha256": "8b71a4a35bbece00e2ca182f9f7d98ba157a6c2f440b7f3089d06ca74a257023",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/card_change_pin/redirect",
+      "url": "https://docs.vandar.io/ravand_service/card_change_pin/redirect",
+      "title": "انتقال به صفحه تغییر رمز اول",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://ravand.vandar.io/v1/redirect/card/change-pin/:token"
+        }
+      ],
+      "section_sha256": "ce266c090ab93e67787cc73ff5c15f64203f308fed5e7517e45f90f2f49622a4",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_change_pin"
+    },
+    {
+      "section": "ravand_service/card_change_pin/token",
+      "url": "https://docs.vandar.io/ravand_service/card_change_pin/token",
+      "title": "دریافت توکن",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card/change-pin/token"
+        }
+      ],
+      "section_sha256": "55be5b77e0f9c45a4472349163cbce622a3cde5b8f2333050888421a8c6fd851",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_change_pin"
+    },
+    {
+      "section": "ravand_service/card_operation",
+      "url": "https://docs.vandar.io/ravand_service/card_operation",
+      "title": "عملیات کارت",
+      "examples": [],
+      "section_sha256": "70404550cb604ddc35262bc1171df406d14301ae4e8697375d90894f5039f2c0",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/card_operation/card_status",
+      "url": "https://docs.vandar.io/ravand_service/card_operation/card_status",
+      "title": "استعلام وضعیت کارت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card/status?uuid=:uuid"
+        }
+      ],
+      "section_sha256": "a0006ab2f81ec09c66aa49281cc8854cb8094ca683fd8fa8324f7fabdb6b3f7b",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_operation"
+    },
+    {
+      "section": "ravand_service/card_operation/card_transfer",
+      "url": "https://docs.vandar.io/ravand_service/card_operation/card_transfer",
+      "title": "ثبت درخواست تراکنش کارت به کارت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card/transfer/store"
+        }
+      ],
+      "section_sha256": "d9e0e3aaacda259dfeab41c098fbd23084adac1070bb310bb11d113b1883f5dd",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_operation"
+    },
+    {
+      "section": "ravand_service/card_operation/card_transfer_confirm_otp",
+      "url": "https://docs.vandar.io/ravand_service/card_operation/card_transfer_confirm_otp",
+      "title": "تایید رمز یکبار مصرف",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card/transfer/confirm-otp"
+        }
+      ],
+      "section_sha256": "2af24f4b37ad4db9c101b7194f5c2d3f83fd4a104713dd9e60270b8d4a303c15",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_operation"
+    },
+    {
+      "section": "ravand_service/card_operation/redirect",
+      "url": "https://docs.vandar.io/ravand_service/card_operation/redirect",
+      "title": "انتقال به صفحه بانک",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://ravand.vandar.io/v1/redirect/card/transfer/:token"
+        }
+      ],
+      "section_sha256": "3b18d5bcbf3fa6f54179a5bad85763ec852720794a5822be2d2a72ce0b8e1aaa",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_operation"
+    },
+    {
+      "section": "ravand_service/card_reissue",
+      "url": "https://docs.vandar.io/ravand_service/card_reissue",
+      "title": "صدور مجدد کارت",
+      "examples": [],
+      "section_sha256": "6ba6fcf37cd23ca0cc4647693f7fbfea54828ccacbe9dcd1f79ec72444e2d6aa",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/card_reissue/confirm_otp",
+      "url": "https://docs.vandar.io/ravand_service/card_reissue/confirm_otp",
+      "title": "تایید رمز یکبار مصرف",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/confirm-otp"
+        }
+      ],
+      "section_sha256": "759a934291f4bf992f47e979ae3003d60320e769a477b84e2f77f3ec0cbebd13",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_reissue"
+    },
+    {
+      "section": "ravand_service/card_reissue/request",
+      "url": "https://docs.vandar.io/ravand_service/card_reissue/request",
+      "title": "درخواست صدور مجدد کارت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card-reissue"
+        }
+      ],
+      "section_sha256": "5227390ba6f608b934907320fc14b8a360b09f3da538dfa667476c022ba59d9b",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_reissue"
+    },
+    {
+      "section": "ravand_service/card_reissue/retry_otp",
+      "url": "https://docs.vandar.io/ravand_service/card_reissue/retry_otp",
+      "title": "ارسال مجدد رمز یکبار مصرف",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/retry-otp"
+        }
+      ],
+      "section_sha256": "2b5ca00b5272b6e278b1a00ac4ebcb5110cdc31343aca51ddc0fbf0f65b658e5",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/card_reissue"
+    },
+    {
+      "section": "ravand_service/cardholder",
+      "url": "https://docs.vandar.io/ravand_service/cardholder",
+      "title": "صدور کارت",
+      "examples": [],
+      "section_sha256": "1fa55adb156905fffbdaebafcbb03322f17f42ad3bdba15ce58c810052cefe3b",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/cardholder/card_post_tracking",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/card_post_tracking",
+      "title": "رهگیری مرسوله پستی (ارسال کارت)",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/card/post-tracking"
+        }
+      ],
+      "section_sha256": "3b820620084f220d66909373125a1341862c4b29a948d5959a5991cc95cd72f7",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/cardholder/card_template",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/card_template",
+      "title": "دریافت اطلاعات طرح کارت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/card-template"
+        }
+      ],
+      "section_sha256": "a7bc239fef4d8c2a69b49c0eb4a4afe9b478d5b191132dff81d98b942e311462",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/cardholder/finalize",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/finalize",
+      "title": "نهایی سازی درخواست",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/finalize"
+        }
+      ],
+      "section_sha256": "006c63d6ae3f6cd3ef17fe96a9a2fa086ee4dc37cdc34c0fa9073ccc762bea0d",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/cardholder/get_video_caption",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/get_video_caption",
+      "title": "دریافت متن ویدیو احراز هویت",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/video-caption"
+        }
+      ],
+      "section_sha256": "2a989d819e3b52137808fcda1b78065ecbd5ab5d21dbeef4bcab82c7a6d0f961",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/cardholder/inquiry",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/inquiry",
+      "title": "پیگیری درخواست",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/inquiry"
+        }
+      ],
+      "section_sha256": "548986b6d179a387b95a04fe01e31ef57dee21b1ab6359464cfe8ded904bf7fb",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/cardholder/store",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/store",
+      "title": "ثبت اطلاعات متقاضی کارت",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder"
+        }
+      ],
+      "section_sha256": "7073cf3d7d4c4447f4934d2d1489a5087ab9a45df932c0b7fe29e16641ede4f8",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/cardholder/update",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/update",
+      "title": "بروزرسانی اطلاعات متقاضی کارت",
+      "examples": [
+        {
+          "method": "PUT",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id"
+        }
+      ],
+      "section_sha256": "c2be56db7a873f6102dd1024309d094f2be7bab93b7489516cb3402cf7c9d092",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/cardholder/upload_files",
+      "url": "https://docs.vandar.io/ravand_service/cardholder/upload_files",
+      "title": "ارسال مدارک هویتی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/upload"
+        }
+      ],
+      "section_sha256": "e35c502a37e2d5bf172130fd0ce055f2efa6d369decdadeed07cc5e55b3cf8dd",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/cardholder"
+    },
+    {
+      "section": "ravand_service/credit",
+      "url": "https://docs.vandar.io/ravand_service/credit",
+      "title": "پرداخت اعتباری",
+      "examples": [],
+      "section_sha256": "4aa2c4fffb63a5c48ef2fd1236900711f316d2abcdce2774b469b8b9c1c0cfac",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/credit/accounts_inquiry",
+      "url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry",
+      "title": "دریافت لیست حساب‌های اعتباری",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/credit/account"
+        }
+      ],
+      "section_sha256": "2ffb7e5bd56d80852b78677688e754c15e2c5614192bd04bb37df1bbfba8a5a8",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/adjustment",
+      "url": "https://docs.vandar.io/ravand_service/credit/adjustment",
+      "title": "تنظیم اعتبار",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/credit/adjustment"
+        }
+      ],
+      "section_sha256": "4c9e4c022fbea0daa619abde35e207d42cbe43b48494998acfc99f21589e4cb0",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/adjustment_inquiry",
+      "url": "https://docs.vandar.io/ravand_service/credit/adjustment_inquiry",
+      "title": "دریافت لیست اعتبارات اختصاص  داده شده",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/credit"
+        }
+      ],
+      "section_sha256": "09713d0561bc059d6764419021f8fbd0d8809d5e939abd19f6fcb583156ce3a7",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/all_payments_inquiry",
+      "url": "https://docs.vandar.io/ravand_service/credit/all_payments_inquiry",
+      "title": "دریافت لیست پرداخت‌های اعتباری کاربران",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/credit/payment"
+        }
+      ],
+      "section_sha256": "6f8428df89877b52513382c4c0250af7b0f1ab3e4b29891a57fb6a97e0e69f1c",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/batch_adjustment",
+      "url": "https://docs.vandar.io/ravand_service/credit/batch_adjustment",
+      "title": "تنظیم اعتبار گروهی",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/credit/adjustment"
+        }
+      ],
+      "section_sha256": "4174bb86cadc322fc4a95b134d0916ce74d73c2c860c15c03f891fa6b9ada090",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/batch_adjustment_inquiry",
+      "url": "https://docs.vandar.io/ravand_service/credit/batch_adjustment_inquiry",
+      "title": "دریافت لیست اعتبارات اختصاص  داده شده گروهی",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/credit"
+        }
+      ],
+      "section_sha256": "bf8434099bb581a621807e239170f0be07e77d1dec4c078603dfd44bf3329171",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/payments_inquiry",
+      "url": "https://docs.vandar.io/ravand_service/credit/payments_inquiry",
+      "title": "دریافت لیست پرداخت‌های اعتباری یک کاربر",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/credit/payment"
+        }
+      ],
+      "section_sha256": "53dc18eb4bb77d389c2b836bcdf23f3bc9dfb481ae9d3a2f5fcca48f25c395c1",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/register",
+      "url": "https://docs.vandar.io/ravand_service/credit/register",
+      "title": "ثبت نام",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/credit/register"
+        }
+      ],
+      "section_sha256": "9b4351115697a0b291c957f407d323c9a74685cd9215815c4b6232ebe4cb2229",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/credit/update_status",
+      "url": "https://docs.vandar.io/ravand_service/credit/update_status",
+      "title": "تغییر وضعیت اعتبار",
+      "examples": [
+        {
+          "method": "PUT",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder_id/credit/update-status"
+        }
+      ],
+      "section_sha256": "f3e21f41678a00737488a69ae0fcdec374a8f516fbb8b820f80ba342d37d59fb",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/credit/accounts_inquiry"
+    },
+    {
+      "section": "ravand_service/direct_debit",
+      "url": "https://docs.vandar.io/ravand_service/direct_debit",
+      "title": "پرداخت خودکار",
+      "examples": [],
+      "section_sha256": "62121585d282a02d0e6d32fda828e6d3c5c763522b245b1b939a54bc18b6f4cc",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/direct_debit/grants",
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/grants",
+      "title": "لیست مجوزها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder/direct-debit/grants"
+        }
+      ],
+      "section_sha256": "97bc8d8be34c9842806184365b8c796548717a30a6c1d7313719e394efe8bcb3",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/direct_debit"
+    },
+    {
+      "section": "ravand_service/direct_debit/redirect",
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/redirect",
+      "title": "انتقال به صفحه بانک",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "https://ravand.vandar.io/v1/redirect/direct-debit/grants/:token"
+        }
+      ],
+      "section_sha256": "347b0808cb521c8808d58db7c2d37531b9dd221775404c63828f74350e619b04",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/direct_debit"
+    },
+    {
+      "section": "ravand_service/direct_debit/revoke",
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/revoke",
+      "title": "لغو مجوز",
+      "examples": [
+        {
+          "method": "DELETE",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder/direct-debit/grants/:grant"
+        }
+      ],
+      "section_sha256": "3c761748e6769586b872e558d1b289648aaf15d2ddbb9857f347c1e68c8946d2",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/direct_debit"
+    },
+    {
+      "section": "ravand_service/direct_debit/token",
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/token",
+      "title": "دریافت توکن ایجاد مجوز",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder/direct-debit/grants"
+        }
+      ],
+      "section_sha256": "76563a6bade1d46361beed655ae33b32266c49f3db9f8e4bb619c9be165470a9",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/direct_debit"
+    },
+    {
+      "section": "ravand_service/direct_debit/transfer",
+      "url": "https://docs.vandar.io/ravand_service/direct_debit/transfer",
+      "title": "پرداخت از حساب",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/provider/:provider/cardholder/:cardholder/direct-debit/transfers"
+        }
+      ],
+      "section_sha256": "4d05fd5bdf96055adf47990ca57aedf626bcb9338c5aa0415bb0ced51964b577",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/direct_debit"
+    },
+    {
+      "section": "ravand_service/ravand",
+      "url": "https://docs.vandar.io/ravand_service/ravand",
+      "title": "روند",
+      "examples": [],
+      "section_sha256": "ec5e362d15b5e1a654f1044fb08a5bc65d495e8deffc7a1266e66459a2957025",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/setting",
+      "url": "https://docs.vandar.io/ravand_service/setting",
+      "title": "تنظیمات کسب و کار",
+      "examples": [],
+      "section_sha256": "67b0831c59b1274b3bd3f58cc08c40affe2d55e3630ad36a2fbfd414c46b3845",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/setting/set_config",
+      "url": "https://docs.vandar.io/ravand_service/setting/set_config",
+      "title": "ایجاد تنظیمات",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v1/business/:business/ravand/set-config"
+        }
+      ],
+      "section_sha256": "7d844206b552fb6b68092f2767535cca2712e0d8949516e0afdff998940c45f3",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/setting"
+    },
+    {
+      "section": "ravand_service/static",
+      "url": "https://docs.vandar.io/ravand_service/static",
+      "title": "دریافت اطلاعات استاتیک",
+      "examples": [],
+      "section_sha256": "08b853c85ef87706f9d6fd0dd5430100cffed273e20cbf90c24a629ea99f53e9",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "ravand_service/static/city",
+      "url": "https://docs.vandar.io/ravand_service/static/city",
+      "title": "لیست شهر ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/cities"
+        }
+      ],
+      "section_sha256": "ef6acb7fabdcdb13d838794fffd438b258058ed152e3533624b5463b971c1a4b",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/static"
+    },
+    {
+      "section": "ravand_service/static/education",
+      "url": "https://docs.vandar.io/ravand_service/static/education",
+      "title": "لیست مدارک تحصیلی",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/educations"
+        }
+      ],
+      "section_sha256": "711f4bbba2a5025951c3f2e3742165ccb832a342498f0f82853b314d06cbc464",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/static"
+    },
+    {
+      "section": "ravand_service/static/guild",
+      "url": "https://docs.vandar.io/ravand_service/static/guild",
+      "title": "لیست صنف ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/guilds"
+        }
+      ],
+      "section_sha256": "7bf76e7f81744dd25754a30866f199a4d346b707547819347a5836de7928b694",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/static"
+    },
+    {
+      "section": "ravand_service/static/occupations",
+      "url": "https://docs.vandar.io/ravand_service/static/occupations",
+      "title": "لیست شغل ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/occupations"
+        }
+      ],
+      "section_sha256": "07dd0534dbe947da0aea318c2309f91546bd873e3192d326605a7dcddecd3fed",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/static"
+    },
+    {
+      "section": "ravand_service/static/province",
+      "url": "https://docs.vandar.io/ravand_service/static/province",
+      "title": "لیست استان ها",
+      "examples": [
+        {
+          "method": "GET",
+          "path": "/v1/business/:business/ravand/provinces"
+        }
+      ],
+      "section_sha256": "2fc2b4c19d38bb205fd74d1568aa175343ae1228cc0ae426255070718e2ae195",
+      "expanded_section_source_url": "https://docs.vandar.io/ravand_service/static"
+    },
+    {
+      "section": "ravand_service/step_guid",
+      "url": "https://docs.vandar.io/ravand_service/step_guid",
+      "title": "راهنمای مراحل صدور/صدور مجدد کارت",
+      "examples": [],
+      "section_sha256": "1a8ca57eb4efe3e5bff34feaaf8d34f372d5e5a64e8cac978b05c6759694d62c",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    },
+    {
+      "section": "refresh_token",
+      "url": "https://docs.vandar.io/refresh_token",
+      "title": "تمدید توکن",
+      "examples": [
+        {
+          "method": "POST",
+          "path": "/v3/refreshtoken"
+        }
+      ],
+      "section_sha256": "9b829b96839d56ef98060114325ee6f5cc51e8116aef94c23487d3d0dac489d9",
+      "expanded_section_source_url": "https://docs.vandar.io/"
+    }
+  ]
+}

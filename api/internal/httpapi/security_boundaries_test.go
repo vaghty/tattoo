@@ -69,7 +69,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	if len(routes) != 63 || mutations != 36 {
+	if len(routes) != 98 || mutations != 57 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes

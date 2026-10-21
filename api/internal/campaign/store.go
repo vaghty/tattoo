@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/jackc/pgx/v5"
+	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/sms"
 )
 
 type Store struct {
@@ -23,6 +26,8 @@ type Draft struct {
 	Message string   `json:"message"`
 	Clients []string `json:"client_ids"`
 	Version int64    `json:"version"`
+	All     bool     `json:"all_clients,omitempty"`
+	Search  string   `json:"search,omitempty"`
 }
 type Campaign struct {
 	ID         string   `json:"id"`
@@ -44,6 +49,7 @@ type Summary struct {
 	Price           string     `json:"price_rial"`
 	Enabled         bool       `json:"enabled"`
 	RecoveryEnabled bool       `json:"recovery_enabled"`
+	SalesEnabled    bool       `json:"sales_enabled"`
 	Items           []Campaign `json:"items"`
 }
 type Audience struct {
@@ -61,24 +67,30 @@ type Estimate struct {
 }
 
 func (s *Store) Summary(ctx context.Context, actor int64) (Summary, error) {
-	out := Summary{Price: "10000", Enabled: s.Enabled, RecoveryEnabled: s.Sender != nil, Items: []Campaign{}}
+	out := Summary{Price: "10000", Enabled: s.Enabled, RecoveryEnabled: s.Sender != nil, SalesEnabled: s.Money.SMSEnabled, Items: []Campaign{}}
 	e := s.Money.DB.QueryRow(ctx, `SELECT COALESCE((SELECT available FROM sms_balances WHERE provider_id=$1),0),COALESCE((SELECT reserved FROM sms_balances WHERE provider_id=$1),0)`, actor).Scan(&out.Available, &out.Reserved)
 	if e != nil {
 		return out, e
 	}
-	rows, e := s.Money.DB.Query(ctx, `SELECT c.id,c.title,c.message,c.client_ids,CASE WHEN count(r.id) FILTER(WHERE r.state='review')>0 THEN 'review' ELSE c.state END,c.version,count(r.id),count(r.id) FILTER(WHERE r.state IN ('accepted','delivered','undelivered')),count(r.id) FILTER(WHERE r.state='delivered'),count(r.id) FILTER(WHERE r.state IN ('rejected','undelivered')),count(r.id) FILTER(WHERE r.state IN ('queued','submitting','review')),COALESCE(sum(r.segments),0) FROM sms_campaigns c LEFT JOIN sms_recipients r ON r.campaign_id=c.id WHERE c.provider_id=$1 GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100`, actor)
+	rows, e := s.Money.DB.Query(ctx, `SELECT c.id,c.title,c.message,c.message_cipher,c.client_ids,CASE WHEN count(r.id) FILTER(WHERE r.state='review')>0 THEN 'review' ELSE c.state END,c.version,count(r.id),count(r.id) FILTER(WHERE r.state IN ('accepted','delivered','undelivered')),count(r.id) FILTER(WHERE r.state='delivered'),count(r.id) FILTER(WHERE r.state IN ('rejected','undelivered')),count(r.id) FILTER(WHERE r.state IN ('queued','submitting','review')),COALESCE(sum(r.segments),0) FROM sms_campaigns c LEFT JOIN sms_recipients r ON r.campaign_id=c.id WHERE c.provider_id=$1 GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100`, actor)
 	if e != nil {
 		return out, e
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var c Campaign
-		var raw []byte
-		if e = rows.Scan(&c.ID, &c.Title, &c.Message, &raw, &c.State, &c.Version, &c.Recipients, &c.Accepted, &c.Delivered, &c.Failed, &c.Unresolved, &c.Credits); e != nil {
+		var raw, encrypted []byte
+		if e = rows.Scan(&c.ID, &c.Title, &c.Message, &encrypted, &raw, &c.State, &c.Version, &c.Recipients, &c.Accepted, &c.Delivered, &c.Failed, &c.Unresolved, &c.Credits); e != nil {
 			return out, e
 		}
 		if e = json.Unmarshal(raw, &c.Clients); e != nil {
 			return out, e
+		}
+		if len(encrypted) > 0 {
+			c.Message, e = s.Identity.ReadSMS("draft:"+c.ID, encrypted)
+			if e != nil {
+				return out, e
+			}
 		}
 		out.Items = append(out.Items, c)
 	}
@@ -121,10 +133,35 @@ func (s *Store) Save(ctx context.Context, actor int64, key, id string, in Draft)
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	in.Message = strings.TrimSpace(in.Message)
-	if len([]rune(in.Title)) < 1 || len([]rune(in.Title)) > 100 || len([]rune(in.Message)) < 1 || len([]rune(in.Message)) > 1000 || len(in.Clients) < 1 || len(in.Clients) > 500 {
+	if len([]rune(in.Search)) > 100 {
 		return postgres.Result{}, money.ErrInvalid
 	}
-	return s.Money.Command(ctx, "provider", actor, key, "sms.draft:"+id, in, func(tx pgx.Tx) (any, error) {
+	if len([]rune(in.Title)) < 1 || len([]rune(in.Title)) > 100 || len([]rune(in.Message)) < 1 || len([]rune(in.Message)) > 1000 || (!in.All && len(in.Clients) < 1) || len(in.Clients) > 10000 {
+		return postgres.Result{}, money.ErrInvalid
+	}
+	return s.Money.Command(ctx, "provider", actor, key, "sms.draft:"+id, map[string]any{"digest": s.Identity.ClientNoteDigest(fmt.Sprintf("%+v", in))}, func(tx pgx.Tx) (any, error) {
+		if in.All {
+			rows, e := tx.Query(ctx, `SELECT c.id FROM shop_clients c JOIN businesses b ON b.id=c.business_id JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=c.phone_key WHERE b.owner_id=$1 AND NOT c.archived AND p.consent AND NOT p.opted_out AND NOT EXISTS(SELECT 1 FROM sms_blocks x WHERE x.phone_key=c.phone_key) AND ($2='' OR strpos(c.name,$2)>0) ORDER BY c.id LIMIT 10001`, actor, strings.TrimSpace(in.Search))
+			if e != nil {
+				return nil, e
+			}
+			in.Clients = []string{}
+			for rows.Next() {
+				var id string
+				if e = rows.Scan(&id); e != nil {
+					rows.Close()
+					return nil, e
+				}
+				in.Clients = append(in.Clients, id)
+			}
+			rows.Close()
+			if e = rows.Err(); e != nil {
+				return nil, e
+			}
+		}
+		if len(in.Clients) == 0 || len(in.Clients) > 10000 {
+			return nil, money.ErrInvalid
+		}
 		var business string
 		if e := tx.QueryRow(ctx, `SELECT id FROM businesses WHERE owner_id=$1`, actor).Scan(&business); e != nil {
 			return nil, money.ErrMissing
@@ -132,10 +169,18 @@ func (s *Store) Save(ctx context.Context, actor int64, key, id string, in Draft)
 		raw, _ := json.Marshal(in.Clients)
 		if id == "" {
 			id = identity.NewID("cmp")
-			_, e := tx.Exec(ctx, `INSERT INTO sms_campaigns(id,business_id,provider_id,title,message,client_ids) VALUES($1,$2,$3,$4,$5,$6)`, id, business, actor, in.Title, in.Message, raw)
+			cipher, e := s.Identity.ProtectSMS("draft:"+id, in.Message)
+			if e != nil {
+				return nil, e
+			}
+			_, e = tx.Exec(ctx, `INSERT INTO sms_campaigns(id,business_id,provider_id,title,message,client_ids,message_cipher,audience_all,audience_search) VALUES($1,$2,$3,$4,'',$5,$6,$7,$8)`, id, business, actor, in.Title, raw, cipher, in.All, in.Search)
 			return map[string]any{"id": id, "version": 1}, e
 		}
-		tag, e := tx.Exec(ctx, `UPDATE sms_campaigns SET title=$3,message=$4,client_ids=$5,version=version+1,updated_at=clock_timestamp() WHERE id=$1 AND provider_id=$2 AND state='draft' AND version=$6`, id, actor, in.Title, in.Message, raw, in.Version)
+		cipher, e := s.Identity.ProtectSMS("draft:"+id, in.Message)
+		if e != nil {
+			return nil, e
+		}
+		tag, e := tx.Exec(ctx, `UPDATE sms_campaigns SET title=$3,message='',message_cipher=$4,client_ids=$5,quote_expires_at=NULL,audience_all=$7,audience_search=$8,version=version+1,updated_at=clock_timestamp() WHERE id=$1 AND provider_id=$2 AND state='draft' AND version=$6`, id, actor, in.Title, cipher, raw, in.Version, in.All, in.Search)
 		if e != nil {
 			return nil, e
 		}
@@ -155,10 +200,17 @@ type recipient struct {
 
 func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id string) (Estimate, []recipient, error) {
 	var business, name, message, state string
-	var raw []byte
-	e := tx.QueryRow(ctx, `SELECT c.business_id,b.document->>'name',c.message,c.client_ids,c.state FROM sms_campaigns c JOIN businesses b ON b.id=c.business_id WHERE c.id=$1 AND c.provider_id=$2 FOR UPDATE OF c`, id, actor).Scan(&business, &name, &message, &raw, &state)
+	var raw, encrypted []byte
+	var expiry *time.Time
+	e := tx.QueryRow(ctx, `SELECT c.business_id,b.document->>'name',c.message,c.client_ids,c.state,c.quote_expires_at,c.message_cipher FROM sms_campaigns c JOIN businesses b ON b.id=c.business_id WHERE c.id=$1 AND c.provider_id=$2 FOR UPDATE OF c`, id, actor).Scan(&business, &name, &message, &raw, &state, &expiry, &encrypted)
 	if e != nil {
 		return Estimate{}, nil, money.ErrMissing
+	}
+	if len(encrypted) > 0 {
+		message, e = s.Identity.ReadSMS("draft:"+id, encrypted)
+		if e != nil {
+			return Estimate{}, nil, e
+		}
 	}
 	if state != "draft" {
 		return Estimate{}, nil, money.ErrConflict
@@ -167,7 +219,7 @@ func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id strin
 	if e = json.Unmarshal(raw, &ids); e != nil {
 		return Estimate{}, nil, e
 	}
-	rows, e := tx.Query(ctx, `SELECT c.id,c.phone_key,c.phone_cipher FROM shop_clients c JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=c.phone_key WHERE c.business_id=$1 AND c.id=ANY($2) AND NOT c.archived AND p.consent AND NOT p.opted_out ORDER BY c.id`, business, ids)
+	rows, e := tx.Query(ctx, `SELECT c.id,c.phone_key,c.phone_cipher FROM shop_clients c JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=c.phone_key WHERE c.business_id=$1 AND c.id=ANY($2) AND NOT c.archived AND p.consent AND NOT p.opted_out AND NOT EXISTS(SELECT 1 FROM sms_blocks x WHERE x.phone_key=c.phone_key) ORDER BY c.id`, business, ids)
 	if e != nil {
 		return Estimate{}, nil, e
 	}
@@ -181,6 +233,9 @@ func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id strin
 		}
 		r.token = identity.NewID("un")
 		r.text = name + "\n" + message + "\nلغو: " + s.Money.Origin + "/unsubscribe/?token=" + r.token
+		if len([]rune(r.text)) > 1800 {
+			return out, nil, money.ErrInvalid
+		}
 		r.segments = Segments(r.text)
 		out.Credits += r.segments
 		out.Recipients++
@@ -190,7 +245,7 @@ func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id strin
 		recipients = append(recipients, r)
 	}
 	out.Excluded = len(ids) - out.Recipients
-	fingerprint := []any{id, name, message, ids, out.Credits}
+	fingerprint := []any{id, name, message, ids, out.Credits, expiry}
 	for _, r := range recipients {
 		fingerprint = append(fingerprint, []any{r.id, r.phoneKey, r.segments})
 	}
@@ -200,7 +255,14 @@ func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id strin
 }
 func (s *Store) Estimate(ctx context.Context, actor int64, id string) (Estimate, error) {
 	var out Estimate
-	e := postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error { var e error; out, _, e = s.audienceTx(ctx, tx, actor, id); return e })
+	e := postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
+		if _, e := tx.Exec(ctx, `UPDATE sms_campaigns SET quote_expires_at=clock_timestamp()+interval '10 minutes' WHERE id=$1 AND provider_id=$2 AND state='draft'`, id, actor); e != nil {
+			return e
+		}
+		var e error
+		out, _, e = s.audienceTx(ctx, tx, actor, id)
+		return e
+	})
 	return out, e
 }
 func (s *Store) Send(ctx context.Context, actor int64, key, id string, version int64, token string) (postgres.Result, error) {
@@ -208,6 +270,10 @@ func (s *Store) Send(ctx context.Context, actor int64, key, id string, version i
 		return postgres.Result{}, money.ErrUnavailable
 	}
 	return s.Money.Command(ctx, "provider", actor, key, "sms.send:"+id, map[string]any{"version": version, "token": token}, func(tx pgx.Tx) (any, error) {
+		var live bool
+		if e := tx.QueryRow(ctx, `SELECT quote_expires_at>clock_timestamp() FROM sms_campaigns WHERE id=$1 AND provider_id=$2`, id, actor).Scan(&live); e != nil || !live {
+			return nil, money.ErrConflict
+		}
 		estimate, recipients, e := s.audienceTx(ctx, tx, actor, id)
 		if e != nil {
 			return nil, e
@@ -239,7 +305,11 @@ func (s *Store) Send(ctx context.Context, actor int64, key, id string, version i
 			return nil, e
 		}
 		for _, r := range recipients {
-			if _, e = tx.Exec(ctx, `INSERT INTO sms_recipients(campaign_id,client_id,phone_key,phone_cipher,message,segments,unsubscribe_token) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, r.id, r.phoneKey, r.phone, r.text, r.segments, r.token); e != nil {
+			cipher, e := s.Identity.ProtectSMS("campaign:"+id+":"+r.id, r.text)
+			if e != nil {
+				return nil, e
+			}
+			if _, e = tx.Exec(ctx, `INSERT INTO sms_recipients(campaign_id,client_id,phone_key,phone_cipher,message,segments,unsubscribe_token,body_cipher) VALUES($1,$2,$3,$4,'',$5,$6,$7)`, id, r.id, r.phoneKey, r.phone, r.segments, r.token, cipher); e != nil {
 				return nil, e
 			}
 		}
@@ -289,12 +359,12 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		}
 	}()
 	var state, text, campaignID string
-	var phone []byte
+	var phone, body []byte
 	var external, actor int64
 	var segments int
 	var submitted time.Time
 	var eligible bool
-	e = s.Money.DB.QueryRow(ctx, `SELECT r.state,r.message,r.phone_cipher,COALESCE(r.external_id,0),c.provider_id,r.segments,COALESCE(r.submitted_at,r.created_at),r.campaign_id,COALESCE(p.consent AND NOT p.opted_out AND NOT sc.archived AND sc.phone_key=r.phone_key,false) FROM sms_recipients r JOIN sms_campaigns c ON c.id=r.campaign_id JOIN shop_clients sc ON sc.id=r.client_id LEFT JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=r.phone_key WHERE r.id=$1`, id).Scan(&state, &text, &phone, &external, &actor, &segments, &submitted, &campaignID, &eligible)
+	e = s.Money.DB.QueryRow(ctx, `SELECT r.state,r.message,r.phone_cipher,r.body_cipher,COALESCE(r.external_id,0),c.provider_id,r.segments,COALESCE(r.submitted_at,r.created_at),r.campaign_id,COALESCE(p.consent AND NOT p.opted_out AND NOT sc.archived AND sc.phone_key=r.phone_key AND NOT c.cancelled AND NOT EXISTS(SELECT 1 FROM sms_blocks x WHERE x.phone_key=r.phone_key),false) FROM sms_recipients r JOIN sms_campaigns c ON c.id=r.campaign_id JOIN shop_clients sc ON sc.id=r.client_id LEFT JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=r.phone_key WHERE r.id=$1`, id).Scan(&state, &text, &phone, &body, &external, &actor, &segments, &submitted, &campaignID, &eligible)
 	if e != nil {
 		return e
 	}
@@ -312,15 +382,39 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
-		if _, e = s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND state='queued'`, id); e != nil {
+		if e = postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
+			if k, ok := s.Sender.(Kavenegar); ok && k.Control != nil {
+				if e := k.Control.Authorize(ctx, tx, "campaign", id, actor, segments); e != nil {
+					return e
+				}
+			}
+			_, e := tx.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND state='queued'`, id)
 			return e
+		}); e != nil {
+			return e
+		}
+		if len(body) > 0 {
+			var client string
+			if e = s.Money.DB.QueryRow(ctx, `SELECT client_id FROM sms_recipients WHERE id=$1`, id).Scan(&client); e != nil {
+				return e
+			}
+			text, e = s.Identity.ReadSMS("campaign:"+campaignID+":"+client, body)
+			if e != nil {
+				return e
+			}
+		}
+		if k, ok := s.Sender.(Kavenegar); ok && k.Control != nil {
+			if e = k.Control.CanSend(ctx, "campaign", segments); e != nil {
+				_, _ = s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='queued',submitted_at=NULL WHERE id=$1`, id)
+				return e
+			}
 		}
 		result, e = s.Sender.Send(ctx, id, plain, text)
 		if e != nil {
 			return e
 		}
 	} else if state != "queued" {
-		if external == 0 && time.Since(submitted) > 11*time.Hour {
+		if external == 0 && time.Since(submitted) > 11*time.Hour || external > 0 && time.Since(submitted) > 47*time.Hour {
 			_, e = s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='review',updated_at=clock_timestamp() WHERE id=$1`, id)
 			return e
 		}
@@ -332,8 +426,16 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 			return money.ErrUnavailable
 		}
 	}
+	return s.finalize(ctx, id, actor, segments, campaignID, result)
+}
+func (s *Store) finalize(ctx context.Context, id, actor int64, segments int, campaignID string, result Delivery) error {
+	if result.State == "retry" {
+		_, e := s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='queued',submitted_at=NULL,error_code=$2,next_at=clock_timestamp()+interval '1 minute' WHERE id=$1 AND state='submitting'`, id, strconv.Itoa(result.Code))
+		return e
+	}
 	return postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 		var current string
+		var e error
 		if e := tx.QueryRow(ctx, `SELECT state FROM sms_recipients WHERE id=$1 FOR UPDATE`, id).Scan(&current); e != nil {
 			return e
 		}
@@ -349,7 +451,17 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 				return e
 			}
 		}
-		if _, e = tx.Exec(ctx, `UPDATE sms_recipients SET state=$2,external_id=COALESCE(NULLIF($3,0),external_id),updated_at=clock_timestamp(),accepted_at=CASE WHEN $2 IN ('accepted','delivered','undelivered') THEN COALESCE(accepted_at,clock_timestamp()) ELSE accepted_at END WHERE id=$1`, id, result.State, result.ID); e != nil {
+		if result.Status == 14 {
+			if _, e := tx.Exec(ctx, `INSERT INTO sms_blocks(phone_key,source) SELECT phone_key,'vendor_delivery' FROM sms_recipients WHERE id=$1 ON CONFLICT DO NOTHING`, id); e != nil {
+				return e
+			}
+		}
+		if k, ok := s.Sender.(Kavenegar); ok {
+			if e := sms.Record(ctx, tx, k.Transport().Account(), "campaign", id, actor, campaignID, result); e != nil {
+				return e
+			}
+		}
+		if _, e = tx.Exec(ctx, `UPDATE sms_recipients SET raw_status=$4,error_code=$5,next_at=clock_timestamp()+interval '5 minutes',state=$2,external_id=COALESCE(NULLIF($3::bigint,0),external_id),updated_at=clock_timestamp(),accepted_at=CASE WHEN $2 IN ('accepted','delivered','undelivered') THEN COALESCE(accepted_at,clock_timestamp()) ELSE accepted_at END WHERE id=$1`, id, result.State, result.ID, result.Status, strconv.Itoa(result.Code)); e != nil {
 			return e
 		}
 		_, e = tx.Exec(ctx, `UPDATE sms_campaigns SET state='complete',updated_at=clock_timestamp() WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM sms_recipients WHERE campaign_id=$1 AND state IN ('queued','submitting','accepted','review'))`, campaignID)
@@ -361,7 +473,7 @@ func (s *Store) pendingRecipients(ctx context.Context) ([]int64, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	// Do not let a long paused queue consume the batch limit and starve inquiry.
-	rows, err := s.Money.DB.Query(ctx, `SELECT id FROM sms_recipients WHERE (state IN ('submitting','accepted') OR ($1 AND state='queued')) AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 20`, s.Enabled)
+	rows, err := s.Money.DB.Query(ctx, `SELECT id FROM sms_recipients WHERE (state IN ('submitting','accepted') OR ($1 AND state='queued')) AND next_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 200`, s.Enabled)
 	if err != nil {
 		return nil, err
 	}
@@ -382,6 +494,7 @@ func (s *Store) Run(ctx context.Context) {
 }
 
 func (s *Store) RunWorker(claims, attempts context.Context) {
+	maintenanceAt := time.Time{}
 	timer := time.NewTicker(3 * time.Second)
 	defer timer.Stop()
 	for {
@@ -396,6 +509,31 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 			if e != nil {
 				continue
 			}
+			if k, ok := s.Sender.(Kavenegar); ok {
+				if k.Control != nil && time.Since(maintenanceAt) > time.Minute {
+					maintenanceAt = time.Now()
+					c, x := context.WithTimeout(attempts, 10*time.Second)
+					_ = k.Control.Maintenance(c, k.Transport())
+					_ = s.SyncBlocks(c, k)
+					x()
+				}
+				if claims.Err() != nil {
+					return
+				}
+				if e := s.RecoverBatch(attempts, ids); e != nil {
+					slog.Warn("SMS campaign inquiry deferred", "recipients", len(ids))
+				}
+				if claims.Err() != nil {
+					return
+				}
+				if e := s.DispatchBatch(attempts, ids); e != nil {
+					slog.Warn("SMS campaign submission deferred", "recipients", len(ids))
+					c, x := context.WithTimeout(attempts, time.Second)
+					_, _ = s.Money.DB.Exec(c, `UPDATE sms_recipients SET next_at=clock_timestamp()+interval '30 seconds',error_code='route_unavailable' WHERE id=ANY($1) AND state='queued'`, ids)
+					x()
+				}
+				continue
+			}
 			for _, id := range ids {
 				if claims.Err() != nil {
 					return
@@ -405,7 +543,7 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 				cancel()
 				if e != nil {
 					ack, cancelAck := context.WithTimeout(attempts, 5*time.Second)
-					_, _ = s.Money.DB.Exec(ack, `UPDATE sms_recipients SET updated_at=clock_timestamp() WHERE id=$1`, id)
+					_, _ = s.Money.DB.Exec(ack, `UPDATE sms_recipients SET updated_at=clock_timestamp(),next_at=clock_timestamp()+interval '30 seconds' WHERE id=$1`, id)
 					cancelAck()
 				}
 			}

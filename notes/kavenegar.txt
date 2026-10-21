@@ -1,0 +1,10 @@
+https://kavenegar.com/rest.html
+so here is the entire kavenegar api docs you need to read all the features and understand the entire usage of it in our project, 
+i want the kavenegar sms to notify providers when they have a new appointment , when they edit the status of the appointment whether its cancelled or rescheduled, 
+sms must be send to both providers and customer of them notifying them both with the same context and info, it must be clear and nicely marketed, also after the payment we send them both (providers,customer) each others phone and contact info for further connections between them, 
+plan a complete sms notification setup for the providers and customers, nicely engineered optimized in terms of performance, rate limitations and security , 
+providers also have the ability to buy sms credits or use their wallet balance to get sms credits each sms will cost them 1,000 Toman , then they will be able to send sms in batch or to all their clients selected for their campaigns and notifications . 
+when they buy the sms credits their money can sit in our platforms wallet and its our money now and we will charge the kavenegar panel manually based on our need, its important to have a live sms cost calculation from kavenegar to claculate our profit and use the rest to charge the sms panel and our profit must be tracked properly to know where did the sms income came from with detailes.,
+batch sms can be send from providers to their customers with send many requests and track the failed ones and show the provider the status of their sms and remaining sms count ,
+the notifications sms must be cost friendly and even send in batch were possible to cost less kavenegar sms panel cost, 
+generate a complete document for the entire task of kavenegar implementation in our project and /plan for step by step impllementation for the entire task and ensure the quality and relaiability of the etire goal in the end.

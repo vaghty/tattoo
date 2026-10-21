@@ -1,0 +1,26 @@
+name: barbers-finance-${FINANCE_PROFILE:?choose simulator or live}
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: barbers_finance
+      POSTGRES_PASSWORD: local-finance-only
+      POSTGRES_DB: barbers_test
+    ports: ["127.0.0.1:${FINANCE_DB_PORT}:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U barbers_finance -d barbers_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["127.0.0.1:${FINANCE_REDIS_PORT}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres:

@@ -6,38 +6,63 @@ COMPOSE_DEV := docker compose --project-directory "$(ROOT)" -f "$(ROOT)compose.d
 .PHONY: help install dev build typecheck test vet verify test-e2e
 
 help:
-	@echo "Dev: make backend dev | make frontend dev | make backend kill | make frontend kill"
-	@echo "Infra: make infra-up | make infra-down | make infra-status; stop both apps: make kill"
+	@echo "All apps: make app (backend → frontend → admin; streaming logs; Ctrl+C stops apps)"
+	@echo "Individual: make backend dev | make frontend dev | make admin dev"
+	@echo "Stop: make backend kill | make frontend kill | make admin kill | make kill"
+	@echo "Infra: make infra-up | make infra-down | make infra-status"
 	@echo "Checks: install build typecheck test vet verify test-e2e"
 
 install:
 	cd "$(ROOT)web" && yarn install --immutable
+	cd "$(ROOT)admin" && yarn install --immutable
 	cd "$(ROOT)api" && go mod download
 
 # Make treats space-separated words as separate goals; selectors consume the action.
-.PHONY: backend frontend dev kill backend-dev frontend-dev backend-kill frontend-kill infra-up infra-down infra-status
-ifneq ($(filter backend frontend,$(MAKECMDGOALS)),)
+.PHONY: app app-kill backend frontend admin dev kill backend-dev frontend-dev admin-dev backend-kill frontend-kill admin-kill infra-up infra-down infra-status
+ifneq ($(filter backend frontend admin app,$(MAKECMDGOALS)),)
+ifneq ($(words $(filter backend frontend admin app,$(MAKECMDGOALS))),1)
+$(error Select one app, or use make app to run all apps)
+endif
+ifeq ($(filter app,$(MAKECMDGOALS)),)
 ifneq ($(words $(filter dev kill,$(MAKECMDGOALS))),1)
-$(error Use make backend dev, make frontend dev, make backend kill, or make frontend kill)
+$(error Use make backend|frontend|admin dev|kill, or make app)
+endif
+else
+ifeq ($(words $(filter dev kill,$(MAKECMDGOALS))),2)
+$(error Select either dev or kill)
+endif
 endif
 dev kill:
 	@:
 else
 dev: frontend-dev
-kill: backend-kill frontend-kill
+kill:
+	@$(DEV) app kill
+	@$(DEV) admin kill
+	@$(DEV) frontend kill
+	@$(DEV) backend kill
 endif
 
-backend frontend:
-	$(DEV) $@ $(filter dev kill,$(MAKECMDGOALS))
+app:
+	@$(DEV) app $(if $(filter kill,$(MAKECMDGOALS)),kill,dev)
+app-kill:
+	@$(DEV) app kill
+
+backend frontend admin:
+	@$(DEV) $@ $(filter dev kill,$(MAKECMDGOALS))
 
 backend-dev:
 	$(DEV) backend dev
 frontend-dev:
 	$(DEV) frontend dev
+admin-dev:
+	$(DEV) admin dev
 backend-kill:
 	$(DEV) backend kill
 frontend-kill:
 	$(DEV) frontend kill
+admin-kill:
+	$(DEV) admin kill
 infra-up:
 	$(COMPOSE_DEV) up -d --wait
 infra-down:

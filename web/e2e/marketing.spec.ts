@@ -14,7 +14,7 @@ async function exported(page: Page, tenantEnabled = false) {
     try {
       let body = await readFile(file);
       if (tenantEnabled && extname(file) === '.html') body = Buffer.from(body.toString().replace('</head>', '<script type="application/json" id="vaghty-site">{"apex_origin":"https://vaghty.com","tenant_base_domain":"vaghty.com","request_origin":"https://vaghty.com","tenant":false}</script></head>'));
-      await route.fulfill({ body, contentType: ({ '.html': 'text/html', '.txt': 'text/x-component', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' } as Record<string, string>)[extname(file)] || 'application/octet-stream' });
+      await route.fulfill({ body, contentType: ({ '.html': 'text/html', '.txt': 'text/x-component', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif' } as Record<string, string>)[extname(file)] || 'application/octet-stream' });
     } catch { await route.fulfill({ status: 404, body: '' }); }
   });
 }
@@ -41,9 +41,9 @@ test.describe('static first impression', () => {
   test.use({ javaScriptEnabled: false });
   test('hero shows a useful labelled poster and a working start link without JavaScript', async ({ page }) => {
     await exported(page); await page.goto('/landing/');
-    await expect(page.locator('.mkt-hero h1')).toContainText('اختیار کار دست تو');
+    await expect(page.locator('.mkt-hero h1')).toContainText('نمونه‌کارت را نشان بده');
     await expect(page.locator('.mkt-hero .mkt-poster')).toBeVisible();
-    await expect(page.locator('.mkt-hero .mkt-poster')).toContainText('نمونهٔ ساختگی');
+    await expect(page.locator('.mkt-hero .mkt-poster')).toContainText('صفحهٔ نمایشی');
     await expect(page.locator('.mkt-hero .loading-skeleton')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'ساخت صفحهٔ رایگان' }).first()).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
   });
@@ -122,6 +122,149 @@ test('the labelled demo works with keyboard tabs and creates no real booking', a
   await demo.getByRole('button', { name: 'انتخاب زمان', exact: true }).click();
   await demo.locator('.time-options button').first().click(); await demo.getByRole('button', { name: 'دیدن جزئیات رزرو' }).click();
   await expect(page.getByRole('dialog')).toContainText('رزرو آزمایشی است');
-  await page.getByRole('button', { name: 'پایان تجربه‌ی آزمایشی' }).click();
+  await page.getByRole('button', { name: 'پایان تجربهٔ آزمایشی' }).click();
   await expect(page.getByRole('dialog')).toContainText('این، مسیر یک نوبت بود'); expect(writes).toEqual([]);
+});
+
+type Persona = 'published' | 'draft' | 'new' | 'unpublished' | 'customer' | 'both';
+async function marketingSession(page: Page, persona: Persona) {
+  const calls: string[] = [];
+  let actor = 'provider-a';
+  const workspace = {
+    id: persona === 'new' ? '' : 'business-a', version: 1,
+    published: persona === 'published' || persona === 'both', username: 'arad-studio',
+    document: { name: 'آراد استودیو', owner_name: 'آراد', address: 'تهران، یوسف‌آباد', neighborhood: 'یوسف‌آباد',
+      services: persona === 'draft' || persona === 'new' ? [] : [{ id: 'hair', name: 'کوتاهی مو', duration_minutes: 45, price_rial: '3500000', deposit_percent: 0, archived: false }],
+      week: [{ day: 6, intervals: [{ start: '09:00', end: '18:00' }] }], exceptions: [] },
+  };
+  await page.route('**/v1/**', route => {
+    const request = route.request(), url = new URL(request.url()); calls.push(url.pathname);
+    if (url.pathname === '/v1/provider/profile' && persona !== 'customer') return route.fulfill({ json: { id: actor, realm: 'provider', name: actor === 'provider-a' ? 'آراد' : 'سامان', phone: '+989120000000', version: 1, csrf_token: 'fixture', memberships: [] } });
+    if (url.pathname === '/v1/customer/profile' && (persona === 'customer' || persona === 'both')) return route.fulfill({ json: { id: 'customer-a', realm: 'customer', name: 'نیما', phone: '+989130000000', version: 1, csrf_token: 'fixture', memberships: [] } });
+    if (url.pathname === '/v1/provider/workspace') return route.fulfill({ json: { ...workspace, username: actor === 'provider-a' ? 'arad-studio' : 'saman-studio' } });
+    if (url.pathname === '/v1/provider/plan-interest') return route.fulfill({ json: { items: [{ plan: 'pro', interested: false }, { plan: 'enterprise', interested: false }] } });
+    return route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'وارد شوید', request_id: 'fixture' } });
+  });
+  return { calls, switchActor: () => { actor = 'provider-b'; } };
+}
+
+for (const [persona, label, href] of [
+  ['published', 'رفتن به دفتر من', '/'], ['both', 'رفتن به دفتر من', '/'],
+  ['draft', 'ادامهٔ تکمیل صفحه', '/provider/setup/'], ['new', 'شروع ساخت صفحه', '/provider/setup/'],
+  ['unpublished', 'بازبینی و انتشار صفحه', '/provider/setup/'], ['customer', 'نوبت‌های من', '/wallet/'],
+] as const) test(`marketing session ${persona} has the correct direct action on every page`, async ({ page }) => {
+  await exported(page); const fixture = await marketingSession(page, persona);
+  for (const route of ['/landing/', '/pricing/', '/help/']) {
+    fixture.calls.length = 0;
+    await page.goto(route);
+    await expect(page.locator('[data-marketing-primary]').first()).toHaveText(label);
+    await expect(page.locator('[data-marketing-primary]').first()).toHaveAttribute('href', href);
+    await expect(page.locator('.mkt-header a[href^="/login/"]')).toHaveCount(0);
+    if (persona !== 'customer') await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
+    expect(fixture.calls.filter(path => path === '/v1/provider/profile')).toHaveLength(1);
+    expect(fixture.calls.filter(path => path === '/v1/provider/workspace')).toHaveLength(persona === 'customer' ? 0 : 1);
+  }
+});
+
+test('marketing keeps login hidden while checking identity and does not infer logout from a server error', async ({ page }) => {
+  await exported(page);
+  let release!: () => void; const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/v1/**', async route => { await pending; await route.fulfill({ status: 503, json: { code: 'unavailable', message: 'ارتباط برقرار نشد.', request_id: 'fixture' } }); });
+  await page.goto('/landing/');
+  await expect(page.locator('.mkt-hero h1')).toBeVisible();
+  await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
+  await expect(page.locator('[data-marketing-primary]').first()).toBeDisabled();
+  release();
+  await expect(page.locator('.mkt-hero').getByRole('button', { name: 'تلاش دوباره', exact: true })).toBeVisible();
+  await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
+});
+
+test('direct login never displays the OTP form before an existing session is resolved', async ({ page }) => {
+  await exported(page); const fixture = await marketingSession(page, 'new');
+  let release!: () => void; const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/v1/provider/profile', async route => { await pending; await route.fallback(); });
+  await page.goto('/login/?next=%2Fprovider%2Fsetup%2F');
+  await expect(page.locator('.session-loading')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'دریافت کد ورود', exact: true })).toHaveCount(0);
+  release();
+  await expect(page).toHaveURL(/\/provider\/setup\//);
+  expect(fixture.calls.some(path => path.includes('/otp/'))).toBe(false);
+});
+
+test('every demo thumbnail opens its own photo with six distinct haircut samples', async ({ page }) => {
+  await exported(page); await anonymous(page); await page.goto('/landing/#demo');
+  const cards = page.locator('.post-grid button'); await expect(cards).toHaveCount(6);
+  const sources = await cards.locator('img').evaluateAll(nodes => nodes.map(node => node.getAttribute('src')));
+  expect(new Set(sources).size).toBe(6);
+  for (let i = 0; i < 6; i++) {
+    const alt = await cards.nth(i).locator('img').getAttribute('alt');
+    await cards.nth(i).click();
+    await expect(page.getByRole('dialog').locator('img')).toHaveAttribute('alt', alt!);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('a failed workspace read retains authenticated entry and offers a scoped retry', async ({ page }) => {
+  await exported(page); await marketingSession(page, 'published');
+  let fail = true;
+  await page.route('**/v1/provider/workspace', route => fail ? route.fulfill({ status: 503, json: { code: 'unavailable', message: 'صفحه دریافت نشد.', request_id: 'fixture' } }) : route.fallback());
+  await page.goto('/landing/');
+  await expect(page.locator('.mkt-hero [data-marketing-primary]')).toHaveAttribute('href', '/');
+  await expect(page.locator('.mkt-hero').getByRole('button', { name: 'بررسی دوبارهٔ صفحه' })).toBeVisible();
+  await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
+  fail = false; await page.locator('.mkt-hero').getByRole('button', { name: 'بررسی دوبارهٔ صفحه' }).click();
+  await expect(page.locator('.mkt-hero').getByRole('link', { name: 'دیدن صفحهٔ من' })).toHaveAttribute('href', '/business/@arad-studio');
+});
+
+test('marketing clears a previous account and public page during a cross-tab identity change', async ({ page }) => {
+  await exported(page); const fixture = await marketingSession(page, 'published'); await page.goto('/landing/');
+  await expect(page.locator('.mkt-hero').getByRole('link', { name: 'دیدن صفحهٔ من' })).toHaveAttribute('href', '/business/@arad-studio');
+  let release!: () => void; const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/v1/provider/profile', async route => { await pending; await route.fallback(); });
+  fixture.switchActor();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('barbers-session', { detail: { realm: 'provider' } })));
+  await expect(page.locator('.marketing a[href="/business/@arad-studio"]')).toHaveCount(0);
+  await expect(page.locator('.mkt-account')).not.toContainText('آراد');
+  await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
+  release();
+  await expect(page.locator('.mkt-account')).toContainText('سامان');
+  await expect(page.locator('.mkt-hero').getByRole('link', { name: 'دیدن صفحهٔ من' })).toHaveAttribute('href', '/business/@saman-studio');
+});
+
+test('marketing renews an expired access session without login or OTP', async ({ page }) => {
+  await exported(page); await marketingSession(page, 'published');
+  await page.context().addCookies([{ name: 'provider_csrf', value: 'fixture', domain: '127.0.0.1', path: '/' }]);
+  let profileReads = 0; const writes: string[] = [];
+  page.on('request', request => { if (request.method() === 'POST') writes.push(new URL(request.url()).pathname); });
+  await page.route('**/v1/provider/profile', route => ++profileReads <= 2 ? route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'منقضی', request_id: 'fixture' } }) : route.fallback());
+  await page.route('**/v1/provider/auth/refresh', route => route.fulfill({ json: { csrf_token: 'renewed-fixture' } }));
+  await page.goto('/landing/');
+  await expect(page.locator('.mkt-hero [data-marketing-primary]')).toHaveText('رفتن به دفتر من');
+  await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
+  expect(writes).toEqual(['/v1/provider/auth/refresh']);
+});
+
+test('changing demo services clears the previous time and reset restores the portfolio', async ({ page }) => {
+  await exported(page); await anonymous(page); await page.goto('/landing/#demo');
+  const demo = page.locator('.profile-stage'); await demo.getByRole('tab', { name: 'خدمات', exact: true }).click();
+  await demo.getByRole('button', { name: 'انتخاب زمان', exact: true }).click();
+  await demo.locator('.time-options button').first().click();
+  await expect(demo.getByRole('button', { name: 'دیدن جزئیات رزرو' })).toBeEnabled();
+  await demo.getByRole('tab', { name: 'خدمات', exact: true }).click();
+  await demo.getByRole('button', { name: /اصلاح و فرم‌دهی ریش/ }).click();
+  await demo.getByRole('button', { name: 'انتخاب زمان', exact: true }).click();
+  await expect(demo.getByRole('button', { name: 'دیدن جزئیات رزرو' })).toBeDisabled();
+  await demo.getByRole('button', { name: 'شروع دوبارهٔ نمونه' }).click();
+  await expect(demo.getByRole('tab', { name: 'نمونه‌کار', exact: true })).toHaveAttribute('aria-selected', 'true');
+});
+
+for (const width of [320, 430, 1280]) test(`photographic landing is readable in dark mode at ${width}px`, async ({ page }, info) => {
+  await exported(page); await anonymous(page); await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width, height: 900 }); await page.goto('/landing/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.mkt-hero [data-marketing-primary]')).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
+  const style = await page.locator('.mkt-hero .mkt-poster').evaluate(node => ({ color: getComputedStyle(node).color, surface: getComputedStyle(node).backgroundColor }));
+  expect(style.surface).not.toBe('rgb(255, 255, 255)'); expect(style.color).not.toBe(style.surface);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('landing-dark-' + width + '.png'), fullPage: true, animations: 'disabled' });
 });

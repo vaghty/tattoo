@@ -116,7 +116,9 @@ function createSession(realm: Realm) {
     setProfile: (profile: AuthProfile) => { checkedAt = Date.now(); emit({ profile, status: 'authenticated', error: null }); },
     suspend: () => { emit({ suspended: true }); },
     resume: async () => { emit({ suspended: true }); cache.clear(); await ensure(true); if (state.workspace) await workspace(); },
-    active: () => state.status !== 'unknown',
+    // A duplicate local/broadcast event must not cancel an in-flight login
+    // check and then mistake that session for an unused realm.
+    active: () => state.status !== 'unknown' || checking !== null,
   };
 }
 
@@ -138,9 +140,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const focus = () => { if (!document.hidden) for (const session of Object.values(sessions)) if (session.active()) void session.ensure(); };
     const online = () => { if (!document.hidden) for (const session of Object.values(sessions)) if (session.active()) void session.resume(); };
     const changed = (event: Event | MessageEvent) => {
-      const realm = event instanceof MessageEvent ? event.data?.realm : (event as CustomEvent<{ realm?: Realm }>).detail?.realm;
+      const detail = event instanceof MessageEvent ? event.data : (event as CustomEvent<{realm?:Realm;revalidate?:boolean}>).detail;
+      const realm = detail?.realm;
       const realms: Realm[] = realm === 'provider' || realm === 'customer' ? [realm] : ['provider', 'customer'];
-      for (const key of realms) { const session = sessions[key]; const active = session.active(); session.reset(); if (active) void session.ensure(true); }
+      for (const key of realms) {
+        const session = sessions[key], active = session.active();
+        if (detail?.revalidate) {
+          // Same-account OTP renewal preserves drafts while private content is
+          // hidden. ensure still resets everything if identity/membership changes.
+          session.suspend();session.api.invalidate();
+        } else session.reset();
+        if (active) void session.ensure(true);
+      }
     };
     const revalidate = () => { sessions.provider.suspend(); sessions.provider.api.invalidate(); void sessions.provider.ensure(true); };
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('barbers-session') : null;

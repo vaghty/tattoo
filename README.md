@@ -6,6 +6,12 @@ Current scope, supported personas and decision owners: [v1.0 contract](docs/v1.0
 Current market-launch implementation: [GTM plan, features and release gates](docs/gtm-v1/README.md).
 Shared frontend conventions: [loading and state](docs/loading-and-state.md).
 
+Vandar finance planning: [integration design, service catalogue, implementation cards and local/live test runbook](docs/vandar/README.md).
+This is a source-backed plan; it does not mark live payment acceptance complete.
+
+Kavenegar SMS: [implemented notifications, wallet-funded campaigns, cost attribution and release runbook](docs/kavenegar/local-and-release.md).
+Both-party appointment/payment notices and campaign delivery are implemented; live vendor acceptance remains required.
+
 Current v1.0 implementation programme: [phased plan and next-agent handoff](docs/v1.0/README.md),
 [executable task cards](docs/v1.0/tasks.md), and [production operations runbook](docs/v1.0/production-runbook.md).
 The October 8 readiness report is historical; the October 14
@@ -16,6 +22,8 @@ The October 8 readiness report is historical; the October 14
 This directory is one Git repository containing the complete application:
 
 - `web/`: Next.js frontend, with its Yarn lockfile and configuration.
+- `admin/`: independent Refine/shadcn operator console, with its own Yarn lockfile,
+  tests and [security/setup runbook](admin/README.md).
 - `api/`: Go backend, migrations and API contract, with its Go module and checksums.
 - `scripts/`: shared contract, development, test and release tooling.
 - `docs/`: application documentation.
@@ -37,14 +45,29 @@ The full-stack and per-directory commands below remain available.
 Requires Python 3, Make, Go, Yarn dependencies and Docker Compose. In WSL,
 enable Docker Desktop's integration for this distro first.
 
-Run each app in its own terminal from this directory:
+Run all three apps in one terminal:
+
+```sh
+make app
+```
+
+This waits for the backend's database/schema readiness, then starts the frontend,
+then the admin. Each log line has a timestamp and an app label; terminal output
+uses a different color for each app. Ctrl+C stops all three managed apps while
+leaving Docker services and data available. A startup failure stops only apps
+started by that invocation; existing processes and occupied ports are preserved.
+Use `NO_COLOR=1 make app` for plain logs or `DEV_START_TIMEOUT=480 make app`
+for a slower initial build (default: 240 seconds per app).
+
+Alternatively, run each app in its own terminal from this directory:
 
 ```sh
 make backend dev   # starts Docker Postgres/Redis, migrates, watches Go/SQL files
 make frontend dev  # Next.js hot reload; proxies /v1/* to the backend
+make admin dev     # complete admin UI; proxies /v1/admin/* to the same backend
 ```
 
-Both bind to `0.0.0.0`: frontend port **3000**, backend port **18082**.
+All bind to `0.0.0.0`: frontend port **3000**, admin port **3001**, backend port **18082**.
 Open `http://localhost:3000` from Windows. For a LAN/WSL IP or hostname, use
 that exact browser origin for both commands (no trailing slash):
 
@@ -59,12 +82,22 @@ The fixture uses simulated SMS code **123456** and a separate persistent dev
 database; use it only on a trusted development network. Deployment `.env` is
 not loaded into either app by these commands. Production static export is unchanged.
 
+Admin access still requires the separately configured staff realm, dedicated
+origin, network allowlist, restricted database credentials and enrolled OTP/TOTP
+described in [the admin runbook](admin/docs/architecture.md). The launcher never
+enables staff access or creates a staff account; the provider/customer test code
+does not authenticate an administrator. Without that configuration, the admin UI
+shows an unavailable state. Configure `ADMIN_API_ORIGIN` only when its development
+proxy needs a different backend origin.
+
 Ctrl+C stops the app and its child processes. From another terminal:
 
 ```sh
 make backend kill
 make frontend kill
-make kill           # both apps; leaves Docker services running
+make admin kill
+make app kill       # stops the combined launcher and its three apps
+make kill           # combined launcher plus independently managed apps; leaves Docker running
 make infra-up
 make infra-status
 make infra-down     # stops dev containers; keeps database volume
@@ -76,8 +109,8 @@ From any directory, select this Makefile by its absolute path, for example:
 make -f /home/user/dev/vaghty/prime/barbers/Makefile backend kill
 ```
 
-Equivalent single-target commands are `backend-dev`, `frontend-dev`,
-`backend-kill` and `frontend-kill`. PID records and the Go binary live in ignored
+Equivalent single-target commands are `backend-dev`, `frontend-dev`, `admin-dev`,
+`backend-kill`, `frontend-kill`, `admin-kill` and `app-kill`. PID records and the Go binary live in ignored
 `.dev/`. Duplicate starts and occupied ports fail without killing other apps.
 Go build failures remain visible and retry on the next source change.
 The dev Docker project uses loopback ports **25432** (Postgres) and **26379**
@@ -172,5 +205,10 @@ from public staging; real-device HTTPS and handset acceptance remain open.
 
 Customer profile and booking implementation: [setup, behavior and validation](docs/customer-booking.md).
 
+Provider address-book import and private client details: [behavior, API and rollout](docs/client-contacts.md).
+
 Provider home redesign: [research, metrics and implementation](docs/provider-home-redesign.md).
 PWA notifications: [mock testing and Firebase registration setup](docs/pwa-notifications.md).
+
+Local finance simulation and live-release checks: [finance v1 runbook](docs/vandar/local-and-release.md).
+The simulator uses separate persistent infrastructure and the production ledger path.

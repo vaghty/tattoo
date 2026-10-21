@@ -12,12 +12,16 @@ import (
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/media"
 	"vaghty.com/barbers/internal/money"
+	"vaghty.com/barbers/internal/notify"
 	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
 )
 
 type Auth struct {
+	Admin        *Admin
+	SMSCallbacks bool
+	Notices      *notify.Store
 	Money        *money.Store
 	Campaign     *campaign.Store
 	ReadCache    *readcache.Cache
@@ -31,11 +35,15 @@ type Auth struct {
 }
 
 func (a Auth) Register(mux *http.ServeMux) {
+	if a.Admin != nil {
+		a.Admin.Register(mux)
+	}
 	a.RegisterMoney(mux)
 	a.RegisterShop(mux)
 	a.RegisterPlanInterest(mux)
 	a.RegisterClientReports(mux)
 	a.RegisterBooking(mux)
+	a.RegisterOffers(mux)
 	a.RegisterNotifications(mux)
 	a.RegisterMedia(mux)
 	for _, realm := range []string{"customer", "provider"} {

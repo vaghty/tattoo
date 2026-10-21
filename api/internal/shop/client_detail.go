@@ -17,13 +17,18 @@ import (
 )
 
 type ClientDetail struct {
-	Client                Client     `json:"client"`
-	PrivateNote           string     `json:"private_note"`
-	NoteVersion           int64      `json:"note_version"`
-	LastVisit             *time.Time `json:"last_visit"`
-	NextVisit             *time.Time `json:"next_visit"`
-	CompletedAppointments int        `json:"completed_appointments"`
-	RecordedReceipts      string     `json:"recorded_receipts_rial"`
+	Client                Client           `json:"client"`
+	Profile               ClientProfile    `json:"profile"`
+	CreatedAt             *time.Time       `json:"created_at"`
+	UpdatedAt             *time.Time       `json:"updated_at"`
+	Activity              []ClientActivity `json:"activity"`
+	ActivityTruncated     bool             `json:"activity_truncated"`
+	PrivateNote           string           `json:"private_note"`
+	NoteVersion           int64            `json:"note_version"`
+	LastVisit             *time.Time       `json:"last_visit"`
+	NextVisit             *time.Time       `json:"next_visit"`
+	CompletedAppointments int              `json:"completed_appointments"`
+	RecordedReceipts      string           `json:"recorded_receipts_rial"`
 }
 type ClientHistoryItem struct {
 	Appointment
@@ -47,7 +52,7 @@ const recordedAppointment = `(a.customer_id IS NULL OR a.payment_status IN ('non
 const realRecordedAppointment = `a.payment_mode<>'mock' AND ` + recordedAppointment
 
 func (s Store) ClientDetail(ctx context.Context, actor int64, id string) (ClientDetail, error) {
-	out := ClientDetail{RecordedReceipts: "0"}
+	out := ClientDetail{RecordedReceipts: "0", Activity: []ClientActivity{}}
 	if !validClientID(id) {
 		return out, ErrInvalid
 	}
@@ -57,8 +62,8 @@ func (s Store) ClientDetail(ctx context.Context, actor int64, id string) (Client
 	}
 	defer tx.Rollback(ctx)
 	var business string
-	var phone, note []byte
-	err = tx.QueryRow(ctx, `SELECT c.business_id,c.id,c.name,c.phone_cipher,c.version,c.archived,c.note_cipher,c.note_version FROM shop_clients c JOIN businesses b ON b.id=c.business_id WHERE b.owner_id=$1 AND c.id=$2`, actor, id).Scan(&business, &out.Client.ID, &out.Client.Name, &phone, &out.Client.Version, &out.Client.Archived, &note, &out.NoteVersion)
+	var phone, note, profile []byte
+	err = tx.QueryRow(ctx, `SELECT c.business_id,c.id,c.name,c.phone_cipher,c.version,c.archived,c.note_cipher,c.note_version,c.profile_cipher,c.contact_created_at,c.contact_updated_at FROM shop_clients c JOIN businesses b ON b.id=c.business_id WHERE b.owner_id=$1 AND c.id=$2`, actor, id).Scan(&business, &out.Client.ID, &out.Client.Name, &phone, &out.Client.Version, &out.Client.Archived, &note, &out.NoteVersion, &profile, &out.CreatedAt, &out.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, ErrMissing
 	}
@@ -71,9 +76,39 @@ func (s Store) ClientDetail(ctx context.Context, actor int64, id string) (Client
 	if out.PrivateNote, err = s.Identity.ReadClientNote(business, id, note); err != nil {
 		return out, err
 	}
+	if len(profile) > 0 {
+		body, e := s.Identity.ReadClientProfile(business, id, profile)
+		if e != nil {
+			return out, e
+		}
+		if err = json.Unmarshal(body, &out.Profile); err != nil {
+			return out, err
+		}
+	}
 	err = tx.QueryRow(ctx, `SELECT max(a.starts_at) FILTER(WHERE a.status='completed'),min(a.starts_at) FILTER(WHERE a.status IN ('confirmed','in_progress') AND a.ends_at>clock_timestamp()),count(*) FILTER(WHERE a.status='completed'),COALESCE(sum(a.collected_rial) FILTER(WHERE a.status='completed'),0)::text FROM appointments a WHERE a.business_id=$1 AND a.client_id=$2 AND `+realRecordedAppointment, business, id).Scan(&out.LastVisit, &out.NextVisit, &out.CompletedAppointments, &out.RecordedReceipts)
 	if err != nil {
 		return out, err
+	}
+	rows, err := tx.Query(ctx, `SELECT kind,created_at FROM shop_events WHERE business_id=$1 AND resource_id=$2 AND kind LIKE 'client.%' ORDER BY created_at DESC,id DESC LIMIT 51`, business, id)
+	if err != nil {
+		return out, err
+	}
+	for rows.Next() {
+		var item ClientActivity
+		if err = rows.Scan(&item.Kind, &item.At); err != nil {
+			rows.Close()
+			return out, err
+		}
+		out.Activity = append(out.Activity, item)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return out, err
+	}
+	if len(out.Activity) > 50 {
+		out.Activity = out.Activity[:50]
+		out.ActivityTruncated = true
 	}
 	return out, tx.Commit(ctx)
 }

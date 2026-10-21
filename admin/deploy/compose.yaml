@@ -1,0 +1,10 @@
+name: vaghty-admin
+services:
+  admin:
+    image: ${ADMIN_IMAGE:?Set an immutable admin image tag}
+    ports: ["127.0.0.1:8081:8080"]
+    read_only: true
+    tmpfs: ["/tmp:uid=101,gid=101,mode=1700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

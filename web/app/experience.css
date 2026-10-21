@@ -1,0 +1,183 @@
+/* Premium 2.0: semantic materials and interaction intent, shared by every route. */
+:root:root {
+  color-scheme: light;
+  --background: #faf7f6;
+  --foreground: #201b18;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --primary: #ca2a02;
+  --primary-foreground: #fff;
+  --primary-hover: #ac2302;
+  --secondary: #f0eae6;
+  --secondary-foreground: #423a34;
+  --muted: #f3eeec;
+  --muted-foreground: #6d625b;
+  --accent: #ffebe6;
+  --accent-foreground: #972002;
+  --border: #e7ded9;
+  --input: #c2b4ac;
+  --ring: var(--primary);
+  --green: #0b572f;
+  --success-bg: #e7f4ed;
+  --success-ink: #0b572f;
+  --warning-bg: #fff3d6;
+  --warning-ink: #704e0e;
+  --danger-bg: #fce8ef;
+  --danger-ink: #9f2142;
+  --info-bg: #e7efff;
+  --info-ink: #284f91;
+  --info-border: #a6bde3;
+  --info-line: #426fc0;
+  --inverse: #201b18;
+  --inverse-ink: #fff;
+  --scrim: #16110db3;
+  --header-surface: color-mix(in srgb, var(--card) 95%, transparent);
+  --shadow-raised: 0 1px 2px #201b1805, 0 4px 16px -10px #201b181c;
+  --shadow-overlay: 0 8px 32px -8px #201b1829, 0 24px 64px -20px #201b182e;
+  --radius-control: 12px;
+  --radius-surface: 18px;
+  --radius-overlay: 24px;
+  --motion-press: 80ms;
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --motion-sheet: 320ms;
+  --motion-slow: 400ms;
+  --ease-out: cubic-bezier(.2, 0, 0, 1);
+  --ease-settle: cubic-bezier(.22, .85, .3, 1);
+  --nav-height: 68px;
+  --keyboard-inset: 0px;
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --background: #191513;
+  --foreground: #f6eeea;
+  --card: #24201d;
+  --primary: #ff9175;
+  --primary-foreground: #341208;
+  --primary-hover: #ffae99;
+  --secondary: #342d28;
+  --secondary-foreground: #eee2da;
+  --muted: #2c2622;
+  --muted-foreground: #c0b0a6;
+  --accent: #40251c;
+  --accent-foreground: #ffb39d;
+  --border: #453a33;
+  --input: #7b6b60;
+  --green: #92d5b0;
+  --success-bg: #152f22;
+  --success-ink: #92d5b0;
+  --warning-bg: #342915;
+  --warning-ink: #f2cc80;
+  --danger-bg: #391d28;
+  --danger-ink: #ffacbb;
+  --info-bg: #1e2c42;
+  --info-ink: #b4d0ff;
+  --info-border: #47648b;
+  --info-line: #8db6f2;
+  --inverse: #eee2da;
+  --inverse-ink: #201b18;
+  --scrim: #080605c7;
+  --shadow-raised: 0 2px 12px -8px #0009;
+  --shadow-overlay: 0 12px 48px #0005;
+}
+
+html { background: var(--background); -webkit-text-size-adjust: 100%; }
+body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+:where(h1,h2,h3) { text-wrap: balance; }
+:where(p) { text-wrap: pretty; }
+:where(time,bdi,dd,.money-amount,.money-balance strong,.dh-money-value) { font-variant-numeric: tabular-nums; }
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+:where(input,textarea,select) { color: var(--foreground); caret-color: var(--primary); }
+:where(input,textarea)::placeholder { color: var(--muted-foreground); opacity: .85; }
+:where(button,a,summary) { -webkit-tap-highlight-color: transparent; }
+:where(button):disabled { cursor: not-allowed; }
+:where(button):not(:disabled):active { filter: brightness(.96); }
+:where(button,a)[aria-disabled=true] { cursor: not-allowed; }
+.skip-link { background: var(--card); color: var(--foreground); border-radius: 12px; box-shadow: var(--shadow-overlay); }
+.person-initial img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+:root[data-theme=dark] img[src="/logo.svg"] { filter: invert(1); }
+
+[data-slot=button] { border-radius: var(--radius-control); min-height: 48px; line-height: 1.65; transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), transform var(--motion-press); }
+[data-slot=button]:active:not(:disabled) { transform: scale(.985); }
+[data-slot=button][aria-busy=true] { position: relative; }
+.button-pending { position: absolute; inset: 0; display: grid; place-items: center; }
+.button-pending .loading-status { color: inherit; }
+.button-pending .loading-spinner { border-color: currentColor; border-block-start-color: transparent; }
+.button-label-pending { visibility: hidden; }
+:is(.app-main,.provider-main,.app-dialog,.booking-content) :is(input,textarea,select) { transition: border-color var(--motion-fast), background-color var(--motion-fast); }
+:is(.app-main,.provider-main,.app-dialog,.booking-content) :is(input,textarea,select):hover:not(:disabled) { border-color: var(--muted-foreground); }
+:is(.app-main,.provider-main,.app-dialog,.booking-content) :is(input,textarea,select):disabled { background: var(--muted); color: var(--muted-foreground); }
+:is(.app-main,.provider-main,.app-dialog) [aria-invalid=true] { border-color: var(--danger-ink); }
+.request-state[role=alert] { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger-ink) 22%, var(--border)); color: var(--danger-ink); border-inline-start: 3px solid var(--danger-ink); }
+.request-state[role=alert] .request-reference { color: inherit; }
+.request-state [data-slot=button] { background: var(--card); color: var(--foreground); }
+.field-error { color: var(--danger-ink); background: var(--danger-bg); }
+.saved-banner { color: var(--success-ink); background: var(--success-bg); }
+.connection-banner { position: relative; z-index: 60; background: var(--warning-bg); color: var(--warning-ink); padding-block: 8px; }
+.connection-banner svg { flex: none; }
+body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--connection-height, 76px)); }
+
+/* One set of materials, in both browser and installed app contexts. */
+.app-shell { padding-inline: max(16px, env(safe-area-inset-left)); }
+.app-shell .app-header { padding-top: max(12px, env(safe-area-inset-top)); gap: 12px; }
+.app-header-actions { display: flex; align-items: center; gap: 8px; }
+.app-header h1 { font-size: 17px; }
+.app-shell .auth-panel { border-radius: var(--radius-overlay); box-shadow: var(--shadow-raised); padding: clamp(22px, 5vw, 36px); }
+.auth-intro { font-size: 16px; line-height: 2; }
+.auth-panel input[autocomplete=one-time-code] { font-size: 24px; letter-spacing: .25em; text-align: center; }
+.auth-panel .test-notice { font-size: 14px; }
+.theme-toggle { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--border); border-radius: 50%; color: var(--muted-foreground); background: var(--card); }
+.theme-toggle:hover { background: var(--muted); color: var(--foreground); }
+
+/* Active destination has a stable shape; feedback never delays navigation. */
+.customer-nav { padding-bottom: max(6px, env(safe-area-inset-bottom)); box-shadow: 0 -2px 16px -12px var(--scrim); }
+.customer-nav a { position: relative; gap: 5px; min-width: 0; width: min(140px, 25%); border-radius: 12px; }
+.customer-nav a::before { content: ''; width: 46px; height: 30px; position: absolute; top: 3px; border-radius: 12px; background: var(--accent); transform: scale(.85); opacity: 0; transition: opacity var(--motion-fast), transform var(--motion-fast) var(--ease-out); }
+.customer-nav a[aria-current=page]::before { opacity: 1; transform: none; }
+.customer-nav a svg,.customer-nav a span { position: relative; }
+.customer-nav a:active { background: var(--muted); }
+.profile-popover { background: var(--card); box-shadow: var(--shadow-overlay); border-radius: var(--radius-surface); }
+.profile-popover a { min-height: 48px; }
+
+/* Radix still owns dismissal, focus, background inertness and scroll locking. */
+.app-dialog-overlay { background: var(--scrim); backdrop-filter: blur(3px); }
+.app-dialog { background: var(--card); box-shadow: var(--shadow-overlay); border-radius: var(--radius-overlay); scroll-padding-block: 24px; overscroll-behavior: contain; }
+.app-dialog[data-state=closed] { animation: panel-out var(--motion-fast) var(--ease-out); }
+.app-dialog-overlay[data-state=closed] { animation: scrim-out var(--motion-fast); }
+.app-dialog-close { background: var(--muted); }
+.app-dialog .sheet-handle { padding: 0; border: 0; background: transparent; }
+.sheet-handle>span { display: block; width: 36px; height: 4px; margin: auto; border-radius: 10px; background: var(--input); }
+.app-dialog.sheet-dragging { animation: none; transition: none; user-select: none; }
+.app-dialog.sheet-settling { transition: transform var(--motion-sheet) var(--ease-settle); }
+.app-dialog form { padding-bottom: 2px; }
+@keyframes panel-out { to { opacity: 0; transform: translateY(8px); } }
+@keyframes scrim-out { to { opacity: 0; } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 640px) {
+  .app-shell .app-header { width: 100%; }
+  .app-shell .app-main { width: 100%; }
+  .app-header h1 { font-size: 15px; max-width: 15ch; }
+  .app-header .brand { font-size: 27px; }
+  .app-header .brand img { width: 36px; height: 36px; }
+  .customer-nav { gap: 0; padding-inline: max(6px, env(safe-area-inset-left)); }
+  .customer-nav a { width: 25%; font-size: 11px; }
+  .app-dialog:not([data-variant=media]) { bottom: var(--keyboard-inset); max-height: calc(100dvh - var(--keyboard-inset) - max(12px, env(safe-area-inset-top))); padding: 0 20px max(24px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: sheet-in var(--motion-sheet) var(--ease-settle); }
+  .app-dialog:not([data-variant=media])[data-state=closed] { animation: panel-out var(--motion-fast) var(--ease-out); }
+  .app-dialog .sheet-handle { display: grid; align-items: center; width: 100%; height: 36px; min-height: 36px; margin: 0; touch-action: none; cursor: grab; }
+  .app-dialog[data-variant=media] .sheet-handle { display: none; }
+  .app-dialog h2 { font-size: 20px; }
+  .app-dialog>p { font-size: 14px; }
+  .app-dialog-close { top: 36px; inset-inline-end: 12px; }
+  body[data-keyboard-open] .customer-nav,body[data-keyboard-open] .provider-workspace .provider-sidebar { visibility: hidden; pointer-events: none; }
+  body[data-keyboard-open] .provider-shell.provider-workspace .provider-layout { padding-bottom: 0; }
+  body[data-keyboard-open] .booking-footer { position: static; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior: auto !important; }
+  [data-slot=button]:active:not(:disabled) { transform: none; }
+  .customer-nav a::before,.app-dialog.sheet-settling { transition: none; }
+  .app-dialog,.app-dialog-overlay { animation: none !important; }
+}

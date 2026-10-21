@@ -21,6 +21,52 @@ func moneyOperator(ctx context.Context, db *pgxpool.Pool, args []string) error {
 	if e := migrations.Check(ctx, db); e != nil {
 		return e
 	}
+	if len(args) == 1 && (args[0] == "statement-import" || args[0] == "statement-refresh") {
+		a, e := authConfig(db)
+		if e != nil {
+			return e
+		}
+		v, ok := a.Money.Gateway.(money.Vandar)
+		if !ok {
+			return money.ErrUnavailable
+		}
+		return a.Money.ImportStatement(ctx, v, args[0] == "statement-refresh")
+	}
+	if len(args) == 4 && args[0] == "attach-token" {
+		a, e := authConfig(db)
+		if e != nil {
+			return e
+		}
+		// Token comes from an environment variable, never shell history/arguments.
+		return a.Money.AttachToken(ctx, args[1], os.Getenv("FINANCE_RECOVERED_TOKEN"), args[2], args[3])
+	}
+	if len(args) == 1 && args[0] == "preflight" {
+		a, e := authConfig(db)
+		if e != nil {
+			return e
+		}
+		if a.Money.Gateway == nil {
+			return money.ErrUnavailable
+		}
+		// Read/decrypt all protected finance records without contacting the vendor.
+		for _, query := range []string{`SELECT protected_data FROM money_kyc`, `SELECT protected_data FROM money_credentials`, `SELECT protected_destination FROM money_outgoing WHERE protected_destination IS NOT NULL`} {
+			if e = a.Money.CheckEncryption(ctx, query); e != nil {
+				return e
+			}
+		}
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{"configuration": "valid", "encryption": "readable", "provider": os.Getenv("PAYMENT_PROVIDER"), "payments": a.Money.PaymentsEnabled, "refunds": a.Money.RefundsEnabled, "payouts": a.Money.PayoutsEnabled, "kyc": a.Money.KYCEnabled, "vendor_acceptance": "not_checked"})
+	}
+	if len(args) == 3 && args[0] == "simulator-control" {
+		a, e := authConfig(db)
+		if e != nil {
+			return e
+		}
+		v, ok := a.Money.Gateway.(money.Simulator)
+		if !ok {
+			return money.ErrUnavailable
+		}
+		return v.Control(ctx, args[1], args[2])
+	}
 	if len(args) == 1 && args[0] == "report" {
 		return (&money.Store{DB: db}).Report(ctx, os.Stdout)
 	}
@@ -56,5 +102,5 @@ func moneyOperator(ctx context.Context, db *pgxpool.Pool, args []string) error {
 		defer cancel()
 		return a.Money.Reconcile(c, args[1], args[2], args[3], args[4])
 	}
-	return errors.New("usage: money report | submission-status | submission-freeze|submission-resume EXPECTED_VERSION REQUEST_ID OPERATOR_LABEL REASON | reconcile payment|outgoing|kyc ID OPERATOR REASON | credentials-reset OPERATOR REASON")
+	return errors.New("usage: money preflight | statement-import | statement-refresh | simulator-control ID STATE | attach-token ID OPERATOR REASON | report | submission-status | submission-freeze|submission-resume EXPECTED_VERSION REQUEST_ID OPERATOR_LABEL REASON | reconcile payment|outgoing|kyc ID OPERATOR REASON | credentials-reset OPERATOR REASON")
 }

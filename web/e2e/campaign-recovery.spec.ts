@@ -32,6 +32,10 @@ async function fixture(page: Page, enabled = true, recovery = true) {
       available: 94, reserved: 3, price_rial: '10000', enabled: state.enabled, recovery_enabled: state.recovery,
       items: [{ id: 'cmp_old', title: 'پیام در حال پیگیری', message: 'سلام', client_ids: ['c1'], state: 'sending', version: 2, recipients: 2, accepted: 1, delivered: state.delivered, failed: 0, unresolved: 1, credits: 6 }],
     });
+    if(path==='/v1/provider/wallet')return send({available_rial:'5000000',spending_rial:'2000000',held_rial:'0',transactions:[],payments:[],outgoing:[],kyc:{state:'missing',last4:'',error_code:''},payments_enabled:true,refunds_enabled:true,payouts_enabled:false,kyc_enabled:false});
+    if(path.endsWith('/recipients'))return send({items:[{id:'1',name:'علی',state:'delivered',segments:3,error_code:'0',vendor_status:10,submitted_at:null,accepted_at:null},{id:'2',name:'رضا',state:'undelivered',segments:3,error_code:'0',vendor_status:14,submitted_at:null,accepted_at:null}],next_cursor:''});
+    if(path==='/v1/provider/sms/contact')return send({phone:'+989120000000'});
+    if(path==='/v1/provider/sms/credits')return send({items:[],next_cursor:''});
     if (path.endsWith('/campaigns/audience')) return send({ items: [{ id: 'c1', name: 'علی', consent: true, opted_out: false }] });
     if (path === '/v1/provider/campaigns' && method === 'POST') return send({ id: 'cmp_new', version: 1 });
     if (path.endsWith('/estimate')) return send({ recipients: 1, excluded: 0, credits: 3, token: 'proof', preview: 'آرایشگاه آراد\nسلام\nلغو: https://example.test/unsubscribe/' });
@@ -79,4 +83,18 @@ test('disabled environment without credentials preserves readable history and ex
   expect(f.mutations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('campaign-recovery-unavailable.png'), fullPage: true });
+});
+
+test('wallet credit purchase explicitly uses earned funds',async({page})=>{
+ await fixture(page);let command:unknown=null;
+ await page.route('**/v1/provider/wallet/sms',async route=>{command=route.request().postDataJSON();await route.fulfill({json:{state:'paid',id:'credit1'}})});
+ await page.goto('/provider/campaigns/');await page.getByText('افزایش اعتبار پیامک',{exact:true}).click();await page.getByLabel('روش خرید').selectOption('earned');await page.getByLabel('تعداد پیامک').fill('20');await page.getByRole('button',{name:'خرید اعتبار',exact:true}).click();await expect.poll(()=>command).toEqual({quantity:20,source:'earned'});
+});
+test('all-client selection reaches the server and shows final price',async({page})=>{
+ await fixture(page);let command:Record<string,unknown>|null=null;
+ await page.route('**/v1/provider/campaigns',async route=>{if(route.request().method()!=='POST')return route.fallback();command=route.request().postDataJSON();await route.fulfill({json:{id:'cmp_new',version:1}})});
+ await page.goto('/provider/campaigns/');await page.getByRole('checkbox',{name:'انتخاب همه مشتری‌های واجد شرایط'}).check();await page.getByLabel('عنوان برای خودت').fill('دعوت');await page.getByLabel('متن پیام').fill('سلام');await page.getByRole('button',{name:'ذخیره و بررسی هزینه'}).click();await expect.poll(()=>command?.all_clients).toBe(true);await expect(page.getByText('هزینه نهایی:',{exact:false})).toContainText('۳٬۰۰۰');
+});
+test('recipient history distinguishes delivered and vendor-blocked messages',async({page},info)=>{
+ await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/provider/campaigns/');await page.getByRole('button',{name:'وضعیت گیرنده‌ها'}).click();await expect(page.locator('.sms-recipient-list').getByText('رسیده',{exact:true})).toBeVisible();await expect(page.locator('.sms-recipient-list').getByText('مسدود',{exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath('sms-recipient-history.png'),fullPage:true});
 });

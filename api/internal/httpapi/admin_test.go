@@ -1,0 +1,218 @@
+package httpapi
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha1"
+	"encoding/base32"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	staff "vaghty.com/barbers/internal/admin"
+	"vaghty.com/barbers/internal/identity"
+)
+
+type adminTestSMS struct{ code string }
+
+func (s *adminTestSMS) Send(_ context.Context, _ string, code string) error {
+	s.code = code
+	return nil
+}
+
+const adminTestSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+
+func adminTestTOTP(at time.Time) string {
+	key, _ := base32.StdEncoding.DecodeString(adminTestSecret)
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], uint64(at.Unix()/30))
+	h := hmac.New(sha1.New, key)
+	h.Write(b[:])
+	hash := h.Sum(nil)
+	o := hash[len(hash)-1] & 15
+	return fmt.Sprintf("%06d", (binary.BigEndian.Uint32(hash[o:o+4])&0x7fffffff)%1000000)
+}
+func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
+	f := newSecurityFixture(t)
+	sms := &adminTestSMS{}
+	id, e := identity.New(f.db, bytes.Repeat([]byte{101}, 32), sms)
+	if e != nil {
+		t.Fatal(e)
+	}
+	service, e := staff.New(f.db, bytes.Repeat([]byte{102}, 32), id, sms, staff.Settings{Lifetime: 15 * time.Minute, Idle: 5 * time.Minute, Fresh: time.Minute})
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, allow, _ := net.ParseCIDR("127.0.0.0/8")
+	_, proxy, _ := net.ParseCIDR("10.0.0.0/8")
+	a := &Admin{Service: service, Origin: "https://admin.example.test", Secure: true, Networks: []*net.IPNet{allow}, TrustedProxy: proxy}
+	mux := http.NewServeMux()
+	a.Register(mux)
+	handler := Middleware(mux)
+	peerSuffix := time.Now().UnixNano() % 65535
+	peer := fmt.Sprintf("127.42.%d.%d:51000", peerSuffix/256, peerSuffix%256)
+	request := func(method, path string, body any, cookies []*http.Cookie, headers map[string]string) *httptest.ResponseRecorder {
+		var raw []byte
+		if body != nil {
+			raw, _ = json.Marshal(body)
+		}
+		r := httptest.NewRequest(method, a.Origin+"/v1/admin"+path, bytes.NewReader(raw))
+		r.RemoteAddr = peer
+		r.Header.Set("Origin", a.Origin)
+		r.Header.Set("Content-Type", "application/json")
+		for k, v := range headers {
+			if k == "Remote-Addr" {
+				r.RemoteAddr = v
+			} else {
+				r.Header.Set(k, v)
+			}
+		}
+		for _, c := range cookies {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	for _, path := range []string{"/session", "/overview", "/businesses", "/customers", "/bookings", "/cases", "/audit", "/staff", "/notifications", "/transactions", "/outgoing", "/policies", "/search?q=test"} {
+		w := request("GET", path, nil, nil, nil)
+		if w.Code != 401 {
+			t.Fatalf("unauthenticated %s: %d %s", path, w.Code, w.Body.String())
+		}
+		w = request("GET", path, nil, []*http.Cookie{{Name: "provider_session", Value: f.sessions["provider"].Access}, {Name: a.tokenName(), Value: f.sessions["provider"].Access}, {Name: a.deviceName(), Value: staff.Token()}}, nil)
+		if w.Code != 401 {
+			t.Fatalf("opposite realm %s: %d", path, w.Code)
+		}
+	}
+	for _, headers := range []map[string]string{{"Remote-Addr": "203.0.113.10:4000", "X-Forwarded-For": "127.0.0.1"}, {"Remote-Addr": "10.0.0.1:4000", "X-Forwarded-For": "127.0.0.1,203.0.113.1"}, {"Origin": "https://evil.test"}, {"Sec-Fetch-Site": "cross-site"}} {
+		w := request("POST", "/auth/otp/request", map[string]string{"phone": "09123456789"}, nil, headers)
+		if w.Code != 403 {
+			t.Fatal("network/origin boundary", w.Code)
+		}
+	}
+	phone := fmt.Sprintf("+989%09d", time.Now().UnixNano()%1000000000)
+	if _, e = service.Provision(f.ctx, "پشتیبان آزمون", phone, "support", adminTestSecret, adminTestTOTP(time.Now().Add(-30*time.Second)), "test-host", "Approved isolated enrollment"); e != nil {
+		t.Fatal(e)
+	}
+	w := request("POST", "/auth/otp/request", map[string]string{"phone": phone}, nil, nil)
+	if w.Code != 201 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	var challenge staff.Challenge
+	if e = json.Unmarshal(w.Body.Bytes(), &challenge); e != nil {
+		t.Fatal(e)
+	}
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 || !cookies[0].HttpOnly || !cookies[0].Secure || cookies[0].SameSite != http.SameSiteStrictMode {
+		t.Fatal("device cookie security")
+	}
+	w = request("POST", "/auth/totp/verify", map[string]string{"challenge_id": challenge.ID, "code": adminTestTOTP(time.Now()), "purpose": "Investigate fixture booking"}, cookies, nil)
+	if w.Code != 400 {
+		t.Fatal("MFA without phone OTP", w.Code)
+	}
+	w = request("POST", "/auth/otp/verify", map[string]string{"challenge_id": challenge.ID, "code": sms.code}, cookies, nil)
+	if w.Code != 200 || len(w.Result().Cookies()) != 0 {
+		t.Fatal("phone OTP must not mint admin session", w.Code)
+	}
+	w = request("POST", "/auth/totp/verify", map[string]string{"challenge_id": challenge.ID, "code": adminTestTOTP(time.Now()), "purpose": "Investigate fixture booking"}, cookies, nil)
+	if w.Code != 200 {
+		t.Fatal("MFA login", w.Code, w.Body.String())
+	}
+	cookies = append(cookies, w.Result().Cookies()...)
+	var p staff.Principal
+	if e = json.Unmarshal(w.Body.Bytes(), &p); e != nil {
+		t.Fatal(e)
+	}
+	if strings.Contains(w.Body.String(), "token_hash") || strings.Contains(w.Body.String(), "totp_cipher") {
+		t.Fatal("session secret disclosed")
+	}
+	for _, path := range []string{"/businesses", "/customers", "/bookings", "/cases", "/notifications", "/overview", "/policies", "/search?q=test"} {
+		w = request("GET", path, nil, cookies, nil)
+		if w.Code != 200 {
+			t.Fatalf("authorized %s: %d %s", path, w.Code, w.Body.String())
+		}
+		if w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal("private response cache")
+		}
+	}
+	for _, path := range []string{"/audit", "/staff", "/transactions", "/outgoing"} {
+		w = request("GET", path, nil, cookies, nil)
+		if w.Code != 403 {
+			t.Fatal("backend permission", path, w.Code)
+		}
+	}
+	w = request("POST", "/cases", map[string]string{"title": "پروندهٔ آزمون", "category": "booking", "priority": "normal", "entity_type": "none", "entity_id": "", "reason": "نیازمند پیگیری مستند است"}, cookies, map[string]string{"Idempotency-Key": "fixture-command-key"})
+	if w.Code != 403 {
+		t.Fatal("missing CSRF accepted", w.Code)
+	}
+	w = request("POST", "/cases", map[string]string{"title": "پروندهٔ آزمون", "category": "booking", "priority": "normal", "entity_type": "none", "entity_id": "", "reason": "نیازمند پیگیری مستند است"}, cookies, map[string]string{"Idempotency-Key": "fixture-command-key", "X-CSRF-Token": p.CSRF})
+	if w.Code != 200 {
+		t.Fatal("case create", w.Code, w.Body.String())
+	}
+	var auditCount int
+	if e = f.db.QueryRow(f.ctx, `SELECT count(*) FROM audit_entries WHERE realm='admin' AND actor_id=$1 AND action='http.GET'`, p.ID).Scan(&auditCount); e != nil || auditCount < 10 {
+		t.Fatal("request outcome auditing", auditCount, e)
+	}
+	// Account revocation is observed by the very next request, without Redis.
+	if _, e = f.db.Exec(f.ctx, `UPDATE admin_staff SET active=false WHERE id=$1`, p.ID); e != nil {
+		t.Fatal(e)
+	}
+	w = request("GET", "/businesses", nil, cookies, nil)
+	if w.Code != 401 {
+		t.Fatal("revocation", w.Code)
+	}
+}
+
+func TestAdminTrustedProxyAuthority(t *testing.T) {
+	_, proxy, _ := net.ParseCIDR("127.0.0.1/32")
+	a := &Admin{TrustedProxy: proxy}
+	r := httptest.NewRequest("GET", "http://127.0.0.1:18082/v1/admin/session", nil)
+	r.RemoteAddr = "127.0.0.1:51000"
+	r.Header.Set("X-Forwarded-Host", "localhost:3001")
+	if !a.hostAllowed(r, "localhost:3001") {
+		t.Fatal("trusted Next proxy authority rejected")
+	}
+	r.RemoteAddr = "203.0.113.1:51000"
+	if a.hostAllowed(r, "localhost:3001") {
+		t.Fatal("untrusted proxy authority accepted")
+	}
+	r.RemoteAddr = "127.0.0.1:51000"
+	r.Header.Set("X-Forwarded-Host", "localhost:3001, evil.test")
+	if a.hostAllowed(r, "localhost:3001") {
+		t.Fatal("ambiguous authority accepted")
+	}
+}
+
+func TestAdminAuditResponseFailsClosed(t *testing.T) {
+	f := newSecurityFixture(t)
+	sms := &adminTestSMS{}
+	id, err := identity.New(f.db, bytes.Repeat([]byte{104}, 32), sms)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := staff.New(f.db, bytes.Repeat([]byte{105}, 32), id, sms, staff.Settings{Lifetime: 15 * time.Minute, Idle: 5 * time.Minute, Fresh: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, network, _ := net.ParseCIDR("127.0.0.1/32")
+	a := &Admin{Service: service, Origin: "https://admin.example.test", Secure: true, Networks: []*net.IPNet{network}}
+	f.db.Close()
+	h := a.boundary(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "must_not_escape", Value: "fixture-private"})
+		JSON(w, 200, map[string]string{"value": "private-sentinel"})
+	}))
+	r := httptest.NewRequest("GET", a.Origin+"/v1/admin/session", nil)
+	r.RemoteAddr = "127.0.0.1:51000"
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != 503 || strings.Contains(w.Body.String(), "private-sentinel") || len(w.Result().Cookies()) != 0 {
+		t.Fatal("audit failure leaked response", w.Code)
+	}
+}

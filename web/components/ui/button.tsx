@@ -15,6 +15,6 @@ const buttonVariants = cva(
 
 function Button({ className, variant, size, asChild = false, loading = false, loadingLabel = "در حال ذخیره…", disabled, children, ...props }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean; loading?: boolean; loadingLabel?: string }) {
   const Component = asChild ? Slot.Root : "button";
-  return <Component data-slot="button" className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>{asChild ? children : <>{loading ? <Loading label={loadingLabel} size="sm" layout="inline" hideLabel/> : null}{children}</>}</Component>;
+  return <Component data-slot="button" className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || loading} aria-busy={loading || undefined} aria-label={loading ? loadingLabel : props['aria-label']} {...props}>{asChild ? children : loading ? <><span className="button-label-pending" aria-hidden="true">{children}</span><span className="button-pending"><Loading label={loadingLabel} size="sm" layout="inline" hideLabel/></span></> : children}</Component>;
 }
 export { Button, buttonVariants };

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
@@ -199,6 +200,16 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 func shopFail(w http.ResponseWriter, r *http.Request, e error) {
 	status, code, message := 500, "shop.unavailable", "ارتباط برقرار نشد. وضعیت را دوباره بررسی کنید."
 	switch {
+	case offers.IsChanged(e):
+		status, code, message = 409, "offers.quote_changed", "شرایط پیشنهاد تغییر کرده یا اعتبارش تمام شده. قیمت تازه را بررسی کن."
+	case errors.Is(e, offers.ErrInvalid):
+		status, code, message = 400, "offers.invalid", "درصد، مبلغ، مخاطب‌ها و بازهٔ زمانی پیشنهاد را بررسی کن."
+	case errors.Is(e, offers.ErrMissing):
+		status, code, message = 404, "offers.not_found", "این پیشنهاد در دسترس نیست."
+	case errors.Is(e, offers.ErrStale):
+		status, code, message = 412, "offers.version_conflict", "پیشنهاد تغییر کرده. نسخهٔ تازه را بررسی کن."
+	case errors.Is(e, offers.ErrUnavailable):
+		status, code, message = 409, "offers.unavailable", "استفاده از این پیشنهاد در حال حاضر ممکن نیست."
 	case errors.Is(e, shop.ErrUsernameInvalid):
 		status, code, message = 400, "shop.username_invalid", "نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا خط تیره باشد؛ با حرف شروع شود و با حرف یا عدد پایان بگیرد."
 	case errors.Is(e, shop.ErrUsernameTaken):

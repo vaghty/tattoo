@@ -165,9 +165,21 @@ test.describe('touch calendar',()=>{
  test('hold and drag reschedules without opening the appointment dialog',async({page})=>{
   const writes=await fixture(page);await page.goto('/provider/calendar/?date='+date);
   const appointment=page.locator('.schedule-appointment');await appointment.scrollIntoViewIfNeeded();
-  const a=(await appointment.boundingBox())!,column=(await page.locator('.schedule-column').boundingBox())!,cdp=await page.context().newCDPSession(page);
+  const cdp=await page.context().newCDPSession(page),scroll=page.locator('.schedule-scroll');
+  const body=(await appointment.boundingBox())!,before=await scroll.evaluate(el=>el.scrollTop);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:body.x+body.width/2,y:body.y+15}]});
+  for(const distance of [10,30,60,90])await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:body.x+body.width/2,y:body.y+15-distance}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(page.locator('.schedule-drag-preview')).toHaveCount(0);expect(writes).toHaveLength(0);
+  await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(before);
+  await scroll.evaluate(el=>{el.scrollTop=600});
+  await appointment.scrollIntoViewIfNeeded();
+  const a=(await appointment.locator('.schedule-drag-handle').boundingBox())!,column=(await page.locator('.schedule-column').boundingBox())!;
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:a.x+a.width/2,y:a.y+8}]});
+  const heldScroll=await scroll.evaluate(el=>el.scrollTop);
   await expect(page.locator('.schedule-drag-preview')).toBeVisible();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  expect(await scroll.evaluate(el=>el.scrollTop)).toBe(heldScroll);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:a.x+a.width/2,y:column.y+660+8}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await expect(appointment).toHaveAttribute('aria-label',/11:00/);await expect(page.getByRole('dialog')).toHaveCount(0);

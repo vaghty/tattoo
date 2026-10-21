@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"strconv"
 	"time"
+	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 )
 
@@ -51,6 +52,15 @@ func (s Store) Progress(ctx context.Context, actor int64, key, id string, versio
 		}
 		if tag.RowsAffected() != 1 {
 			return nil, ErrStale
+		}
+		if in.Status == "completed" {
+			var client string
+			if e = tx.QueryRow(ctx, `SELECT client_id FROM appointments WHERE business_id=$1 AND id=$2`, w.ID, id).Scan(&client); e != nil {
+				return nil, e
+			}
+			if e = (offers.Store{DB: s.DB, Identity: s.Identity}).IssueForClient(ctx, tx, w.ID, client); e != nil {
+				return nil, e
+			}
 		}
 		return map[string]string{"id": id, "status": in.Status}, event(ctx, tx, actor, w.ID, "appointment."+in.Status, id)
 	})
@@ -115,6 +125,9 @@ func (s Store) Move(ctx context.Context, actor int64, key, id string, version in
 		end := start.Add(oldEnd.Sub(oldStart))
 		if !fits(w.Document, start, end) {
 			return nil, ErrConflict
+		}
+		if e = offers.ValidateMove(ctx, tx, w.ID, id, start, end); e != nil {
+			return nil, e
 		}
 		_, e = tx.Exec(ctx, `UPDATE appointments SET starts_at=$3,ends_at=$4,version=version+1 WHERE business_id=$1 AND id=$2`, w.ID, id, start, end)
 		if e != nil {

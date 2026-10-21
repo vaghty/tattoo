@@ -1,13 +1,16 @@
-import { CalendarDays, Check, Clock3, Grid3X3, MapPin, Scissors } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Clock3, Grid3X3, Info, MapPin, Scissors } from 'lucide-react';
+import { demoBusiness, fa, posts, services, toman } from '@/lib/demo';
+import { SamplePhoto } from './sample-photo';
 
-/** A useful first paint; this fictional example never calls a booking API. */
-export function ProductPoster() {
-  return <div className="mkt-poster" aria-label="پیش‌نمایش صفحهٔ آرایشگاه با اطلاعات ساختگی">
-    <div className="mkt-poster-top"><span><Scissors size={17} aria-hidden="true"/>صفحهٔ آراد</span><span className="mkt-sample">نمونهٔ ساختگی</span></div>
-    <div className="mkt-poster-identity"><img src="/images/cut-fade.svg" width={80} height={80} alt="تصویرسازی آرایشگر نمونه"/><div><strong>آراد استودیو</strong><p>مو و ریش، به سبک خودت.</p><span><MapPin size={14} aria-hidden="true"/>تهران، یوسف‌آباد</span></div></div>
-    <div className="mkt-poster-photos">{['cut-classic','shop','cut-fade'].map((name, index) => <img key={name} src={'/images/'+name+'.svg'} width={160} height={160} alt={['تصویرسازی نمونه‌کار مو','تصویرسازی فضای آرایشگاه','تصویرسازی نمونه‌کار اصلاح'][index]}/>)}</div>
-    <div className="mkt-poster-tabs" aria-hidden="true"><span><Grid3X3 size={17}/>نمونه‌کار</span><span className="selected"><Scissors size={17}/>خدمات</span><span><CalendarDays size={17}/>زمان‌ها</span></div>
-    <div className="mkt-poster-service"><span className="mkt-poster-check"><Check size={17}/></span><div><strong>کوتاهی مو و اصلاح ریش</strong><span><Clock3 size={14} aria-hidden="true"/>۴۵ دقیقه</span></div><b>۳۵۰٬۰۰۰<small>تومان</small></b></div>
-    <div className="mkt-poster-bottom"><p>انتخاب خدمت، زمان و تأیید نوبت</p><span>صفحهٔ خودت. برنامهٔ خودت.</span></div>
+/** First-paint profile, backed by the same fictional records as the local demo. */
+export function ProductPoster({ eager = false }: { eager?: boolean }) {
+  const service = services[0];
+  return <div className="mkt-poster" aria-label="پیش‌نمایش صفحهٔ آرایشگاه با اطلاعات نمایشی">
+    <div className="mkt-poster-top"><span><Scissors size={16} aria-hidden="true"/><bdi dir="ltr">@{demoBusiness.username}</bdi></span><span className="mkt-sample">صفحهٔ نمایشی</span></div>
+    <div className="mkt-poster-identity"><div className="mkt-poster-avatar"><SamplePhoto photo={demoBusiness.avatar} avatar eager={eager}/></div><div><strong>{demoBusiness.name}</strong><p>{demoBusiness.bio}</p><span><MapPin size={13} aria-hidden="true"/>{demoBusiness.neighborhood}</span></div></div>
+    <div className="mkt-poster-service"><Scissors size={20} aria-hidden="true"/><div><strong>{service.name}</strong><span><Clock3 size={13} aria-hidden="true"/>{fa(service.minutes)} دقیقه</span></div><b>{toman(service.priceRial)}<small>تومان</small></b></div>
+    <div className="mkt-poster-tabs" aria-hidden="true"><span className="selected"><Grid3X3 size={16}/>نمونه‌کار</span><span><Scissors size={16}/>خدمات</span><span><CalendarDays size={16}/>تقویم</span><span><Info size={16}/>درباره</span></div>
+    <div className="mkt-poster-photos">{[posts[0], posts[3], posts[1]].map(photo => <div key={photo.id}><SamplePhoto photo={photo} eager={eager}/><span>{photo.title}</span></div>)}</div>
+    <div className="mkt-poster-bottom"><a href="#demo">از دید مشتری امتحان کن<ArrowLeft size={17} aria-hidden="true"/></a><span>کسب‌وکار و تصاویر، نمایشی‌اند.</span></div>
   </div>;
 }

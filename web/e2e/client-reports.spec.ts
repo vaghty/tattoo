@@ -12,22 +12,25 @@ async function fixture(page: Page, options: { archived?: boolean; failHistory?: 
     await page.route('**/*', async route => {
       const path = new URL(route.request().url()).pathname;
       if (path.startsWith('/v1/')) return route.fallback();
-      const file = resolve('out', '.' + path + (path.endsWith('/') ? 'index.html' : ''));
-      if (!file.startsWith(resolve('out') + '/')) return route.abort();
+      const file = resolve(process.env.PLAYWRIGHT_EXPORT_DIR??'out', '.' + path + (path.endsWith('/') ? 'index.html' : ''));
+      if (!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR??'out') + '/')) return route.abort();
       const types: Record<string, string> = { '.html': 'text/html', '.txt': 'text/plain', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
       try { await route.fulfill({ body: await readFile(file), contentType: types[extname(file)] ?? 'application/octet-stream' }); }
       catch { await route.fulfill({ status: 404, body: '' }); }
     });
   }
-  const detail: ClientDetail = { client: { ...client, archived: options.archived ?? false }, private_note: 'یادداشت خصوصی قدیمی', note_version: 1, last_visit: first.starts_at, next_visit: null, completed_appointments: 1, recorded_receipts_rial: '700000' };
+  const detail: ClientDetail = { client: { ...client, archived: options.archived ?? false }, private_note: 'یادداشت خصوصی قدیمی', note_version: 1, profile: { email: '', alternate_phone: '', company: '', address: '', birthday: '', description: '' }, created_at: null, updated_at: null, activity: [], activity_truncated: false, last_visit: first.starts_at, next_visit: null, completed_appointments: 1, recorded_receipts_rial: '700000' };
   const writes: { key: string; version: string; body: unknown }[] = [], reportQueries: URLSearchParams[] = [];
   let historyFailed = false, reportFailed = false;
   await page.route('**/v1/**', async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     const send = (json: unknown, status = 200) => route.fulfill({ json, status });
+    // Fixture for the implemented client-offers contract.
+    if(path.startsWith('/v1/provider/clients/')&&path.endsWith('/offers'))return route.fulfill({json:{items:[],history:[],notifications:[],preferences:{birthday:'',notifications:true,measurements:false},next_cursor:''}});
     if (path.endsWith('/notifications/stream')) return route.abort();
     if (path.endsWith('/profile')) return send({ id: 'provider-crm', realm: 'provider', name: 'آراد', phone: '+989120000000', version: 1, csrf_token: 'csrf', memberships: [], test_mode: true });
     if (path.endsWith('/workspace')) return send({ id: 'biz-crm', username: 'crm_fixture', version: 1, published: false, document: { name: 'دفتر آزمون', services: [{ id: 'service', name: 'کوتاهی', price_rial: '1000000', duration_minutes: 30, deposit_percent: 0, archived: false }], week: [], exceptions: [] } });
+    if (path.endsWith('/clients/'+client.id+'/offers')) return send({ items: [], history: [], notifications: [], preferences: {birthday:'',notifications:false,measurements:false}, next_cursor: '' });
     if (path.endsWith('/clients/' + client.id + '/note')) {
       writes.push({ key: request.headers()['idempotency-key'], version: request.headers()['if-match'], body: request.postDataJSON() });
       if (writes.length === 1) { detail.private_note = request.postDataJSON().private_note; detail.note_version = 2; return route.abort('failed'); }

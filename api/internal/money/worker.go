@@ -2,6 +2,7 @@ package money
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strconv"
 	"time"
@@ -63,13 +64,24 @@ func (s *Store) Process(ctx context.Context, kind, id string) error {
 	default:
 		return ErrInvalid
 	}
+	if e != nil && errors.Is(e, ErrConflict) {
+		table, key := "money_payments", "id"
+		if kind == "outgoing" {
+			table = "money_outgoing"
+		}
+		if kind == "kyc" {
+			table = "money_kyc"
+			key = "provider_id::text"
+		}
+		_, _ = s.DB.Exec(ctx, `UPDATE `+table+` SET state='review',error_code='external.mismatch' WHERE `+key+`=$1 AND state NOT IN ('paid','failed','settled','partial','verified','rejected')`, id)
+	}
 	if e != nil {
 		// Only fixed diagnostics are persisted; never upstream errors or payloads.
 		switch kind {
 		case "payment":
-			_, _ = s.DB.Exec(ctx, `UPDATE money_payments SET error_code='verification.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('paid','failed')`, id)
+			_, _ = s.DB.Exec(ctx, `UPDATE money_payments SET error_code='verification.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('paid','failed','review')`, id)
 		case "outgoing":
-			_, _ = s.DB.Exec(ctx, `UPDATE money_outgoing SET error_code='settlement.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('settled','failed')`, id)
+			_, _ = s.DB.Exec(ctx, `UPDATE money_outgoing SET error_code='settlement.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('settled','partial','failed','review')`, id)
 		case "kyc":
 			_, _ = s.DB.Exec(ctx, `UPDATE money_kyc SET error_code='identity.pending',updated_at=clock_timestamp() WHERE provider_id::text=$1 AND state='pending'`, id)
 		}
@@ -80,17 +92,17 @@ func (s *Store) Process(ctx context.Context, kind, id string) error {
 func recordAttempt(ctx context.Context, conn *pgxpool.Conn, kind, id string) error {
 	switch kind {
 	case "payment":
-		_, err := conn.Exec(ctx, `UPDATE money_payments SET updated_at=clock_timestamp() WHERE id=$1 AND state IN ('created','ready','verifying','requesting')`, id)
+		_, err := conn.Exec(ctx, `UPDATE money_payments SET updated_at=clock_timestamp(),attempts=attempts+1,next_attempt_at=clock_timestamp()+make_interval(secs=>LEAST(900,10*power(2,LEAST(attempts,6)))+mod(abs(hashtext(id )::bigint),7)) WHERE id=$1 AND state IN ('created','ready','verifying','requesting')`, id)
 		return err
 	case "outgoing":
-		_, err := conn.Exec(ctx, `UPDATE money_outgoing SET updated_at=clock_timestamp() WHERE id=$1 AND state IN ('created','submitting','pending')`, id)
+		_, err := conn.Exec(ctx, `UPDATE money_outgoing SET updated_at=clock_timestamp(),attempts=attempts+1,next_attempt_at=clock_timestamp()+make_interval(secs=>LEAST(900,10*power(2,LEAST(attempts,6)))+mod(abs(hashtext(id )::bigint),7)) WHERE id=$1 AND state IN ('created','submitting','pending')`, id)
 		return err
 	case "kyc":
 		actor, err := strconv.ParseInt(id, 10, 64)
 		if err != nil {
 			return err
 		}
-		_, err = conn.Exec(ctx, `UPDATE money_kyc SET updated_at=clock_timestamp() WHERE provider_id=$1 AND state='pending'`, actor)
+		_, err = conn.Exec(ctx, `UPDATE money_kyc SET updated_at=clock_timestamp(),attempts=attempts+1,next_attempt_at=clock_timestamp()+make_interval(secs=>LEAST(900,15*power(2,LEAST(attempts,6)))) WHERE provider_id=$1 AND state='pending'`, actor)
 		return err
 	default:
 		return ErrInvalid
@@ -111,15 +123,15 @@ func (s *Store) pendingWork(ctx context.Context) ([]pendingOperation, error) {
 	allowCreated := controlErr == nil && !state.Frozen
 	rows, err := s.DB.Query(ctx, `SELECT kind,id FROM (
  SELECT 'payment' AS kind,id,0 AS priority FROM (
-  SELECT id FROM money_payments WHERE state IN ('created','ready','verifying','requesting') AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 1
+  SELECT id FROM money_payments WHERE state IN ('created','ready','verifying','requesting') AND next_attempt_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 1
  ) payments
  UNION ALL
  SELECT 'outgoing',id,1 FROM (
-  SELECT id FROM money_outgoing WHERE (state IN ('submitting','pending') OR (state='created' AND $1)) AND updated_at<clock_timestamp()-interval '15 seconds' ORDER BY updated_at,id LIMIT 1
+  SELECT id FROM money_outgoing WHERE (state IN ('submitting','pending') OR (state='created' AND $1)) AND next_attempt_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '15 seconds' ORDER BY updated_at,id LIMIT 1
  ) outgoing
  UNION ALL
  SELECT 'kyc',id,2 FROM (
-  SELECT provider_id::text AS id FROM money_kyc WHERE state='pending' AND updated_at<clock_timestamp()-interval '15 seconds' ORDER BY updated_at,provider_id LIMIT 1
+  SELECT provider_id::text AS id FROM money_kyc WHERE state='pending' AND next_attempt_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '15 seconds' ORDER BY updated_at,provider_id LIMIT 1
  ) kyc
  ) work ORDER BY priority`, allowCreated)
 	if err != nil {

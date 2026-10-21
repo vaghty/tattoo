@@ -21,6 +21,8 @@ async function fixture(page:Page){
  await page.route('**/v1/**',route=>{
   const url=new URL(route.request().url()),path=url.pathname;calls.push(path);
   const send=(json:unknown)=>route.fulfill({json});
+    // Fixture for the implemented client-offers contract.
+    if(path.startsWith('/v1/provider/clients/')&&path.endsWith('/offers'))return route.fulfill({json:{items:[],history:[],notifications:[],preferences:{birthday:'',notifications:true,measurements:false},next_cursor:''}});
   if(path.endsWith('/notifications/stream'))return route.abort();
   if(path.endsWith('/profile'))return send({id:'p1',realm:path.includes('/provider/')?'provider':'customer',name:'آراد',phone:'+989120000000',version:1,csrf_token:'test',memberships:[]});
   if(path.endsWith('/workspace')||(path==='/v1/public/business'||path==='/v1/public/businesses/arad'))return send(workspace);

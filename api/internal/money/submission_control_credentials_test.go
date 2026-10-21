@@ -86,7 +86,7 @@ func TestBlockedSubmissionControlPreservesCredentialRenewalAndOutgoingInquiry(t 
 							return nil, errors.New("unexpected synthetic inquiry credentials")
 						}
 						inquiries++
-						return reply(fmt.Sprintf(`{"data":{"track_id":%q,"has_more":false,"settlements":[{"status":"DONE","amount":"25000","payment_number":%q,"type":"refund"},{"status":"RETURNED","amount":"25000","payment_number":%q,"type":"refund"}]}}`, out.ID, out.ID, out.ID)), nil
+						return reply(fmt.Sprintf(`{"data":{"track_id":%q,"has_more":false,"settlements":[{"transaction_id":"child-done","iban":"IR820540102680020817909002","status":"DONE","amount":"25000","payment_number":%q,"type":"refund"},{"transaction_id":"child-returned","iban":"IR820540102680020817909002","status":"RETURNED","amount":"25000","payment_number":%q,"type":"refund"}]}}`, out.ID, out.ID, out.ID)), nil
 					})}}
 					adapter.TokenSource = restarted.TokenSource(business, "synthetic-seed-access", "synthetic-seed-refresh", adapter)
 					restarted.Gateway = adapter

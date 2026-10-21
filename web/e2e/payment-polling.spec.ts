@@ -167,3 +167,10 @@ for (const mode of ['offline', 'hidden']) {
     expect(f.state.reads).toBe(2);
   });
 }
+
+test('manual review stops automatic polling and explains safe next step',async({page})=>{
+ const f=await fixture(page);f.state.payment='review';await open(page);
+ await expect(page.getByText(/نیاز به بررسی پشتیبانی/)).toBeVisible();
+ const reads=f.state.reads;await page.clock.fastForward(120000);expect(f.state.reads).toBe(reads);
+ await expect(page.getByRole('link',{name:'رفتن به درگاه امن پرداخت'})).toHaveCount(0);
+});

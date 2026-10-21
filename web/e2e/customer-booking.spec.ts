@@ -4,14 +4,14 @@ import { extname,resolve } from 'node:path';
 test.use({serviceWorkers:'block'});
 test.beforeEach(async({page})=>{
  // These businesses are API fixtures, not rows in the real server database.
- await page.route('**/business/@*', async route => route.fulfill({body:await readFile(resolve('out/business/index.html')),contentType:'text/html'}));
+ await page.route('**/business/@*', async route => route.fulfill({body:await readFile(resolve(process.env.PLAYWRIGHT_EXPORT_DIR??'out','business/index.html')),contentType:'text/html'}));
  if(process.env.PLAYWRIGHT_EXPORT!=='1')return;
  await page.route('**/*',async route=>{
   let path=new URL(route.request().url()).pathname;
   if(path.startsWith('/v1/'))return route.fallback();
   if(/^\/business\/@[^/]+\/?$/.test(decodeURIComponent(path)))path='/business/';
-  const file=resolve('out','.'+path+(path.endsWith('/')?'index.html':''));
-  if(!file.startsWith(resolve('out')+'/'))return route.abort();
+  const file=resolve(process.env.PLAYWRIGHT_EXPORT_DIR??'out','.'+path+(path.endsWith('/')?'index.html':''));
+  if(!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR??'out')+'/'))return route.abort();
   const types:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
   try{await route.fulfill({body:await readFile(file),contentType:types[extname(file)]||'application/octet-stream'})}catch{await route.fulfill({status:404,body:''})}
  });
@@ -75,6 +75,7 @@ for(const width of [320,390,1280])test(`customer journey late OTP and receipt at
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  await page.screenshot({path:info.outputPath(`receipt-${width}.png`),fullPage:true});
  await page.reload();await expect(page.getByRole('heading',{name:'نوبتت ثبت شد'})).toBeVisible();
+ await expect(page.locator('.booking-success')).toHaveAttribute('data-celebrate','false');
  expect(calls).not.toContain('/v1/provider/auth/otp/request');
 });
 test('no availability offers another day and never asks for login',async({page})=>{

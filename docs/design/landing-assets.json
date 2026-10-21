@@ -1,0 +1,293 @@
+{
+  "disclosure": "Fictional business and AI-generated people/interior; these are not real provider portfolio submissions.",
+  "assets": [
+    {
+      "id": "barber",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "barber-96.avif",
+          "width": 96,
+          "bytes": 1581
+        },
+        {
+          "name": "barber-96.webp",
+          "width": 96,
+          "bytes": 2462
+        },
+        {
+          "name": "barber-192.avif",
+          "width": 192,
+          "bytes": 3540
+        },
+        {
+          "name": "barber-192.webp",
+          "width": 192,
+          "bytes": 5992
+        },
+        {
+          "name": "barber-640.avif",
+          "width": 640,
+          "bytes": 18278
+        },
+        {
+          "name": "barber-640.webp",
+          "width": 640,
+          "bytes": 30152
+        }
+      ]
+    },
+    {
+      "id": "fade",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "fade-320.avif",
+          "width": 320,
+          "bytes": 5220
+        },
+        {
+          "name": "fade-320.webp",
+          "width": 320,
+          "bytes": 7744
+        },
+        {
+          "name": "fade-640.avif",
+          "width": 640,
+          "bytes": 14274
+        },
+        {
+          "name": "fade-640.webp",
+          "width": 640,
+          "bytes": 22970
+        },
+        {
+          "name": "fade-960.avif",
+          "width": 960,
+          "bytes": 28252
+        },
+        {
+          "name": "fade-960.webp",
+          "width": 960,
+          "bytes": 46884
+        }
+      ]
+    },
+    {
+      "id": "taper",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "taper-320.avif",
+          "width": 320,
+          "bytes": 4700
+        },
+        {
+          "name": "taper-320.webp",
+          "width": 320,
+          "bytes": 7278
+        },
+        {
+          "name": "taper-640.avif",
+          "width": 640,
+          "bytes": 13475
+        },
+        {
+          "name": "taper-640.webp",
+          "width": 640,
+          "bytes": 23040
+        },
+        {
+          "name": "taper-960.avif",
+          "width": 960,
+          "bytes": 28267
+        },
+        {
+          "name": "taper-960.webp",
+          "width": 960,
+          "bytes": 49414
+        }
+      ]
+    },
+    {
+      "id": "crop",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "crop-320.avif",
+          "width": 320,
+          "bytes": 5088
+        },
+        {
+          "name": "crop-320.webp",
+          "width": 320,
+          "bytes": 8150
+        },
+        {
+          "name": "crop-640.avif",
+          "width": 640,
+          "bytes": 16205
+        },
+        {
+          "name": "crop-640.webp",
+          "width": 640,
+          "bytes": 27292
+        },
+        {
+          "name": "crop-960.avif",
+          "width": 960,
+          "bytes": 35441
+        },
+        {
+          "name": "crop-960.webp",
+          "width": 960,
+          "bytes": 59372
+        }
+      ]
+    },
+    {
+      "id": "curls",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "curls-320.avif",
+          "width": 320,
+          "bytes": 4901
+        },
+        {
+          "name": "curls-320.webp",
+          "width": 320,
+          "bytes": 6966
+        },
+        {
+          "name": "curls-640.avif",
+          "width": 640,
+          "bytes": 12652
+        },
+        {
+          "name": "curls-640.webp",
+          "width": 640,
+          "bytes": 19392
+        },
+        {
+          "name": "curls-960.avif",
+          "width": 960,
+          "bytes": 24463
+        },
+        {
+          "name": "curls-960.webp",
+          "width": 960,
+          "bytes": 41248
+        }
+      ]
+    },
+    {
+      "id": "scissor",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "scissor-320.avif",
+          "width": 320,
+          "bytes": 6067
+        },
+        {
+          "name": "scissor-320.webp",
+          "width": 320,
+          "bytes": 9986
+        },
+        {
+          "name": "scissor-640.avif",
+          "width": 640,
+          "bytes": 18793
+        },
+        {
+          "name": "scissor-640.webp",
+          "width": 640,
+          "bytes": 32906
+        },
+        {
+          "name": "scissor-960.avif",
+          "width": 960,
+          "bytes": 40917
+        },
+        {
+          "name": "scissor-960.webp",
+          "width": 960,
+          "bytes": 70720
+        }
+      ]
+    },
+    {
+      "id": "beard",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "beard-320.avif",
+          "width": 320,
+          "bytes": 4034
+        },
+        {
+          "name": "beard-320.webp",
+          "width": 320,
+          "bytes": 5860
+        },
+        {
+          "name": "beard-640.avif",
+          "width": 640,
+          "bytes": 11209
+        },
+        {
+          "name": "beard-640.webp",
+          "width": 640,
+          "bytes": 18190
+        },
+        {
+          "name": "beard-960.avif",
+          "width": 960,
+          "bytes": 23728
+        },
+        {
+          "name": "beard-960.webp",
+          "width": 960,
+          "bytes": 38558
+        }
+      ]
+    },
+    {
+      "id": "studio",
+      "source": "AI-generated fictional demo asset, OpenAI image generation, 2026-10-21",
+      "files": [
+        {
+          "name": "studio-320.avif",
+          "width": 320,
+          "bytes": 12107
+        },
+        {
+          "name": "studio-320.webp",
+          "width": 320,
+          "bytes": 24492
+        },
+        {
+          "name": "studio-640.avif",
+          "width": 640,
+          "bytes": 38457
+        },
+        {
+          "name": "studio-640.webp",
+          "width": 640,
+          "bytes": 78192
+        },
+        {
+          "name": "studio-960.avif",
+          "width": 960,
+          "bytes": 72561
+        },
+        {
+          "name": "studio-960.webp",
+          "width": 960,
+          "bytes": 145888
+        }
+      ]
+    }
+  ]
+}

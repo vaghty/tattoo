@@ -23,6 +23,7 @@ const SMSPrice int64 = 10000
 type Store struct {
 	DB                                                                      *pgxpool.Pool
 	Gateway                                                                 Gateway
+	ProviderPhone                                                           func(context.Context, int64) (string, error)
 	Origin                                                                  string
 	Key                                                                     []byte
 	PaymentsEnabled, RefundsEnabled, PayoutsEnabled, KYCEnabled, SMSEnabled bool
@@ -31,6 +32,7 @@ type Store struct {
 	workerSlots                                                             chan struct{}
 }
 type Payment struct {
+	Simulated bool      `json:"simulated"`
 	ID        string    `json:"id"`
 	Purpose   string    `json:"purpose"`
 	Amount    string    `json:"amount_rial"`
@@ -47,6 +49,8 @@ type Entry struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 type Outgoing struct {
+	Settled   string    `json:"settled_rial"`
+	Returned  string    `json:"returned_rial"`
 	ID        string    `json:"id"`
 	Kind      string    `json:"kind"`
 	Amount    string    `json:"amount_rial"`
@@ -59,6 +63,8 @@ type KYCStatus struct {
 	Error string `json:"error_code"`
 }
 type Wallet struct {
+	SMSEnabled      bool       `json:"sms_enabled"`
+	Spending        string     `json:"spending_rial"`
 	Available       string     `json:"available_rial"`
 	Held            string     `json:"held_rial"`
 	Transactions    []Entry    `json:"transactions"`
@@ -72,6 +78,14 @@ type Wallet struct {
 }
 
 func Account(realm string, actor int64) string { return fmt.Sprintf("%s:%d", realm, actor) }
+
+// Purchased provider funds cannot become withdrawable service income.
+func SpendingAccount(realm string, actor int64) string {
+	if realm == "provider" {
+		return Account("provider_spending", actor)
+	}
+	return Account(realm, actor)
+}
 func Amount(s string) (int64, error) {
 	n, e := strconv.ParseInt(identity.Digits(strings.TrimSpace(s)), 10, 64)
 	if e != nil || n < 0 || n > MaxAmount || n%10 != 0 {
@@ -113,8 +127,20 @@ func Transfer(ctx context.Context, tx pgx.Tx, id, from, to string, n int64, kind
 	if e := Ensure(ctx, tx, to); e != nil {
 		return e
 	}
-	_, e := tx.Exec(ctx, `INSERT INTO money_transfers(id,debit,credit,amount,kind,reference) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING`, id, from, to, n, kind, ref)
-	return e
+	tag, e := tx.Exec(ctx, `INSERT INTO money_transfers(id,debit,credit,amount,kind,reference) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING`, id, from, to, n, kind, ref)
+	if e != nil {
+		return e
+	}
+	if tag.RowsAffected() == 0 {
+		var same bool
+		if e = tx.QueryRow(ctx, `SELECT debit=$2 AND credit=$3 AND amount=$4 AND kind=$5 AND reference=$6 FROM money_transfers WHERE id=$1`, id, from, to, n, kind, ref).Scan(&same); e != nil {
+			return e
+		}
+		if !same {
+			return ErrConflict
+		}
+	}
+	return nil
 }
 
 // All operations involving customer funds take this lock after the business/booking lock.
@@ -165,12 +191,16 @@ func (s *Store) open(b []byte, v any) error {
 	return json.Unmarshal(raw, v)
 }
 func (s *Store) Wallet(ctx context.Context, realm string, actor int64) (Wallet, error) {
-	w := Wallet{Available: "0", Held: "0", Transactions: []Entry{}, Payments: []Payment{}, Outgoing: []Outgoing{}, KYC: KYCStatus{State: "missing"}, PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled, PayoutsEnabled: s.PayoutsEnabled, KYCEnabled: s.KYCEnabled}
+	w := Wallet{SMSEnabled: s.SMSEnabled, Spending: "0", Available: "0", Held: "0", Transactions: []Entry{}, Payments: []Payment{}, Outgoing: []Outgoing{}, KYC: KYCStatus{State: "missing"}, PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled, PayoutsEnabled: s.PayoutsEnabled, KYCEnabled: s.KYCEnabled}
 	e := postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if _, e := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`); e != nil {
 			return e
 		}
 		account := Account(realm, actor)
+		spending := SpendingAccount(realm, actor)
+		if e := tx.QueryRow(ctx, `SELECT COALESCE((SELECT balance FROM money_accounts WHERE id=$1),0)::text`, spending).Scan(&w.Spending); e != nil {
+			return e
+		}
 		if e := tx.QueryRow(ctx, `SELECT COALESCE((SELECT balance FROM money_accounts WHERE id=$1),0)::text`, account).Scan(&w.Available); e != nil {
 			return e
 		}
@@ -187,7 +217,7 @@ func (s *Store) Wallet(ctx context.Context, realm string, actor int64) (Wallet, 
 				return e
 			}
 		}
-		rows, e := tx.Query(ctx, `SELECT id,(CASE WHEN debit=$1 THEN -amount ELSE amount END)::text,kind,reference,created_at FROM money_transfers WHERE debit=$1 OR credit=$1 ORDER BY created_at DESC,id DESC LIMIT 100`, account)
+		rows, e := tx.Query(ctx, `SELECT id,(CASE WHEN debit IN ($1,$2) THEN -amount ELSE amount END)::text,kind,reference,created_at FROM money_transfers WHERE debit IN ($1,$2) OR credit IN ($1,$2) ORDER BY created_at DESC,id DESC LIMIT 100`, account, spending)
 		if e != nil {
 			return e
 		}
@@ -219,13 +249,13 @@ func (s *Store) Wallet(ctx context.Context, realm string, actor int64) (Wallet, 
 		if e = rows.Err(); e != nil {
 			return e
 		}
-		rows, e = tx.Query(ctx, `SELECT id,kind,amount::text,state,created_at FROM money_outgoing WHERE realm=$1 AND actor_id=$2 ORDER BY created_at DESC,id DESC LIMIT 100`, realm, actor)
+		rows, e = tx.Query(ctx, `SELECT id,kind,amount::text,state,created_at,settled_rial::text,returned_rial::text FROM money_outgoing WHERE realm=$1 AND actor_id=$2 ORDER BY created_at DESC,id DESC LIMIT 100`, realm, actor)
 		if e != nil {
 			return e
 		}
 		for rows.Next() {
 			var o Outgoing
-			if e = rows.Scan(&o.ID, &o.Kind, &o.Amount, &o.State, &o.CreatedAt); e != nil {
+			if e = rows.Scan(&o.ID, &o.Kind, &o.Amount, &o.State, &o.CreatedAt, &o.Settled, &o.Returned); e != nil {
 				rows.Close()
 				return e
 			}

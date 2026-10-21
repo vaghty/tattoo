@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ChevronLeft, ChevronRight, Circle, LockKeyhole, CalendarCheck, Moon, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Circle, LockKeyhole, CalendarCheck, Moon, RefreshCw, GripVertical } from 'lucide-react';
 import type { Appointment, CalendarDay, CalendarRange } from '@/lib/api/contract';
 import { dateLabel, today } from '@/lib/format';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -105,7 +105,7 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
       onClick={e => { if (suppressClick.current) { suppressClick.current = false; return; } const at = e.detail ? Math.min(end - 5, Math.max(earliest, point(e))) : hoverRef.current?.date === d && hoverRef.current.state === state ? minute(hoverRef.current.start) : earliest; const value = preview(day, at, state); if (value) { onSelect(value, state); highlight(null); } }}><span>{end - start >= 25 ? <><Icon size={12}/>{stateLabels[state]}</> : null}</span></button>;
     })}
 
-    {day?.appointments?.map(a => { const start = minute(localClock.format(new Date(a.starts_at))), end = minute(localClock.format(new Date(a.ends_at))), dragging = appointmentDrag.drag?.appointment.id === a.id; return <button type="button" key={a.id} id={'appointment-' + a.id} className={'schedule-appointment ' + (onReschedule && a.status === 'confirmed' ? 'is-draggable ' : '') + (dragging ? 'is-dragging' : '')} style={{ top: start, height: Math.max(20, end - start) }} aria-disabled={disabled} {...appointmentDrag.handlers(a, d)} aria-label={`${a.client_name}، ${a.service_name}، ${clock(start)}`}><strong>{a.client_name}</strong>{end - start >= 45 ? <small>{a.service_name}</small> : null}{end - start >= 60 ? <bdi>{clock(start)} – {clock(end)}</bdi> : null}</button>; })}
+    {day?.appointments?.map(a => { const start = minute(localClock.format(new Date(a.starts_at))), end = minute(localClock.format(new Date(a.ends_at))), dragging = appointmentDrag.drag?.appointment.id === a.id; return <button type="button" key={a.id} id={'appointment-' + a.id} className={'schedule-appointment ' + (onReschedule && a.status === 'confirmed' ? 'is-draggable ' : '') + (dragging ? 'is-dragging' : '')} style={{ top: start, height: Math.max(20, end - start) }} aria-disabled={disabled} {...appointmentDrag.handlers(a, d)} aria-label={`${a.client_name}، ${a.service_name}، ${clock(start)}`}>{onReschedule && a.status === 'confirmed' ? <span className="schedule-drag-handle" aria-hidden="true"><GripVertical size={16}/></span> : null}<strong>{a.client_name}</strong>{end - start >= 45 ? <small>{a.service_name}</small> : null}{end - start >= 60 ? <bdi>{clock(start)} – {clock(end)}</bdi> : null}</button>; })}
     {appointmentDrag.drag?.date === d ? <div className={'schedule-drag-preview ' + (appointmentDrag.drag.valid ? 'valid' : 'invalid')} style={{ top: minute(appointmentDrag.drag.start), height: minute(appointmentDrag.drag.end) - minute(appointmentDrag.drag.start) }}><strong>{appointmentDrag.drag.appointment.client_name}</strong><bdi>{appointmentDrag.drag.start} – {appointmentDrag.drag.end}</bdi><small>{appointmentDrag.drag.saving ? 'در حال ذخیره…' : appointmentDrag.drag.valid ? 'رها کن تا جابجا شود' : 'این زمان آزاد نیست'}</small></div> : null}
 
     {hover?.date === d && !selection && !appointmentDrag.drag ? <div className={'schedule-preview ' + hover.state} data-start={hover.start} data-end={hover.end} style={{ top: minute(hover.start), height: minute(hover.end) - minute(hover.start) }}><span className="schedule-preview-label"><bdi>{hover.start} – {hover.end}</bdi><small>{hover.state === 'closed' ? 'بازکردن' : `${(minute(hover.end) - minute(hover.start)).toLocaleString('fa-IR')} دقیقه`}</small></span></div> : null}
@@ -115,6 +115,6 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
    </div>; })}
   </div></div> : null}
   <p className="sr-only" role="status">{appointmentDrag.notice}</p>
-  <details className="schedule-guide"><summary>راهنمای تقویم</summary><p className="schedule-help">{view === 'month' ? 'برای دیدن ساعت‌ها، یک روز را انتخاب کن.' : management ? 'زمان آزاد یا بسته را انتخاب کن؛ مدت پیش‌فرض ۳۰ دقیقه است و قبل از ثبت قابل تغییر است.' : 'روی زمان آزاد بزن و خدمات دلخواهت را انتخاب کن.'} {management ? <span>برای جابجایی، نوبت را بکش و روی زمان آزاد رها کن؛ در موبایل ابتدا نگه دار. با کلیک هم می‌توانی زمان را ویرایش کنی.</span> : null}<span>قفل موقت: در انتظار تأیید رزرو</span></p></details>
+  <details className="schedule-guide"><summary>راهنمای تقویم</summary><p className="schedule-help">{view === 'month' ? 'برای دیدن ساعت‌ها، یک روز را انتخاب کن.' : management ? 'زمان آزاد یا بسته را انتخاب کن؛ مدت پیش‌فرض ۳۰ دقیقه است و قبل از ثبت قابل تغییر است.' : 'روی زمان آزاد بزن و خدمات دلخواهت را انتخاب کن.'} {management ? <span>برای جابه‌جایی، نوبت را روی زمان آزاد بکش؛ در موبایل دستگیرهٔ کنار نوبت را نگه دار. با زدن روی نوبت هم می‌توانی زمان را ویرایش کنی.</span> : null}<span>قفل موقت: در انتظار تأیید رزرو</span></p></details>
  </section>;
 }

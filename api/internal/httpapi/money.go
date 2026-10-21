@@ -6,15 +6,21 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strconv"
 	"vaghty.com/barbers/internal/campaign"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/money"
+	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/sms"
 )
 
 func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
 	status, code, message := 503, "money.unavailable", "این عملیات اکنون در دسترس نیست. وضعیت را دوباره بررسی کن."
 	switch {
+	case offers.IsChanged(e), errors.Is(e, offers.ErrUnavailable), errors.Is(e, offers.ErrMissing):
+		shopFail(w, r, e)
+		return
 	case errors.Is(e, money.ErrInvalid):
 		status, code, message = 400, "money.invalid", "مبلغ و اطلاعات واردشده را بررسی کن."
 	case errors.Is(e, money.ErrFunds):
@@ -26,7 +32,7 @@ func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
 	case errors.Is(e, money.ErrKYC):
 		status, code, message = 409, "money.kyc_required", "برای برداشت، اطلاعات هویتی و شبا باید تأیید شوند."
 	case errors.Is(e, money.ErrFresh):
-		status, code, message = 403, "money.fresh_auth_required", "برای امنیت حساب، از حساب خارج شو و با کد تازه وارد شو."
+		status, code, message = 403, "money.fresh_auth_required", "برای امنیت حساب، شمارهٔ خودت را با کد تازه تأیید کن."
 	case errors.Is(e, postgres.ErrInFlight), errors.Is(e, postgres.ErrKeyReused), errors.Is(e, postgres.ErrInvalidKey):
 		shopFail(w, r, e)
 		return
@@ -67,6 +73,10 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		})))
 	}
 	for _, realm := range []string{"customer", "provider"} {
+		mount(realm, "POST", "/wallet/outgoing/{id}/cancel", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			out, e := s.CancelOutgoing(r.Context(), p.Realm, p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"))
+			command(w, r, out, e)
+		})
 		mount(realm, "GET", "/wallet", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 			out, e := s.Wallet(r.Context(), p.Realm, p.Principal)
 			send(w, r, out, e)
@@ -79,21 +89,50 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 			out, e := s.Purchase(r.Context(), p.Realm, p.Principal, r.Header.Get("Idempotency-Key"), in)
 			command(w, r, out, e)
 		})
+		mount(realm, "POST", "/payments/{id}/simulate", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			simulator, ok := s.Gateway.(money.Simulator)
+			if !ok {
+				moneyFail(w, r, money.ErrMissing)
+				return
+			}
+			payment, e := s.Payment(r.Context(), p.Realm, p.Principal, r.PathValue("id"))
+			if e != nil {
+				moneyFail(w, r, e)
+				return
+			}
+			var in struct {
+				State string `json:"state"`
+			}
+			if !Decode(w, r, &in) {
+				return
+			}
+			if payment.State != "ready" || (in.State != "settled" && in.State != "failed") {
+				moneyFail(w, r, money.ErrConflict)
+				return
+			}
+			e = simulator.Control(r.Context(), payment.ID, in.State)
+			if e == nil {
+				e = s.Process(r.Context(), "payment", payment.ID)
+			}
+			send(w, r, map[string]string{"state": "processing"}, e)
+		})
 		mount(realm, "GET", "/payments/{id}", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 			out, e := s.Payment(r.Context(), p.Realm, p.Principal, r.PathValue("id"))
 			send(w, r, out, e)
 		})
 	}
-	mount("customer", "POST", "/wallet/refunds", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
-		var in struct {
-			Amount string `json:"amount_rial"`
-		}
-		if !Decode(w, r, &in) {
-			return
-		}
-		out, e := s.Refund(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Amount)
-		command(w, r, out, e)
-	})
+	for _, realm := range []string{"customer", "provider"} {
+		mount(realm, "POST", "/wallet/refunds", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			var in struct {
+				Amount string `json:"amount_rial"`
+			}
+			if !Decode(w, r, &in) {
+				return
+			}
+			out, e := s.RefundWallet(r.Context(), p.Realm, p.Principal, r.Header.Get("Idempotency-Key"), in.Amount)
+			command(w, r, out, e)
+		})
+	}
 	mount("customer", "GET", "/bookings", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := s.Bookings(r.Context(), p.Principal)
 		send(w, r, map[string]any{"items": out}, e)
@@ -112,6 +151,17 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 	})
 	mount("customer", "POST", "/bookings/{id}/cancel", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := s.Cancel(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"))
+		command(w, r, out, e)
+	})
+	mount("provider", "POST", "/wallet/sms", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Quantity int64  `json:"quantity"`
+			Source   string `json:"source"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.BuySMSFrom(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Quantity, in.Source)
 		command(w, r, out, e)
 	})
 	mount("provider", "POST", "/kyc", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
@@ -164,7 +214,7 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 			moneyFail(w, r, money.ErrMissing)
 			return
 		}
-		_, _ = s.DB.Exec(r.Context(), `UPDATE money_payments SET updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready'`, id)
+		_, _ = s.DB.Exec(r.Context(), `UPDATE money_payments SET next_attempt_at=clock_timestamp(),updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready'`, id)
 		w.Header().Set("Cache-Control", "no-store")
 		target := "/payment/?realm=" + url.QueryEscape(realm) + "&id=" + url.QueryEscape(id)
 		if a.Sites != nil && realm == "customer" && returnBusiness != "" {
@@ -186,8 +236,8 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		send(w, r, out, e)
 	})
 	mount("provider", "GET", "/campaigns/audience", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
-		out, e := c.Audience(r.Context(), p.Principal)
-		send(w, r, map[string]any{"items": out}, e)
+		out, e := c.AudiencePage(r.Context(), p.Principal, r.URL.Query().Get("cursor"), r.URL.Query().Get("search"))
+		send(w, r, out, e)
 	})
 	mount("provider", "POST", "/clients/{id}/sms-consent", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		var in struct {
@@ -224,6 +274,61 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		}
 		out, e := c.Send(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), in.Version, in.Token)
 		command(w, r, out, e)
+	})
+
+	mount("provider", "GET", "/campaigns/{id}/recipients", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.Recipients(r.Context(), p.Principal, r.PathValue("id"), r.URL.Query().Get("cursor"))
+		send(w, r, out, e)
+	})
+	mount("provider", "POST", "/campaigns/{id}/cancel", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.Cancel(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"))
+		command(w, r, out, e)
+	})
+	mount("provider", "GET", "/sms/credits", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.CreditHistory(r.Context(), p.Principal, r.URL.Query().Get("cursor"))
+		send(w, r, out, e)
+	})
+	mount("provider", "GET", "/sms/contact", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.Contact(r.Context(), p.Principal)
+		send(w, r, out, e)
+	})
+	mount("provider", "POST", "/sms/contact", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Phone string `json:"phone"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := c.SetContact(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Phone)
+		command(w, r, out, e)
+	})
+	mount("provider", "GET", "/appointments/{id}/sms", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		out, e := c.AppointmentHistory(r.Context(), p.Principal, r.PathValue("id"))
+		send(w, r, out, e)
+	})
+	mux.HandleFunc("POST /v1/integrations/sms/status", func(w http.ResponseWriter, r *http.Request) {
+		if !a.SMSCallbacks {
+			Fail(w, r, 503, "sms.disabled", "دریافت وضعیت فعال نیست.")
+			return
+		}
+		var in struct {
+			ID json.Number `json:"messageid"`
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		if json.NewDecoder(r.Body).Decode(&in) != nil {
+			Fail(w, r, 400, "sms.invalid", "شناسه نامعتبر است.")
+			return
+		}
+		id, e := strconv.ParseInt(string(in.ID), 10, 64)
+		if e != nil || id <= 0 {
+			Fail(w, r, 400, "sms.invalid", "شناسه نامعتبر است.")
+			return
+		}
+		if e = (&sms.Control{DB: s.DB}).Hint(r.Context(), id); e != nil {
+			Fail(w, r, 503, "sms.unavailable", "پیگیری موقتاً در دسترس نیست.")
+			return
+		}
+		JSON(w, 202, map[string]bool{"accepted": true})
 	})
 	mux.Handle("POST /v1/public/sms/unsubscribe", Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

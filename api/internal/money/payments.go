@@ -2,12 +2,14 @@ package money
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"net/url"
 	"strconv"
 	"time"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/publicsite"
 )
@@ -68,7 +70,7 @@ func (s *Store) Purchase(ctx context.Context, realm string, actor int64, key str
 			return nil, e
 		}
 		n, e := Amount(in.Amount)
-		if realm == "provider" {
+		if realm == "provider" && in.Quantity != 0 {
 			if !s.SMSEnabled {
 				return nil, ErrUnavailable
 			}
@@ -95,6 +97,10 @@ func (s *Store) Payment(ctx context.Context, realm string, actor int64, id strin
 	}
 	if p.State == "ready" && token != "" {
 		p.Redirect = "https://ipg.vandar.io/v4/" + url.PathEscape(token)
+		if _, ok := s.Gateway.(Simulator); ok {
+			p.Redirect = ""
+			p.Simulated = true
+		}
 	}
 	return p, e
 }
@@ -203,6 +209,9 @@ func (s *Store) Fund(ctx context.Context, customer int64, key, id string, in Fun
 			if status != "held" || expiry == nil || !expiry.After(now) {
 				return nil, ErrConflict
 			}
+			if e = (offers.Store{DB: s.DB}).ValidateReservation(ctx, tx, id); e != nil {
+				return nil, e
+			}
 			var pre int64
 			if e = tx.QueryRow(ctx, `SELECT (checkout->>'prepayment_rial')::bigint FROM appointments WHERE id=$1`, id).Scan(&pre); e != nil {
 				return nil, e
@@ -263,6 +272,19 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 		return nil
 	}
 	if token == "" {
+		// A lost token response is not evidence that send failed. Never mint a
+		// second payable token for the same invoice after a crash/timeout.
+		if state != "created" {
+			_, e = s.DB.Exec(ctx, `UPDATE money_payments SET state='review',error_code='request.unknown' WHERE id=$1 AND token IS NULL`, id)
+			return e
+		}
+		tag, err := s.DB.Exec(ctx, `UPDATE money_payments SET state='requesting',updated_at=clock_timestamp() WHERE id=$1 AND state='created'`, id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrConflict
+		}
 		token, e = s.Gateway.Request(ctx, id, n, s.Origin+"/v1/payments/return?id="+url.QueryEscape(id))
 		if e != nil {
 			return e
@@ -325,11 +347,23 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 			if e = Transfer(ctx, tx, "capture:"+id, "system:clearing", "system:sms", n, "sms.purchase", id); e != nil {
 				return e
 			}
-		} else {
-			if e = Transfer(ctx, tx, "capture:"+id, "system:clearing", Account("customer", actor), n, "wallet.topup", id); e != nil {
+			if _, e = tx.Exec(ctx, `UPDATE sms_purchase_lots SET source='gateway' WHERE id=$1`, id); e != nil {
 				return e
 			}
-			if _, e = tx.Exec(ctx, `INSERT INTO money_lots(payment_id,customer_id,amount,available) VALUES($1,$2,$3,$3)`, id, actor, n); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO sms_purchase_funding(purchase_id,source_reference,amount_rial) VALUES($1,$1,$2) ON CONFLICT DO NOTHING`, id, n); e != nil {
+				return e
+			}
+		} else {
+			if e = Transfer(ctx, tx, "capture:"+id, "system:clearing", SpendingAccount(realm, actor), n, "wallet.topup", id); e != nil {
+				return e
+			}
+			var customerID, providerID any
+			if realm == "provider" {
+				providerID = actor
+			} else {
+				customerID = actor
+			}
+			if _, e = tx.Exec(ctx, `INSERT INTO money_lots(payment_id,customer_id,provider_id,amount,available) VALUES($1,$2,$3,$4,$4)`, id, customerID, providerID, n); e != nil {
 				return e
 			}
 			if booking != "" {
@@ -338,6 +372,17 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 					return e
 				}
 				eligible := purpose == "booking" && status == "held" && expiry != nil && expiry.After(now)
+				promotionInvalid := false
+				if eligible {
+					if e = (offers.Store{DB: s.DB}).ValidateReservation(ctx, tx, booking); e != nil {
+						if errors.Is(e, offers.ErrChanged) || errors.Is(e, offers.ErrUnavailable) || errors.Is(e, offers.ErrMissing) {
+							eligible = false
+							promotionInvalid = true
+						} else {
+							return e
+						}
+					}
+				}
 				if purpose == "settlement" {
 					eligible = requested && (status == "confirmed" || status == "in_progress" || status == "completed")
 				}
@@ -364,7 +409,7 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 					if e != nil {
 						return e
 					}
-				} else if status == "held" && expiry != nil && !expiry.After(now) {
+				} else if status == "held" && ((expiry != nil && !expiry.After(now)) || promotionInvalid) {
 					if _, e = tx.Exec(ctx, `UPDATE appointments SET status='cancelled',hold_expires_at=NULL,version=version+1 WHERE id=$1`, booking); e != nil {
 						return e
 					}
@@ -447,6 +492,10 @@ func (s *Store) BookingMoney(ctx context.Context, customer int64, id string) (Bo
 	if e == nil {
 		if p.State == "ready" && token != "" {
 			p.Redirect = "https://ipg.vandar.io/v4/" + url.PathEscape(token)
+			if _, ok := s.Gateway.(Simulator); ok {
+				p.Redirect = ""
+				p.Simulated = true
+			}
 		}
 		out.PendingPayment = &p
 	}

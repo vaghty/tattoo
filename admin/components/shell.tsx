@@ -1,0 +1,295 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  Activity,
+  ArrowLeft,
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  FileClock,
+  Headphones,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Search,
+  ShieldCheck,
+  Store,
+  Sun,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
+import { useSession } from "./providers";
+import { authProvider } from "@/lib/providers";
+import { date } from "@/lib/format";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+const groups = [
+  {
+    name: "مرکز عملیات",
+    items: [
+      {
+        href: "/",
+        name: "نمای کلی",
+        icon: LayoutDashboard,
+        right: "overview.read",
+      },
+      {
+        href: "/inbox/",
+        name: "کارتابل اقدام",
+        icon: ClipboardList,
+        right: "cases.read",
+      },
+    ],
+  },
+  {
+    name: "بازار و پشتیبانی",
+    items: [
+      {
+        href: "/businesses/",
+        name: "کسب‌وکارها",
+        icon: Store,
+        right: "businesses.read",
+      },
+      {
+        href: "/customers/",
+        name: "مشتریان",
+        icon: Users,
+        right: "customers.read",
+      },
+      {
+        href: "/bookings/",
+        name: "نوبت‌ها",
+        icon: CalendarDays,
+        right: "bookings.read",
+      },
+      {
+        href: "/cases/",
+        name: "پرونده‌های پشتیبانی",
+        icon: Headphones,
+        right: "cases.read",
+      },
+      {
+        href: "/notifications/",
+        name: "پیامک‌های عملیاتی",
+        icon: Activity,
+        right: "notifications.read",
+      },
+    ],
+  },
+  {
+    name: "امور مالی",
+    items: [
+      {
+        href: "/transactions/",
+        name: "تراکنش‌ها",
+        icon: Wallet,
+        right: "finance.read",
+      },
+      {
+        href: "/outgoing/",
+        name: "بازپرداخت و برداشت",
+        icon: ArrowLeft,
+        right: "finance.read",
+      },
+    ],
+  },
+  {
+    name: "راهبری",
+    items: [
+      {
+        href: "/staff/",
+        name: "تیم مدیریت",
+        icon: ShieldCheck,
+        right: "staff.read",
+      },
+      {
+        href: "/audit/",
+        name: "تاریخچهٔ دسترسی",
+        icon: FileClock,
+        right: "audit.read",
+      },
+      {
+        href: "/policies/",
+        name: "سیاست‌های جاری",
+        icon: BookOpen,
+        right: "policies.read",
+      },
+    ],
+  },
+];
+const roles: Record<string, string> = {
+  support: "پشتیبانی",
+  operations: "عملیات",
+  verification: "بررسی کسب‌وکار",
+  finance: "امور مالی",
+  trust: "اعتماد و ایمنی",
+  growth: "رشد",
+  analyst: "تحلیل‌گر",
+  auditor: "بازرس",
+  super_admin: "مدیر پلتفرم",
+};
+export function Shell({ children }: { children: React.ReactNode }) {
+  const p = useSession(),
+    path = usePathname(),
+    router = useRouter();
+  const [menu, setMenu] = useState(false),
+    [dark, setDark] = useState(false),
+    [query, setQuery] = useState(""),
+    [error, setError] = useState("");
+  async function logout() {
+    try {
+      await authProvider.logout({});
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "خروج تأیید نشد.");
+    }
+  }
+  return (
+    <div className="admin-shell" data-theme={dark ? "dark" : "light"}>
+      <aside className="sidebar" data-open={menu}>
+        <div className="sidebar-head">
+          <Link href="/" className="wordmark">
+            <span className="brand-mark">و</span>وقتی
+            <span className="brand-meta">مرکز مدیریت</span>
+          </Link>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="mobile-only"
+            aria-label="بستن منو"
+            onClick={() => setMenu(false)}
+          >
+            <X />
+          </Button>
+        </div>
+        <div className="sidebar-caption">عملیات پلتفرم</div>
+        <nav aria-label="بخش‌های مدیریت">
+          {groups.map((group) => {
+            const items = group.items.filter((x) =>
+              p.permissions.includes(x.right),
+            );
+            return items.length ? (
+              <div className="nav-group" key={group.name}>
+                <p>{group.name}</p>
+                {items.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenu(false)}
+                    aria-current={
+                      path === item.href || path.startsWith(`${item.href}show/`)
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    <item.icon size={18} />
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            ) : null;
+          })}
+        </nav>
+        <div className="sidebar-bottom">
+          <ShieldCheck size={17} />
+          <div>
+            دسترسی محافظت‌شده<small>هر دسترسی در سابقه ثبت می‌شود</small>
+          </div>
+        </div>
+      </aside>
+      {menu ? (
+        <button
+          className="sidebar-backdrop"
+          aria-label="بستن منو"
+          onClick={() => setMenu(false)}
+        />
+      ) : null}
+      <div className="workspace">
+        <header className="topbar">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="mobile-only"
+              aria-label="باز کردن منو"
+              onClick={() => setMenu(true)}
+            >
+              <Menu />
+            </Button>
+            <form
+              className="global-search"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (query.trim().length > 1) {
+                  router.push(`/search/?q=${encodeURIComponent(query.trim())}`);
+                  setQuery("");
+                }
+              }}
+            >
+              <Search size={17} />
+              <Input
+                aria-label="جست‌وجوی سراسری"
+                placeholder="جست‌وجوی نام، نوبت یا شناسه…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                minLength={2}
+                maxLength={120}
+              />
+              <button type="submit" className="sr-only">
+                جست‌وجو
+              </button>
+            </form>
+          </div>
+          <div className="topbar-actions">
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={dark ? "حالت روشن" : "حالت تیره"}
+              onClick={() => setDark(!dark)}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </Button>
+            <div className="staff-identity">
+              <span className="staff-avatar">{p.name.slice(0, 1)}</span>
+              <span>
+                {p.name}
+                <small>{roles[p.role] || p.role}</small>
+              </span>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="خروج از حساب"
+              onClick={() => void logout()}
+            >
+              <LogOut />
+            </Button>
+          </div>
+        </header>
+        <div className="purpose-strip">
+          <span>
+            <ShieldCheck size={13} />
+            هدف دسترسی: {p.purpose}
+          </span>
+          <span>پایان نشست: {date(p.expires_at)} · تهران</span>
+        </div>
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <main id="main" className="main-content" tabIndex={-1}>
+          {children}
+        </main>
+        <footer className="workspace-footer">
+          <span>وقتی · کنسول عملیات</span>
+          <span>زمان‌ها به وقت تهران · مبالغ به تومان</span>
+        </footer>
+      </div>
+    </div>
+  );
+}

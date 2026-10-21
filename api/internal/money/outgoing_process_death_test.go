@@ -418,7 +418,7 @@ func (vendor *outgoingDeathVendor) serveHTTP(w http.ResponseWriter, r *http.Requ
 	}
 	if accepted {
 		for _, state := range []string{"DONE", "RETURNED"} {
-			rows = append(rows, map[string]any{"status": state, "amount": "25000", "wage": "0", "payment_number": vendor.id, "type": vendor.kind})
+			rows = append(rows, map[string]any{"transaction_id": vendor.id + ":" + state, "iban": "IR820540102680020817909002", "status": state, "amount": "25000", "wage": "0", "payment_number": vendor.id, "type": vendor.kind})
 		}
 	}
 	_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"track_id": vendor.id, "has_more": false, "settlements": rows}})

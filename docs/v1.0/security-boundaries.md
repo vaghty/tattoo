@@ -133,6 +133,8 @@ an explicit current behavior rather than an instruction to add automatic retries
 | `POST /v1/provider/payments` | P | Own provider SMS-credit purchase; switches/admission | O + S | K | F/C |
 | `GET /v1/provider/payments/{id}` | P | Payment ID + realm=provider + actor_id=principal | — | read | F |
 | `POST /v1/customer/wallet/refunds` | C | Own available wallet lots; refund to original payment source | O + S | K | F |
+| `POST /v1/provider/wallet/refunds` | P | Own purchased lots only; original source refund | O + S | K | F |
+| `POST /v1/provider/wallet/sms` | P | Own purchased balance and FIFO lots; no earnings debit | O + S | K | F |
 | `GET /v1/customer/bookings/{id}/money` | C | Booking ID + customer_id=principal | — | read | F |
 | `POST /v1/customer/bookings/{id}/fund` | C | Booking ID + customer ownership before wallet/booking lock | O + S | K; server lifecycle/settlement checks | F |
 | `POST /v1/customer/bookings/{id}/cancel` | C | Booking ID + customer ownership; exact reserved funds returned | O + S | K | F |
@@ -292,3 +294,24 @@ the subcards in [tasks.md](tasks.md):
 
 No DB suite, browser suite, normal application process, vendor call, deployment
 or production permission change is part of the 26-a design work.
+
+Finance simulator-only actions: `POST /v1/customer/payments/{id}/simulate` and
+`POST /v1/provider/payments/{id}/simulate` use the same realm session, CSRF,
+Origin and payment ownership boundaries. Live adapters return 404; production
+cannot construct the simulator. These mutate only isolated synthetic vendor
+state and then run ordinary capture verification. They cannot mint live funds.
+
+`POST /v1/{customer,provider}/wallet/outgoing/{id}/cancel` requires the
+matching realm session, Origin, CSRF, idempotency key and outgoing ownership.
+The row must still be `created`; a submission race returns conflict without
+releasing money. No remote cancellation is inferred from this local action.
+
+### Provider contact extension — 2026-10-21
+
+`POST /v1/provider/clients/import` and `PATCH /v1/provider/clients/{id}/contact`
+use provider access authentication, exact Origin, CSRF and durable command keys.
+Contact edits additionally require If-Match against the tenant-owned client
+version. The current extended contract has 120 operations, including 97 private routes
+and 57 mutations; these totals also include the concurrent offers extension. Profiles use purpose-separated encryption bound to the
+business and client; imports neither create accounts nor grant SMS consent.
+See [contact behavior and tests](../client-contacts.md).

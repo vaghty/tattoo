@@ -1,0 +1,111 @@
+{
+  "updated": "2026-10-21",
+  "baseline_head": "4c57455",
+  "source_scope": "current working tree including pre-existing finance v1 changes",
+  "core_status": "implemented",
+  "release_status": "pending_external_acceptance",
+  "live_messages_sent": 0,
+  "production_deployed": false,
+  "cards": [
+    {
+      "id": "K01",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": true
+    },
+    {
+      "id": "K02",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": true
+    },
+    {
+      "id": "K03",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K04",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K05",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K06",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K07",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K08",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K09",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K10",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": false
+    },
+    {
+      "id": "K11",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": true
+    },
+    {
+      "id": "K12",
+      "status": "locally_verified",
+      "evidence": "evidence.md",
+      "external_gate": true
+    },
+    {
+      "id": "K13",
+      "status": "partially_verified",
+      "evidence": "evidence.md",
+      "external_gate": true
+    },
+    {
+      "id": "K14",
+      "status": "external_pending",
+      "evidence": "evidence.md",
+      "external_gate": true
+    },
+    {
+      "id": "K15",
+      "status": "external_pending",
+      "evidence": "evidence.md",
+      "external_gate": true
+    }
+  ],
+  "release_gates": [
+    "Consenting test phone numbers, approved service/promotional lines and SMS budget",
+    "Live merchant/handset and actual vendor cost/refund certification",
+    "Production-shaped capacity and backup/key restore evidence",
+    "Named operator and observed pilot rollout"
+  ],
+  "notes": [
+    "Locally verified does not close a card's vendor, finance or release acceptance gate.",
+    "Optional reminders, voice/media and inbound reply campaigns remain excluded from initial enabled scope."
+  ]
+}

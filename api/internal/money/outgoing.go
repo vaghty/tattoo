@@ -2,9 +2,10 @@ package money
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -53,8 +54,6 @@ func IBAN(s string) bool {
 	return r == 1
 }
 
-var birthPattern = regexp.MustCompile(`^(13[0-9]{2}|14[0-9]{2})/(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])$`)
-
 func (s *Store) SubmitKYC(ctx context.Context, actor int64, key string, in Identity) (postgres.Result, error) {
 	in.FirstName = strings.TrimSpace(in.FirstName)
 	in.LastName = strings.TrimSpace(in.LastName)
@@ -64,8 +63,16 @@ func (s *Store) SubmitKYC(ctx context.Context, actor int64, key string, in Ident
 	if !s.KYCEnabled {
 		return postgres.Result{}, ErrUnavailable
 	}
-	if in.FirstName == "" || in.LastName == "" || len([]rune(in.FirstName)) > 100 || len([]rune(in.LastName)) > 100 || !NationalCode(in.NationalCode) || !IBAN(in.IBAN) || !birthPattern.MatchString(in.Birthday) {
+	if in.FirstName == "" || in.LastName == "" || len([]rune(in.FirstName)) > 100 || len([]rune(in.LastName)) > 100 || !NationalCode(in.NationalCode) || !IBAN(in.IBAN) || !ValidBirthday(in.Birthday, time.Now()) {
 		return postgres.Result{}, ErrInvalid
+	}
+	// Always source the mobile from the authenticated provider identity.
+	if s.ProviderPhone != nil {
+		phone, e := s.ProviderPhone(ctx, actor)
+		if e != nil {
+			return postgres.Result{}, e
+		}
+		in.Mobile = phone
 	}
 	protected, e := s.seal(in)
 	if e != nil {
@@ -79,6 +86,7 @@ func (s *Store) SubmitKYC(ctx context.Context, actor int64, key string, in Ident
 		if e := tx.QueryRow(ctx, `SELECT count(*) FROM command_results WHERE realm='provider' AND actor_id=$1 AND operation='kyc.submit' AND created_at>clock_timestamp()-interval '1 day'`, fmt.Sprint(actor)).Scan(&count); e != nil {
 			return nil, e
 		}
+		// Execute has inserted this in-flight command; allow five daily submissions.
 		if count > 5 {
 			return nil, ErrConflict
 		}
@@ -89,7 +97,7 @@ func (s *Store) SubmitKYC(ctx context.Context, actor int64, key string, in Ident
 		if recent {
 			return nil, ErrConflict
 		}
-		_, e := tx.Exec(ctx, `INSERT INTO money_kyc(provider_id,protected_data,iban_last4) VALUES($1,$2,$3) ON CONFLICT(provider_id) DO UPDATE SET protected_data=EXCLUDED.protected_data,iban_last4=EXCLUDED.iban_last4,state='pending',error_code='',version=money_kyc.version+1,updated_at=clock_timestamp()`, actor, protected, in.IBAN[len(in.IBAN)-4:])
+		_, e := tx.Exec(ctx, `INSERT INTO money_kyc(provider_id,protected_data,iban_last4) VALUES($1,$2,$3) ON CONFLICT(provider_id) DO UPDATE SET protected_data=EXCLUDED.protected_data,iban_last4=EXCLUDED.iban_last4,state='pending',checks='{}',attempts=0,next_attempt_at=clock_timestamp(),error_code='',version=money_kyc.version+1,updated_at=clock_timestamp()`, actor, protected, in.IBAN[len(in.IBAN)-4:])
 		return KYCStatus{State: "pending", Last4: in.IBAN[len(in.IBAN)-4:]}, e
 	})
 }
@@ -127,25 +135,31 @@ func (s *Store) Withdraw(ctx context.Context, actor int64, key, amount string) (
 	})
 }
 func (s *Store) Refund(ctx context.Context, customer int64, key, amount string) (postgres.Result, error) {
+	return s.RefundWallet(ctx, "customer", customer, key, amount)
+}
+func (s *Store) RefundWallet(ctx context.Context, realm string, customer int64, key, amount string) (postgres.Result, error) {
 	n, e := Amount(amount)
+	if realm != "customer" && realm != "provider" {
+		return postgres.Result{}, ErrInvalid
+	}
 	if e != nil || n <= 0 {
 		return postgres.Result{}, ErrInvalid
 	}
 	if !s.RefundsEnabled {
 		return postgres.Result{}, ErrUnavailable
 	}
-	return s.Command(ctx, "customer", customer, key, "wallet.refund", map[string]string{"amount_rial": amount}, func(tx pgx.Tx) (any, error) {
-		if e := LockWallet(ctx, tx, "customer", customer); e != nil {
+	return s.Command(ctx, realm, customer, key, "wallet.refund", map[string]string{"amount_rial": amount}, func(tx pgx.Tx) (any, error) {
+		if e := LockWallet(ctx, tx, realm, customer); e != nil {
 			return nil, e
 		}
-		available, e := balance(ctx, tx, Account("customer", customer))
+		available, e := balance(ctx, tx, SpendingAccount(realm, customer))
 		if e != nil {
 			return nil, e
 		}
 		if available < n {
 			return nil, ErrFunds
 		}
-		rows, e := tx.Query(ctx, `SELECT payment_id,available FROM money_lots WHERE customer_id=$1 AND available>0 ORDER BY created_at,payment_id FOR UPDATE`, customer)
+		rows, e := tx.Query(ctx, `SELECT payment_id,available FROM money_lots WHERE (($2='customer' AND customer_id=$1) OR ($2='provider' AND provider_id=$1)) AND available>0 ORDER BY created_at,payment_id FOR UPDATE`, customer, realm)
 		if e != nil {
 			return nil, e
 		}
@@ -177,11 +191,11 @@ func (s *Store) Refund(ctx context.Context, customer int64, key, amount string) 
 			if _, e = tx.Exec(ctx, `UPDATE money_lots SET available=available-$2 WHERE payment_id=$1`, l.id, take); e != nil {
 				return nil, e
 			}
-			if e = Transfer(ctx, tx, "reserve:"+id, Account("customer", customer), "outgoing:"+id, take, "refund.reserved", id); e != nil {
+			if e = Transfer(ctx, tx, "reserve:"+id, SpendingAccount(realm, customer), "outgoing:"+id, take, "refund.reserved", id); e != nil {
 				return nil, e
 			}
 			var at time.Time
-			if e = tx.QueryRow(ctx, `INSERT INTO money_outgoing(id,realm,actor_id,kind,payment_id,amount) VALUES($1,'customer',$2,'refund',$3,$4) RETURNING created_at`, id, customer, l.id, take).Scan(&at); e != nil {
+			if e = tx.QueryRow(ctx, `INSERT INTO money_outgoing(id,realm,actor_id,kind,payment_id,amount) VALUES($1,$5,$2,'refund',$3,$4) RETURNING created_at`, id, customer, l.id, take, realm).Scan(&at); e != nil {
 				return nil, e
 			}
 			out = append(out, Outgoing{ID: id, Kind: "refund", Amount: strconv.FormatInt(take, 10), State: "created", CreatedAt: at})
@@ -207,9 +221,59 @@ func (s *Store) processKYC(ctx context.Context, actor int64) error {
 	if e := s.open(raw, &in); e != nil {
 		return e
 	}
-	match, e := s.Gateway.CheckIdentity(ctx, fmt.Sprintf("kyc%dv%d", actor, version), in)
-	if e != nil {
-		return e
+	match := true
+	var e error
+	if staged, ok := s.Gateway.(interface {
+		CheckIdentityStage(context.Context, string, string, Identity) (bool, error)
+	}); ok {
+		var rawChecks []byte
+		if e = s.DB.QueryRow(ctx, `SELECT checks FROM money_kyc WHERE provider_id=$1 AND version=$2`, actor, version).Scan(&rawChecks); e != nil {
+			return e
+		}
+		checks := map[string]string{}
+		if e = json.Unmarshal(rawChecks, &checks); e != nil {
+			return e
+		}
+		for _, check := range []string{"identity", "iban", "mobile"} {
+			if checks[check] == "matched" {
+				continue
+			}
+			if checks[check] == "requesting" {
+				_, e = s.DB.Exec(ctx, `UPDATE money_kyc SET state='review',error_code='identity.unknown' WHERE provider_id=$1 AND version=$2`, actor, version)
+				return e
+			}
+			tag, err := s.DB.Exec(ctx, `UPDATE money_kyc SET checks=checks||jsonb_build_object($3::text,'requesting') WHERE provider_id=$1 AND version=$2 AND state='pending'`, actor, version, check)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() != 1 {
+				return nil
+			}
+			match, e = staged.CheckIdentityStage(ctx, fmt.Sprintf("kyc%dv%d", actor, version), check, in)
+			if e != nil {
+				// Only an explicit non-billed upstream 502 or throttling is safe to repeat.
+				var upstream *GatewayError
+				if errors.As(e, &upstream) && (upstream.Status == 502 || upstream.Status == 429) {
+					_, _ = s.DB.Exec(ctx, `UPDATE money_kyc SET checks=checks-$3 WHERE provider_id=$1 AND version=$2`, actor, version, check)
+				}
+				return e
+			}
+			status := "matched"
+			if !match {
+				status = "mismatch"
+			}
+			if _, e = s.DB.Exec(ctx, `UPDATE money_kyc SET checks=checks||jsonb_build_object($3::text,$4::text) WHERE provider_id=$1 AND version=$2`, actor, version, check, status); e != nil {
+				return e
+			}
+			if !match {
+				break
+			}
+		}
+	} else {
+		match, e = s.Gateway.CheckIdentity(ctx, fmt.Sprintf("kyc%dv%d", actor, version), in)
+		if e != nil {
+			return e
+		}
 	}
 	state = "rejected"
 	code := "identity_mismatch"
@@ -259,14 +323,29 @@ func (s *Store) processOutgoing(ctx context.Context, id string) error {
 		if kind == "refund" {
 			inquiry = "refund:" + id
 		}
-		result, e = s.Gateway.Inquiry(ctx, inquiry)
+		if v, ok := s.Gateway.(Vandar); ok && kind == "refund" {
+			result, e = s.scanRefund(ctx, v, id, n)
+		} else {
+			result, e = s.Gateway.Inquiry(ctx, inquiry)
+		}
 	}
-	if e == ErrDeclined && state == "created" {
+	if errors.Is(e, ErrDeclined) && state == "created" {
 		result = ExternalResult{State: "failed", Returned: n}
 		e = nil
 	}
 	if e != nil {
 		return e
+	}
+	if kind == "payout" && len(result.Destinations) > 0 {
+		var destination Identity
+		if err := s.open(raw, &destination); err != nil {
+			return err
+		}
+		for _, iban := range result.Destinations {
+			if iban != destination.IBAN {
+				return ErrConflict
+			}
+		}
 	}
 	if result.State != "settled" && result.State != "failed" && result.State != "partial" {
 		_, e = s.DB.Exec(ctx, `UPDATE money_outgoing SET state='pending',external_id=COALESCE(NULLIF($2,''),external_id),updated_at=clock_timestamp() WHERE id=$1`, id, result.Reference)
@@ -283,7 +362,7 @@ func (s *Store) processOutgoing(ctx context.Context, id string) error {
 		if current == "settled" || current == "partial" || current == "failed" {
 			return nil
 		}
-		if result.Settled+result.Returned != n {
+		if result.Settled < 0 || result.Returned < 0 || result.Fee < 0 || result.Settled > n || result.Returned != n-result.Settled {
 			return ErrConflict
 		}
 		if result.Returned > 0 && kind == "refund" {
@@ -294,7 +373,11 @@ func (s *Store) processOutgoing(ctx context.Context, id string) error {
 		if e := Transfer(ctx, tx, "settle:"+id, "outgoing:"+id, "system:clearing", result.Settled, kind+".settled", id); e != nil {
 			return e
 		}
-		if e := Transfer(ctx, tx, "release:"+id, "outgoing:"+id, Account(realm, actor), result.Returned, kind+".released", id); e != nil {
+		destination := Account(realm, actor)
+		if kind == "refund" {
+			destination = SpendingAccount(realm, actor)
+		}
+		if e := Transfer(ctx, tx, "release:"+id, "outgoing:"+id, destination, result.Returned, kind+".released", id); e != nil {
 			return e
 		}
 		if result.Fee > 0 {
@@ -315,4 +398,38 @@ func (s *Store) Fresh(ctx context.Context, session string) error {
 		return ErrFresh
 	}
 	return nil
+}
+
+// CancelOutgoing only releases a locally queued request. The same row lock
+// decides the race with authorization; submitted/unknown transfers stay held.
+func (s *Store) CancelOutgoing(ctx context.Context, realm string, actor int64, key, id string) (postgres.Result, error) {
+	return s.Command(ctx, realm, actor, key, "outgoing.cancel:"+id, map[string]string{"id": id}, func(tx pgx.Tx) (any, error) {
+		if e := LockWallet(ctx, tx, realm, actor); e != nil {
+			return nil, e
+		}
+		var state, kind, payment string
+		var n int64
+		e := tx.QueryRow(ctx, `SELECT state,kind,COALESCE(payment_id,''),amount FROM money_outgoing WHERE id=$1 AND realm=$2 AND actor_id=$3 FOR UPDATE`, id, realm, actor).Scan(&state, &kind, &payment, &n)
+		if e == pgx.ErrNoRows {
+			return nil, ErrMissing
+		}
+		if e != nil {
+			return nil, e
+		}
+		if state != "created" {
+			return nil, ErrConflict
+		}
+		destination := Account(realm, actor)
+		if kind == "refund" {
+			destination = SpendingAccount(realm, actor)
+			if _, e = tx.Exec(ctx, `UPDATE money_lots SET available=available+$2 WHERE payment_id=$1`, payment, n); e != nil {
+				return nil, e
+			}
+		}
+		if e = Transfer(ctx, tx, "release:"+id, "outgoing:"+id, destination, n, kind+".released", id); e != nil {
+			return nil, e
+		}
+		_, e = tx.Exec(ctx, `UPDATE money_outgoing SET state='failed',returned_rial=amount,error_code='cancelled.locally',updated_at=clock_timestamp() WHERE id=$1`, id)
+		return map[string]string{"id": id, "state": "failed"}, e
+	})
 }

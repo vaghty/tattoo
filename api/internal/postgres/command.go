@@ -84,6 +84,9 @@ func Execute(ctx context.Context, pool *pgxpool.Pool, c Command, fn func(pgx.Tx)
 		if err != nil {
 			return err
 		}
+		if _, err = tx.Exec(ctx, `SELECT set_config('barbers.actor',$1,true)`, c.Realm); err != nil {
+			return err
+		}
 		result, err = fn(tx)
 		if err != nil {
 			return err

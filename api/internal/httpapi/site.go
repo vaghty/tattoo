@@ -18,6 +18,12 @@ func (a Auth) SiteBoundary(next http.Handler) http.Handler {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Admin has its own exact-origin, CIDR and realm boundary. Never resolve
+		// admin.vaghty.com as a provider username on tenant-site deployments.
+		if a.Admin != nil && strings.HasPrefix(r.URL.Path, "/v1/admin/") {
+			next.ServeHTTP(w, r)
+			return
+		}
 		// The container's existing loopback healthcheck is not a public origin.
 		if r.URL.Path == "/v1/health" || r.URL.Path == "/v1/ready" {
 			peer, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -109,6 +115,25 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 		}
 		if p == "/v1/customer/profile" {
 			return true
+		}
+		if p == "/v1/customer/offers" {
+			return true
+		} // handler pins discovery to this site
+		if strings.HasPrefix(p, "/v1/customer/businesses/") && strings.HasSuffix(p, "/quote") {
+			name := strings.TrimSuffix(strings.TrimPrefix(p, "/v1/customer/businesses/"), "/quote")
+			return a.siteUsername(w, r, site, name)
+		}
+		if strings.HasPrefix(p, "/v1/customer/offers/") && strings.HasSuffix(p, "/view") {
+			id := strings.TrimSuffix(strings.TrimPrefix(p, "/v1/customer/offers/"), "/view")
+			var exists bool
+			if err := a.Shop.DB.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM offers WHERE id=$1 AND business_id=$2)`, id, site.BusinessID).Scan(&exists); err != nil {
+				siteError(w, r, err)
+				return false
+			}
+			if !exists {
+				siteMissing(w, r)
+			}
+			return exists
 		}
 		if p == "/v1/customer/bookings" && r.Method == "POST" {
 			return true

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import '@/components/marketing/articles.css';
 import { MarketingFrame } from '@/components/marketing/frame';
 export const metadata: Metadata = { title: 'شرایط استفاده | وقتی', robots: { index: false, follow: true } };
 export default function Terms() {

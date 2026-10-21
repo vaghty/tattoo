@@ -1,0 +1,3 @@
+import { Gift, Clock3, Sparkles, Scissors, Heart, Cake, Crown, Repeat2, CalendarDays, Sun, Wallet, Layers, Flag, KeyRound, UserRound, Users, Store, Smartphone, Hand, Timer, Zap, ChartNoAxesCombined, Award, Plus } from 'lucide-react';
+const icons={gift:Gift,clock:Clock3,sparkles:Sparkles,scissors:Scissors,heart:Heart,cake:Cake,crown:Crown,repeat:Repeat2,calendar:CalendarDays,sun:Sun,wallet:Wallet,layers:Layers,flag:Flag,key:KeyRound,user:UserRound,users:Users,store:Store,smartphone:Smartphone,hand:Hand,timer:Timer,zap:Zap,chart:ChartNoAxesCombined,award:Award,plus:Plus};
+export function TemplateIcon({name}:{name:string}){const Icon=icons[name as keyof typeof icons]??Gift;return <Icon size={20} aria-hidden="true"/>}

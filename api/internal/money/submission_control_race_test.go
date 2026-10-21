@@ -277,10 +277,10 @@ func TestUnavailableControlPreservesFairInquirySelection(t *testing.T) {
 			if err := s.DB.QueryRow(ctx, `SELECT COALESCE(min(updated_at),clock_timestamp())-interval '2 days' FROM money_outgoing`).Scan(&oldest); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.DB.Exec(ctx, `UPDATE money_outgoing SET updated_at=$2 WHERE id=$1`, created.ID, oldest); err != nil {
+			if _, err := s.DB.Exec(ctx, `UPDATE money_outgoing SET updated_at=$2,next_attempt_at=$2 WHERE id=$1`, created.ID, oldest); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.DB.Exec(ctx, `UPDATE money_outgoing SET updated_at=$2 WHERE id=$1`, out.ID, oldest.Add(24*time.Hour)); err != nil {
+			if _, err := s.DB.Exec(ctx, `UPDATE money_outgoing SET updated_at=$2,next_attempt_at=$2 WHERE id=$1`, out.ID, oldest.Add(24*time.Hour)); err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() {
@@ -308,7 +308,7 @@ func TestUnavailableControlPreservesFairInquirySelection(t *testing.T) {
 				if err = s.Process(ctx, "outgoing", created.ID); !errors.Is(err, ErrUnavailable) {
 					t.Fatalf("missing control authorized new request: %v", err)
 				}
-				if _, err = s.DB.Exec(ctx, `UPDATE money_outgoing SET updated_at=$2 WHERE id=$1`, created.ID, oldest); err != nil {
+				if _, err = s.DB.Exec(ctx, `UPDATE money_outgoing SET updated_at=$2,next_attempt_at=$2 WHERE id=$1`, created.ID, oldest); err != nil {
 					t.Fatal(err)
 				}
 			case "timeout":

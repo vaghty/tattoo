@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
+import { SessionLoading } from '@/components/ui/loading';
 import { createClient, RequestError } from '@/lib/api/client';
 import { notifySession } from '@/lib/api/auth';
 import { safeNext } from '@/lib/safe-next';
@@ -12,7 +13,7 @@ import { useSession } from './session-provider';
 import type { AuthProfile, OTPChallenge } from '@/lib/api/contract';
 
 export default function Login() {
- const search=useSearchParams();const router=useRouter();const {session,status}=useSession('provider');
+ const search=useSearchParams();const router=useRouter();const {session,status,suspended,error:sessionError}=useSession('provider');
  const realm='provider' as const;
  const [phone,setPhone]=useState('');const [code,setCode]=useState('');
  const [challenge,setChallenge]=useState<OTPChallenge|null>(null);
@@ -35,6 +36,8 @@ export default function Login() {
   try {await client.current.request<AuthProfile>(`/v1/${realm}/auth/otp/verify`,{method:'POST',body:{challenge_id:challenge.challenge_id,code}});notifySession(realm);router.replace(safeNext(search.get('next'),realm));}
   catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e);setBusy(false);lock.current=false}
  }
+ if(status==='unknown'||status==='authenticated'||suspended)return <SessionLoading/>;
+ if(status==='error')return <AppShell title="بررسی حساب"><div className="auth-panel"><RequestState error={sessionError} retry={()=>void session.ensure(true)}/><Link className="auth-text-button" href="/landing/">بازگشت به وقتی</Link></div></AppShell>;
  return <AppShell title="ورود آرایشگر به وقتی"><div className="auth-panel">
   <p className="auth-intro">با شمارهٔ موبایلت وارد دفتر آرایشگاه شو و نوبت‌های امروزت را ببین.</p>
   {!challenge?<form onSubmit={e=>{e.preventDefault();void requestCode()}}>

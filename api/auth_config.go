@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/base64"
 	"errors"
 	"net"
@@ -14,6 +16,7 @@ import (
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/media"
 	"vaghty.com/barbers/internal/money"
+	"vaghty.com/barbers/internal/notify"
 	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/shop"
 	"vaghty.com/barbers/internal/sms"
@@ -39,6 +42,16 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	if err != nil || len(key) != 32 {
 		return nil, errors.New("AUTH_KEY_B64 must contain 32 random bytes encoded as base64")
 	}
+	smsAccount := env("KAVENEGAR_ACCOUNT_ALIAS", "primary")
+	if len(smsAccount) > 64 {
+		return nil, errors.New("SMS account alias too long")
+	}
+	for _, r := range smsAccount {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+			return nil, errors.New("SMS account alias must use letters, digits, dash or underscore")
+		}
+	}
+	smsControl := &sms.Control{DB: db, Transactionals: os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1"}
 	var sender identity.Sender
 	testMode := false
 	switch env("SMS_PROVIDER", "kavenegar") {
@@ -48,7 +61,7 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		if key == "" || template == "" {
 			return nil, errors.New("KAVENEGAR_API_KEY and KAVENEGAR_OTP_TEMPLATE are required")
 		}
-		sender = sms.Kavenegar{Key: key, Template: template}
+		sender = sms.Kavenegar{Key: key, Template: template, Control: smsControl, AccountAlias: smsAccount}
 	case "test":
 		host, _, e := net.SplitHostPort(env("ADDR", "0.0.0.0:8080"))
 		if environment != "test" || e != nil || net.ParseIP(host) == nil || (!networkFixture && (!local || !net.ParseIP(host).IsLoopback())) {
@@ -71,7 +84,15 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	if testMode {
 		service.UseTestCode("123456")
 	}
-	mockPayments := environment == "test" || os.Getenv("PAYMENT_PROVIDER") == "mock"
+	paymentProvider := env("PAYMENT_PROVIDER", "none")
+	if paymentProvider != "none" && paymentProvider != "mock" && paymentProvider != "vandar" && paymentProvider != "simulator" {
+		return nil, errors.New("unsupported PAYMENT_PROVIDER")
+	}
+	simulated := paymentProvider == "simulator"
+	if simulated && (environment != "test" || !testMode) {
+		return nil, errors.New("simulator requires isolated test SMS/database configuration")
+	}
+	mockPayments := (environment == "test" && !simulated) || paymentProvider == "mock"
 	if environment == "production" && mockPayments {
 		return nil, errors.New("mock payments are disabled in production")
 	}
@@ -85,41 +106,75 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		}
 	}
 	finance := &money.Store{DB: db, Origin: origin}
+	finance.ProviderPhone = func(ctx context.Context, actor int64) (string, error) {
+		p, e := service.Profile(ctx, identity.Session{Realm: "provider", Principal: actor})
+		return p.Phone, e
+	}
 	finance.PaymentsEnabled = os.Getenv("PAYMENTS_ENABLED") == "1"
 	finance.RefundsEnabled = os.Getenv("REFUNDS_ENABLED") == "1"
 	finance.PayoutsEnabled = os.Getenv("PAYOUTS_ENABLED") == "1"
 	finance.KYCEnabled = os.Getenv("KYC_ENABLED") == "1"
 	finance.SMSEnabled = os.Getenv("CAMPAIGNS_ENABLED") == "1"
+	if value, explicit := os.LookupEnv("SMS_CREDITS_ENABLED"); explicit && value != "" {
+		if value != "0" && value != "1" {
+			return nil, errors.New("SMS_CREDITS_ENABLED must be 0 or 1")
+		}
+		finance.SMSEnabled = value == "1"
+	}
 	if finance.PaymentsEnabled || finance.RefundsEnabled || finance.PayoutsEnabled || finance.KYCEnabled || finance.SMSEnabled || os.Getenv("VANDAR_API_KEY") != "" {
 		finance.Key, err = base64.StdEncoding.DecodeString(os.Getenv("FINANCE_KEY_B64"))
 		if err != nil || len(finance.Key) != 32 {
 			return nil, errors.New("FINANCE_KEY_B64 must contain 32 random bytes")
 		}
+		if bytes.Equal(finance.Key, key) {
+			return nil, errors.New("finance and auth encryption keys must differ")
+		}
 		if mockPayments {
 			return nil, errors.New("real finance cannot run with mock booking payments")
 		}
-		gateway := money.Vandar{APIKey: os.Getenv("VANDAR_API_KEY"), AccessToken: os.Getenv("VANDAR_ACCESS_TOKEN"), Business: os.Getenv("VANDAR_BUSINESS"), RefundAmountUnit: os.Getenv("VANDAR_REFUND_AMOUNT_UNIT")}
-		if gateway.APIKey == "" || gateway.AccessToken == "" || gateway.Business == "" {
-			return nil, errors.New("payment credentials and business are required")
+		if simulated {
+			finance.Gateway = money.Simulator{DB: db}
+		} else {
+			if db != nil {
+				var simulatedRows bool
+				if e := db.QueryRow(context.Background(), `SELECT EXISTS(SELECT 1 FROM money_simulator)`).Scan(&simulatedRows); e != nil {
+					return nil, e
+				}
+				if simulatedRows {
+					return nil, errors.New("live finance requires a database without simulated vendor records")
+				}
+			}
+			gateway := money.Vandar{APIKey: os.Getenv("VANDAR_API_KEY"), AccessToken: os.Getenv("VANDAR_ACCESS_TOKEN"), Business: os.Getenv("VANDAR_BUSINESS"), RefundAmountUnit: os.Getenv("VANDAR_REFUND_AMOUNT_UNIT")}
+			if gateway.APIKey == "" || gateway.AccessToken == "" || gateway.Business == "" {
+				return nil, errors.New("payment credentials and business are required")
+			}
+			if finance.RefundsEnabled && gateway.RefundAmountUnit != "rial" && gateway.RefundAmountUnit != "toman" {
+				return nil, errors.New("VANDAR_REFUND_AMOUNT_UNIT must be confirmed as rial or toman")
+			}
+			if os.Getenv("VANDAR_REFRESH_TOKEN") == "" {
+				return nil, errors.New("VANDAR_REFRESH_TOKEN is required for credential renewal")
+			}
+			gateway.TokenSource = finance.TokenSource(gateway.Business, gateway.AccessToken, os.Getenv("VANDAR_REFRESH_TOKEN"), gateway)
+			gateway.Wait = finance.GatewayQuota(gateway.Business)
+			finance.Gateway = gateway
 		}
-		if finance.RefundsEnabled && gateway.RefundAmountUnit != "rial" && gateway.RefundAmountUnit != "toman" {
-			return nil, errors.New("VANDAR_REFUND_AMOUNT_UNIT must be confirmed as rial or toman")
-		}
-		if os.Getenv("VANDAR_REFRESH_TOKEN") == "" {
-			return nil, errors.New("VANDAR_REFRESH_TOKEN is required for credential renewal")
-		}
-		gateway.TokenSource = finance.TokenSource(gateway.Business, gateway.AccessToken, os.Getenv("VANDAR_REFRESH_TOKEN"), gateway)
-		finance.Gateway = gateway
 	}
-	campaigns := &campaign.Store{Money: finance, Identity: service, Enabled: finance.SMSEnabled}
+	campaigns := &campaign.Store{Money: finance, Identity: service, Enabled: os.Getenv("CAMPAIGNS_ENABLED") == "1"}
 	if campaigns.Enabled && (os.Getenv("KAVENEGAR_CAMPAIGN_SENDER") == "" || os.Getenv("KAVENEGAR_API_KEY") == "") {
 		return nil, errors.New("approved campaign sender and key are required")
 	}
 	// Admission and recovery are separate. Existing submissions still need the
 	// configured key for status inquiry when new campaigns/credit sales are off.
-	if os.Getenv("KAVENEGAR_API_KEY") != "" {
-		campaigns.Sender = campaign.Kavenegar{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_CAMPAIGN_SENDER")}
+	if !simulated && os.Getenv("KAVENEGAR_API_KEY") != "" {
+		campaigns.Sender = campaign.Kavenegar{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_CAMPAIGN_SENDER"), Control: smsControl, AccountAlias: smsAccount}
 	}
+	if os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1" && (testMode || os.Getenv("KAVENEGAR_TRANSACTIONAL_SENDER") == "") {
+		return nil, errors.New("transactional SMS requires real SMS and approved transactional sender")
+	}
+	if !testMode && os.Getenv("KAVENEGAR_API_KEY") != "" {
+		auth.Notices = &notify.Store{Money: finance, Identity: service, Enabled: os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1", Transport: sms.Transport{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_TRANSACTIONAL_SENDER"), Purpose: "transactional", Control: smsControl, AccountAlias: smsAccount}}
+	}
+	auth.SMSCallbacks = os.Getenv("SMS_CALLBACK_ENABLED") == "1"
 	auth.Money = finance
 	auth.Campaign = campaigns
 	auth.Shop.RealPayments = finance.PaymentsEnabled && finance.RefundsEnabled
@@ -128,6 +183,9 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		if err != nil {
 			return nil, errors.New("invalid TRUSTED_PROXY_CIDR")
 		}
+	}
+	if err = configureAdmin(auth, db, key, sender); err != nil {
+		return nil, err
 	}
 	return auth, nil
 }

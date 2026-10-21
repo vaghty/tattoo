@@ -4656,7 +4656,14 @@
         "operationId": "getV1ProviderCampaignsAudience",
         "responses": {
           "200": {
-            "description": "Authoritative operation result"
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SMSAudiencePage"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid input"
@@ -4670,7 +4677,23 @@
           "503": {
             "description": "Unavailable or awaiting verification"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/provider/campaigns/{id}/estimate": {
@@ -5224,6 +5247,2132 @@
               "type": "string",
               "format": "date"
             }
+          }
+        ]
+      }
+    },
+    "/v1/provider/wallet/refunds": {
+      "post": {
+        "operationId": "providerWalletRefund",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyAmountInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/wallet/sms": {
+      "post": {
+        "operationId": "providerWalletSMS",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "state"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "paid"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "quantity"
+                ],
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "purchased",
+                      "earned"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/payments/{id}/simulate": {
+      "post": {
+        "operationId": "customerSimulatePayment",
+        "responses": {
+          "200": {
+            "description": "Simulation updated; poll authoritative payment status"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "settled",
+                      "failed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/payments/{id}/simulate": {
+      "post": {
+        "operationId": "providerSimulatePayment",
+        "responses": {
+          "200": {
+            "description": "Simulation updated; poll authoritative payment status"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "settled",
+                      "failed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/wallet/outgoing/{id}/cancel": {
+      "post": {
+        "operationId": "customerCancelOutgoing",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/wallet/outgoing/{id}/cancel": {
+      "post": {
+        "operationId": "providerCancelOutgoing",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/campaigns/{id}/recipients": {
+      "get": {
+        "operationId": "providerCampaignRecipients",
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SMSRecipientPage"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/campaigns/{id}/cancel": {
+      "post": {
+        "operationId": "providerCampaignCancel",
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cancelled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "cancelled"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/sms/credits": {
+      "get": {
+        "operationId": "providerSMSCredits",
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SMSCreditPage"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/sms/contact": {
+      "get": {
+        "operationId": "providerSMSContact",
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SMSContact"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "providerSMSContactSave",
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "saved": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "saved"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMSContact"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/appointments/{id}/sms": {
+      "get": {
+        "operationId": "providerAppointmentSMS",
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SMSAppointmentNotice"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/integrations/sms/status": {
+      "post": {
+        "operationId": "kavenegarStatusHint",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "messageid": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Hint accepted; authenticated inquiry determines state"
+          }
+        }
+      }
+    },
+    "/v1/provider/clients/{id}/contact": {
+      "patch": {
+        "operationId": "saveClientContact",
+        "description": "Provider-owned alias, phone and encrypted private profile. Does not change a customer login or another provider contact. If-Match is the client version; notes have an independent version.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientContactResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientContactInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/clients/import": {
+      "post": {
+        "operationId": "importClients",
+        "responses": {
+          "200": {
+            "description": "Persisted resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientImportResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientImportInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Insert-only, idempotent import of 1–100 contacts per request, at most 64 KiB JSON. Existing normalized mobile numbers, aliases, notes, archival state and SMS consent are preserved. Invalid rows return individual reasons. No account is created and no SMS is sent."
+      }
+    },
+    "/v1/provider/offers/templates": {
+      "get": {
+        "operationId": "offerTemplates",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OfferTemplate"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      }
+    },
+    "/v1/provider/offers": {
+      "get": {
+        "operationId": "listOffers",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createOffer",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferMutation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/offers/{id}": {
+      "get": {
+        "operationId": "getOffer",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "updateOffer",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferMutation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/offers/{id}/actions": {
+      "post": {
+        "operationId": "offerAction",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/offers/{id}/assignments": {
+      "get": {
+        "operationId": "offerAssignments",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferAssignmentList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "assignOffer",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceID"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferAssignInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/offers/{id}/assignments/{assignment}": {
+      "delete": {
+        "operationId": "revokeOfferAssignment",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceID"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/offers/{id}/redemptions": {
+      "get": {
+        "operationId": "offerRedemptions",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferRedemptionList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/offer-audience": {
+      "get": {
+        "operationId": "offerAudience",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferAudiencePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      }
+    },
+    "/v1/provider/offer-segments": {
+      "get": {
+        "operationId": "offerSegments",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OfferSegment"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "saveOfferSegment",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferSegment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferSegment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/clients/{id}/offers": {
+      "get": {
+        "operationId": "clientOffers",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferCustomerArea"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/offers/preview": {
+      "post": {
+        "operationId": "previewOffers",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferPricing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferPreviewInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/businesses/{username}/offers": {
+      "get": {
+        "operationId": "publicOffers",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferCards"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/offers": {
+      "get": {
+        "operationId": "myOffers",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferCustomerArea"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/v1/customer/offers/preferences": {
+      "put": {
+        "operationId": "saveOfferPreferences",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferPreferences"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferPreferences"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/offers/read": {
+      "post": {
+        "operationId": "readOfferNotices",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferReadResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferReadInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/offers/{id}/view": {
+      "post": {
+        "operationId": "viewOffer",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferViewResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/businesses/{username}/quote": {
+      "post": {
+        "operationId": "customerOfferQuote",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingQuote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/offers/{id}/performance": {
+      "get": {
+        "operationId": "offerPerformance",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferInsights"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/offers/configuration": {
+      "get": {
+        "operationId": "offerAdminConfiguration",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferConfiguration"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/offers/controls": {
+      "post": {
+        "operationId": "offerAdminControl",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferControlResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferControlInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/offers/{id}": {
+      "get": {
+        "operationId": "offerAdminInspect",
+        "responses": {
+          "200": {
+            "description": "Authoritative persisted promotion resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferInspection"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
           }
         ]
       }
@@ -6187,6 +8336,9 @@
           },
           "prepayment_rial": {
             "type": "string"
+          },
+          "offer_id": {
+            "type": "string"
           }
         },
         "required": [
@@ -6264,6 +8416,30 @@
           },
           "mock_payment": {
             "type": "boolean"
+          },
+          "original_rial": {
+            "type": "string"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "applied_offer": {
+            "$ref": "#/components/schemas/OfferSnapshot"
+          },
+          "eligible_offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferChoice"
+            }
+          },
+          "price_lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferPriceLine"
+            }
+          },
+          "customer_binding": {
+            "type": "string"
           }
         },
         "required": [
@@ -6844,6 +9020,9 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6902,6 +9081,14 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "settled_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "returned_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
           }
         },
         "required": [
@@ -6973,6 +9160,13 @@
             "type": "boolean"
           },
           "kyc_enabled": {
+            "type": "boolean"
+          },
+          "spending_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "sms_enabled": {
             "type": "boolean"
           }
         },
@@ -7217,6 +9411,9 @@
           "recovery_enabled": {
             "type": "boolean",
             "description": "Status inquiry adapter is configured independently of new-campaign admission."
+          },
+          "sales_enabled": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -7245,6 +9442,12 @@
           },
           "version": {
             "type": "integer"
+          },
+          "all_clients": {
+            "type": "boolean"
+          },
+          "search": {
+            "type": "string"
           }
         },
         "required": [
@@ -7453,6 +9656,41 @@
           "recorded_receipts_rial": {
             "type": "string",
             "pattern": "^[0-9]+$"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ClientProfile"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/ClientActivity"
+            }
+          },
+          "activity_truncated": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -7462,7 +9700,12 @@
           "last_visit",
           "next_visit",
           "completed_appointments",
-          "recorded_receipts_rial"
+          "recorded_receipts_rial",
+          "profile",
+          "created_at",
+          "updated_at",
+          "activity",
+          "activity_truncated"
         ],
         "additionalProperties": false
       },
@@ -7823,6 +10066,1901 @@
           "services_truncated"
         ],
         "additionalProperties": false
+      },
+      "SMSAudiencePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SMSAudience"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "SMSRecipient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "segments": {
+            "type": "integer"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "vendor_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "segments",
+          "error_code",
+          "vendor_status",
+          "submitted_at",
+          "accepted_at"
+        ]
+      },
+      "SMSRecipientPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SMSRecipient"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "SMSCreditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "available_delta": {
+            "type": "integer"
+          },
+          "reserved_delta": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "available_delta",
+          "reserved_delta",
+          "kind",
+          "reference",
+          "created_at"
+        ]
+      },
+      "SMSCreditPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SMSCreditEntry"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "SMSContact": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "SMSAppointmentNotice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "role",
+          "state",
+          "created_at",
+          "error_code"
+        ]
+      },
+      "ClientProfile": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "alternate_phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "birthday": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "email",
+          "alternate_phone",
+          "company",
+          "address",
+          "birthday",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "ClientContactInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ClientProfile"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "profile"
+        ],
+        "additionalProperties": false
+      },
+      "ClientContactResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "ClientActivity": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "ClientImportInput": {
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ClientContactInput"
+            }
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
+      "ClientImportItem": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "existing",
+              "duplicate",
+              "invalid"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid_name",
+              "invalid_phone",
+              "invalid_details"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ClientImportResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientImportItem"
+            }
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "existing": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duplicates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "created",
+          "existing",
+          "duplicates",
+          "invalid"
+        ],
+        "additionalProperties": false
+      },
+      "OfferDiscount": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "fixed"
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "cap_rial": {
+            "type": "string"
+          },
+          "minimum_rial": {
+            "type": "string"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferDiscountTier"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "cap_rial",
+          "minimum_rial"
+        ],
+        "additionalProperties": false
+      },
+      "OfferSchedule": {
+        "type": "object",
+        "properties": {
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "appointment_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "appointment_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopInterval"
+            }
+          },
+          "relative_days": {
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string",
+            "enum": [
+              "Asia/Tehran"
+            ]
+          }
+        },
+        "required": [
+          "starts_at",
+          "expires_at",
+          "appointment_from",
+          "appointment_until",
+          "weekdays",
+          "hours",
+          "relative_days",
+          "timezone"
+        ],
+        "additionalProperties": false
+      },
+      "OfferRule": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "FIRST_COMPLETED_VISIT",
+              "FIRST_ONLINE_BOOKING",
+              "COMPLETED_VISIT_COUNT",
+              "VISITS_WITHIN_PERIOD",
+              "MINIMUM_SPEND",
+              "TOTAL_HISTORICAL_SPEND",
+              "DAYS_SINCE_LAST_VISIT",
+              "CUSTOMER_IN_SEGMENT",
+              "CUSTOMER_EXPLICITLY_ASSIGNED",
+              "BIRTHDAY_WINDOW",
+              "ANNIVERSARY_WINDOW",
+              "SERVICE_INCLUDED",
+              "EMPLOYEE_INCLUDED",
+              "ADVANCE_BOOKING_DAYS",
+              "LAST_MINUTE_HOURS",
+              "ASSOCIATED_WITHIN_DAYS",
+              "MAX_CAPACITY_PERCENT",
+              "BUNDLE_SERVICES",
+              "RETURNING_CUSTOMER",
+              "APPOINTMENT_TOMORROW"
+            ]
+          },
+          "count": {
+            "type": "integer"
+          },
+          "maximum": {
+            "type": "integer"
+          },
+          "amount_rial": {
+            "type": "string"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "period": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "OfferReward": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "visits",
+              "monthly",
+              "spend",
+              "follow_up"
+            ]
+          },
+          "count": {
+            "type": "integer"
+          },
+          "amount_rial": {
+            "type": "string"
+          },
+          "valid_days": {
+            "type": "integer"
+          },
+          "repeat": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "amount_rial",
+          "valid_days",
+          "repeat"
+        ],
+        "additionalProperties": false
+      },
+      "OfferVisibility": {
+        "type": "object",
+        "properties": {
+          "public": {
+            "type": "boolean"
+          },
+          "profile": {
+            "type": "boolean"
+          },
+          "badge": {
+            "type": "boolean"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "services": {
+            "type": "boolean"
+          },
+          "booking": {
+            "type": "boolean"
+          },
+          "customer": {
+            "type": "boolean"
+          },
+          "badge_text": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "gift",
+              "seasonal",
+              "clock"
+            ]
+          }
+        },
+        "required": [
+          "public",
+          "profile",
+          "badge",
+          "featured",
+          "services",
+          "booking",
+          "customer",
+          "badge_text",
+          "style"
+        ],
+        "additionalProperties": false
+      },
+      "OfferDefinition": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "promotion",
+              "acquisition",
+              "loyalty",
+              "reactivation",
+              "scheduling",
+              "seasonal",
+              "creative"
+            ]
+          },
+          "template_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "paused",
+              "archived"
+            ]
+          },
+          "discount": {
+            "$ref": "#/components/schemas/OfferDiscount"
+          },
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excluded_service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "employee_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "assigned",
+              "segment",
+              "rules"
+            ]
+          },
+          "segment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferRule"
+            }
+          },
+          "any_of": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OfferRule"
+              }
+            }
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/OfferSchedule"
+          },
+          "per_customer_limit": {
+            "type": "integer"
+          },
+          "global_limit": {
+            "type": "integer"
+          },
+          "budget_rial": {
+            "type": "string"
+          },
+          "manual_selection": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "stacking": {
+            "type": "string",
+            "enum": [
+              "single"
+            ]
+          },
+          "cancellation_policy": {
+            "type": "string",
+            "enum": [
+              "restore",
+              "consume"
+            ]
+          },
+          "reward": {
+            "$ref": "#/components/schemas/OfferReward"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/OfferVisibility"
+          },
+          "notify": {
+            "type": "boolean"
+          },
+          "usage_period": {
+            "type": "string",
+            "enum": [
+              "lifetime",
+              "jalali_month",
+              "assignment"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "message",
+          "category",
+          "template_id",
+          "status",
+          "discount",
+          "service_ids",
+          "excluded_service_ids",
+          "employee_ids",
+          "audience",
+          "segment_ids",
+          "rules",
+          "any_of",
+          "schedule",
+          "per_customer_limit",
+          "global_limit",
+          "budget_rial",
+          "manual_selection",
+          "priority",
+          "stacking",
+          "cancellation_policy",
+          "reward",
+          "visibility",
+          "notify",
+          "usage_period"
+        ],
+        "additionalProperties": false
+      },
+      "OfferPerformance": {
+        "type": "object",
+        "properties": {
+          "views": {
+            "type": "integer"
+          },
+          "assignments": {
+            "type": "integer"
+          },
+          "reservations": {
+            "type": "integer"
+          },
+          "bookings": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "cancelled": {
+            "type": "integer"
+          },
+          "new_customers": {
+            "type": "integer"
+          },
+          "reactivated": {
+            "type": "integer"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "gross_rial": {
+            "type": "string"
+          },
+          "net_rial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "views",
+          "assignments",
+          "reservations",
+          "bookings",
+          "completed",
+          "cancelled",
+          "new_customers",
+          "reactivated",
+          "discount_rial",
+          "gross_rial",
+          "net_rial"
+        ],
+        "additionalProperties": false
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "business_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/OfferDefinition"
+          },
+          "effective_status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/OfferPerformance"
+          }
+        },
+        "required": [
+          "id",
+          "business_id",
+          "version",
+          "definition",
+          "effective_status",
+          "created_at",
+          "updated_at",
+          "performance"
+        ],
+        "additionalProperties": false
+      },
+      "OfferList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Offer"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "OfferMutation": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/OfferDefinition"
+          },
+          "client_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "definition",
+          "client_ids"
+        ],
+        "additionalProperties": false
+      },
+      "OfferTemplate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "needs_dates": {
+            "type": "boolean"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/OfferDefinition"
+          }
+        },
+        "required": [
+          "id",
+          "icon",
+          "title",
+          "description",
+          "enabled",
+          "needs_dates",
+          "definition"
+        ],
+        "additionalProperties": false
+      },
+      "OfferPriceLine": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "original_rial": {
+            "type": "string"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "final_rial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "original_rial",
+          "discount_rial",
+          "final_rial"
+        ],
+        "additionalProperties": false
+      },
+      "OfferSnapshot": {
+        "type": "object",
+        "properties": {
+          "offer_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "assignment_id": {
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/OfferDefinition"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferPriceLine"
+            }
+          }
+        },
+        "required": [
+          "offer_id",
+          "version",
+          "definition",
+          "discount_rial",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
+      "OfferChoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "discount_rial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "discount_rial"
+        ],
+        "additionalProperties": false
+      },
+      "OfferPricing": {
+        "type": "object",
+        "properties": {
+          "original_rial": {
+            "type": "string"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "total_rial": {
+            "type": "string"
+          },
+          "deposit_rial": {
+            "type": "string"
+          },
+          "applied_offer": {
+            "$ref": "#/components/schemas/OfferSnapshot"
+          },
+          "eligible_offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferChoice"
+            }
+          },
+          "price_lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferPriceLine"
+            }
+          }
+        },
+        "required": [
+          "original_rial",
+          "discount_rial",
+          "total_rial",
+          "deposit_rial",
+          "eligible_offers",
+          "price_lines"
+        ],
+        "additionalProperties": false
+      },
+      "OfferAssignment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "client_id",
+          "client_name",
+          "kind",
+          "created_at",
+          "expires_at",
+          "revoked_at"
+        ],
+        "additionalProperties": false
+      },
+      "OfferAssignmentList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferAssignment"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "OfferRedemption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "booking_id": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "gross_rial": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/OfferSnapshot"
+          }
+        },
+        "required": [
+          "id",
+          "booking_id",
+          "client_id",
+          "client_name",
+          "state",
+          "discount_rial",
+          "gross_rial",
+          "created_at",
+          "snapshot"
+        ],
+        "additionalProperties": false
+      },
+      "OfferRedemptionList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferRedemption"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "OfferCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "business_id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "business_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/OfferDiscount"
+          },
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excluded_service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/OfferVisibility"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": "integer"
+          },
+          "target": {
+            "type": "integer"
+          },
+          "service_prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferPriceLine"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "business_id",
+          "username",
+          "business_name",
+          "name",
+          "description",
+          "message",
+          "status",
+          "discount",
+          "service_ids",
+          "excluded_service_ids",
+          "expires_at",
+          "conditions",
+          "visibility",
+          "private",
+          "remaining",
+          "progress",
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "OfferCards": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferCard"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "OfferPreferences": {
+        "type": "object",
+        "properties": {
+          "birthday": {
+            "type": "string"
+          },
+          "notifications": {
+            "type": "boolean"
+          },
+          "measurements": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "birthday",
+          "notifications",
+          "measurements"
+        ],
+        "additionalProperties": false
+      },
+      "OfferNotice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "offer_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "offer_id",
+          "title",
+          "kind",
+          "created_at",
+          "read_at"
+        ],
+        "additionalProperties": false
+      },
+      "OfferCustomerHistory": {
+        "type": "object",
+        "properties": {
+          "offer_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "business_name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "booking_id": {
+            "type": "string"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "booking_accessible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "offer_id",
+          "name",
+          "business_name",
+          "username",
+          "booking_id",
+          "discount_rial",
+          "state",
+          "created_at",
+          "booking_accessible"
+        ],
+        "additionalProperties": false
+      },
+      "OfferCustomerArea": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferCard"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferCustomerHistory"
+            }
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferNotice"
+            }
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/OfferPreferences"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "history",
+          "notifications",
+          "preferences",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "OfferAudienceClient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "active_offers": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "completed",
+          "active_offers"
+        ],
+        "additionalProperties": false
+      },
+      "OfferAudiencePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferAudienceClient"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "OfferSegment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "client_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "count",
+          "client_ids"
+        ],
+        "additionalProperties": false
+      },
+      "OfferAction": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "pause",
+              "resume",
+              "archive",
+              "duplicate"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "OfferAssignInput": {
+        "type": "object",
+        "properties": {
+          "client_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "client_ids"
+        ],
+        "additionalProperties": false
+      },
+      "OfferReadInput": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "OfferReadResult": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "read"
+        ],
+        "additionalProperties": false
+      },
+      "OfferViewResult": {
+        "type": "object",
+        "properties": {
+          "recorded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded"
+        ],
+        "additionalProperties": false
+      },
+      "OfferPreviewInput": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/QuoteInput"
+          }
+        },
+        "required": [
+          "client_id",
+          "quote"
+        ],
+        "additionalProperties": false
+      },
+      "OfferDiscountTier": {
+        "type": "object",
+        "properties": {
+          "minimum_rial": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "minimum_rial",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "OfferServicePerformance": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "discount_rial": {
+            "type": "string"
+          },
+          "gross_rial": {
+            "type": "string"
+          },
+          "net_rial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "name",
+          "completed",
+          "discount_rial",
+          "gross_rial",
+          "net_rial"
+        ],
+        "additionalProperties": false
+      },
+      "OfferInsights": {
+        "type": "object",
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/OfferPerformance"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferServicePerformance"
+            }
+          },
+          "completed_customers": {
+            "type": "integer"
+          },
+          "customers_returned": {
+            "type": "integer"
+          },
+          "views_measured": {
+            "type": "boolean"
+          },
+          "attribution": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "totals",
+          "services",
+          "completed_customers",
+          "customers_returned",
+          "views_measured",
+          "attribution"
+        ],
+        "additionalProperties": false
+      },
+      "OfferControls": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "fixed_enabled": {
+            "type": "boolean"
+          },
+          "max_percentage": {
+            "type": "integer"
+          },
+          "default_customer_limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "fixed_enabled",
+          "max_percentage",
+          "default_customer_limit"
+        ],
+        "additionalProperties": false
+      },
+      "OfferControlInput": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "configure",
+              "template",
+              "disable"
+            ]
+          },
+          "offer_id": {
+            "type": "string"
+          },
+          "template_id": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "controls": {
+            "$ref": "#/components/schemas/OfferControls"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "OfferConfiguration": {
+        "type": "object",
+        "properties": {
+          "controls": {
+            "$ref": "#/components/schemas/OfferControls"
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferTemplate"
+            }
+          }
+        },
+        "required": [
+          "controls",
+          "templates"
+        ],
+        "additionalProperties": false
+      },
+      "OfferControlResult": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "OfferInspection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "business_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "template_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/OfferDiscount"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/OfferSchedule"
+          },
+          "rule_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/OfferPerformance"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "resource_id": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "resource_id",
+                "created_at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "business_id",
+          "name",
+          "category",
+          "template_id",
+          "status",
+          "version",
+          "discount",
+          "schedule",
+          "rule_types",
+          "created_at",
+          "updated_at",
+          "performance",
+          "events"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -7845,6 +11983,16 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "provider_refresh"
+      },
+      "adminSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Secure-vaghty_admin"
+      },
+      "adminDevice": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Secure-vaghty_admin_device"
       }
     }
   },

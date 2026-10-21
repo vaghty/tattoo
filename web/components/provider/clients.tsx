@@ -11,11 +11,13 @@ import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 const ClientEditor = dynamic(() => import('./client-editor').then(m => m.ClientEditor), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن فرم مشتری…"/> });
 const ClientDetail = dynamic(() => import('./client-detail').then(m => m.ClientDetail), { ssr: false, loading: () => <LoadingPanel label="در حال باز کردن پروندهٔ مشتری…"/> });
+const ContactImport = dynamic(() => import('./contact-import').then(m => m.ContactImport), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن ورود مخاطب‌ها…"/> });
 export function ClientsScreen() { return <ProviderGate title="مشتری‌های تو" active="/provider/clients/">{ctx => <Clients ctx={ctx}/>}</ProviderGate>; }
 function Clients({ ctx }: { ctx: ProviderContext }) {
   const [list, setList] = useState<ShopClients>({ items: [], next_cursor: '' }), [loading, setLoading] = useState(true), [error, setError] = useState<Error | null>(null);
   const [editing, setEditing] = useState<ShopClient | null>(null), [search, setSearch] = useState(''), [saved, setSaved] = useState(false), [showArchived, setShowArchived] = useState(false);
   const [detailID, setDetailID] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const read = useRef<AbortController | null>(null);
   const load = useCallback(async (cursor = '') => {
     if (!ctx.workspace.id) { setLoading(false); return; }
@@ -37,6 +39,7 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
   const visible = list.items.filter(c => showArchived || !c.archived);
   if (!ctx.workspace.id) return <div className="empty-workspace"><Users/><h2>اول مشخصات آرایشگاه را ذخیره کن</h2><Button asChild><Link href="/provider/setup/">تکمیل آرایشگاه</Link></Button></div>;
   return <><div className="section-toolbar"><p>شماره و نام مشتری، کنار دفتر نوبتت. این فهرست فقط برای خودت است.</p><Button onClick={() => { setEditing({ id: '', name: '', phone: '', version: 1, archived: false }); setSaved(false); }}><Plus size={18}/>افزودن مشتری</Button></div>
+    <div className="action-row"><Button variant="outline" onClick={() => setImporting(true)}>وارد کردن مخاطب‌ها</Button></div>
     <div className="action-row"><Button variant="outline" disabled={loading} onClick={() => void load()}>تازه‌سازی فهرست</Button><label className="toggle-label"><input type="checkbox" checked={showArchived} onChange={e => { read.current?.abort(); read.current = null; setList({ items: [], next_cursor: '' }); setLoading(true); setShowArchived(e.target.checked); }}/>نمایش بایگانی</label></div>
     <RequestState error={error} retry={() => void load()}/>{saved ? <p role="status" className="saved-banner">مشتری ذخیره شد.</p> : null}
     <label className="client-search">جست‌وجو در همهٔ مشتری‌ها<input type="search" maxLength={100} value={search} onChange={e => { read.current?.abort(); read.current = null; setList({ items: [], next_cursor: '' }); setLoading(true); setSearch(e.target.value); }} placeholder="نام یا شمارهٔ کامل موبایل"/></label>
@@ -46,6 +49,7 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
     {loading && !visible.length ? <Skeleton label="در حال خواندن مشتری‌ها…"/> : null}
     {list.next_cursor ? <Button variant="outline" disabled={loading} onClick={() => void load(list.next_cursor)}>مشتری‌های بیشتر</Button> : null}
     {editing ? <ClientEditor key={editing.id || 'new'} client={editing} api={ctx.api} onClose={() => setEditing(null)} onSaved={savedClient} onRefresh={() => { setEditing(null); void load(); }}/> : null}
-    {detailID ? <ClientDetail key={detailID} id={detailID} ctx={ctx} onClose={() => setDetailID(null)}/> : null}
+    {detailID ? <ClientDetail key={detailID} id={detailID} ctx={ctx} onClose={() => setDetailID(null)} onChanged={() => void load()}/> : null}
+    {importing ? <ContactImport ctx={ctx} onClose={() => setImporting(false)} onChanged={() => void load()}/> : null}
   </>;
 }

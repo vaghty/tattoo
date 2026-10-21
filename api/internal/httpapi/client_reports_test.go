@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -149,6 +150,59 @@ func TestClientReportsHTTPRealSessionsAndBoundaries(t *testing.T) {
 	for _, path := range []string{"/v1/provider/reports?from=2026-01-01&from=2026-02-01&to=2026-03-01", "/v1/provider/reports?from=2026-01-01&to=2027-01-02", base + "/appointments?cursor=a&cursor=b"} {
 		if w = request("GET", path, "", owner, "", "", "", ""); w.Code != 400 {
 			t.Fatal(path, w.Code)
+		}
+	}
+	contactBody := `{"name":"نام مخصوص دفتر","phone":"09121234567","profile":{"email":"client@example.test","description":"private details"}}`
+	importBody := `{"contacts":[{"name":"مخاطب واردشده","phone":"09127654321","profile":{"description":"from contacts"}}]}`
+	for _, action := range []struct{ method, path, body string }{
+		{"PATCH", base + "/contact", contactBody},
+		{"POST", "/v1/provider/clients/import", importBody},
+	} {
+		for _, test := range []struct {
+			session      identity.Session
+			origin, csrf string
+			status       int
+		}{
+			{identity.Session{}, "https://app.test", "", 401},
+			{customer, "https://app.test", customer.CSRF, 401},
+			{owner, "https://evil.test", owner.CSRF, 403},
+			{owner, "https://app.test", "wrong", 403},
+		} {
+			w = request(action.method, action.path, action.body, test.session, test.origin, test.csrf, `"1"`, identity.NewID("key"))
+			if w.Code != test.status {
+				t.Fatal("contact boundary", action.path, w.Code, w.Body.String())
+			}
+		}
+	}
+	if w = request("PATCH", base+"/contact", contactBody, other, "https://app.test", other.CSRF, `"1"`, identity.NewID("key")); w.Code != 404 {
+		t.Fatal("foreign profile edit", w.Code)
+	}
+	if w = request("PATCH", base+"/contact", `{"name":"x","phone":"09121234567"}`, owner, "https://app.test", owner.CSRF, `"1"`, identity.NewID("key")); w.Code != 400 {
+		t.Fatal("missing profile must not clear details", w.Code)
+	}
+	if w = request("POST", "/v1/provider/clients/import", `{"contacts":[],"business_id":"foreign"}`, owner, "https://app.test", owner.CSRF, "", identity.NewID("key")); w.Code != 400 {
+		t.Fatal("tenant input accepted", w.Code)
+	}
+	if w = request("POST", "/v1/provider/clients/import", `{"contacts":[{"name":"`+strings.Repeat("x", 66000)+`","phone":"09121234567"}]}`, owner, "https://app.test", owner.CSRF, "", identity.NewID("key")); w.Code != 413 {
+		t.Fatal("oversized import", w.Code)
+	}
+	for _, action := range []struct{ method, path, body string }{{"PATCH", base + "/contact", contactBody}, {"POST", "/v1/provider/clients/import", importBody}} {
+		key := identity.NewID("key")
+		w = request(action.method, action.path, action.body, owner, "https://app.test", owner.CSRF, `"1"`, key)
+		if w.Code != 200 {
+			t.Fatal("contact action", action.path, w.Code, w.Body.String())
+		}
+		var first any
+		if err = json.Unmarshal(w.Body.Bytes(), &first); err != nil {
+			t.Fatal(err)
+		}
+		w = request(action.method, action.path, action.body, owner, "https://app.test", owner.CSRF, `"1"`, key)
+		var replay any
+		if err = json.Unmarshal(w.Body.Bytes(), &replay); err != nil {
+			t.Fatal(err)
+		}
+		if w.Code != 200 || !reflect.DeepEqual(replay, first) {
+			t.Fatal("HTTP command replay", w.Code, w.Body.String())
 		}
 	}
 }

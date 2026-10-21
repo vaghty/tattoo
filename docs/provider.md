@@ -75,3 +75,12 @@ cards, recorded receipts, profile views, and shortcuts. Booking, moving,
 cancelling, and starting/completing services use the existing provider API.
 Customer authentication remains isolated in the backend; this login UI does
 not offer customer sign-in.
+
+### Contact import and richer client records — 2026-10-21
+
+Providers can import phone contacts or UTF-8 CSV/vCard files, including people
+without accounts. Imports preserve existing aliases/notes/archive/consent and
+recover partial requests without creating duplicates. The details popup now
+edits provider-owned contact fields and descriptions, alongside private notes,
+appointment history and recent record activity. See [client contacts](client-contacts.md)
+for supported formats, limits, migration 034 and verification.

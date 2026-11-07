@@ -80,7 +80,25 @@ func (s Store) Tick(ctx context.Context, job *postgres.Job) error {
 				return e
 			}
 		}
-		if _, e = tx.Exec(ctx, `INSERT INTO offer_notifications(business_id,assignment_id,client_id,kind) SELECT a.business_id,a.id,a.client_id,'expiring' FROM offer_assignments a JOIN offers o ON o.id=a.offer_id JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id JOIN offer_customer_preferences p ON p.contact_key=c.phone_key WHERE a.business_id=$1 AND p.notifications AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp() AND a.expires_at<=clock_timestamp()+interval '24 hours' AND o.status='active' AND (o.definition->>'notify')::boolean AND NOT EXISTS(SELECT 1 FROM offer_redemptions r WHERE r.assignment_id=a.id AND r.state IN ('redeemed','completed','cancelled')) AND (SELECT count(*) FROM offer_notifications n WHERE n.business_id=a.business_id AND n.client_id=a.client_id AND n.created_at>=date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran')<3 ON CONFLICT DO NOTHING`, in.Business); e != nil {
+		// Rank the whole batch before inserting: a count predicate on INSERT SELECT
+		// alone sees the same pre-insert count for every row and exceeds the cap.
+		// Business locking serializes this with assignment delivery and other ticks.
+		if _, e = tx.Exec(ctx, `WITH pending AS (
+ SELECT a.business_id,a.id,a.client_id,
+ row_number() OVER(PARTITION BY a.client_id ORDER BY a.expires_at,a.id) ordinal,
+ (SELECT count(*) FROM offer_notifications n WHERE n.business_id=a.business_id AND n.client_id=a.client_id AND n.created_at>=date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Tehran') AT TIME ZONE 'Asia/Tehran') delivered
+ FROM offer_assignments a JOIN offers o ON o.id=a.offer_id
+ JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id AND c.phone_key=a.contact_key AND NOT c.archived
+ JOIN offer_customer_preferences p ON p.contact_key=c.phone_key
+ WHERE a.business_id=$1 AND p.notifications AND a.revoked_at IS NULL AND a.available_at<=clock_timestamp()
+ AND a.expires_at>clock_timestamp() AND a.expires_at<=clock_timestamp()+interval '24 hours'
+ AND o.id=ANY($2::text[]) AND (o.definition->>'notify')::boolean
+ AND (NOT o.public_visible OR EXISTS(SELECT 1 FROM sms_permissions sp WHERE sp.business_id=c.business_id AND sp.phone_key=c.phone_key AND sp.consent AND NOT sp.opted_out))
+ AND NOT EXISTS(SELECT 1 FROM offer_redemptions r WHERE r.assignment_id=a.id AND r.state IN ('redeemed','completed','cancelled'))
+ AND NOT EXISTS(SELECT 1 FROM offer_notifications n WHERE n.assignment_id=a.id AND n.kind='expiring')
+ ) INSERT INTO offer_notifications(business_id,assignment_id,client_id,kind)
+ SELECT business_id,id,client_id,'expiring' FROM pending WHERE ordinal<=GREATEST(0,3-delivered)
+ ON CONFLICT DO NOTHING`, in.Business, offerIDs(list)); e != nil {
 			return e
 		}
 		next := now.Add(time.Hour)
@@ -94,4 +112,12 @@ func (s Store) Tick(ctx context.Context, job *postgres.Job) error {
 		payload, _ := json.Marshal(map[string]string{"business_id": in.Business, "cursor": cursor, "cycle": cycle})
 		return postgres.Enqueue(ctx, tx, "offers.tick", fmt.Sprintf("offers:tick:%s:%s:%s", in.Business, cycle, cursor), payload, next)
 	})
+}
+
+func offerIDs(list []Offer) []string {
+	ids := make([]string, len(list))
+	for i, o := range list {
+		ids[i] = o.ID
+	}
+	return ids
 }

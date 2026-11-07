@@ -14,6 +14,13 @@ export function DialogContent({ className, children, ref, ...props }: React.Comp
   const content = React.useRef<HTMLDivElement>(null);
   const close = React.useRef<HTMLButtonElement>(null);
   const drag = React.useRef<{ start: number; offset: number } | null>(null);
+  const setContentRef = React.useCallback<React.RefCallback<HTMLDivElement>>(node => {
+    content.current = node;
+    if (typeof ref === 'function') {
+      const cleanup = ref(node);
+      if (typeof cleanup === 'function') return () => { content.current = null; cleanup(); };
+    } else if (ref) ref.current = node;
+  }, [ref]);
   function settle() {
     const panel = content.current;
     if (!panel) return;
@@ -21,11 +28,7 @@ export function DialogContent({ className, children, ref, ...props }: React.Comp
     panel.classList.add('sheet-settling');
     panel.style.transform = '';
   }
-  return <Primitive.Portal><Primitive.Overlay className="app-dialog-overlay" /><Primitive.Content dir="rtl" className={cn("app-dialog", className)} {...props} ref={node => {
-    content.current = node;
-    if (typeof ref === 'function') ref(node);
-    else if (ref) ref.current = node;
-  }}><button type="button" className="sheet-handle" aria-label="بستن پنجره" onClick={event => {
+  return <Primitive.Portal><Primitive.Overlay className="app-dialog-overlay" /><Primitive.Content dir="rtl" className={cn("app-dialog", className)} {...props} ref={setContentRef}><button type="button" className="sheet-handle" aria-label="بستن پنجره" onClick={event => {
     // A swipe requests the same guarded close as Escape and the close button.
     if (drag.current?.offset && drag.current.offset > 6) { event.preventDefault(); drag.current = null; return; }
     close.current?.click();

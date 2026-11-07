@@ -9,8 +9,8 @@ async function exported(page: Page, tenantEnabled = false) {
     if (url.pathname.startsWith('/v1/')) return route.fallback();
     if (url.origin !== 'http://127.0.0.1:3000') return route.abort();
     const suffix = url.pathname.endsWith('/') ? (route.request().headers().rsc ? 'index.txt' : 'index.html') : '';
-    const file = resolve('out', '.' + decodeURIComponent(url.pathname) + suffix);
-    if (!file.startsWith(resolve('out') + '/')) return route.abort();
+    const file = resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out', '.' + decodeURIComponent(url.pathname) + suffix);
+    if (!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out') + '/')) return route.abort();
     try {
       let body = await readFile(file);
       if (tenantEnabled && extname(file) === '.html') body = Buffer.from(body.toString().replace('</head>', '<script type="application/json" id="vaghty-site">{"apex_origin":"https://vaghty.com","tenant_base_domain":"vaghty.com","request_origin":"https://vaghty.com","tenant":false}</script></head>'));
@@ -267,4 +267,65 @@ for (const width of [320, 430, 1280]) test(`photographic landing is readable in 
   expect(style.surface).not.toBe('rgb(255, 255, 255)'); expect(style.color).not.toBe(style.surface);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('landing-dark-' + width + '.png'), fullPage: true, animations: 'disabled' });
+});
+
+for (const width of [320, 390, 430]) test(`mobile first impression and complete demo stay usable at ${width}px`, async ({ page }, info) => {
+  await exported(page); await anonymous(page); await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const writes: string[] = [], errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => { if (request.url().includes('/v1/') && request.method() !== 'GET') writes.push(request.url()); });
+  await page.goto('/landing/'); await page.evaluate(() => document.fonts.ready);
+  const photos = page.locator('.mkt-hero .mkt-poster-photos');
+  await expect.poll(() => photos.locator('img').evaluateAll(images => images.length === 3 && images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  const photoBox = (await photos.boundingBox())!, serviceBox = (await page.locator('.mkt-hero .mkt-poster-service').boundingBox())!;
+  expect(photoBox.y + photoBox.height).toBeLessThan(900);
+  expect(photoBox.y + photoBox.height).toBeLessThanOrEqual(serviceBox.y);
+  await page.screenshot({ path: info.outputPath('hero-mobile-' + width + '.png'), animations: 'disabled' });
+  for (const control of [page.locator('.mkt-header .theme-toggle'), page.locator('.mkt-header .mkt-login')]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.locator('.mkt-hero').getByRole('link', { name: 'دیدن رزرو نمونه' }).click();
+  const demo = page.locator('.profile-stage'); await expect(demo).toBeVisible();
+  for (const control of await demo.locator('.profile-top button, .profile-tabs button, .demo-counts button').all()) {
+    const box = (await control.boundingBox())!; expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await demo.locator('.post-grid button').first().click();
+  const media = page.getByRole('dialog'); await expect(media.locator('img')).toBeVisible();
+  expect((await media.boundingBox())!.width).toBeLessThanOrEqual(width);
+  await page.keyboard.press('Escape'); await expect(demo.locator('.post-grid button').first()).toBeFocused();
+  await demo.getByRole('tab', { name: 'خدمات', exact: true }).click();
+  await demo.getByRole('button', { name: 'انتخاب زمان', exact: true }).click();
+  await demo.locator('.time-options button').first().click(); await demo.getByRole('button', { name: 'دیدن جزئیات رزرو' }).click();
+  await page.getByRole('button', { name: 'پایان تجربهٔ آزمایشی' }).click();
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'ساخت صفحهٔ رایگان' })).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(writes).toEqual([]); expect(errors).toEqual([]);
+});
+
+test('mobile account menu keeps its full accessible name and stays within the screen', async ({ page }) => {
+  await exported(page); await marketingSession(page, 'published'); await page.setViewportSize({ width: 320, height: 740 });
+  const name = 'آراد رحیمی، آرایشگر و صاحب استودیو';
+  await page.route('**/v1/provider/profile', route => route.fulfill({ json: { id: 'provider-a', realm: 'provider', name, phone: '+989120000000', version: 1, csrf_token: 'fixture', memberships: [] } }));
+  await page.goto('/landing/');
+  const account = page.getByRole('button', { name: 'حساب ' + name, exact: true }); await expect(account).toBeVisible();
+  expect((await account.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await account.click(); await expect(page.getByRole('navigation', { name: 'حساب کاربری' })).toBeVisible();
+  const popup = (await page.locator('.mkt-account .profile-popover').boundingBox())!;
+  expect(popup.x).toBeGreaterThanOrEqual(0); expect(popup.x + popup.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press('Escape'); await expect(account).toBeFocused();
+  await expect(page.locator('.mkt-header a[href^="/login/"]')).toHaveCount(0);
+});
+
+test('a failed demo download retains the poster and can be retried without reloading', async ({ page }) => {
+  await exported(page); await anonymous(page); await page.setViewportSize({ width: 390, height: 700 });
+  const scripts = new Set<string>();
+  page.on('request', request => { if (request.resourceType() === 'script') scripts.add(new URL(request.url()).pathname); });
+  await page.goto('/landing/');
+  await expect(page.locator('.mkt-hero [data-marketing-primary]')).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
+  const initial = new Set(scripts); let fail = true;
+  await page.route('**/_next/static/chunks/*.js', route => fail && !initial.has(new URL(route.request().url()).pathname) ? route.abort() : route.fallback());
+  await page.locator('#demo').scrollIntoViewIfNeeded();
+  await expect(page.locator('#demo').getByRole('alert')).toContainText('پیش‌نمایش آماده نشد');
+  await expect(page.locator('#demo .mkt-poster')).toBeVisible();
+  fail = false; await page.getByRole('button', { name: 'تلاش دوبارهٔ پیش‌نمایش' }).click();
+  await expect(page.locator('.profile-stage .post-grid button')).toHaveCount(6);
 });

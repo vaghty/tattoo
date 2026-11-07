@@ -129,6 +129,22 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
 .auth-panel .test-notice { font-size: 14px; }
 .theme-toggle { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--border); border-radius: 50%; color: var(--muted-foreground); background: var(--card); }
 .theme-toggle:hover { background: var(--muted); color: var(--foreground); }
+.theme-icon { display: grid; place-items: center; width: 19px; height: 19px; }
+.appearance-settings { padding-block: 24px; border: 0; border-top: 1px solid var(--border); min-width: 0; }
+.appearance-settings legend { float: inline-start; width: 100%; font-size: 17px; font-weight: 750; margin-bottom: 6px; }
+.appearance-settings>p { clear: both; color: var(--muted-foreground); font-size: 13px; margin-bottom: 16px; line-height: 1.9; }
+.appearance-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.appearance-settings .appearance-option { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 76px; border: 1px solid var(--input); border-radius: 12px; padding: 12px 6px; background: var(--background); font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; }
+.appearance-option[data-selected=true] { border-color: var(--primary); background: var(--accent); color: var(--accent-foreground); box-shadow: inset 0 0 0 1px var(--primary); }
+.appearance-option:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 3px; }
+.appearance-option:active { background: var(--secondary); }
+
+/* Only color materials move during a theme switch; geometry and focus stay put. */
+:root[data-theme-transition],:root[data-theme-transition] :where(body,.app-shell,.app-header,.provider-header,.provider-sidebar,.provider-content,.page-heading,.client-surface,.client-topbar,.business-page,.business-header,.business-tabs,.business-service-chips button,.booking-footer,.customer-nav,.profile-popover,.app-dialog:not(.sheet-dragging),.marketing,.mkt-header,.money-card,.booking-service,.booking-details,.dh-next,.dh-agenda,.dh-money,.dh-capacity,.dh-reach,.editor-sheet,.social-profile,.appearance-option,.theme-toggle,input,select,textarea) {
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+}
+:root[data-theme-transition] .theme-icon { animation: theme-icon-in 120ms var(--ease-out); }
+@keyframes theme-icon-in { from { opacity: .5; transform: scale(.8); } to { opacity: 1; transform: none; } }
 
 /* Active destination has a stable shape; feedback never delays navigation. */
 .customer-nav { padding-bottom: max(6px, env(safe-area-inset-bottom)); box-shadow: 0 -2px 16px -12px var(--scrim); }
@@ -180,4 +196,6 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
   [data-slot=button]:active:not(:disabled) { transform: none; }
   .customer-nav a::before,.app-dialog.sheet-settling { transition: none; }
   .app-dialog,.app-dialog-overlay { animation: none !important; }
+  :root[data-theme-transition],:root[data-theme-transition] * { transition: none !important; }
+  .theme-icon { animation: none !important; }
 }

@@ -25,8 +25,8 @@ async function fixture(page:Page){
       return send({code:'request.not_found',message:'پیدا نشد',request_id:'fixture'},404);
     }
     let assetPath=path==='/'?'/business/':path;
-    const file=resolve('out','.'+assetPath+(assetPath.endsWith('/')?'index.html':''));
-    if(!file.startsWith(resolve('out')+'/'))return route.abort();
+    const file=resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out','.'+assetPath+(assetPath.endsWith('/')?'index.html':''));
+    if(!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out')+'/'))return route.abort();
     const types:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.txt':'text/plain'};
     try{
       let body=await readFile(file);

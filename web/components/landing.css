@@ -6,7 +6,7 @@
 .profile-window{background:var(--card);border:1px solid var(--border);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-raised)}
 .profile-top{display:flex;align-items:center;justify-content:space-between;padding:5px 12px 5px 18px;border-bottom:1px solid var(--border);font-size:13px}
 .profile-top>div{display:flex}
-.profile-top [data-slot=button]{width:40px;min-height:40px;height:40px;padding:0;border-radius:50%}
+.profile-top [data-slot=button]{width:44px;min-width:44px;min-height:44px;height:44px;padding:0;border-radius:50%}
 .profile-info{display:flex;gap:16px;align-items:center;padding:20px 18px 16px}
 .avatar-ring{padding:3px;border:2px solid var(--primary);border-radius:50%;width:78px;height:78px;flex:none}
 .avatar-ring .sample-photo{border-radius:50%}
@@ -15,7 +15,7 @@
 .profile-info>div>span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted-foreground);margin-top:4px}
 .demo-counts{display:flex;justify-content:space-around;align-items:center;gap:8px;margin:0 18px 16px;padding-block:12px;border-block:1px solid var(--border);font-size:12px;color:var(--muted-foreground)}
 .demo-counts b{font-size:15px;color:var(--foreground);margin-inline-end:4px}
-.demo-counts button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;color:var(--primary)}
+.demo-counts button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;color:var(--primary)}
 .profile-actions{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;padding:0 18px 12px}
 .profile-actions [data-slot=button]{font-size:12px;min-height:46px;padding:10px}
 .stories{display:flex;gap:20px;padding:6px 18px 18px}
@@ -29,7 +29,7 @@
 .post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .post-grid>button{position:relative;overflow:hidden;text-align:start;min-width:0}
 .post-grid>button>span{position:absolute;inset-inline:0;bottom:0;padding:24px 6px 7px;color:white;background:linear-gradient(transparent,#000b);font-size:10px;line-height:1.8}
-.demo-hint{font-size:11px;line-height:1.9;color:var(--muted-foreground);padding:12px;text-align:center}
+.demo-hint{font-size:12px;line-height:1.9;color:var(--muted-foreground);padding:12px;text-align:center}
 .service-list,.calendar-panel{padding:18px}
 .panel-caption{font-size:13px;color:var(--muted-foreground);margin-bottom:14px}
 .service-row{width:100%;display:flex;gap:10px;align-items:center;padding:14px 10px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;min-height:68px}
@@ -48,7 +48,7 @@
 .time-options button{border:1px solid var(--border);border-radius:9px;font-size:14px;min-height:44px}
 .copy-notice{font-size:12px;text-align:center;padding:8px;color:var(--green)}
 .demo-booking-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px;font-size:11px;color:var(--muted-foreground)}
-.demo-booking-progress button{min-height:36px;text-decoration:underline;text-underline-offset:4px}
+.demo-booking-progress button{min-height:44px;text-decoration:underline;text-underline-offset:4px}
 .demo-booking-progress [aria-current]{color:var(--primary);font-weight:700}
 .demo-empty{display:grid;justify-items:center;gap:16px;padding:30px 10px;font-size:14px;color:var(--muted-foreground)}
 .demo-about{padding:18px;font-size:13px}.demo-about>.sample-photo{border-radius:12px;max-height:220px}.demo-about>.sample-photo img{aspect-ratio:1.8;object-position:center 65%!important}.demo-about h4{font-size:17px;font-weight:750;margin-block:18px 8px}.demo-about p{color:var(--muted-foreground)}.demo-about dl>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--border);padding-block:12px}

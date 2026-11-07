@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 import fcntl
 import http.client
+import importlib.util
 import json
 import math
 import os
@@ -170,6 +171,10 @@ def run_service(name, stopping):
             'AUTH_KEY_B64': 'YmFyYmVycy1sb2NhbC10ZXN0LWtleS0wMDAwMDAwMDA=',
             'TRUSTED_PROXY_CIDR': '', 'STATIC_DIR': str(ROOT / 'web/out'),
         })
+        spec = importlib.util.spec_from_file_location('admin_environment', ROOT / 'admin/scripts/environment.py')
+        admin_environment = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(admin_environment)
+        admin_development = admin_environment.load_development(env)
         binary = str(STATE / 'backend')
         previous = None
         while not stopping.is_set():
@@ -182,6 +187,8 @@ def run_service(name, stopping):
                 if wait() == 0 and not stopping.is_set():
                     launch([binary, 'migrate'], ROOT / 'api')
                     if wait() == 0 and not stopping.is_set():
+                        if admin_development:
+                            admin_environment.grant_development_database(compose, env)
                         launch([binary], ROOT / 'api')
                 if child.poll() is not None and not stopping.is_set():
                     print('Build/migration failed; waiting for a source change.', flush=True)

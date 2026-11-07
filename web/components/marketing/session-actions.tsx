@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, lazy, Suspense, useContext, useEffect, type ReactNode } from 'react';
-import { ArrowLeft, CalendarDays, Check, RefreshCw, Scissors, Share2 } from 'lucide-react';
+import { ArrowLeft, Check, RefreshCw } from 'lucide-react';
 import { useSession } from '@/components/auth/session-provider';
 import { MarketingButton } from './action';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -93,17 +93,17 @@ export function MarketingStart() {
   const published = entry.kind === 'published', customer = entry.kind === 'customer';
   const provider = !['pending', 'error', 'guest', 'customer'].includes(entry.kind);
   const steps = customer ? [
-    { title: 'آرایشگاهت را پیدا کن', text: 'صفحهٔ آرایشگاه‌ها و سبک کارشان را ببین.', href: '/discover/', Icon: Scissors },
-    { title: 'خدمت و زمان را انتخاب کن', text: 'جزئیات و قیمت را پیش از تأیید رزرو مرور کن.', href: '/discover/', Icon: CalendarDays },
-    { title: 'نوبتت را دنبال کن', text: 'وضعیت نوبت و رسیدت در حساب خودت در دسترس است.', href: '/wallet/', Icon: Check },
+    { title: 'آرایشگاهت را پیدا کن', text: 'صفحهٔ آرایشگاه‌ها و سبک کارشان را ببین.', href: '/discover/' },
+    { title: 'خدمت و زمان را انتخاب کن', text: 'جزئیات و قیمت را پیش از تأیید رزرو مرور کن.', href: '/discover/' },
+    { title: 'نوبتت را دنبال کن', text: 'وضعیت نوبت و رسیدت در حساب خودت در دسترس است.', href: '/wallet/' },
   ] : published ? [
-    { title: 'نمونه‌کارت را تازه کن', text: 'عکس‌ها و خدماتت را در صفحهٔ خودت به‌روز نگه دار.', href: '/provider/profile/', Icon: Scissors },
-    { title: 'لینکت را به مشتری‌ها بده', text: 'از ابزار معرفی صفحه، لینک و کد QR خودت را بردار.', href: '/provider/profile/', Icon: Share2 },
-    { title: 'برنامه‌ات را ببین', text: 'نوبت‌های آنلاین و دستی را در تقویمت دنبال کن.', href: '/provider/calendar/', Icon: CalendarDays },
+    { title: 'نمونه‌کارت را تازه کن', text: 'عکس‌ها و خدماتت را در صفحهٔ خودت به‌روز نگه دار.', href: '/provider/profile/' },
+    { title: 'لینکت را به مشتری‌ها بده', text: 'از ابزار معرفی صفحه، لینک و کد QR خودت را بردار.', href: '/provider/profile/' },
+    { title: 'برنامه‌ات را ببین', text: 'نوبت‌های آنلاین و دستی را در تقویمت دنبال کن.', href: '/provider/calendar/' },
   ] : [
-    { title: 'آرایشگاهت را معرفی کن', text: provider ? 'نام، نشانی و آدرس صفحه‌ات را کامل کن.' : 'با شمارهٔ موبایل شروع کن و نام و نشانی آرایشگاهت را بنویس.', Icon: Scissors },
-    { title: 'برای رزرو آماده‌اش کن', text: 'خدمات، قیمت‌ها و ساعت کاری‌ات را بچین و صفحه را منتشر کن.', Icon: CalendarDays },
-    { title: 'لینکت را به مشتری‌ها بده', text: 'در بیو، پیام‌ها و آرایشگاه معرفی‌اش کن؛ نوبت‌ها در تقویمت می‌آیند.', Icon: Share2 },
+    { title: 'آرایشگاهت را معرفی کن', text: provider ? 'نام، نشانی و آدرس صفحه‌ات را کامل کن.' : 'با شمارهٔ موبایل شروع کن و نام و نشانی آرایشگاهت را بنویس.' },
+    { title: 'برای رزرو آماده‌اش کن', text: 'خدمات، قیمت‌ها و ساعت کاری‌ات را بچین و صفحه را منتشر کن.' },
+    { title: 'لینکت را به مشتری‌ها بده', text: 'در بیو، پیام‌ها و آرایشگاه معرفی‌اش کن؛ نوبت‌ها در تقویمت می‌آیند.' },
   ];
   return <>
     <div className="mkt-section-heading"><h2>{customer ? 'نوبت بعدی، با انتخاب تو.' : published ? 'صفحه‌ات را زنده نگه دار.' : 'از صفحهٔ خودت شروع کن.'}</h2><p>{customer ? 'از پیدا کردن سبک دلخواهت تا دیدن رسید نوبت، مسیر در دست خودت است.' : published ? 'مشتری‌ها سبک کارت را ببینند، وقت آزاد پیدا کنند و دوباره برگردند.' : provider ? entry.helper : 'یک خدمت و ساعت کاری‌ات برای شروع کافی است. نمونه‌کارهای بیشتر را بعداً اضافه کن.'}</p></div>

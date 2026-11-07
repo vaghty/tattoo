@@ -8,6 +8,7 @@ COMPOSE_DEV := docker compose --project-directory "$(ROOT)" -f "$(ROOT)compose.d
 help:
 	@echo "All apps: make app (backend → frontend → admin; streaming logs; Ctrl+C stops apps)"
 	@echo "Individual: make backend dev | make frontend dev | make admin dev"
+	@echo "Initial admin credentials: make admin-setup (private .env; no app processes started)"
 	@echo "Stop: make backend kill | make frontend kill | make admin kill | make kill"
 	@echo "Infra: make infra-up | make infra-down | make infra-status"
 	@echo "Checks: install build typecheck test vet verify test-e2e"
@@ -18,7 +19,7 @@ install:
 	cd "$(ROOT)api" && go mod download
 
 # Make treats space-separated words as separate goals; selectors consume the action.
-.PHONY: app app-kill backend frontend admin dev kill backend-dev frontend-dev admin-dev backend-kill frontend-kill admin-kill infra-up infra-down infra-status
+.PHONY: app app-kill admin-setup backend frontend admin dev kill backend-dev frontend-dev admin-dev backend-kill frontend-kill admin-kill infra-up infra-down infra-status
 ifneq ($(filter backend frontend admin app,$(MAKECMDGOALS)),)
 ifneq ($(words $(filter backend frontend admin app,$(MAKECMDGOALS))),1)
 $(error Select one app, or use make app to run all apps)
@@ -47,6 +48,8 @@ app:
 	@$(DEV) app $(if $(filter kill,$(MAKECMDGOALS)),kill,dev)
 app-kill:
 	@$(DEV) app kill
+admin-setup:
+	@python3 "$(ROOT)admin/scripts/setup.py"
 
 backend frontend admin:
 	@$(DEV) $@ $(filter dev kill,$(MAKECMDGOALS))

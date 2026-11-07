@@ -13,8 +13,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/*', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.startsWith('/v1/')) return route.fallback();
-    const file = resolve('out', '.' + decodeURIComponent(path) + (path.endsWith('/') ? 'index.html' : ''));
-    if (!file.startsWith(resolve('out') + '/')) return route.abort();
+    const file = resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out', '.' + decodeURIComponent(path) + (path.endsWith('/') ? 'index.html' : ''));
+    if (!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out') + '/')) return route.abort();
     const types: Record<string, string> = {
       '.html': 'text/html',
       '.js': 'text/javascript',
@@ -43,7 +43,7 @@ type Metrics = PerfState & { requestedScripts: string[]; declaredScripts: string
 // The browser drops executed `async` scripts from the DOM, so the export HTML
 // is the only reliable list of chunks a first load declares and must download.
 function declaredScripts(route: string): string[] {
-  const html = readFileSync(resolve('out', '.' + route + 'index.html'), 'utf8');
+  const html = readFileSync(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out', '.' + route + 'index.html'), 'utf8');
   return [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)]
     .filter(([tag]) => !/noModule/i.test(tag) && !/polyfills-/.test(tag))
     .map(([, src]) => new URL(src, 'http://export.local').pathname);

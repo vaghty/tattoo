@@ -66,6 +66,8 @@ const descriptions: Record<Resource, string> = {
     "حساب‌های مستقل مشتریان؛ اطلاعات خصوصی دفتر مشتریان کسب‌وکارها نمایش داده نمی‌شود.",
   bookings: "نوبت‌ها و شرایط ثبت‌شدهٔ آن‌ها، بدون تغییر ظرفیت یا سابقهٔ مالی.",
   cases: "پیگیری مستند مشکلات؛ هر پرونده یک مسئول و سابقهٔ تصمیم دارد.",
+  activity:
+    "رویدادهای ثبت‌شدهٔ نوبت‌ها و پرونده‌های مجاز شما؛ همراه پیوند به سابقهٔ اصلی.",
   audit:
     "سابقهٔ محافظت‌شدهٔ دسترسی و اقدام کارکنان. امکان ویرایش یا حذف وجود ندارد.",
   staff: "حساب‌های دعوت‌شده و دسترسی فعال کارکنان.",
@@ -253,6 +255,24 @@ const columns: Record<Resource, Column[]> = {
       label: "آخرین اقدام",
       render: (r) => stamp(r, "updated_at"),
     },
+  ],
+  activity: [
+    {
+      key: "created_at",
+      label: "زمان · تهران",
+      render: (r) => date(text(r.created_at), true),
+    },
+    {
+      key: "title",
+      label: "موضوع",
+      render: (r) => ref(text(r.entity_type), r.entity_id, r.title),
+    },
+    {
+      key: "action",
+      label: "اقدام",
+      render: (r) => <Badge value={text(r.action)} />,
+    },
+    { key: "actor_name", label: "عامل" },
   ],
   audit: [
     {
@@ -571,9 +591,13 @@ function DirectoryView({
               </select>
             </>
           ) : null}
-          {["bookings", "audit", "transactions", "outgoing"].includes(
-            resource,
-          ) ? (
+          {[
+            "bookings",
+            "audit",
+            "transactions",
+            "outgoing",
+            "activity",
+          ].includes(resource) ? (
             <div className="date-range">
               <Input
                 aria-label="از تاریخ جلالی"

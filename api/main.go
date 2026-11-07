@@ -109,6 +109,9 @@ func run() error {
 	defer workers.cancelAttempts()
 	ready.workers = workers.health.status
 	ready.draining = func() bool { return workers.draining.Load() || workers.claims.Err() != nil }
+	if auth.Admin != nil {
+		auth.Admin.RuntimeStatus = func(ctx context.Context) any { return ready.check(ctx) }
+	}
 	workers.start(&workers.health.money, auth.Money != nil && auth.Money.Gateway != nil, func(claims, attempts context.Context) { auth.Money.RunWorker(claims, attempts) })
 	workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
 	workers.start(&workers.health.notices, auth.Notices != nil, func(claims, attempts context.Context) { auth.Notices.RunWorker(claims, attempts) })
@@ -127,7 +130,13 @@ func run() error {
 	// cleanup deadline it returns an error; main exits instead of waiting again
 	// in an unbounded deferred pool.Close while a callback still owns a session.
 	closeDatabase, closeCache = false, false
-	return serveRuntime(ctx, server, workers, func() { _ = cache.Close(); db.Close() }, defaultShutdownBudgets)
+	return serveRuntime(ctx, server, workers, func() {
+		_ = cache.Close()
+		if auth.Admin != nil && auth.Admin.Service.DB != db {
+			auth.Admin.Service.DB.Close()
+		}
+		db.Close()
+	}, defaultShutdownBudgets)
 }
 
 func routes(ready func(context.Context) error, directory string, auth ...*httpapi.Auth) http.Handler {

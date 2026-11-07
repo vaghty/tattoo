@@ -158,6 +158,28 @@ async function fixture(
           },
           201,
         );
+      if (path.endsWith("/auth/password/verify")) {
+        const input = route.request().postDataJSON();
+        if (
+          input.username !== "fixture_admin" ||
+          input.password !== "Isolated-fixture-password-9382"
+        )
+          return send(
+            {
+              code: "admin.invalid_credentials",
+              message: "نام کاربری یا گذرواژه معتبر نیست.",
+            },
+            401,
+          );
+        return send(
+          {
+            challenge_id: "aotp_password_fixture",
+            expires_at: new Date(Date.now() + 120000).toISOString(),
+            resend_at: new Date().toISOString(),
+          },
+          201,
+        );
+      }
       if (path.endsWith("/auth/otp/verify")) return send({ next: "totp" });
       if (path.endsWith("/auth/totp/verify")) {
         signedIn = true;
@@ -313,6 +335,7 @@ test("phone OTP then TOTP and purpose establish the operator UI", async ({
 }) => {
   await fixture(page, { signedOut: true });
   await page.goto("/");
+  await page.getByRole("button", { name: "ورود با پیامک و رمزساز" }).click();
   await page.getByLabel("شمارهٔ موبایل").fill("09123456789");
   await page.getByRole("button", { name: "دریافت کد ورود" }).click();
   await page.getByLabel("کد پیامک", { exact: true }).fill("123456");
@@ -327,6 +350,34 @@ test("phone OTP then TOTP and purpose establish the operator UI", async ({
     page.getByRole("heading", { name: "نمای عملیات" }),
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});
+test("browser address prompts for credentials and still requires enrolled MFA", async ({
+  page,
+}) => {
+  await fixture(page, { signedOut: true });
+  await page.goto("/bookings/");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page.getByLabel("نام کاربری", { exact: true }).fill("fixture_admin");
+  await page.getByLabel("گذرواژه", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "تأیید اطلاعات ورود" }).click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "نام کاربری یا گذرواژه معتبر نیست" }),
+  ).toBeVisible();
+  await page
+    .getByLabel("گذرواژه", { exact: true })
+    .fill("Isolated-fixture-password-9382");
+  await page.getByRole("button", { name: "تأیید اطلاعات ورود" }).click();
+  await expect(
+    page.getByRole("heading", { name: "کد برنامهٔ رمزساز" }),
+  ).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByLabel("گذرواژه", { exact: true })).toHaveCount(0);
+  await page.getByLabel("کد دومرحله‌ای", { exact: true }).fill("654321");
+  await page.getByLabel("هدف دسترسی").fill("بررسی نوبت‌های ثبت‌شدهٔ امروز");
+  await page.getByRole("button", { name: "ورود به مدیریت" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
 });
 test("business directory to booking snapshot and exact money", async ({
   page,
@@ -456,6 +507,9 @@ test("mobile navigation, dark theme and reduced motion render without page overf
     "data-theme",
     "dark",
   );
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "حالت روشن" })).toBeVisible();
   await page.screenshot({
     path: "test-results/mobile-dark.png",
     fullPage: true,

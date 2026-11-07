@@ -15,7 +15,10 @@ export function Login({
 }: {
   onAuthenticated: (p: Session) => void;
 }) {
-  const [step, setStep] = useState<"phone" | "otp" | "totp">("phone"),
+  const [method, setMethod] = useState<"password" | "phone">("password"),
+    [step, setStep] = useState<"credentials" | "otp" | "totp">("credentials"),
+    [username, setUsername] = useState(""),
+    [password, setPassword] = useState(""),
     [phone, setPhone] = useState(""),
     [code, setCode] = useState(""),
     [purpose, setPurpose] = useState(""),
@@ -34,13 +37,21 @@ export function Login({
     setBusy(true);
     setError("");
     try {
-      if (step === "phone") {
-        const c = await api<Challenge>("/auth/otp/request", {
-          method: "POST",
-          body: JSON.stringify({ phone: latinDigits(phone) }),
-        });
+      if (step === "credentials") {
+        const c = await api<Challenge>(
+          method === "password" ? "/auth/password/verify" : "/auth/otp/request",
+          {
+            method: "POST",
+            body: JSON.stringify(
+              method === "password"
+                ? { username, password }
+                : { phone: latinDigits(phone) },
+            ),
+          },
+        );
         setChallenge(c);
-        setStep("otp");
+        setPassword("");
+        setStep(method === "password" ? "totp" : "otp");
         setCode("");
       } else if (step === "otp") {
         await api("/auth/otp/verify", {
@@ -105,28 +116,57 @@ export function Login({
       <section className="login-form-panel">
         <div className="login-form-wrap">
           <span className="login-step">
-            {step === "phone"
+            {step === "credentials"
               ? "ورود کارکنان"
               : step === "otp"
                 ? "تأیید شمارهٔ موبایل"
                 : "تأیید دومرحله‌ای"}
           </span>
           <h2>
-            {step === "phone"
+            {step === "credentials"
               ? "به مرکز عملیات وارد شوید"
               : step === "otp"
                 ? "کد پیامک را وارد کنید"
                 : "کد برنامهٔ رمزساز"}
           </h2>
           <p className="muted">
-            {step === "phone"
+            {step === "credentials"
               ? "فقط حساب‌های دعوت‌شده امکان ورود دارند."
               : step === "otp"
                 ? "اگر حساب فعالی با این شماره وجود داشته باشد، کد ورود ارسال می‌شود."
                 : "کد شش‌رقمی رمزساز ثبت‌شده برای حساب کاری خود را وارد کنید."}
           </p>
           <form onSubmit={submit} className="form-stack">
-            {step === "phone" ? (
+            {step === "credentials" && method === "password" ? (
+              <>
+                <label>
+                  نام کاربری
+                  <Input
+                    autoFocus
+                    autoComplete="username"
+                    dir="ltr"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                    maxLength={64}
+                    spellCheck={false}
+                    autoCapitalize="none"
+                  />
+                </label>
+                <label>
+                  گذرواژه
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    dir="ltr"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    maxLength={256}
+                  />
+                </label>
+              </>
+            ) : step === "credentials" ? (
               <label>
                 شمارهٔ موبایل
                 <Input
@@ -193,19 +233,23 @@ export function Login({
                 ? "در حال بررسی…"
                 : wait
                   ? `${number(wait)} ثانیه تا تلاش بعدی`
-                  : step === "phone"
-                    ? "دریافت کد ورود"
+                  : step === "credentials"
+                    ? method === "password"
+                      ? "تأیید اطلاعات ورود"
+                      : "دریافت کد ورود"
                     : step === "otp"
                       ? "تأیید و ادامه"
                       : "ورود به مدیریت"}
             </Button>
-            {step !== "phone" ? (
+            {step !== "credentials" ? (
               <Button
                 type="button"
                 variant="ghost"
                 disabled={busy || resend > 0}
                 onClick={() => {
-                  setStep("phone");
+                  setStep("credentials");
+                  setPassword("");
+                  setChallenge(null);
                   setCode("");
                   setError("");
                 }}
@@ -213,6 +257,23 @@ export function Login({
                 {resend
                   ? `دریافت دوباره پس از ${number(resend)} ثانیه`
                   : "شروع دوبارهٔ ورود"}
+              </Button>
+            ) : null}
+            {step === "credentials" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setMethod(method === "password" ? "phone" : "password");
+                  setPassword("");
+                  setCode("");
+                  setError("");
+                }}
+              >
+                {method === "password"
+                  ? "ورود با پیامک و رمزساز"
+                  : "ورود با نام کاربری و گذرواژه"}
               </Button>
             ) : null}
           </form>

@@ -35,6 +35,7 @@ export const resources = [
   "notifications",
   "transactions",
   "outgoing",
+  "activity",
 ] as const;
 export type Resource = (typeof resources)[number];
 export const titles: Record<string, string> = {
@@ -47,6 +48,8 @@ export const titles: Record<string, string> = {
   notifications: "تاریخچهٔ پیامک‌ها",
   transactions: "تراکنش‌ها",
   outgoing: "بازپرداخت و برداشت",
+  activity: "رویدادهای عملیات",
+  system: "وضعیت سامانه",
   inbox: "کارتابل اقدام",
   policies: "سیاست‌های جاری",
   search: "جست‌وجوی سراسری",

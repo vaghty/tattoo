@@ -27,8 +27,8 @@ test(`refunded cancellation notice opens history without occupying the calendar 
     await page.route('**/*', async route => {
       const path = new URL(route.request().url()).pathname;
       if (path.startsWith('/v1/')) return route.fallback();
-      const file = resolve('out', '.' + path + (path.endsWith('/') ? 'index.html' : ''));
-      if (!file.startsWith(resolve('out') + '/')) return route.abort();
+      const file = resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out', '.' + path + (path.endsWith('/') ? 'index.html' : ''));
+      if (!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out') + '/')) return route.abort();
       const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain' };
       try { await route.fulfill({ body: await readFile(file), contentType: types[extname(file)] ?? 'application/octet-stream' }); }
       catch { await route.fulfill({ status: 404, body: '' }); }

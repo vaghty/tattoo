@@ -70,6 +70,21 @@ func (s *Service) UnsafeAllTenantsList(ctx context.Context, p Principal, resourc
 	var sql, permission string
 	var args []any
 	switch resource {
+	case "activity":
+		permission = "activity.read"
+		sql = `WITH events AS (
+SELECT 'case:'||e.id AS id,c.title,e.action,e.created_at,u.name AS actor_name,'cases' AS entity_type,c.id AS entity_id,c.entity_id AS related_id
+FROM admin_case_events e JOIN admin_cases c ON c.id=e.case_id JOIN admin_staff u ON u.id=e.actor_id
+WHERE (c.category=ANY($7::text[]) OR c.created_by=$8 OR c.owner_id=$8)
+UNION ALL
+SELECT 'booking:'||e.id::text,a.service_name,e.kind,e.created_at,'ارائه‌دهنده','bookings',a.id,a.business_id
+FROM shop_events e JOIN appointments a ON a.id=e.resource_id AND a.business_id=e.business_id WHERE $9
+), filtered AS (
+SELECT to_char(created_at AT TIME ZONE 'UTC','YYYYMMDDHH24MISSUS')||':'||id AS sort_key,
+jsonb_build_object('id',id,'title',title,'action',action,'created_at',created_at,'actor_name',actor_name,'entity_type',entity_type,'entity_id',entity_id) AS data
+FROM events WHERE ($1='' OR strpos(lower(title),lower($1))>0 OR strpos(action,$1)>0 OR entity_id=$1) AND ($2='' OR entity_id=$2 OR related_id=$2) AND ($3::timestamptz IS NULL OR created_at>=$3) AND ($4::timestamptz IS NULL OR created_at<$4)
+) SELECT sort_key,data,(SELECT count(*) FROM filtered) FROM filtered WHERE ($5='' OR sort_key<$5) ORDER BY sort_key DESC LIMIT $6`
+		args = []any{q.Search, q.Entity, from, to, q.Cursor, q.Limit + 1, caseCategories(p.Role), p.ID, Allowed(p.Role, "bookings.read")}
 	case "businesses":
 		permission = "businesses.read"
 		var phoneKey []byte

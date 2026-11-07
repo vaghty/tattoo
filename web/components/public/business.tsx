@@ -47,7 +47,8 @@ export function PublicBusiness() {
   const [selected, setSelected] = useState<MediaItem | null>(null), [paused, setPaused] = useState(false), [hidden, setHidden] = useState(false);
   const [imageAttempt, setImageAttempt] = useState(0), [mediaReady, setMediaReady] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const [holding, setHolding] = useState(false);
+  const swipe = useRef<{ x: number; y: number; id: number; motion: boolean } | null>(null);
   const viewerHistory = useRef(false);
   const opener = useRef<HTMLElement | null>(null), remaining = useRef(6000);
   const services = shop?.document.services.filter(service => !service.archived) ?? [];
@@ -97,7 +98,7 @@ export function PublicBusiness() {
     observer.observe(actions.current); return () => observer.disconnect();
   }, [shop]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 5000); return () => clearTimeout(timer); }, [notice]);
-  useEffect(() => { setPaused(false); setImageAttempt(0); setMediaReady(false); remaining.current = 6000; }, [selected?.id]);
+  useEffect(() => { setPaused(false); setHolding(false); swipe.current=null; setImageAttempt(0); setMediaReady(false); remaining.current = 6000; }, [selected?.id]);
   useEffect(() => { const update = () => setHidden(document.hidden); document.addEventListener('visibilitychange', update); return () => document.removeEventListener('visibilitychange', update); }, []);
   useEffect(() => {
     const restore = () => {
@@ -108,11 +109,15 @@ export function PublicBusiness() {
     return () => window.removeEventListener('popstate', restore);
   }, [feed]);
   useEffect(() => {
-    if (selected?.kind !== 'story' || paused || hidden || !mediaReady || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (selected?.kind !== 'story' || paused || holding || hidden || !mediaReady || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const started = performance.now();
     const timer = setTimeout(() => { const next=stories[selectedIndex + 1]; if(next) setSelected(next); else closeMedia(); }, remaining.current);
     return () => { clearTimeout(timer); remaining.current = Math.max(0, remaining.current - (performance.now() - started)); };
-  }, [selected, paused, hidden, mediaReady, feed, selectedIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected, paused, holding, hidden, mediaReady, feed, selectedIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function releaseSwipe(element: HTMLDivElement) {
+    swipe.current=null; setHolding(false); element.removeAttribute('data-dragging'); element.style.removeProperty('--media-drag');
+  }
 
   function openMedia(item: MediaItem, trigger: HTMLElement) {
     opener.current = trigger; viewerHistory.current = true;
@@ -191,9 +196,17 @@ export function PublicBusiness() {
       <div className="business-viewer-heading"><DialogTitle>{shop?.document.name}</DialogTitle><span>{selected?.kind === 'story' ? 'استوری' : 'نمونه‌کار'}</span></div>
       <DialogDescription className="sr-only">{selected?.caption || 'تصویر منتشرشده توسط آرایشگاه'}</DialogDescription>
       {selected ? <>
-        {selected.kind === 'story' ? <div className="business-story-progress" aria-hidden="true">{stories.map((item, index) => <span key={item.id} data-complete={index < selectedIndex}><i key={item.id + ':' + selected.id} data-active={index === selectedIndex} style={{ animationPlayState: paused || hidden || !mediaReady ? 'paused' : 'running' }}/></span>)}</div> : null}
-        <div className="business-viewer-image" onPointerDown={event=>{swipe.current=event.isPrimary?{x:event.clientX,y:event.clientY,id:event.pointerId}:null}} onPointerCancel={()=>{swipe.current=null}} onPointerUp={event=>{
-          const origin=swipe.current;swipe.current=null;
+        {selected.kind === 'story' ? <div className="business-story-progress" aria-hidden="true">{stories.map((item, index) => <span key={item.id} data-complete={index < selectedIndex}><i key={item.id + ':' + selected.id} data-active={index === selectedIndex} style={{ animationPlayState: paused || holding || hidden || !mediaReady ? 'paused' : 'running' }}/></span>)}</div> : null}
+        <div className="business-viewer-image" onDragStart={event=>event.preventDefault()} onPointerDown={event=>{
+          if(!event.isPrimary){releaseSwipe(event.currentTarget);return}
+          if(event.clientX<24||event.clientX>window.innerWidth-24)return;
+          swipe.current={x:event.clientX,y:event.clientY,id:event.pointerId,motion:!window.matchMedia('(prefers-reduced-motion: reduce)').matches};setHolding(true);
+        }} onPointerMove={event=>{
+          const origin=swipe.current;if(!origin||origin.id!==event.pointerId||!origin.motion)return;
+          const distance=event.clientX-origin.x;if(Math.abs(distance)<10||Math.abs(event.clientY-origin.y)>Math.abs(distance))return;
+          event.currentTarget.setAttribute('data-dragging','');event.currentTarget.style.setProperty('--media-drag',Math.max(-96,Math.min(96,distance*.32))+'px');
+        }} onPointerCancel={event=>releaseSwipe(event.currentTarget)} onPointerLeave={event=>releaseSwipe(event.currentTarget)} onPointerUp={event=>{
+          const origin=swipe.current;releaseSwipe(event.currentTarget);
           if(!origin||origin.id!==event.pointerId||Math.abs(event.clientY-origin.y)>60||Math.abs(event.clientX-origin.x)<60)return;
           const next=selectedIndex+(event.clientX<origin.x?1:-1);
           if(next>=0&&next<viewerItems.length)setSelected(viewerItems[next]);

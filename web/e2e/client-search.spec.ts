@@ -12,8 +12,8 @@ async function fixture(page: Page, hydration: 'normal' | 'fail-once' | 'missing'
     await page.route('**/*', async route => {
       const path = new URL(route.request().url()).pathname;
       if (path.startsWith('/v1/')) return route.fallback();
-      const file = resolve('out', '.' + path + (path.endsWith('/') ? 'index.html' : ''));
-      if (!file.startsWith(resolve('out') + '/')) return route.abort();
+      const file = resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out', '.' + path + (path.endsWith('/') ? 'index.html' : ''));
+      if (!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out') + '/')) return route.abort();
       const types: Record<string, string> = { '.html': 'text/html', '.txt': 'text/plain', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
       try { await route.fulfill({ body: await readFile(file), contentType: types[extname(file)] ?? 'application/octet-stream' }); }
       catch { await route.fulfill({ status: 404, body: '' }); }

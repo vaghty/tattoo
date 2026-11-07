@@ -105,10 +105,20 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 	if db == nil {
 		return errors.New("admin requires a database")
 	}
+	adminDB, owned, e := adminDatabase(db)
+	if e != nil {
+		return e
+	}
+	keep := false
+	defer func() {
+		if owned && !keep {
+			adminDB.Close()
+		}
+	}()
 	var unsafe bool
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if e = db.QueryRow(ctx, `SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname=current_user`).Scan(&unsafe); e != nil {
+	if e = adminDB.QueryRow(ctx, `SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname=current_user`).Scan(&unsafe); e != nil {
 		return errors.New("cannot verify admin database role")
 	}
 	if unsafe {
@@ -119,16 +129,96 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 		// Existing tenant tables need their canonical security migration first.
 		// Do not silently mount production admin on the baseline's absent RLS,
 		// or let an owning runtime role bypass policies through membership.
-		if e = db.QueryRow(ctx, `SELECT count(*)=9 AND COALESCE(bool_and(c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role(current_user,c.relowner,'USAGE')),false) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND c.relname IN ('businesses','providers','customers','appointments','shop_events','sms_notices','sms_notification_events','money_payments','money_outgoing')`).Scan(&protected); e != nil || !protected {
+		if e = adminDB.QueryRow(ctx, `SELECT count(*)=9 AND COALESCE(bool_and(c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role(current_user,c.relowner,'USAGE')),false) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND c.relname IN ('businesses','providers','customers','appointments','shop_events','sms_notices','sms_notification_events','money_payments','money_outgoing')`).Scan(&protected); e != nil || !protected {
 			return errors.New("production admin requires verified FORCE RLS on existing source tables with a non-owning runtime role")
 		}
 	}
-	service, e := staff.New(db, key, auth.Service, sender, settings)
+	service, e := staff.New(adminDB, key, auth.Service, sender, settings)
 	if e != nil {
 		return e
 	}
+	bootstrap, e := adminBootstrapConfig()
+	if e != nil {
+		return e
+	}
+	if bootstrap != nil {
+		bootstrapCtx, bootstrapCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer bootstrapCancel()
+		if e = service.Bootstrap(bootstrapCtx, *bootstrap); e != nil {
+			return errors.New("initial admin enrollment rejected; existing staff are never overwritten")
+		}
+	}
 	auth.Admin = &httpapi.Admin{Service: service, Origin: origin, Secure: u.Scheme == "https", Networks: networks, TrustedProxy: auth.TrustedProxy}
+	keep = true
 	return nil
+}
+
+func adminPrivateValue(file string, limit int64) ([]byte, error) {
+	f, e := os.Open(file)
+	if e != nil {
+		return nil, errors.New("admin private configuration file is required")
+	}
+	defer f.Close()
+	info, e := f.Stat()
+	if e != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > limit {
+		return nil, errors.New("admin configuration requires a bounded private regular file")
+	}
+	return io.ReadAll(io.LimitReader(f, limit+1))
+}
+
+func adminDatabase(fallback *pgxpool.Pool) (*pgxpool.Pool, bool, error) {
+	raw := os.Getenv("ADMIN_DATABASE_URL")
+	if raw != "" && env("APP_ENV", "production") == "production" {
+		return nil, false, errors.New("production admin database credentials require ADMIN_DATABASE_URL_FILE")
+	}
+	if file := os.Getenv("ADMIN_DATABASE_URL_FILE"); file != "" {
+		b, e := adminPrivateValue(file, 4096)
+		if e != nil {
+			return nil, false, e
+		}
+		raw = strings.TrimSpace(string(b))
+	}
+	if raw == "" {
+		return fallback, false, nil
+	}
+	cfg, e := databaseConfig(raw, true)
+	if e != nil {
+		return nil, false, errors.New("invalid dedicated admin database configuration")
+	}
+	cfg.MaxConns = 4
+	pool, e := pgxpool.NewWithConfig(context.Background(), cfg)
+	if e != nil {
+		return nil, false, errors.New("cannot initialize admin database pool")
+	}
+	return pool, true, nil
+}
+
+func adminBootstrapConfig() (*staff.BootstrapCredentials, error) {
+	username, password, secret := os.Getenv("ADMIN_BOOTSTRAP_USERNAME"), os.Getenv("ADMIN_BOOTSTRAP_PASSWORD"), os.Getenv("ADMIN_BOOTSTRAP_TOTP_SECRET")
+	inline := username != "" || password != "" || secret != ""
+	if inline && env("APP_ENV", "production") == "production" {
+		return nil, errors.New("production admin enrollment requires ADMIN_BOOTSTRAP_FILE; environment credentials are development-only")
+	}
+	if file := os.Getenv("ADMIN_BOOTSTRAP_FILE"); file != "" {
+		b, e := adminPrivateValue(file, 4096)
+		if e != nil {
+			return nil, e
+		}
+		var in staff.BootstrapCredentials
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF {
+			return nil, errors.New("invalid private admin enrollment document")
+		}
+		return &in, nil
+	}
+	if !inline {
+		return nil, nil
+	}
+	if username == "" || password == "" || secret == "" {
+		return nil, errors.New("all initial admin credentials are required")
+	}
+	return &staff.BootstrapCredentials{Username: username, Password: password, TOTPSecret: secret, Name: env("ADMIN_BOOTSTRAP_NAME", "مدیر وقتی"), Operator: env("ADMIN_BOOTSTRAP_OPERATOR", "local-founder"), Reason: "Explicitly configured initial staff enrollment"}, nil
 }
 
 // Host-only staff provisioning. The private JSON input is prepared off-host

@@ -16,7 +16,7 @@ test.beforeEach(async({page})=>{
   try{await route.fulfill({body:await readFile(file),contentType:types[extname(file)]||'application/octet-stream'})}catch{await route.fulfill({status:404,body:''})}
  });
 });
-async function setup(page:Page,{empty=false,conflict=false,walletMode=false}={}){
+async function setup(page:Page,{empty=false,conflict=false,walletMode=false,expiredHold=false}={}){
  let customer=false,booking:any=null;const calls:string[]=[];
  const services=[{id:'hair',name:'کوتاهی مو',price_rial:'3000000',duration_minutes:30,deposit_percent:20,archived:false},{id:'beard',name:'اصلاح ریش',price_rial:'1000000',duration_minutes:15,deposit_percent:20,archived:false}];
  const shop={id:'business-test',username:'arad_barber',version:1,published:true,document:{name:'آرایشگاه آراد',owner_name:'آراد رحیمی',bio:'اصلاح دقیق، به سبک خودت.',address:'تهران، خیابان ولیعصر، پلاک ۱۲',neighborhood:'تهران، یوسف‌آباد',services,week:[{day:0,intervals:[{start:'09:00',end:'18:00'}]}],exceptions:[]}};
@@ -36,7 +36,7 @@ async function setup(page:Page,{empty=false,conflict=false,walletMode=false}={})
   if(path==='/v1/customer/bookings'){
    if(!customer)return send({code:'auth.session_expired',message:'وارد شوید',request_id:'test'},401);
    if(conflict)return send({code:'shop.schedule_conflict',message:'این ساعت دیگر آزاد نیست.',request_id:'test'},409);
-   booking={id:'apt_test',status:'held',quote:quote(route.request().postDataJSON().quote),hold_expires_at:new Date(Date.now()+300000).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};return send(booking);
+   booking={id:'apt_test',status:'held',quote:quote(route.request().postDataJSON().quote),hold_expires_at:new Date(Date.now()+(expiredHold?-1000:300000)).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};return send(booking);
   }
   if(path==='/v1/customer/wallet')return send({available_rial:'2000000',held_rial:'0',transactions:[],payments:[],outgoing:[],payments_enabled:true,refunds_enabled:true});
   if(path==='/v1/customer/bookings/apt_test/money')return send({total_rial:booking.quote.total_rial,online_rial:booking.status==='confirmed'?booking.quote.prepayment_rial:'0',offline_rial:'0',settlement_requested:false,available_rial:'2000000',payments_enabled:true,refunds_enabled:true,pending_payment:null});
@@ -92,4 +92,43 @@ test('real wallet confirms a deposit without a gateway or mock payment',async({p
  await expect(page.getByRole('heading',{name:'نوبتت ثبت شد',exact:true})).toBeVisible();
  expect(calls).toContain('/v1/customer/bookings/apt_test/fund');
  expect(calls).not.toContain('/v1/customer/bookings/apt_test/confirm');
+});
+
+async function verifyCustomer(page:Page){
+ await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
+ await page.getByLabel('شمارهٔ موبایل').fill('09120000000');
+ await page.getByRole('button',{name:'دریافت کد تأیید'}).click();
+ await page.getByLabel('کد تأیید',{exact:true}).fill('123456');
+ await page.getByRole('button',{name:'تأیید شماره',exact:true}).click();
+ await page.getByRole('button',{name:'ادامه با این حساب'}).click();
+}
+test('an expired server hold offers a fresh time and cannot submit confirmation',async({page})=>{
+ const calls=await setup(page,{expiredHold:true});await selectAndReview(page);await verifyCustomer(page);
+ await expect(page.locator('.booking-hold')).toContainText('مهلت نگه‌داشتن این زمان تمام شد.');
+ await expect(page.getByRole('link',{name:'انتخاب زمان تازه'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'})).toHaveCount(0);
+ expect(calls).not.toContain('/v1/customer/bookings/apt_test/confirm');
+});
+test('a booking collision preserves chosen services and offers recovery without a receipt',async({page})=>{
+ const calls=await setup(page,{conflict:true});await selectAndReview(page);await verifyCustomer(page);
+ await expect(page.locator('.request-state[role=alert]')).toContainText('این ساعت دیگر آزاد نیست.');
+ await expect(page.getByRole('heading',{name:'نوبتت ثبت شد'})).toHaveCount(0);
+ await page.locator('.booking-recovery').getByRole('button',{name:'بررسی دوباره'}).click();
+ await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟'})).toBeVisible();
+ await page.getByRole('button',{name:'بازگشت',exact:true}).click();
+ await expect(page.getByRole('checkbox').nth(0)).toBeChecked();await expect(page.getByRole('checkbox').nth(1)).toBeChecked();
+ expect(calls).not.toContain('/v1/customer/bookings/apt_test/confirm');
+});
+test('a rapid double tap submits one confirmation and exposes an honest pending state',async({page})=>{
+ const calls=await setup(page);await selectAndReview(page);await verifyCustomer(page);
+ let release!:()=>void,confirmations=0;const gate=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/v1/customer/bookings/apt_test/confirm',async route=>{confirmations++;await gate;await route.fallback()});
+ try{
+  await page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'}).dblclick();
+  await expect(page.locator('.client-book')).toBeDisabled();
+  await expect(page.getByRole('heading',{name:'نوبتت ثبت شد'})).toHaveCount(0);
+  expect(confirmations).toBe(1);
+ }finally{release()}
+ await expect(page.getByRole('heading',{name:'نوبتت ثبت شد'})).toBeVisible();
+ expect(calls.filter(path=>path==='/v1/customer/bookings/apt_test/confirm')).toHaveLength(1);
 });

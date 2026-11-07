@@ -23,12 +23,13 @@ export function useScrollPosition(ref: RefObject<HTMLDivElement | null>, key: st
       if (restoring || window.location.pathname !== path) return;
       // A numeric position in this history entry survives browser back/reload.
       // It contains no account identifier, client data, draft or API response.
-      window.history.replaceState({ ...window.history.state, vaghtyScroll: { path, top: element!.scrollTop } }, '');
+      try { window.history.replaceState({ ...window.history.state, vaghtyScroll: { path, top: element!.scrollTop } }, ''); }
+      catch { /* In-memory restoration remains available if history writes are restricted. */ }
     }
     function save() {
       if (restoring) return;
       positions.set(key, element!.scrollTop);
-      if (!timer) timer = setTimeout(() => { timer = undefined; persist(); }, 160);
+      if (!timer) timer = setTimeout(() => { timer = undefined; persist(); }, 500);
     }
     function interact() { restoring = false; observer.disconnect(); save(); }
     if (restoring) { observer.observe(element, { childList: true, subtree: true }); restore(); }

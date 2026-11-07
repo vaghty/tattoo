@@ -103,16 +103,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     };
   }, [load]);
   let content: React.ReactNode;
-  if (error)
-    content = (
-      <div id="main">
-        <ErrorState error={error} retry={() => void load()} />
-      </div>
-    );
-  else if (!session)
+  if (!session)
     content = (
       <>
         <div hidden={!visible || checking} inert={!visible || checking}>
+          {error ? (
+            <ErrorState error={error} retry={() => void load()} />
+          ) : null}
           <Login
             onAuthenticated={(p) => {
               latestCheck.current++;

@@ -4,13 +4,6 @@ import { useEffect } from "react";
 
 export default function PWA() {
   useEffect(() => {
-    const theme = () => {
-      const color = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
-      document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute('content', color));
-    };
-    theme();
-    const observer = new MutationObserver(theme);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     let registration: ServiceWorkerRegistration | undefined;
     let lastChecked = Date.now();
     const check = () => {
@@ -24,7 +17,7 @@ export default function PWA() {
       });
     }
     document.addEventListener('visibilitychange', check);
-    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', check); };
+    return () => { document.removeEventListener('visibilitychange', check); };
   }, []);
   return null;
 }

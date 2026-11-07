@@ -19,11 +19,12 @@ import (
 )
 
 type Admin struct {
-	Service      *staff.Service
-	Origin       string
-	Secure       bool
-	Networks     []*net.IPNet
-	TrustedProxy *net.IPNet
+	Service       *staff.Service
+	Origin        string
+	Secure        bool
+	Networks      []*net.IPNet
+	TrustedProxy  *net.IPNet
+	RuntimeStatus func(context.Context) any
 }
 type adminPrincipalKey struct{}
 type adminActorKey struct{}
@@ -179,6 +180,38 @@ func (a *Admin) Register(mux *http.ServeMux) {
 		sub.HandleFunc(method+" /v1/admin"+path, a.protected(permission, h))
 	}
 	a.registerOfferControls(mount)
+	mount("GET", "/system", "system.read", func(w http.ResponseWriter, r *http.Request) {
+		evidence, e := a.Service.IntegrationEvidence(r.Context(), adminPrincipal(r), RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		var runtime any = map[string]string{"status": "unavailable"}
+		if a.RuntimeStatus != nil {
+			runtime = a.RuntimeStatus(r.Context())
+		}
+		JSON(w, 200, map[string]any{"runtime": runtime, "evidence": evidence, "external_health": "unverified"})
+	})
+	sub.HandleFunc("POST /v1/admin/auth/password/verify", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Username string `json:"username"`
+			Password string `json:"password"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		device := cookie(r, a.deviceName())
+		if len(device) != 64 {
+			device = staff.Token()
+		}
+		a.setCookie(w, a.deviceName(), device, 3600)
+		out, e := a.Service.PasswordChallenge(r.Context(), in.Username, in.Password, a.ip(r), a.Service.Device(device, r.UserAgent()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 201, out)
+	})
 	sub.HandleFunc("POST /v1/admin/auth/otp/request", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Phone string `json:"phone"`
@@ -294,7 +327,7 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mount("GET", "/policies", "policies.read", func(w http.ResponseWriter, r *http.Request) {
 		JSON(w, 200, map[string]any{"policy_version": "free-wallet-v1", "commission_rial": "0", "booking_fee_rial": "0", "customer_penalty_rial": "0", "deposit_percent_range": []int{0, 100}, "source": "docs/free-wallet-sms.md; docs/v1.0/contract.md", "editable": false, "blocked_decisions": []string{"DR-07", "DR-08", "DR-09", "DR-10", "DR-11", "DR-13", "DR-14", "DR-16"}})
 	})
-	for _, resource := range []string{"businesses", "customers", "bookings", "cases", "audit", "staff", "notifications", "transactions", "outgoing"} {
+	for _, resource := range []string{"businesses", "customers", "bookings", "cases", "audit", "staff", "notifications", "transactions", "outgoing", "activity"} {
 		right := resource + ".read"
 		if resource == "transactions" || resource == "outgoing" {
 			right = "finance.read"
@@ -392,6 +425,8 @@ func (a *Admin) fail(w http.ResponseWriter, r *http.Request, e error) {
 		status, code, message = 403, e.Error(), "مجوز این عملیات را ندارید."
 	case errors.Is(e, staff.ErrCode):
 		status, code, message = 400, e.Error(), "کد معتبر نیست یا مهلت ورود پایان یافته است."
+	case errors.Is(e, staff.ErrCredentials):
+		status, code, message = 401, e.Error(), "نام کاربری یا گذرواژه معتبر نیست."
 	case errors.Is(e, staff.ErrRate):
 		status, code, message = 429, e.Error(), "تعداد تلاش‌ها زیاد است. کمی بعد دوباره تلاش کنید."
 		w.Header().Set("Retry-After", "60")

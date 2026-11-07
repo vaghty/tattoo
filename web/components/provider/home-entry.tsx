@@ -2,10 +2,10 @@
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useSession } from '@/components/auth/session-provider';
-import { SessionLoading } from '@/components/ui/loading';
-import { RequestState } from '@/components/ui/request-state';
+import { Loading, SessionLoading } from '@/components/ui/loading';
 
 const Home = dynamic(() => import('./home').then(module => module.HomeScreen), { loading: () => <SessionLoading/> });
+const RequestState = dynamic(() => import('@/components/ui/request-state').then(module => module.RequestState), { loading: () => <Loading label="در حال آماده‌سازی پیام…"/> });
 
 // Anonymous visits do not download the appointment/inbox/dialog graph.
 export function HomeEntry({ guest }: { guest: React.ReactNode }) {

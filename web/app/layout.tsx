@@ -5,6 +5,8 @@ import "./globals.css";
 import { SessionProvider } from '@/components/auth/session-provider';
 import { ViewportObserver } from '@/components/ui/viewport';
 import "./experience.css";
+import { AppearanceRuntime } from '@/components/ui/appearance';
+import { appearanceBootstrap } from '@/lib/appearance';
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vaghty.com"),
@@ -20,11 +22,12 @@ export const viewport: Viewport = { themeColor: [{media:'(prefers-color-scheme: 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
-      <head><link rel="preload" href="/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/><script dangerouslySetInnerHTML={{__html:`(()=>{let t;try{t=localStorage.getItem('vaghty-appearance')}catch{}const m=matchMedia('(prefers-color-scheme: dark)');const apply=()=>{document.documentElement.dataset.theme=t==='light'||t==='dark'?t:m.matches?'dark':'light'};apply();m.addEventListener('change',()=>{try{t=localStorage.getItem('vaghty-appearance')}catch{}apply();dispatchEvent(new Event('vaghty-theme'))});addEventListener('storage',e=>{if(e.key==='vaghty-appearance'){t=e.newValue;apply();dispatchEvent(new Event('vaghty-theme'))}})})()`}}/></head>
+      <head><link rel="preload" href="/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/><script dangerouslySetInnerHTML={{__html:appearanceBootstrap}}/></head>
       <body>
         <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
         <SessionProvider><ConnectionStatus/>{children}</SessionProvider>
         <PWA />
+        <AppearanceRuntime/>
         <ViewportObserver/>
       </body>
     </html>

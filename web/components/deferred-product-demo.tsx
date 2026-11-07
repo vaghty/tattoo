@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { MarketingButton } from './marketing/action';
 import { Loading } from '@/components/ui/loading';
-import { ProductPoster } from './marketing/product-poster';
 
-export function DeferredProductDemo() {
+export function DeferredProductDemo({ children }: { children: ReactNode }) {
   const container = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [Demo, setDemo] = useState<ComponentType | null>(null);
@@ -27,7 +26,7 @@ export function DeferredProductDemo() {
     return () => { active = false; };
   }, [visible, Demo, attempt]);
   return <div ref={container} className="deferred-demo" id="demo" aria-busy={visible && !Demo && !error}>
-    {Demo ? <Demo/> : <><ProductPoster/>
+    {Demo ? <Demo/> : <>{children}
       <div className="mkt-demo-loader">{error ? <><p role="alert">پیش‌نمایش آماده نشد. دوباره امتحان کن.</p><MarketingButton variant="outline" onClick={() => { setError(false); setAttempt(value => value + 1); }}>تلاش دوبارهٔ پیش‌نمایش</MarketingButton></>
         : visible ? <Loading label="در حال آماده‌سازی پیش‌نمایش…" size="sm" layout="inline"/>
         : <MarketingButton variant="outline" onClick={() => setVisible(true)}>امتحان رزرو نمونه</MarketingButton>}</div>

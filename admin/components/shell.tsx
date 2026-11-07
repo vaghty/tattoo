@@ -17,6 +17,7 @@ import {
   Search,
   ShieldCheck,
   Store,
+  Tags,
   Sun,
   Users,
   Wallet,
@@ -27,6 +28,7 @@ import { authProvider } from "@/lib/providers";
 import { date } from "@/lib/format";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { useAppearance } from "@/hooks/use-appearance";
 const groups = [
   {
     name: "مرکز عملیات",
@@ -42,6 +44,12 @@ const groups = [
         name: "کارتابل اقدام",
         icon: ClipboardList,
         right: "cases.read",
+      },
+      {
+        href: "/activity/",
+        name: "رویدادهای عملیات",
+        icon: Activity,
+        right: "activity.read",
       },
     ],
   },
@@ -101,6 +109,18 @@ const groups = [
     name: "راهبری",
     items: [
       {
+        href: "/offers/",
+        name: "پیشنهادها و تخفیف‌ها",
+        icon: Tags,
+        right: "offers.read",
+      },
+      {
+        href: "/system/",
+        name: "وضعیت سامانه",
+        icon: Activity,
+        right: "system.read",
+      },
+      {
         href: "/staff/",
         name: "تیم مدیریت",
         icon: ShieldCheck,
@@ -136,8 +156,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const p = useSession(),
     path = usePathname(),
     router = useRouter();
+  const { dark, toggleAppearance } = useAppearance();
   const [menu, setMenu] = useState(false),
-    [dark, setDark] = useState(false),
     [query, setQuery] = useState(""),
     [error, setError] = useState("");
   async function logout() {
@@ -249,7 +269,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               size="icon"
               variant="ghost"
               aria-label={dark ? "حالت روشن" : "حالت تیره"}
-              onClick={() => setDark(!dark)}
+              onClick={toggleAppearance}
             >
               {dark ? <Sun /> : <Moon />}
             </Button>

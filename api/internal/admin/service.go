@@ -51,9 +51,17 @@ var roles = map[string][]string{
 	"super_admin":  {"overview.read", "businesses.read", "customers.read", "bookings.read", "cases.read", "cases.write", "cases.assign", "notifications.read", "finance.read", "audit.read", "staff.read", "staff.revoke", "policies.read", "offers.read", "offers.manage"},
 }
 
-func Permissions(role string) []string { return append([]string{}, roles[role]...) }
+var operationalRights = map[string][]string{
+	"support": {"activity.read"}, "operations": {"activity.read", "system.read"},
+	"verification": {"activity.read"}, "finance": {"activity.read"}, "trust": {"activity.read"},
+	"super_admin": {"activity.read", "system.read"},
+}
+
+func Permissions(role string) []string {
+	return append(append([]string{}, roles[role]...), operationalRights[role]...)
+}
 func Allowed(role, permission string) bool {
-	for _, right := range roles[role] {
+	for _, right := range Permissions(role) {
 		if right == permission {
 			return true
 		}

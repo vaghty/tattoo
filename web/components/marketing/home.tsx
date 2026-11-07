@@ -32,7 +32,7 @@ export function MarketingHome() {
 
     <section className="mkt-demo-section"><div className="mkt-shell mkt-demo-grid">
       <div className="mkt-demo-copy"><p className="mkt-category">از نگاه مشتری</p><h2>ببین. انتخاب کن.<br/>رزرو را امتحان کن.</h2><p className="mkt-lead">این صفحه را لمس کن. نمونه‌کارها را باز کن، خدمت دلخواهت را انتخاب کن و یک زمان آزاد پیدا کن.</p><ol className="mkt-demo-steps"><li><span>۱</span>نمونه‌کار و خدمات را ببین</li><li><span>۲</span>زمان مناسب را انتخاب کن</li><li><span>۳</span>جزئیات نوبت را مرور کن</li></ol><p className="mkt-caption">این کسب‌وکار و تصاویرش نمایشی‌اند. تجربهٔ نمونه، نوبت یا پرداخت واقعی ثبت نمی‌کند.</p></div>
-      <DeferredProductDemo/>
+      <DeferredProductDemo><ProductPoster/></DeferredProductDemo>
     </div></section>
 
     <section className="mkt-shell mkt-daily" id="workspace">

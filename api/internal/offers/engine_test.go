@@ -200,6 +200,28 @@ func TestJalaliMonthBoundariesAndYearIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestAnnualRewardWindowKeepsOneIssuanceAcrossNowruz(t *testing.T) {
+	// Use a known Farvardin 1 birthday without assuming a Gregorian annual date.
+	origin := time.Date(2025, 3, 21, 12, 0, 0, 0, Tehran)
+	f := Facts{Birthday: &origin}
+	d := preset("birthday")
+	d.Rules[0].Mode = "week"
+	for _, raw := range []string{"2026-03-20", "2026-03-21", "2026-03-24"} {
+		now, _ := time.ParseInLocation("2006-01-02", raw, Tehran)
+		if !annualWindow(origin, now, "week", false) || annualIssuance(d, f, now) != "annual:1405" {
+			t.Fatalf("birthday week duplicated at year boundary: %s", raw)
+		}
+		if end := annualExpiry(d, f, now); end.Format("2006-01-02") != "2026-03-25" {
+			t.Fatal("birthday-week expiry", raw, end)
+		}
+	}
+	d.Rules[0].Mode = "month"
+	now, _ := time.ParseInLocation("2006-01-02", "2026-03-21", Tehran)
+	if end := annualExpiry(d, f, now); end.Format("2006-01-02") != "2026-04-21" {
+		t.Fatal("birthday-month expiry", end)
+	}
+}
 func TestStrictValidationAndTemplates(t *testing.T) {
 	d := preset("personal")
 	if e := d.Validate(); e != nil {

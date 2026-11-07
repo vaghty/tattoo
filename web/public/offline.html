@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#faf7f6"><title>وقتی | اتصال دوباره</title>
-<script>(()=>{let theme;try{theme=localStorage.getItem('vaghty-appearance')}catch{}document.documentElement.dataset.theme=theme==='light'||theme==='dark'?theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'})()</script>
+<script>(()=>{const root=document.documentElement,media=matchMedia('(prefers-color-scheme:dark)');let preference='system';const update=()=>{try{const value=localStorage.getItem('vaghty-appearance');preference=value==='light'||value==='dark'?value:'system'}catch{}root.dataset.appearance=preference;root.dataset.theme=preference==='system'?(media.matches?'dark':'light'):preference;document.querySelector('meta[name=theme-color]').content=root.dataset.theme==='dark'?'#191513':'#faf7f6'};update();media.addEventListener('change',update);addEventListener('storage',event=>{if(event.key==='vaghty-appearance'||event.key===null)update()})})()</script>
 <style>
 @font-face{font-family:Vazirmatn;src:url('/fonts/vazirmatn-arabic.woff2') format('woff2');font-display:swap}
 *{box-sizing:border-box}html{color-scheme:light;--canvas:#faf7f6;--surface:#fff;--ink:#201b18;--muted:#6d625b;--line:#e7ded9;--action:#ca2a02;--on-action:#fff;--quiet:#ffebe6}

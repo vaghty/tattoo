@@ -5,3 +5,5 @@
 .clock-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--input);border-radius:11px;background:var(--card);font-size:15px;font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}.clock-trigger svg{color:var(--primary);flex-shrink:0}.clock-trigger bdi{margin-inline:auto}.clock-trigger:hover:not(:disabled){border-color:var(--primary);box-shadow:0 2px 8px #201b1808}.clock-trigger:disabled{opacity:.5}.clock-trigger:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
 
 .autosave-toast{pointer-events:none;position:fixed;bottom:90px;inset-inline:16px;margin-inline:auto;max-width:480px;z-index:100;display:flex;align-items:center;gap:8px;padding:14px 18px;border-radius:14px;background:var(--foreground);color:var(--background);box-shadow:0 8px 30px #0003}.autosave-toast[role=status]{color:var(--background)}.autosave-error[role=alert]{color:var(--foreground)}.autosave-error{background:var(--background);color:var(--foreground);border:1px solid currentColor}
+
+.time-field .control-label{font-size:12px}

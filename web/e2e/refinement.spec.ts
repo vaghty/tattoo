@@ -9,8 +9,8 @@ test.beforeEach(async({page})=>{
   const path=new URL(route.request().url()).pathname;
   if(path.startsWith('/v1/'))return route.fallback();
   const suffix=path.endsWith('/')?(route.request().headers().rsc?'index.txt':'index.html'):'';
-  const file=resolve('out','.'+decodeURIComponent(path)+suffix);
-  if(!file.startsWith(resolve('out')+'/'))return route.abort();
+  const file=resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out','.'+decodeURIComponent(path)+suffix);
+  if(!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out')+'/'))return route.abort();
   try{await route.fulfill({body:await readFile(file),contentType:({'.html':'text/html','.txt':'text/x-component','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png'} as Record<string,string>)[extname(file)]||'application/octet-stream'})}catch{await route.fulfill({status:404,body:''})}
  });
 });

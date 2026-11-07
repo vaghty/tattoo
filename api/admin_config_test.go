@@ -56,3 +56,44 @@ func TestAdminConfigFailClosedAndKeyFiles(t *testing.T) {
 		t.Fatal("overlong stepup")
 	}
 }
+
+func TestAdminBootstrapAndDatabaseProductionFiles(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("ADMIN_BOOTSTRAP_USERNAME", "initial")
+	t.Setenv("ADMIN_BOOTSTRAP_PASSWORD", "isolated-fixture-password-9823")
+	t.Setenv("ADMIN_BOOTSTRAP_TOTP_SECRET", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+	if _, e := adminBootstrapConfig(); e == nil {
+		t.Fatal("production accepted inline credentials")
+	}
+	t.Setenv("ADMIN_DATABASE_URL", "postgres://test.invalid/test")
+	if _, _, e := adminDatabase(nil); e == nil {
+		t.Fatal("production accepted inline database credential")
+	}
+	t.Setenv("ADMIN_DATABASE_URL", "")
+	t.Setenv("APP_ENV", "test")
+	in, e := adminBootstrapConfig()
+	if e != nil || in.Username != "initial" {
+		t.Fatal("local bootstrap", e)
+	}
+	t.Setenv("ADMIN_BOOTSTRAP_PASSWORD", "")
+	if _, e = adminBootstrapConfig(); e == nil {
+		t.Fatal("partial enrollment accepted")
+	}
+	t.Setenv("ADMIN_BOOTSTRAP_USERNAME", "")
+	t.Setenv("ADMIN_BOOTSTRAP_TOTP_SECRET", "")
+	t.Setenv("APP_ENV", "production")
+	file := filepath.Join(t.TempDir(), "enrollment")
+	if e = os.WriteFile(file, []byte(`{"username":"initial","password":"isolated-fixture-password-9823","name":"Test owner","totp_secret":"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ","operator":"test-host","reason":"Approved private enrollment"}`), 0600); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("ADMIN_BOOTSTRAP_FILE", file)
+	if _, e = adminBootstrapConfig(); e != nil {
+		t.Fatal("private production enrollment", e)
+	}
+	if e = os.Chmod(file, 0644); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = adminBootstrapConfig(); e == nil {
+		t.Fatal("public enrollment file accepted")
+	}
+}

@@ -15,6 +15,7 @@ import { notifySession } from '@/lib/api/auth';
 import { type Realm } from '@/lib/api/client';
 import { useSession } from './session-provider';
 import { useRouter } from 'next/navigation';
+import { AppearanceSettings } from '@/components/ui/appearance-settings';
 
 export default function Account({realm}:{realm:Realm}) {
  const {session,profile,status,suspended,error:sessionError}=useSession(realm);
@@ -56,6 +57,7 @@ export default function Account({realm}:{realm:Realm}) {
    {saved?<p role="status" className="autosave-toast">نام ذخیره شد.</p>:null}
    <Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>
   </>:null}
+ <AppearanceSettings/>
  <details className="install-help"><summary>افزودن وقتی به صفحهٔ اصلی گوشی</summary><p>در آیفون، از منوی اشتراک‌گذاری مرورگر «Add to Home Screen» را انتخاب کن. در اندروید، گزینهٔ نصب یا افزودن به صفحهٔ اصلی را در منوی مرورگر پیدا کن.</p><p>اگر این گزینه را نمی‌بینی، همچنان می‌توانی از وقتی در مرورگر استفاده کنی. برای دیدن و ثبت اطلاعات به اینترنت نیاز داری.</p></details></div>;
  return realm==='provider'?<ProviderGate title="حساب و تنظیمات" active="/provider/account/">{()=>content}</ProviderGate>:<CustomerShell title="حساب من">{content}</CustomerShell>;
 }

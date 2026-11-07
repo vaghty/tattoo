@@ -18,6 +18,8 @@ const routes = [
   "inbox",
   "policies",
   "search",
+  "activity",
+  "system",
 ];
 for (const route of routes) {
   const html = await readFile(
@@ -41,6 +43,35 @@ async function noGit(dir) {
 }
 await noGit(".");
 await stat("../.git");
+// Private bootstrap values must never reach the static browser artifact.
+const privateEnv = await readFile("../.env", "utf8").catch(() => "");
+const secrets = [
+  ...privateEnv.matchAll(
+    /^ADMIN_(?:BOOTSTRAP_PASSWORD|BOOTSTRAP_TOTP_SECRET|DEV_DATABASE_PASSWORD)=(.+)$/gm,
+  ),
+]
+  .map(([, raw]) => {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw;
+    }
+  })
+  .filter((value) => typeof value === "string" && value.length >= 16);
+async function noSecrets(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) await noSecrets(path);
+    else if (/\.(html|js|json|txt)$/.test(entry.name)) {
+      const value = await readFile(path, "utf8");
+      assert.ok(
+        !secrets.some((secret) => value.includes(secret)),
+        "private configuration leaked into browser export",
+      );
+    }
+  }
+}
+await noSecrets("out");
 const headers = JSON.parse(await readFile(".build/headers.json", "utf8"));
 assert.ok(
   !headers["Content-Security-Policy"].includes(

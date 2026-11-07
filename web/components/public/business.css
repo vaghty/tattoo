@@ -148,6 +148,9 @@
 .business-toast{background:var(--inverse);color:var(--inverse-ink);bottom:calc(100px + env(safe-area-inset-bottom))}
 .business-viewer.app-dialog{--card:#171412;--foreground:#fff7f2;--muted:#29231f;--muted-foreground:#cfbfb4;--border:#4a3d34;--primary:#ffae99;--primary-foreground:#341208;background:var(--card);color:var(--foreground);box-shadow:var(--shadow-overlay)}
 .business-viewer-image{background:#0f0c0b;touch-action:pan-y pinch-zoom}
+.business-viewer-image{overflow:hidden}
+.business-viewer-image img{transform:translateX(var(--media-drag,0));transition:transform var(--motion-fast) var(--ease-out)}
+.business-viewer-image[data-dragging] img{transition:none;animation:none}
 .business-viewer-image img{animation:media-reveal var(--motion-base) var(--ease-out)}
 .business-viewer-controls [data-slot=button]{background:var(--muted);color:var(--foreground)}
 .business-viewer .app-dialog-close{background:var(--muted);color:var(--foreground)}

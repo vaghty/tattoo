@@ -18,8 +18,8 @@ async function fixture(page:Page, tenant:boolean, published=true) {
       return route.abort();
     }
     if(url.origin!=='http://127.0.0.1:3000')return route.abort();
-    const file=resolve('out','.'+decodeURIComponent(path)+(path.endsWith('/')?'index.html':''));
-    if(!file.startsWith(resolve('out')+'/'))return route.abort();
+    const file=resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out','.'+decodeURIComponent(path)+(path.endsWith('/')?'index.html':''));
+    if(!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out')+'/'))return route.abort();
     try {
       let body=await readFile(file);
       if(tenant&&extname(file)==='.html')body=Buffer.from(body.toString().replace('</head>','<script id="vaghty-site" type="application/json">{"apex_origin":"https://vaghty.com","request_origin":"https://vaghty.com","tenant_base_domain":"vaghty.com","tenant":false}</script></head>'));

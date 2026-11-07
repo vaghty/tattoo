@@ -1322,3 +1322,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+:root[data-theme-transition],:root[data-theme-transition] :where(body,.admin-shell,.sidebar,.topbar,.panel,.card,.state-panel,.login-context,.login-form-panel,[role=dialog],button,input,select,textarea,td,th) {
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-transition],:root[data-theme-transition] * { transition: none !important; }
+}

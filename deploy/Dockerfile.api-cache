@@ -1,0 +1,8 @@
+ARG REGISTRY_PREFIX=
+FROM ${REGISTRY_PREFIX}golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade AS api
+WORKDIR /api
+COPY api/go.mod api/go.sum ./
+RUN go mod download
+COPY api/ ./
+RUN go test ./... && go vet ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server .
+

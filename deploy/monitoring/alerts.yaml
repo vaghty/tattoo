@@ -1,0 +1,23 @@
+groups:
+  - name: vaghty
+    rules:
+      - alert: VaghtyTelemetryMissing
+        expr: absent_over_time(http_server_request_duration_seconds_count{service_name="vaghty-api"}[5m])
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "API telemetry absent; check app and collector"}
+      - alert: VaghtyHighErrorRate
+        expr: sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m])) / clamp_min(sum(rate(http_server_request_duration_seconds_count[5m])), 0.01) > 0.01
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "API 5xx rate above 1%"}
+      - alert: VaghtyDiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint="/",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="tmpfs"} < 0.15
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Host root filesystem below 15% free"}
+      - alert: VaghtyMemoryPressure
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Host available memory below 10%"}

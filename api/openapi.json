@@ -9168,6 +9168,11 @@
           },
           "sms_enabled": {
             "type": "boolean"
+          },
+          "minimum_payment_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Merchant-configured minimum amount for gateway payments in Rial; wallet-only movements are unaffected."
           }
         },
         "required": [
@@ -9286,6 +9291,11 @@
                 "type": "null"
               }
             ]
+          },
+          "minimum_payment_rial": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Merchant-configured minimum amount for gateway payments in Rial; wallet-only movements are unaffected."
           }
         },
         "required": [

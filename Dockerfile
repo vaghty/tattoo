@@ -1,4 +1,5 @@
-FROM node:24.22.0-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f AS web-toolchain
+ARG REGISTRY_PREFIX=
+FROM ${REGISTRY_PREFIX}node:24.22.0-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f AS web-toolchain
 WORKDIR /web
 # Yarn is the only package manager used by this stage. Remove unused npm/npx and
 # their affected dependency tree after Corepack installs the Yarn shims.
@@ -12,14 +13,14 @@ COPY scripts/contracts.mjs /scripts/contracts.mjs
 COPY api/openapi.json /api/openapi.json
 RUN yarn test && yarn build && yarn verify
 
-FROM golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade AS api
+FROM ${REGISTRY_PREFIX}golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade AS api
 WORKDIR /api
 COPY api/go.mod api/go.sum ./
 RUN go mod download
 COPY api/ ./
 RUN go test ./... && go vet ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server .
 
-FROM alpine:3.23@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0
+FROM ${REGISTRY_PREFIX}alpine:3.23@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 app
 WORKDIR /app
 ARG RELEASE_ID=local

@@ -1,3 +1,4 @@
+import './marketing-home.css';
 import { ArrowLeft, CalendarDays, Check, ChevronDown, Clock3, Scissors, SlidersHorizontal, Users } from 'lucide-react';
 import { DeferredProductDemo } from '@/components/deferred-product-demo';
 import { appointmentSummary, clock, demoAppointments, demoBusiness, services, toman } from '@/lib/demo';

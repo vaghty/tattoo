@@ -27,7 +27,8 @@ def check(origin):
                 assert response.headers.get('Cache-Control') == 'no-store', f'{path}: private cache policy'
                 data = json.loads(body)
                 if path == '/v1/ready':
-                    assert data == {'status': 'ready'}, 'Dependencies not ready'
+                    assert data.get('status') == 'ready', 'Dependencies not ready'
+                    assert data.get('database', 'ready') == 'ready' and data.get('schema', 'ready') == 'ready', 'Database/schema not ready'
                 if path == '/v1/health':
                     assert data == {'status': 'ok'}, 'Process not healthy'
                 if expected == 404:

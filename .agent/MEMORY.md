@@ -209,3 +209,37 @@
 - Public media supports keyboard/swipe/back dismissal. Discovery keeps neighborhood filters in the URL. Existing quote/hold/payment/auth/CRM command and data ownership remain unchanged. Booking confirmation motion runs only following acknowledged success, never receipt reload.
 - Calendar touch dragging starts from its visible handle; ordinary card touches can scroll. A stationary long press must not auto-scroll: edge scrolling waits for actual finger movement. Keep the corresponding native-touch regression.
 - PWA still caches only the static offline document and never forces an active money flow to reload. No new dependencies or unbuilt social/video/team functionality. Export-only browser fixtures remain the verification method; never start app servers.
+
+### 2026-11-07 — live server deployment
+- Founder explicitly authorized live deployment and app startup on this server;
+  the earlier local no-app-process preference is superseded for this deployment.
+- See docs/server-setup.md. Production uses compose.yaml + compose.server.yaml,
+  host Nginx/Certbot, Docker Go/static frontend, admin static frontend, private
+  PostgreSQL and Redis. All four HTTPS names serve; API root intentionally404.
+- Current image/rollback state is in private .release/current and .env. Preserve
+  .env keys and data. Focker prefix works; exact base digests remain pinned.
+- Financial/campaign flags remain off. Admin frontend is live; production admin
+  auth remains off pending its RLS/role/CIDR/MFA prerequisites. Never bypass them.
+- LGTM configs and OTel wiring are prepared; monitoring was paused when founder
+  reprioritized immediate app startup. Full load/soak and off-host restore remain.
+
+### 2026-11-07 — payment activation and merchant minimum
+- Founder authorized real payment activation and verification. Fresh Vandar
+  credentials were supplied; the expired pair was replaced via audited CLI,
+  renewal/merchant-statement access succeeded, payments/refunds were enabled.
+  Payouts/KYC/campaigns stay off. Preserve encrypted rotated credentials in DB.
+- money preflight and public readiness passed; finance worker and lightweight
+  finance-maintenance operate. See docs/vandar/production-activation-2026-11-07.md.
+- Live1,000-Toman token requests were rejected by Vandar's merchant minimum:
+  unpaid diagnostic returned HTTP422, minimum17000 Rial. The new configurable
+  PAYMENT_MIN_AMOUNT_RIAL minimum is enforced before intent creation and passed
+  to wallet/booking UI; minimum regression and scoped real-DB race gates passed.
+- Founder was asked for one2,000-Toman card checkout. Its capture/source refund
+  are not certified yet. Old tokenless review requests must never be blindly
+  resent or manually credited. Check release logs/current for final patch image.
+
+- Payment minimum fix is deployed as vaghty-barbers:payment-minimum-20261107;
+  app/maintenance healthy, all HTTPS smoke checks pass. A fresh2,000-Toman
+  completed checkout/source refund remains a user-cardholder gate. The supplied
+  pay_01M6V5B6DB016N75ZXFVYEHWPP is an undersized10,000-Rial review intent,
+  without confirmed gateway token/ledger credit; never resubmit it blindly.

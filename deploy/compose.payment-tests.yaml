@@ -1,0 +1,5 @@
+services:
+  postgres:
+    image: focker.ir/postgres:17-alpine
+  redis:
+    image: focker.ir/redis:7-alpine

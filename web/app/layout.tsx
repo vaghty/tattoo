@@ -5,7 +5,7 @@ import "./globals.css";
 import { SessionProvider } from '@/components/auth/session-provider';
 import { ViewportObserver } from '@/components/ui/viewport';
 import "./experience.css";
-import { AppearanceRuntime } from '@/components/ui/appearance';
+import { AppearanceRuntime } from '@/components/ui/appearance-runtime';
 import { appearanceBootstrap } from '@/lib/appearance';
 
 export const metadata: Metadata = {

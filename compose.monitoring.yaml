@@ -1,0 +1,97 @@
+# Private single-host observability. Use after compose.yaml + compose.server.yaml.
+x-monitor: &monitor
+  restart: unless-stopped
+  cpus: 0.5
+  pids_limit: 128
+  security_opt: [no-new-privileges:true]
+  logging: {driver: local, options: {max-size: "5m", max-file: "2"}}
+services:
+  app:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=production
+      OTEL_TRACES_SAMPLER_ARG: "0.05"
+  storage-init:
+    image: focker.ir/alpine:3.23
+    network_mode: none
+    command: [sh, -ec, "chown 1000:1000 /grafana; chown 10001:10001 /loki /tempo"]
+    volumes: [grafana:/grafana, loki:/loki, tempo:/tempo]
+    mem_limit: 32m
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: [no-new-privileges:true]
+  grafana:
+    <<: *monitor
+    depends_on:
+      storage-init: {condition: service_completed_successfully}
+    user: "1000:1000"
+    image: focker.ir/grafana/grafana@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
+    mem_limit: 256m
+    ports: ["127.0.0.1:13000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: founder
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana-password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./deploy/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./deploy/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./deploy/monitoring/dashboard.json:/var/lib/grafana/dashboards/vaghty.json:ro
+    secrets: [grafana-password]
+  alloy:
+    <<: *monitor
+    image: focker.ir/grafana/alloy@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+    mem_limit: 256m
+    command: [run, --storage.path=/var/lib/alloy/data, /etc/alloy/config.alloy]
+    volumes:
+      - ./deploy/monitoring/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy:/var/lib/alloy/data
+  prometheus:
+    <<: *monitor
+    image: focker.ir/prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    mem_limit: 384m
+    command: [--config.file=/etc/prometheus/prometheus.yaml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d, --storage.tsdb.retention.size=2GB, --web.enable-otlp-receiver]
+    volumes:
+      - ./deploy/monitoring/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./deploy/monitoring/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - prometheus:/prometheus
+  loki:
+    <<: *monitor
+    depends_on:
+      storage-init: {condition: service_completed_successfully}
+    image: focker.ir/grafana/loki@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
+    mem_limit: 384m
+    command: [-config.file=/etc/loki/config.yaml]
+    volumes:
+      - ./deploy/monitoring/loki.yaml:/etc/loki/config.yaml:ro
+      - loki:/loki
+  tempo:
+    <<: *monitor
+    depends_on:
+      storage-init: {condition: service_completed_successfully}
+    image: focker.ir/grafana/tempo@sha256:1ce31d6d7ffab62189685e8c47881d4a561c5d38bd0dbd66e40ca83cef07923d
+    mem_limit: 384m
+    command: [-config.file=/etc/tempo/config.yaml]
+    volumes:
+      - ./deploy/monitoring/tempo.yaml:/etc/tempo/config.yaml:ro
+      - tempo:/var/tempo
+  node-exporter:
+    <<: *monitor
+    image: focker.ir/prom/node-exporter:latest
+    mem_limit: 64m
+    command: [--path.rootfs=/host, --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($|/)]
+    volumes: ["/:/host:ro,rslave"]
+secrets:
+  grafana-password:
+    file: ./secrets/grafana-password
+volumes:
+  grafana:
+  alloy:
+  prometheus:
+  loki:
+  tempo:

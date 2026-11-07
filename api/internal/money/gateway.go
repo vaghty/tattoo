@@ -57,6 +57,7 @@ type Vandar struct {
 	TokenSource                   func(context.Context) (string, error)
 	Wait                          func(context.Context, string) error
 	APIKey, AccessToken, Business string
+	MinimumAmount                 int64
 	RefundAmountUnit              string
 	Client                        *http.Client
 }
@@ -123,7 +124,7 @@ func (v Vandar) business() string {
 	return "https://api.vandar.io/v3/business/" + url.PathEscape(v.Business)
 }
 func (v Vandar) Request(ctx context.Context, id string, amount int64, callback string) (string, error) {
-	if amount < 1000 || amount > MaxAmount || amount%10 != 0 {
+	if amount < v.MinimumPaymentRial() || amount > MaxAmount || amount%10 != 0 {
 		return "", ErrInvalid
 	}
 	var out struct {
@@ -463,4 +464,11 @@ func declinedCode(code string) bool {
 		return true
 	}
 	return false
+}
+
+func (v Vandar) MinimumPaymentRial() int64 {
+	if v.MinimumAmount >= 1000 {
+		return v.MinimumAmount
+	}
+	return 1000
 }

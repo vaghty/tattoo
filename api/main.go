@@ -23,10 +23,12 @@ import (
 	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
+	"vaghty.com/barbers/internal/telemetry"
 	"vaghty.com/barbers/migrations"
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	if err := run(); err != nil {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
@@ -47,6 +49,17 @@ func run() error {
 		return errors.New("DATABASE_URL and REDIS_URL are required")
 	}
 	migrationOnly := len(os.Args) > 1 && os.Args[1] == "migrate"
+	if len(os.Args) == 1 {
+		shutdown, err := telemetry.Setup(ctx)
+		if err != nil {
+			return err
+		}
+		defer func() {
+			deadline, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			_ = shutdown(deadline)
+		}()
+	}
 	poolConfig, err := databaseConfig(databaseURL, !migrationOnly)
 	if err != nil {
 		return err

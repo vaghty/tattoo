@@ -63,6 +63,7 @@ type KYCStatus struct {
 	Error string `json:"error_code"`
 }
 type Wallet struct {
+	MinimumPayment  string     `json:"minimum_payment_rial"`
 	SMSEnabled      bool       `json:"sms_enabled"`
 	Spending        string     `json:"spending_rial"`
 	Available       string     `json:"available_rial"`
@@ -191,7 +192,7 @@ func (s *Store) open(b []byte, v any) error {
 	return json.Unmarshal(raw, v)
 }
 func (s *Store) Wallet(ctx context.Context, realm string, actor int64) (Wallet, error) {
-	w := Wallet{SMSEnabled: s.SMSEnabled, Spending: "0", Available: "0", Held: "0", Transactions: []Entry{}, Payments: []Payment{}, Outgoing: []Outgoing{}, KYC: KYCStatus{State: "missing"}, PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled, PayoutsEnabled: s.PayoutsEnabled, KYCEnabled: s.KYCEnabled}
+	w := Wallet{MinimumPayment: strconv.FormatInt(s.MinimumPaymentRial(), 10), SMSEnabled: s.SMSEnabled, Spending: "0", Available: "0", Held: "0", Transactions: []Entry{}, Payments: []Payment{}, Outgoing: []Outgoing{}, KYC: KYCStatus{State: "missing"}, PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled, PayoutsEnabled: s.PayoutsEnabled, KYCEnabled: s.KYCEnabled}
 	e := postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if _, e := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`); e != nil {
 			return e
@@ -265,4 +266,13 @@ func (s *Store) Wallet(ctx context.Context, realm string, actor int64) (Wallet, 
 		return rows.Err()
 	})
 	return w, e
+}
+
+// Gateway minimums are merchant configuration, not booking fees. Wallet-only
+// movements and zero-deposit bookings are unaffected.
+func (s *Store) MinimumPaymentRial() int64 {
+	if gateway, ok := s.Gateway.(interface{ MinimumPaymentRial() int64 }); ok {
+		return gateway.MinimumPaymentRial()
+	}
+	return 1000
 }

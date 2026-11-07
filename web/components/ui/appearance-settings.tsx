@@ -1,4 +1,5 @@
 "use client";
+import "./appearance-settings.css";
 import { useId } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useAppearance } from './appearance';

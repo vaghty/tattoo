@@ -34,7 +34,7 @@ func (s *Store) createPayment(ctx context.Context, tx pgx.Tx, realm string, acto
 	if !s.PaymentsEnabled || s.Gateway == nil {
 		return p, ErrUnavailable
 	}
-	if amount < 1000 || amount > MaxAmount || amount%10 != 0 {
+	if amount < s.MinimumPaymentRial() || amount > MaxAmount || amount%10 != 0 {
 		return p, ErrInvalid
 	}
 	var count int
@@ -79,7 +79,7 @@ func (s *Store) Purchase(ctx context.Context, realm string, actor int64, key str
 			}
 			return s.createPayment(ctx, tx, realm, actor, "sms", "", in.Quantity*SMSPrice, in.Quantity)
 		}
-		if e != nil || n < 1000 || in.Quantity != 0 {
+		if e != nil || n < s.MinimumPaymentRial() || in.Quantity != 0 {
 			return nil, ErrInvalid
 		}
 		if !s.RefundsEnabled {
@@ -453,6 +453,7 @@ func (s *Store) Cancel(ctx context.Context, customer int64, key, id string) (pos
 }
 
 type BookingMoney struct {
+	MinimumPayment      string   `json:"minimum_payment_rial"`
 	Total               string   `json:"total_rial"`
 	Online              string   `json:"online_rial"`
 	Offline             string   `json:"offline_rial"`
@@ -466,7 +467,7 @@ type BookingMoney struct {
 // BookingMoney exposes only the account balance and this booking's payment.
 // It never embeds global payment, refund or other-business history.
 func (s *Store) BookingMoney(ctx context.Context, customer int64, id string) (BookingMoney, error) {
-	out := BookingMoney{Available: "0", PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled}
+	out := BookingMoney{MinimumPayment: strconv.FormatInt(s.MinimumPaymentRial(), 10), Available: "0", PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled}
 	tx, e := s.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if e != nil {
 		return out, e

@@ -1,0 +1,40 @@
+logging {
+  level = "warn"
+}
+otelcol.receiver.otlp "app" {
+  http { endpoint = "0.0.0.0:4318" }
+  output {
+    traces = [otelcol.processor.memory_limiter.app.input]
+    metrics = [otelcol.processor.memory_limiter.app.input]
+    logs = [otelcol.processor.memory_limiter.app.input]
+  }
+}
+otelcol.processor.memory_limiter "app" {
+  check_interval = "1s"
+  limit = "160MiB"
+  spike_limit = "32MiB"
+  output {
+    traces = [otelcol.processor.batch.app.input]
+    metrics = [otelcol.processor.batch.app.input]
+    logs = [otelcol.processor.batch.app.input]
+  }
+}
+otelcol.processor.batch "app" {
+  timeout = "5s"
+  send_batch_size = 256
+  send_batch_max_size = 512
+  output {
+    traces = [otelcol.exporter.otlphttp.tempo.input]
+    metrics = [otelcol.exporter.otlphttp.metrics.input]
+    logs = [otelcol.exporter.otlphttp.logs.input]
+  }
+}
+otelcol.exporter.otlphttp "tempo" {
+  client { endpoint = "http://tempo:4318" }
+}
+otelcol.exporter.otlphttp "metrics" {
+  client { endpoint = "http://prometheus:9090/api/v1/otlp" }
+}
+otelcol.exporter.otlphttp "logs" {
+  client { endpoint = "http://loki:3100/otlp" }
+}

@@ -115,7 +115,7 @@ it permits no inline scripts by wildcard. Radix inline styles remain permitted.
 Review advisories for the pinned images before promotion. The image has no API
 credentials and runs as the nginx user. It has not been deployed or certified.
 
-Build context is `admin/`: `docker build -t ADMIN_IMMUTABLE_TAG admin`.
+Build context is the repository root because appearance helpers are shared with `web/`: `docker build -f admin/Dockerfile -t ADMIN_IMMUTABLE_TAG .`.
 The compose file exposes static UI only at loopback 8081. The host HTTPS template
 routes `/v1/admin/` directly to existing Go on loopback 8080 and other paths to
 8081; all other `/v1/` paths are denied. The template defaults to denying external

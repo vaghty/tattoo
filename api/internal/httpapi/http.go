@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 	"vaghty.com/barbers/internal/publicsite"
+	"vaghty.com/barbers/internal/telemetry"
 )
 
 type requestKey struct{}
@@ -123,7 +124,8 @@ func Middleware(next http.Handler) http.Handler {
 			return
 		}
 		id := "req_" + hex.EncodeToString(b)
-		r = r.WithContext(context.WithValue(r.Context(), requestKey{}, id))
+		ctx, span := telemetry.Start(r.Context())
+		r = r.WithContext(context.WithValue(ctx, requestKey{}, id))
 		w.Header().Set("X-Request-ID", id)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -134,15 +136,16 @@ func Middleware(next http.Handler) http.Handler {
 				if recorder.status == 0 {
 					Fail(recorder, r, 500, "internal.unavailable", "درخواست انجام نشد. دوباره بررسی کنید.")
 				}
-				slog.Error("request panic", "request_id", id)
+				slog.ErrorContext(r.Context(), "request panic", "request_id", id)
 			}
 			// No URL query, body, cookie, phone, IP or upstream error enters logs.
 			status := recorder.status
 			if status == 0 {
 				status = 200
 			}
+			telemetry.Finish(r.Context(), span, requestMethod(r.Method), requestRoute(r), status, time.Since(start))
 			if strings.HasPrefix(r.URL.Path, "/v1/") {
-				slog.Info("request", "request_id", id, "route", requestRoute(r), "method", requestMethod(r.Method), "status", status, "duration_ms", time.Since(start).Milliseconds())
+				slog.InfoContext(r.Context(), "request", "request_id", id, "trace_id", span.SpanContext().TraceID().String(), "span_id", span.SpanContext().SpanID().String(), "route", requestRoute(r), "method", requestMethod(r.Method), "status", status, "duration_ms", time.Since(start).Milliseconds())
 			}
 		}()
 		next.ServeHTTP(recorder, r)

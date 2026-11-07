@@ -144,7 +144,11 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 					return nil, errors.New("live finance requires a database without simulated vendor records")
 				}
 			}
-			gateway := money.Vandar{APIKey: os.Getenv("VANDAR_API_KEY"), AccessToken: os.Getenv("VANDAR_ACCESS_TOKEN"), Business: os.Getenv("VANDAR_BUSINESS"), RefundAmountUnit: os.Getenv("VANDAR_REFUND_AMOUNT_UNIT")}
+			minimum, e := positiveEnv("PAYMENT_MIN_AMOUNT_RIAL", 1000, int(money.MaxAmount))
+			if e != nil || minimum < 1000 || minimum%10 != 0 {
+				return nil, errors.New("PAYMENT_MIN_AMOUNT_RIAL must be a whole-Toman amount of at least 1000 Rial")
+			}
+			gateway := money.Vandar{MinimumAmount: int64(minimum), APIKey: os.Getenv("VANDAR_API_KEY"), AccessToken: os.Getenv("VANDAR_ACCESS_TOKEN"), Business: os.Getenv("VANDAR_BUSINESS"), RefundAmountUnit: os.Getenv("VANDAR_REFUND_AMOUNT_UNIT")}
 			if gateway.APIKey == "" || gateway.AccessToken == "" || gateway.Business == "" {
 				return nil, errors.New("payment credentials and business are required")
 			}

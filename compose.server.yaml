@@ -1,0 +1,86 @@
+# Host Nginx terminates TLS. Use with compose.yaml.
+x-logs: &logs
+  driver: local
+  options: {max-size: "10m", max-file: "3"}
+services:
+  app:
+    build:
+      args:
+        REGISTRY_PREFIX: focker.ir/
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      GOMEMLIMIT: 768MiB
+      GOMAXPROCS: "2"
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 128
+    logging: *logs
+  postgres:
+    image: focker.ir/postgres:17-alpine
+    mem_limit: 1536m
+    cpus: 1.0
+    shm_size: 128m
+    pids_limit: 256
+    logging: *logs
+  redis:
+    image: focker.ir/redis:7-alpine
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    logging: *logs
+  admin:
+    image: vaghty-admin:cc72208
+    build:
+      context: .
+      dockerfile: admin/Dockerfile
+      args:
+        REGISTRY_PREFIX: focker.ir/
+    ports: ["127.0.0.1:8081:8080"]
+    read_only: true
+    tmpfs: ["/tmp:uid=101,gid=101,mode=1700"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    logging: *logs
+  finance-maintenance:
+    # Keep rotating credentials alive even during quiet periods; import one
+    # read-only merchant-statement page per interval for reconciliation.
+    extends:
+      file: compose.yaml
+      service: app
+    ports: !reset []
+    healthcheck:
+      disable: true
+    init: true
+    command:
+      - /bin/sh
+      - -c
+      - |
+        trap 'exit 0' TERM INT
+        while true; do
+          /app/server money statement-refresh || echo 'Merchant statement/credential check needs attention' >&2
+          /app/server money report || echo 'Finance report needs operator review' >&2
+          sleep 900 & wait $$!
+        done
+    environment:
+      DB_POOL_MAX_CONNS: "2"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+    logging: *logs
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.81.0/24
+          gateway: 172.30.81.1

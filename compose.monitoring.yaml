@@ -37,6 +37,11 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DATABASE_WAL: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      # Keep loopback HTTP access through SSH working; set secure only behind HTTPS.
+      GF_SECURITY_COOKIE_SECURE: ${GRAFANA_COOKIE_SECURE:-false}
     volumes:
       - grafana:/var/lib/grafana
       - ./deploy/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
@@ -82,7 +87,7 @@ services:
       - tempo:/var/tempo
   node-exporter:
     <<: *monitor
-    image: focker.ir/prom/node-exporter:latest
+    image: focker.ir/prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
     mem_limit: 64m
     command: [--path.rootfs=/host, --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($|/)]
     volumes: ["/:/host:ro,rslave"]

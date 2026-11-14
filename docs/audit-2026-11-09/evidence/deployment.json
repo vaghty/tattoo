@@ -1,0 +1,229 @@
+{
+  "time": "2026-11-09T17:59:24.282859+00:00",
+  "containers": [
+    {
+      "name": "/vaghty-barbers-app-1",
+      "image": "vaghty-barbers:payment-minimum-20261107",
+      "imageID": "sha256:2d928c4fff76bc391bb714529e9dcfcdc8cdabaf6d5a3b2c389a181033d6e0c8",
+      "user": "app",
+      "env": {
+        "APP_ENV": "production",
+        "APP_ORIGIN": "https://vaghty.com",
+        "PAYMENTS_ENABLED": "1",
+        "REFUNDS_ENABLED": "1",
+        "PAYOUTS_ENABLED": "0",
+        "KYC_ENABLED": "0",
+        "CAMPAIGNS_ENABLED": "0",
+        "TRANSACTIONAL_SMS_ENABLED": "0",
+        "TENANT_SITES_ENABLED": "0",
+        "HTTP_MAX_REQUESTS": "64",
+        "HTTP_MAX_STREAMS": "128",
+        "DB_POOL_MAX_CONNS": "16",
+        "TRUSTED_PROXY_CIDR": "172.30.81.1/32",
+        "PAYMENT_MIN_AMOUNT_RIAL": "17000"
+      },
+      "security": {
+        "ReadonlyRootfs": true,
+        "Memory": 1073741824,
+        "NanoCpus": 1500000000,
+        "PidsLimit": 128,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [
+          "no-new-privileges:true"
+        ],
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        }
+      },
+      "revision": "cc72208-payment-minimum-20261107"
+    },
+    {
+      "name": "/vaghty-barbers-postgres-1",
+      "image": "focker.ir/postgres:17-alpine",
+      "imageID": "sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac",
+      "user": "",
+      "env": {},
+      "security": {
+        "ReadonlyRootfs": false,
+        "Memory": 1610612736,
+        "NanoCpus": 1000000000,
+        "PidsLimit": 256,
+        "CapDrop": null,
+        "SecurityOpt": null,
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        }
+      },
+      "revision": null
+    },
+    {
+      "name": "/vaghty-barbers-finance-maintenance-1",
+      "image": "vaghty-barbers:payment-minimum-20261107",
+      "imageID": "sha256:2d928c4fff76bc391bb714529e9dcfcdc8cdabaf6d5a3b2c389a181033d6e0c8",
+      "user": "app",
+      "env": {
+        "APP_ENV": "production",
+        "APP_ORIGIN": "https://vaghty.com",
+        "PAYMENTS_ENABLED": "1",
+        "REFUNDS_ENABLED": "1",
+        "PAYOUTS_ENABLED": "0",
+        "KYC_ENABLED": "0",
+        "CAMPAIGNS_ENABLED": "0",
+        "TRANSACTIONAL_SMS_ENABLED": "0",
+        "TENANT_SITES_ENABLED": "0",
+        "HTTP_MAX_REQUESTS": "64",
+        "HTTP_MAX_STREAMS": "128",
+        "DB_POOL_MAX_CONNS": "2",
+        "TRUSTED_PROXY_CIDR": "172.30.81.1/32",
+        "PAYMENT_MIN_AMOUNT_RIAL": "17000"
+      },
+      "security": {
+        "ReadonlyRootfs": true,
+        "Memory": 134217728,
+        "NanoCpus": 250000000,
+        "PidsLimit": 32,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [
+          "no-new-privileges:true"
+        ],
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        }
+      },
+      "revision": "cc72208-payment-minimum-20261107"
+    }
+  ],
+  "database_readonly": "BEGIN\nvaghty|t|t|t|t\n0\n14 MB\noff\nreplica\n100\nCOMMIT",
+  "https": [
+    {
+      "url": "https://vaghty.com/",
+      "status": 200,
+      "final_url": "https://vaghty.com/",
+      "headers": {
+        "Server": "nginx",
+        "Cache-Control": "no-cache",
+        "Referrer-Policy": "origin",
+        "X-Content-Type-Options": "nosniff",
+        "Strict-Transport-Security": "max-age=86400",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+      }
+    },
+    {
+      "url": "https://vaghty.com/v1/ready",
+      "status": 200,
+      "final_url": "https://vaghty.com/v1/ready",
+      "headers": {
+        "Server": "nginx",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "origin",
+        "X-Content-Type-Options": "nosniff",
+        "Strict-Transport-Security": "max-age=86400",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+      }
+    },
+    {
+      "url": "https://api.vaghty.com/v1/ready",
+      "status": 200,
+      "final_url": "https://api.vaghty.com/v1/ready",
+      "headers": {
+        "Server": "nginx",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "origin",
+        "X-Content-Type-Options": "nosniff",
+        "Strict-Transport-Security": "max-age=86400"
+      }
+    },
+    {
+      "url": "https://admin.vaghty.com/",
+      "status": 200,
+      "final_url": "https://admin.vaghty.com/",
+      "headers": {
+        "Server": "nginx",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self' 'sha256-EBBRw61o6Vt6rJK1DdltmniglwTuJrMIJpvaEZDo80k=' 'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=' 'sha256-z7R7Sfobf65Yp9gMsJOjZDbf5QK/QS/1wrstORvfDMk=' 'sha256-PXBGBFBTBoPUQSNmB5eFGuz7GyaiB5rb1I8fKD8ttDM=' 'sha256-m/XuMXXyYfOtFFmAKOipsauDbflo+WA2BLt/bt4xCmc=' 'sha256-8zq0M1dkcsgbgm5TnZLIayBycNl7Ebf7iYgcGBj/8LI=' 'sha256-iIdmuneX7FbVlEMxY2Fc/+NrVAs9tOfyVDOkYiQNOQE=' 'sha256-xBdUO7hxwdu0fSw9ZBVks5eAitk8DmHFAfcYfd0svuQ=' 'sha256-JU4oM9J3bD7MZrqT5Tow8EbCQuJWmnNBZL/F+SvaDZU=' 'sha256-AXiLsPQtlVgXaFdVYFeOtqeDQuYSWFNrzmJkcLfI5nI=' 'sha256-0SQZO1bZXTS8Wsqv30dcwbAmDubJKHY9v4jhCzTebbk=' 'sha256-d7vb6GAPjvNLam9reuL1uef3FhFD7BnzOLGee64Scxg=' 'sha256-lFn/93v24W9QZOqavFbNea38jtqGqzxaSjrTyGZonIY=' 'sha256-QlI8t7Ta2pdOuLXqVniOpEYeWOeSxreEy+FqP6qUj3I=' 'sha256-jL2gCDFMZXOQStiGyIfIPhKTqdbSyTzFI8s9QeLAQZg=' 'sha256-2VbVygt5YiTQxoHXXNx1Lo5i4vwA27KR6Hx3g1rQEbs=' 'sha256-C9J1He4TABpCH0rdohkLfDGbdoPGsYZcEyVA9Dfan8Q=' 'sha256-Y1ox676jciLcjO7PhkC9sNSh/agNSa53J4MsM2WG9ww=' 'sha256-4+RpDYE/lqgx4TOT0DJwCpYnsRh22j9hEBljjUAJZdo=' 'sha256-BJbqoMAlCjIB9FTBLKtW/6rSbug7Gq78VPKHJYzlzFE=' 'sha256-p4dvWs31voo+IWPAD9tIGr8NKDzFu/ZBVPrIlSlAmkY=' 'sha256-CY9GzGxPuHb/iNDNRPB+1MXWvRFZtvDpP97KmXyCqi4=' 'sha256-s9tyoUicSx65aJEc/7+K89zlrQ82dzxFL/UVlc9YgIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none';",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "origin",
+        "Cache-Control": "no-store",
+        "Strict-Transport-Security": "max-age=86400"
+      }
+    },
+    {
+      "url": "https://admin.vaghty.com/v1/admin/session",
+      "status": 404,
+      "final_url": "https://admin.vaghty.com/v1/admin/session",
+      "headers": {
+        "Server": "nginx",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "origin",
+        "X-Content-Type-Options": "nosniff",
+        "Strict-Transport-Security": "max-age=86400"
+      }
+    },
+    {
+      "url": "https://vaghty.com/v1/admin/session",
+      "status": 404,
+      "final_url": "https://vaghty.com/v1/admin/session",
+      "headers": {
+        "Server": "nginx",
+        "Strict-Transport-Security": "max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "origin",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+      }
+    },
+    {
+      "url": "https://www.vaghty.com/",
+      "status": 200,
+      "final_url": "https://vaghty.com/",
+      "headers": {
+        "Server": "nginx",
+        "Cache-Control": "no-cache",
+        "Referrer-Policy": "origin",
+        "X-Content-Type-Options": "nosniff",
+        "Strict-Transport-Security": "max-age=86400",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+      }
+    }
+  ],
+  "tls": {
+    "protocol": "TLSv1.3",
+    "expiry": "Feb  5 12:05:09 2027 GMT"
+  },
+  "host": {
+    "disk": {
+      "code": 0,
+      "output": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        74G   22G   49G  31% /\n"
+    },
+    "memory": {
+      "code": 0,
+      "output": "               total        used        free      shared  buff/cache   available\nMem:            7942        1267         254          98        6825        6674\nSwap:              0           0           0\n"
+    },
+    "listeners": {
+      "code": 0,
+      "output": "State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess\nLISTEN 0      511          0.0.0.0:80         0.0.0.0:*          \nLISTEN 0      4096       127.0.0.1:33601      0.0.0.0:*          \nLISTEN 0      511          0.0.0.0:443        0.0.0.0:*          \nLISTEN 0      128        127.0.0.1:33293      0.0.0.0:*          \nLISTEN 0      4096       127.0.0.1:8080       0.0.0.0:*          \nLISTEN 0      4096       127.0.0.1:8081       0.0.0.0:*          \nLISTEN 0      4096       127.0.0.1:16379      0.0.0.0:*          \nLISTEN 0      4096       127.0.0.1:15432      0.0.0.0:*          \nLISTEN 0      4096               *:22               *:*          \nLISTEN 0      511             [::]:80            [::]:*          \nLISTEN 0      511             [::]:443           [::]:*          \n"
+    },
+    "timers": {
+      "code": 0,
+      "output": "NEXT                              LEFT LAST                                 PASSED UNIT                           ACTIVATES\nMon 2026-11-09 21:30:00 +0330      33s Mon 2026-11-09 21:20:10 +0330      9min ago sysstat-collect.timer          sysstat-collect.service\nMon 2026-11-09 22:30:25 +0330  1h 0min Mon 2026-11-09 21:19:47 +0330      9min ago fwupd-refresh.timer            fwupd-refresh.service\nTue 2026-11-10 00:00:00 +0330 2h 30min Mon 2026-11-09 00:00:18 +0330       21h ago dpkg-db-backup.timer           dpkg-db-backup.service\nTue 2026-11-10 00:00:00 +0330 2h 30min Mon 2026-11-09 00:00:18 +0330       21h ago logrotate.timer                logrotate.service\nTue 2026-11-10 00:07:00 +0330 2h 37min Mon 2026-11-09 00:07:18 +0330       21h ago sysstat-summary.timer          sysstat-summary.service\nTue 2026-11-10 01:16:45 +0330 3h 47min Mon 2026-11-09 21:26:07 +0330  3min 18s ago certbot.timer                  certbot.service\nTue 2026-11-10 06:47:08 +0330       9h Mon 2026-11-09 06:47:18 +0330       14h ago apt-daily-upgrade.timer        apt-daily-upgrade.service\nTue 2026-11-10 07:22:04 +0330       9h Mon 2026-11-09 02:31:47 +0330       18h ago man-db.timer                   man-db.service\nTue 2026-11-10 07:50:06 +0330      10h Mon 2026-11-09 13:22:47 +0330        8h ago motd-news.timer                motd-news.service\nTue 2026-11-10 13:18:03 +0330      15h Mon 2026-11-09 21:03:37 +0330     25min ago apt-daily.timer                apt-daily.service\nTue 2026-11-10 19:42:47 +0330      22h Mon 2026-11-09 19:42:47 +0330  1h 46min ago update-notifier-download.timer update-notifier-download.service\nTue 2026-11-10 19:53:35 +0330      22h Mon 2026-11-09 19:53:35 +0330  1h 35min ago systemd-tmpfiles-clean.timer   systemd-tmpfiles-clean.service\nSun 2026-11-15 03:10:09 +0330   5 days Sun 2026-11-08 03:11:00 +0330 1 day 18h ago e2scrub_all.timer              e2scrub_all.service\nMon 2026-11-16 01:22:52 +0330   6 days Mon 2026-11-09 00:15:12 +0330       21h ago fstrim.timer                   fstrim.service\nMon 2026-11-16 21:18:25 +0330   6 days Mon 2026-11-09 02:34:45 +0330       18h ago update-notifier-motd.timer     update-notifier-motd.service\n-                                    - -                                         - apport-autoreport.timer        apport-autoreport.service\n-                                    - -                                         - snapd.snap-repair.timer        snapd.snap-repair.service\n-                                    - -                                         - ua-timer.timer                 ua-timer.service\n\n18 timers listed.\n"
+    },
+    "firewall": {
+      "code": 1,
+      "output": "sudo: a password is required\n"
+    }
+  }
+}

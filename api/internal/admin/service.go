@@ -37,38 +37,6 @@ var (
 	ErrConflict = errors.New("admin.version_conflict")
 )
 
-// Unlisted rights are denied, including for super_admin. No role has any
-// ledger, financial execution, booking override, PII reveal or policy write.
-var roles = map[string][]string{
-	"support":      {"overview.read", "businesses.read", "customers.read", "bookings.read", "cases.read", "cases.write", "notifications.read", "policies.read"},
-	"operations":   {"overview.read", "businesses.read", "customers.read", "bookings.read", "cases.read", "cases.write", "cases.assign", "notifications.read", "policies.read"},
-	"verification": {"businesses.read", "cases.read", "cases.write", "policies.read"},
-	"finance":      {"finance.read", "cases.read", "cases.write", "policies.read"},
-	"trust":        {"cases.read", "cases.write", "policies.read"},
-	"growth":       {"policies.read", "offers.read", "offers.manage"},
-	"analyst":      {"overview.read", "policies.read"},
-	"auditor":      {"audit.read", "staff.read", "policies.read"},
-	"super_admin":  {"overview.read", "businesses.read", "customers.read", "bookings.read", "cases.read", "cases.write", "cases.assign", "notifications.read", "finance.read", "audit.read", "staff.read", "staff.revoke", "policies.read", "offers.read", "offers.manage"},
-}
-
-var operationalRights = map[string][]string{
-	"support": {"activity.read"}, "operations": {"activity.read", "system.read"},
-	"verification": {"activity.read"}, "finance": {"activity.read"}, "trust": {"activity.read"},
-	"super_admin": {"activity.read", "system.read"},
-}
-
-func Permissions(role string) []string {
-	return append(append([]string{}, roles[role]...), operationalRights[role]...)
-}
-func Allowed(role, permission string) bool {
-	for _, right := range Permissions(role) {
-		if right == permission {
-			return true
-		}
-	}
-	return false
-}
-
 type Settings struct{ Lifetime, Idle, Fresh time.Duration }
 type Service struct {
 	DB       *pgxpool.Pool

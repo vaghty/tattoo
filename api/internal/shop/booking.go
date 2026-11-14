@@ -64,9 +64,11 @@ type BookingQuote struct {
 	MockPayment      bool               `json:"mock_payment"`
 }
 type CheckoutInput struct {
-	Username   string     `json:"username"`
-	Quote      QuoteInput `json:"quote"`
-	QuoteToken string     `json:"quote_token"`
+	// ExpectedBusinessID comes only from the trusted request host, never JSON.
+	ExpectedBusinessID string     `json:"-"`
+	Username           string     `json:"username"`
+	Quote              QuoteInput `json:"quote"`
+	QuoteToken         string     `json:"quote_token"`
 }
 type CustomerBooking struct {
 	ID            string       `json:"id"`
@@ -363,11 +365,24 @@ func customerEvent(ctx context.Context, tx pgx.Tx, customer int64, biz, kind, id
 }
 
 func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in CheckoutInput) (postgres.Result, error) {
-	if e := s.expireCustomerHolds(ctx, customer); e != nil {
-		return postgres.Result{}, e
-	}
 	accepted, e := s.decodeQuote(in.QuoteToken)
 	if e != nil {
+		return postgres.Result{}, e
+	}
+	// Resolve aliases to their stable business before cleanup, command replay or
+	// any write. A signed quote is not authorization to change request tenancy.
+	username, e := NormalizeUsername(in.Username)
+	if e != nil {
+		return postgres.Result{}, ErrMissing
+	}
+	businessID, _, _, e := s.ResolveSite(ctx, username)
+	if e != nil {
+		return postgres.Result{}, e
+	}
+	if accepted.BusinessID != businessID || (in.ExpectedBusinessID != "" && accepted.BusinessID != in.ExpectedBusinessID) {
+		return postgres.Result{}, ErrMissing
+	}
+	if e := s.expireCustomerHolds(ctx, customer); e != nil {
 		return postgres.Result{}, e
 	}
 	if e := s.expireBusinessHolds(ctx, accepted.BusinessID); e != nil {

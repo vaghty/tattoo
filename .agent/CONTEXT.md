@@ -1,5 +1,17 @@
 # Barbers context
 
+## Relaunch authority (14 November 2026)
+
+The founder supplied a new product specification and implementation plan. See
+`docs/relaunch-v2/decisions.md`, `contracts.md`, and `tasks.md` for the active
+implementation record. Paid Basic publication and subscription-only first-sale
+agent commission supersede earlier free-publication promises for the relaunch.
+Preserve zero booking fees, wallet provenance, historical agreements, and separate
+SMS pricing. Proposed policies remain gated; this is not a deployed-release claim.
+The user requested Sol Ultra subagents with disjoint ownership. Existing dirty
+work and applied migrations must be preserved. No incidental live actions.
+
+
 Fresh standalone Vaghty app requested by the founder. Keep this codebase extremely small and add only requested functionality. Do not copy the existing multi-module backend architecture or full MVP frontend into it.
 
 This directory is a single Git monorepo for the whole app. `web/` and `api/`

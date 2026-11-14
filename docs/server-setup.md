@@ -27,13 +27,13 @@ existing Docker group membership, or reconnect SSH.
 export COMPOSE_FILE=compose.yaml:compose.server.yaml
 docker compose ps
 docker compose logs --tail 100 -f app admin
-bash scripts/deploy-server.sh <immutable-app-image>
+bash scripts/deploy-server.sh <immutable-app-image> [immutable-admin-image]
 ```
 
 The deployment script archives PostgreSQL, runs explicit checksummed migrations,
 starts the app, waits for readiness, and verifies all four HTTPS names. It persists
 the successful image in `.env` and `.release/current`. Frontend and API ship in
-one image. Never change an applied migration or use `down -v` against production.
+one image. An optional admin image is promoted and rolled back with the app; its accepted tag is persisted as ADMIN_IMAGE. For a schema change requiring a compatible fallback binary, set ROLLBACK_APP_IMAGE to the verified compatible image before deployment. Never change an applied migration or use `down -v` against production.
 
 Builds use `--build-arg REGISTRY_PREFIX=focker.ir/` and preserve the repository's
 pinned image digests. The admin build requires the repository root as its context:

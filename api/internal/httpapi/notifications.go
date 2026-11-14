@@ -18,8 +18,10 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 		return
 	}
 	s := a.Shop
+	a.RegisterPrivateBookingDetails(mux)
 	var mu sync.Mutex
-	connections := map[int64]int{}
+	connections := map[string]int{}
+	for _, realm := range []string{"provider", "customer"} {
 	failure := func(w http.ResponseWriter, r *http.Request, e error) {
 		if errors.Is(e, identity.ErrRate) || errors.Is(e, identity.ErrSession) {
 			a.fail(w, r, e)
@@ -28,9 +30,9 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 		}
 	}
 	mount := func(method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
-		mux.Handle(method+" /v1/provider/"+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mux.Handle(method+" /v1/"+realm+"/"+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
-			session, e := a.Service.Authenticate(r.Context(), "provider", cookie(r, "provider_session"))
+			session, e := a.Service.Authenticate(r.Context(), realm, cookie(r, realm+"_session"))
 			if e != nil {
 				a.fail(w, r, e)
 				return
@@ -57,7 +59,7 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 			failure(w, r, shop.ErrInvalid)
 			return
 		}
-		out, e := s.Notifications(r.Context(), session.Principal, before, unread == "1")
+		out, e := s.RealmNotifications(r.Context(), realm, session.Principal, before, unread == "1")
 		if e != nil {
 			failure(w, r, e)
 			return
@@ -72,20 +74,27 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 		if !Decode(w, r, &in) {
 			return
 		}
-		count, e := s.ReadNotifications(r.Context(), session.Principal, in.IDs, in.All)
+		count, e := s.RealmReadNotifications(r.Context(), realm, session.Principal, in.IDs, in.All)
 		if e != nil {
 			failure(w, r, e)
 			return
 		}
 		JSON(w, 200, map[string]int{"unread_count": count})
 	})
+	mount("POST", "notifications/ack", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
+ var in struct { IDs []string `json:"ids"`; Installation string `json:"installation_id"` }
+ if !Decode(w,r,&in) {return}
+ count,e:=s.AcknowledgeNotifications(r.Context(),session,in.Installation,in.IDs)
+ if e!=nil {failure(w,r,e);return}
+ JSON(w,200,map[string]int64{"acknowledged":count})
+ })
 	mount("GET", "notification-devices", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		devices, e := s.NotificationDevices(r.Context(), session)
 		if e != nil {
 			failure(w, r, e)
 			return
 		}
-		JSON(w, 200, map[string]any{"mock_enabled": s.NotificationMock, "devices": devices})
+		JSON(w, 200, map[string]any{"mock_enabled": s.NotificationMock, "remote_enabled": a.Push != nil, "devices": devices})
 	})
 	mount("POST", "notification-devices", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		var in shop.NotificationDevice
@@ -111,6 +120,7 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 		}
 		JSON(w, 200, map[string]bool{"registered": false})
 	})
+	if realm == "provider" {
 	mount("POST", "notifications/test", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		out, e := s.MockNotification(r.Context(), session.Principal, r.Header.Get("Idempotency-Key"))
 		if e != nil {
@@ -119,20 +129,21 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 		}
 		JSON(w, out.Status, json.RawMessage(out.Body))
 	})
+	}
 	mount("GET", "notifications/stream", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		mu.Lock()
-		if connections[session.Principal] >= 6 {
+		if connections[realm+":"+strconv.FormatInt(session.Principal, 10)] >= 6 {
 			mu.Unlock()
 			a.fail(w, r, identity.ErrRate)
 			return
 		}
-		connections[session.Principal]++
+		connections[realm+":"+strconv.FormatInt(session.Principal, 10)]++
 		mu.Unlock()
 		defer func() {
 			mu.Lock()
-			connections[session.Principal]--
-			if connections[session.Principal] == 0 {
-				delete(connections, session.Principal)
+			connections[realm+":"+strconv.FormatInt(session.Principal, 10)]--
+			if connections[realm+":"+strconv.FormatInt(session.Principal, 10)] == 0 {
+				delete(connections, realm+":"+strconv.FormatInt(session.Principal, 10))
 			}
 			mu.Unlock()
 		}()
@@ -162,12 +173,12 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 		lifetime := time.NewTimer(10 * time.Minute)
 		defer lifetime.Stop()
 		for {
-			current, e := a.Service.Authenticate(r.Context(), "provider", cookie(r, "provider_session"))
+			current, e := a.Service.Authenticate(r.Context(), realm, cookie(r, realm+"_session"))
 			if e != nil || current.Principal != session.Principal {
 				write("event: session-expired\ndata: {}\n\n")
 				return
 			}
-			revision, e := s.NotificationRevision(r.Context(), session.Principal)
+			revision, e := s.RealmNotificationRevision(r.Context(), realm, session.Principal)
 			if e != nil {
 				return
 			}
@@ -191,4 +202,5 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 			}
 		}
 	})
+	}
 }

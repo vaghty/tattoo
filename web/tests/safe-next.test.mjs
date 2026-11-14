@@ -9,6 +9,19 @@ test('login preserves only approved destinations and a single explicit future pl
     for(const input of ['/pricing/?plan=free','/pricing/?plan=pro&plan=enterprise','/pricing/?subscribed=true']) assert.equal(safeNext(input,'provider'),'/pricing/');
     for(const input of ['https://evil.test/','//evil.test/','/\\evil.test/','/%2f%2fevil.test/','/provider/../wallet/','/pricing%2f']) assert.equal(safeNext(input,'provider'),'/');
     assert.equal(safeNext('/provider/reports/?from=secret','provider'),'/provider/reports/');
+    assert.equal(safeNext('/provider/subscription/?checkout=true#paid','provider'),'/provider/subscription/');
+    assert.equal(safeNext('/provider/subscription/','customer'),'/account/');
     assert.equal(safeNext('/pricing/?plan=pro','customer'),'/account/');
   } finally { delete globalThis.window; }
+});
+
+test('provider resource returns preserve fixed realm and one opaque ID only',()=>{
+ globalThis.window={location:{origin:'https://vaghty.test'}};
+ try {
+  assert.equal(safeNext('/payment/?realm=provider&id=pay_owned&start=1&next=https://evil.test#paid','provider'),'/payment/?realm=provider&id=pay_owned&start=1');
+  assert.equal(safeNext('/booking/?realm=provider&id=apt_owned&phone=private','provider'),'/booking/?realm=provider&id=apt_owned');
+  assert.equal(safeNext('/provider/offers/?private=draft','provider'),'/provider/offers/');
+  assert.equal(safeNext('/provider/calendar/?date=2026-11-10&appointment=apt_owned&customer=private','provider'),'/provider/calendar/?date=2026-11-10&appointment=apt_owned');
+  for(const value of ['/payment/?realm=customer&id=pay_owned','/payment/?realm=provider&id=a&id=b','/payment/?realm=provider&realm=customer&id=pay_owned','/payment/?realm=provider&id=https://evil.test','/booking/?id=apt_owned'])assert.equal(safeNext(value,'provider'),'/');
+ }finally{delete globalThis.window}
 });

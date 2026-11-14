@@ -47,7 +47,9 @@ func (a Auth) SiteBoundary(next http.Handler) http.Handler {
 			}
 			site = a.Sites.Site(r.Host, id, canonical, published)
 		}
+		request := r
 		r = r.WithContext(publicsite.With(r.Context(), site))
+		defer func() { request.Pattern = r.Pattern }()
 		Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if site.Tenant && !a.tenantRequest(w, r, site) {
 				return

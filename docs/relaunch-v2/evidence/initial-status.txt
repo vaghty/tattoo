@@ -1,0 +1,66 @@
+ M .github/workflows/mvp.yml
+ M admin/app/globals.css
+ M admin/components/shell.tsx
+ M admin/e2e/admin.spec.ts
+ M api/admin_config.go
+ M api/auth_config.go
+ M api/internal/httpapi/auth.go
+ M api/internal/httpapi/booking.go
+ M api/internal/httpapi/budget.go
+ M api/internal/httpapi/budget_test.go
+ M api/internal/httpapi/money.go
+ M api/internal/httpapi/notifications.go
+ M api/internal/httpapi/site.go
+ M api/internal/money/gateway.go
+ M api/internal/money/gateway_test.go
+ M api/internal/money/payments.go
+ M api/internal/money/store.go
+ M api/internal/money/worker.go
+ M api/internal/notify/batch.go
+ M api/internal/notify/store.go
+ M api/internal/shop/booking.go
+ M api/internal/shop/notifications.go
+ M api/main.go
+ M api/openapi.json
+ M api/runtime_lifecycle.go
+ M compose.monitoring.yaml
+ M compose.server.yaml
+ M deploy/monitoring/alerts.yaml
+ M deploy/monitoring/tempo.yaml
+ M scripts/deploy-server.sh
+ M scripts/release.sh
+ M web/components/auth/account-panel.tsx
+ M web/components/booking/journey.tsx
+ M web/components/money/booking-funds.tsx
+ M web/components/money/campaigns.tsx
+ M web/components/money/payment.tsx
+ M web/components/money/shared.tsx
+ M web/components/money/sms-details.tsx
+ M web/components/money/wallet.tsx
+ M web/components/offers/customer.tsx
+ M web/components/offers/provider.tsx
+ M web/components/offers/wizard.tsx
+ M web/components/provider/shell.tsx
+ M web/components/provider/use-leave-guard.ts
+ M web/e2e/customer-booking.spec.ts
+ M web/e2e/foundation.spec.ts
+ M web/e2e/provider.spec.ts
+ M web/e2e/session.spec.ts
+ M web/lib/api/contract.ts
+ M web/lib/safe-next.ts
+ M web/tests/safe-next.test.mjs
+?? admin/docs/completion-plan.md
+?? api/admin_network_test.go
+?? api/internal/httpapi/booking_details.go
+?? api/internal/httpapi/payment_lifecycle_test.go
+?? api/internal/money/payment_lifecycle_test.go
+?? api/internal/push/
+?? api/internal/shop/booking_details.go
+?? api/internal/shop/booking_tenancy_test.go
+?? api/internal/shop/customer_notifications.go
+?? api/migrations/042_notification_delivery.sql
+?? api/tenant_quote_test.go
+?? deploy/monitoring/alerts.test.yaml
+?? docs/audit-2026-11-09/
+?? docs/relaunch-v2/
+?? scripts/test_release.py

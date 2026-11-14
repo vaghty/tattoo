@@ -10,14 +10,14 @@ import { appearanceBootstrap } from '@/lib/appearance';
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vaghty.com"),
-  title: "وقتی | نوبت‌دهی آنلاین برای آرایشگرها",
-  description: "صفحهٔ اختصاصی آرایشگاه، رزرو آنلاین، تقویم و مدیریت مشتری‌ها. ابزارهای پایه رایگان؛ خدمات و برنامهٔ کاری در اختیار آرایشگر.",
+  title: "وقتی | نوبت‌دهی آنلاین برای کسب‌وکارها",
+  description: "نوبت‌دهی برای سالن‌ها و کسب‌وکارهای نوبتی؛ صفحهٔ اختصاصی، تقویم و مدیریت مشتری‌ها با اشتراک پایه.",
   icons: { icon: "/logo.svg", apple: "/icon-192.png" },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "وقتی", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: [{media:'(prefers-color-scheme: light)',color:'#faf7f6'},{media:'(prefers-color-scheme: dark)',color:'#191513'}], viewportFit: "cover", interactiveWidget: 'resizes-content' };
+export const viewport: Viewport = { themeColor: [{media:'(prefers-color-scheme: light)',color:'#FFF9F5'},{media:'(prefers-color-scheme: dark)',color:'#1c171e'}], viewportFit: "cover", interactiveWidget: 'resizes-content' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

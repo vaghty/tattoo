@@ -148,3 +148,18 @@ test('account name saves on blur and a rejected edit stays focused',async({page}
   await expect(page.locator('.request-state[role=alert]')).toContainText('نام معتبر وارد کن');
   await expect(input).toHaveValue('نام نامعتبر');await expect(input).toBeFocused();
 });
+
+test('failed logout verifies the same account and exposes a retry',async({page})=>{
+ await providerFixture(page);await page.route('**/v1/provider/auth/logout',route=>route.abort('failed'));
+ await page.goto('/provider/account/');const input=page.getByLabel('نام و نام خانوادگی',{exact:true});await expect(input).toBeVisible();
+ await page.getByRole('button',{name:'خروج از حساب',exact:true}).click();
+ await expect(input).toBeVisible();await expect(input).toHaveValue('آراد');
+ await expect(page.getByRole('button',{name:'خروج از حساب',exact:true})).toBeEnabled();
+ await expect(page.locator('.auth-panel').getByRole('alert')).toBeVisible();
+});
+test('a committed name edit with a lost response reconciles the owned profile',async({page})=>{
+ await providerFixture(page);let name='آراد',version=1,patches=0;
+ await page.route('**/v1/provider/profile',route=>{if(route.request().method()==='PATCH'){patches++;name=route.request().postDataJSON().name;version++;return route.abort('failed')}return route.fulfill({json:{id:'p1',realm:'provider',name,phone:'+989120000000',memberships:[],version,csrf_token:'csrf'}})});
+ await page.goto('/provider/account/');const input=page.getByLabel('نام و نام خانوادگی',{exact:true});await input.fill('نام بازیابی‌شده');await input.blur();
+ await expect(page.getByRole('status').filter({hasText:'نام ذخیره شد'})).toBeVisible();await expect(input).toHaveValue('نام بازیابی‌شده');expect(patches).toBe(1);
+});

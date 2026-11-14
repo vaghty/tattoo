@@ -10,3 +10,11 @@ api/server
 secrets/
 .release/
 .dev/
+
+# Exclude private configuration at every application depth.
+**/.env*
+**/secrets/
+**/*.key
+**/*.pem
+**/.aws/
+**/.release/

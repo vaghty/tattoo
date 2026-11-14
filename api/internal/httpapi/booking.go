@@ -80,8 +80,11 @@ func (a Auth) RegisterBooking(mux *http.ServeMux) {
 		if !Decode(w, r, &in) {
 			return
 		}
-		if site := publicsite.From(r.Context()); site.Tenant && !a.siteUsername(w, r, site, in.Username) {
-			return
+		if site := publicsite.From(r.Context()); site.Tenant {
+			if !a.siteUsername(w, r, site, in.Username) {
+				return
+			}
+			in.ExpectedBusinessID = site.BusinessID
 		}
 		out, e := s.CreateBooking(r.Context(), session.Principal, r.Header.Get("Idempotency-Key"), in)
 		command(w, r, out, e)

@@ -58,8 +58,8 @@ func (s *Store) Batch(ctx context.Context, ids []int64) error {
 	}
 	defer tx.Rollback(ctx)
 	rows, e := tx.Query(ctx, `SELECT n.id,n.event_id,n.role,n.phone_cipher,n.body_cipher,n.segments,e.provider_id,e.kind,a.status,
- CASE WHEN n.role='customer' THEN e.customer_phone ELSE e.provider_phone END,CASE WHEN n.role='customer' THEN c.phone_cipher ELSE p.phone_cipher END,
- e.created_at,CASE WHEN e.kind IN ('confirmed','rescheduled') THEN a.status IN ('confirmed','in_progress') AND a.starts_at=(e.facts->>'start')::timestamptz WHEN e.kind='in_progress' THEN a.status='in_progress' ELSE true END FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id WHERE n.id=ANY($1) AND n.state='queued' ORDER BY n.id FOR UPDATE OF n`, candidates)
+ CASE WHEN n.role='customer' THEN e.customer_phone ELSE e.provider_phone END,CASE WHEN n.role='customer' THEN COALESCE(cu.phone_cipher,c.phone_cipher) ELSE p.phone_cipher END,
+ e.created_at,CASE WHEN e.kind IN ('confirmed','rescheduled') THEN a.status IN ('confirmed','in_progress') AND a.starts_at=(e.facts->>'start')::timestamptz WHEN e.kind='in_progress' THEN a.status='in_progress' ELSE true END FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id LEFT JOIN customers cu ON cu.id=a.customer_id WHERE n.id=ANY($1) AND n.state='queued' ORDER BY n.id FOR UPDATE OF n`, candidates)
 	if e != nil {
 		return e
 	}

@@ -1,0 +1,1 @@
+Synthetic network-disabled adapter regression, 2026-11-09. Payout preserves ErrDeclined: PASS. Refund preserves ErrDeclined: FAIL. HTTP422 {"code":"not_enough_resource"}; actual refund err=money.unavailable, declined=false, unavailable=true. Package duration 0.027s. Test source was run from an ephemeral source copy; no project file changed.

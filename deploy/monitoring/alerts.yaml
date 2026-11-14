@@ -2,10 +2,10 @@ groups:
   - name: vaghty
     rules:
       - alert: VaghtyTelemetryMissing
-        expr: absent_over_time(http_server_request_duration_seconds_count{service_name="vaghty-api"}[5m])
+        expr: absent_over_time(go_goroutines{service_name="vaghty-api"}[5m])
         for: 2m
         labels: {severity: critical}
-        annotations: {summary: "API telemetry absent; check app and collector"}
+        annotations: {summary: "API runtime telemetry absent; check app and collector"}
       - alert: VaghtyHighErrorRate
         expr: sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m])) / clamp_min(sum(rate(http_server_request_duration_seconds_count[5m])), 0.01) > 0.01
         for: 5m
@@ -21,3 +21,8 @@ groups:
         for: 5m
         labels: {severity: warning}
         annotations: {summary: "Host available memory below 10%"}
+      - alert: VaghtyMonitoringTargetDown
+        expr: up{job=~"node|prometheus|tempo|loki"} == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "A private monitoring target is unavailable"}

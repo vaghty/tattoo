@@ -1,0 +1,7 @@
+{
+  "scope": "fresh logical dump restored only into disposable audit database; no worker or app launched against restored customer data; keys/decryption/off-host/PITR not tested",
+  "archive_bytes": 534450,
+  "dump_seconds": 1.0905876029864885,
+  "restore_seconds": 2.819453653995879,
+  "checks_migrations_journal_sum_balance_mismatch": "BEGIN\n41\n0\n0\nCOMMIT"
+}

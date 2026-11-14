@@ -3,8 +3,8 @@ package shop
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 	"vaghty.com/barbers/internal/identity"
@@ -23,8 +23,18 @@ func TestNotificationLifecycleIsolationAndPagination(t *testing.T) {
 		t.Fatalf("page %#v %v", page, e)
 	}
 	n := page.Items[0]
-	if n.Kind != "appointment.confirmed" || !strings.Contains(n.Href, "appointment="+a.ID) {
+	if n.Kind != "appointment.confirmed" || n.Href != "/booking/?realm=provider&id="+a.ID {
 		t.Fatal(n)
+	}
+	detail, e := s.BookingDetails(ctx, "provider", actor, a.ID)
+	if e != nil || detail.ID != a.ID || detail.Realm != "provider" || detail.Status != "confirmed" || detail.ManageHref != n.Href {
+		t.Fatal("provider notification does not resolve its owned detail", detail, e)
+	}
+	if _, e = s.BookingDetails(ctx, "provider", other, a.ID); !errors.Is(e, ErrMissing) {
+		t.Fatal("notification detail escaped provider ownership", e)
+	}
+	if _, e = s.BookingDetails(ctx, "customer", actor, a.ID); !errors.Is(e, ErrMissing) {
+		t.Fatal("manual provider booking became a customer receipt", e)
 	}
 	revision, _ := s.NotificationRevision(ctx, actor)
 	if count, e := s.ReadNotifications(ctx, other, []string{n.ID}, false); e != nil || count != 0 {

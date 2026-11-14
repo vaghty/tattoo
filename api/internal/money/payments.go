@@ -31,6 +31,9 @@ type Funding struct {
 
 func (s *Store) createPayment(ctx context.Context, tx pgx.Tx, realm string, actor int64, purpose, booking string, amount, quantity int64) (Payment, error) {
 	var p Payment
+	if !supportedPaymentPurpose(purpose) {
+		return p, ErrInvalid
+	}
 	if !s.PaymentsEnabled || s.Gateway == nil {
 		return p, ErrUnavailable
 	}
@@ -88,6 +91,18 @@ func (s *Store) Purchase(ctx context.Context, realm string, actor int64, key str
 		return s.createPayment(ctx, tx, realm, actor, "topup", "", n, 0)
 	})
 }
+
+// SchedulePaymentVerification treats the browser return only as a hint. The
+// worker still verifies amount, invoice and capture with the gateway before any
+// credit. A hint never resets terminal or uncertain token-request states.
+func (s *Store) SchedulePaymentVerification(ctx context.Context, id string) error {
+	tag, err := s.DB.Exec(ctx, `UPDATE money_payments SET next_attempt_at=clock_timestamp(),updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready'`, id)
+	if err == nil && tag.RowsAffected() > 0 {
+		s.Wake()
+	}
+	return err
+}
+
 func (s *Store) Payment(ctx context.Context, realm string, actor int64, id string) (Payment, error) {
 	var p Payment
 	var token string
@@ -270,6 +285,12 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 	}
 	if state == "paid" || state == "failed" || state == "review" {
 		return nil
+	}
+	// A compatible worker must never interpret a new commercial purpose as a
+	// wallet top-up. Keep the original payment recoverable for the owning worker;
+	// do not request or verify a remote payment this binary cannot account for.
+	if !supportedPaymentPurpose(purpose) {
+		return ErrUnavailable
 	}
 	if token == "" {
 		// A lost token response is not evidence that send failed. Never mint a

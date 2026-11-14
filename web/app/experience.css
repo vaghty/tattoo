@@ -1,39 +1,53 @@
-/* Premium 2.0: semantic materials and interaction intent, shared by every route. */
+/* Relaunch foundation: one semantic palette for every public and provider route.
+   Brand primitives stay fixed; dark materials adapt for readable controls. */
 :root:root {
   color-scheme: light;
-  --background: #faf7f6;
-  --foreground: #201b18;
+  --brand-plum: #6D3B72;
+  --brand-ivory: #FFF9F5;
+  --brand-ink: #2D2530;
+  --brand-sage: #477E75;
+  --background: #FFF9F5;
+  --foreground: #2D2530;
   --card: #fff;
   --card-foreground: var(--foreground);
-  --primary: #ca2a02;
-  --primary-foreground: #fff;
-  --primary-hover: #ac2302;
-  --secondary: #f0eae6;
-  --secondary-foreground: #423a34;
-  --muted: #f3eeec;
-  --muted-foreground: #6d625b;
-  --accent: #ffebe6;
-  --accent-foreground: #972002;
-  --border: #e7ded9;
-  --input: #c2b4ac;
+  --primary: #6D3B72;
+  --primary-foreground: #FFF9F5;
+  --primary-hover: #58305c;
+  --secondary: #f2e9ef;
+  --secondary-foreground: #49364d;
+  --muted: #f6f0f3;
+  --muted-foreground: #716275;
+  --accent: #eee1ef;
+  --accent-foreground: #6D3B72;
+  --support: #477E75;
+  --support-foreground: #fff;
+  --border: #dfd3df;
+  --input: #968297;
   --ring: var(--primary);
-  --green: #0b572f;
-  --success-bg: #e7f4ed;
-  --success-ink: #0b572f;
+  --green: var(--success-ink);
+  --success-bg: #e6f1ed;
+  --success-ink: #32675d;
+  --success-border: #7faaa0;
   --warning-bg: #fff3d6;
   --warning-ink: #704e0e;
+  --warning-border: #b68d3f;
   --danger-bg: #fce8ef;
   --danger-ink: #9f2142;
+  --danger-border: #c68193;
   --info-bg: #e7efff;
   --info-ink: #284f91;
   --info-border: #a6bde3;
   --info-line: #426fc0;
-  --inverse: #201b18;
-  --inverse-ink: #fff;
-  --scrim: #16110db3;
+  --inverse: #2D2530;
+  --inverse-ink: #FFF9F5;
+  --selection-bg: #e5cbe8;
+  --selection-ink: #2D2530;
+  --scrim: #211925b3;
   --header-surface: color-mix(in srgb, var(--card) 95%, transparent);
-  --shadow-raised: 0 1px 2px #201b1805, 0 4px 16px -10px #201b181c;
-  --shadow-overlay: 0 8px 32px -8px #201b1829, 0 24px 64px -20px #201b182e;
+  --footer-surface: color-mix(in srgb, var(--background) 96%, transparent);
+  --media-label-surface: color-mix(in srgb, var(--card) 94%, transparent);
+  --shadow-raised: 0 1px 2px #2d253005, 0 4px 16px -10px #2d25301c;
+  --shadow-overlay: 0 8px 32px -8px #2d253029, 0 24px 64px -20px #2d25302e;
   --radius-control: 12px;
   --radius-surface: 18px;
   --radius-overlay: 24px;
@@ -50,34 +64,40 @@
 
 :root[data-theme=dark] {
   color-scheme: dark;
-  --background: #191513;
-  --foreground: #f6eeea;
-  --card: #24201d;
-  --primary: #ff9175;
-  --primary-foreground: #341208;
-  --primary-hover: #ffae99;
-  --secondary: #342d28;
-  --secondary-foreground: #eee2da;
-  --muted: #2c2622;
-  --muted-foreground: #c0b0a6;
-  --accent: #40251c;
-  --accent-foreground: #ffb39d;
-  --border: #453a33;
-  --input: #7b6b60;
-  --green: #92d5b0;
-  --success-bg: #152f22;
-  --success-ink: #92d5b0;
+  --background: #1c171e;
+  --foreground: #FFF9F5;
+  --card: #29212c;
+  --primary: #dcb1df;
+  --primary-foreground: #2D2530;
+  --primary-hover: #edc8f0;
+  --secondary: #382d3b;
+  --secondary-foreground: #f2e5f3;
+  --muted: #312735;
+  --muted-foreground: #c6b8c9;
+  --accent: #412e46;
+  --accent-foreground: #edc8f0;
+  --support: #acd1c8;
+  --support-foreground: #19392f;
+  --border: #514156;
+  --input: #8c7a91;
+  --success-bg: #1c342e;
+  --success-ink: #b4d8cd;
+  --success-border: #628f82;
   --warning-bg: #342915;
   --warning-ink: #f2cc80;
+  --warning-border: #997b46;
   --danger-bg: #391d28;
-  --danger-ink: #ffacbb;
+  --danger-ink: #ffb4c0;
+  --danger-border: #a56579;
   --info-bg: #1e2c42;
   --info-ink: #b4d0ff;
   --info-border: #47648b;
   --info-line: #8db6f2;
-  --inverse: #eee2da;
-  --inverse-ink: #201b18;
-  --scrim: #080605c7;
+  --inverse: #FFF9F5;
+  --inverse-ink: #2D2530;
+  --selection-bg: #5a3a60;
+  --selection-ink: #FFF9F5;
+  --scrim: #110d14c7;
   --shadow-raised: 0 2px 12px -8px #0009;
   --shadow-overlay: 0 12px 48px #0005;
 }
@@ -89,7 +109,7 @@ body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
 :where(time,bdi,dd,.money-amount,.money-balance strong,.dh-money-value) { font-variant-numeric: tabular-nums; }
 :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 :where(input,textarea,select) { color: var(--foreground); caret-color: var(--primary); }
-:where(input,textarea)::placeholder { color: var(--muted-foreground); opacity: .85; }
+:where(input,textarea)::placeholder { color: var(--muted-foreground); opacity: 1; }
 :where(button,a,summary) { -webkit-tap-highlight-color: transparent; }
 :where(button):disabled { cursor: not-allowed; }
 :where(button):not(:disabled):active { filter: brightness(.96); }

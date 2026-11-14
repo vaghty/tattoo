@@ -1,0 +1,425 @@
+{
+  "full_text_documents": 63,
+  "files": [
+    {
+      "path": ".agent/CONTEXT.md",
+      "coverage": "full text reviewed",
+      "lines": 44,
+      "sha256": "03dd86536b7f686e101766c70a419f7166b4bef2f77e3a58a55b88ee08d1073f"
+    },
+    {
+      "path": ".agent/MEMORY.md",
+      "coverage": "full text reviewed",
+      "lines": 245,
+      "sha256": "e10392a6a9536e60532b38b5e235db3de80b2df2881aa2bd57a1a9098a06ce18"
+    },
+    {
+      "path": ".claude/product-marketing-context.md",
+      "coverage": "full text reviewed",
+      "lines": 161,
+      "sha256": "afecdee2f96a8e8ad44e028f8d9ea1acbc6becd38a5faccfcca007b6d1f6b416"
+    },
+    {
+      "path": "README.md",
+      "coverage": "full text reviewed",
+      "lines": 214,
+      "sha256": "8ff8d8fe4903d0b1e6aa7d21c0e64cb760168ed788def6a6fa5b2204088d79ef"
+    },
+    {
+      "path": "admin/README.md",
+      "coverage": "full text reviewed",
+      "lines": 58,
+      "sha256": "68a3e7103fceadb5e597e1d1b156b92749a73bb4515ac6ef83ca9340b0af2bb3"
+    },
+    {
+      "path": "admin/docs/architecture.md",
+      "coverage": "full text reviewed",
+      "lines": 132,
+      "sha256": "019c051d3b0308d4ff1cbe5b225f23385b7717e40b082e67d059475c60c25eb5"
+    },
+    {
+      "path": "admin/docs/completion-plan.md",
+      "coverage": "full text reviewed",
+      "lines": 24,
+      "sha256": "3b0e8cd9129c67267f536d3c88c57d38a3a0cc74ddeb9abc6ee62a096a27c260"
+    },
+    {
+      "path": "admin/docs/decisions-and-blockers.md",
+      "coverage": "full text reviewed",
+      "lines": 63,
+      "sha256": "e6cef826abf042140660768ae6fa166be0c9d55dfd72baafaa777e0ad1af7121"
+    },
+    {
+      "path": "admin/docs/feature-matrix.md",
+      "coverage": "full text reviewed",
+      "lines": 80,
+      "sha256": "1eb48b7e8245f931ca72674d5773a0a8b47a4f82e906d5506f87ee76912591ac"
+    },
+    {
+      "path": "admin/docs/implementation-plan.md",
+      "coverage": "full text reviewed",
+      "lines": 42,
+      "sha256": "59705536da64387f2265bf411988cb5a26f6e358f66a853ef916a28c966352f3"
+    },
+    {
+      "path": "admin/docs/integration-status.md",
+      "coverage": "full text reviewed",
+      "lines": 52,
+      "sha256": "f7c32285003492bd21a0f5feccf63f4b0186dfcb10a2ee1abbbdcbcf43d29869"
+    },
+    {
+      "path": "admin/docs/testing.md",
+      "coverage": "full text reviewed",
+      "lines": 98,
+      "sha256": "364616b2fc4a3b36124afe07ee46f4e64edc691bf9dd8a7217bb1d68902a4c2d"
+    },
+    {
+      "path": "docs/admin-dashboard/Vaghty_Admin_Panel_PRD_v1.0.md",
+      "coverage": "full text reviewed",
+      "lines": 736,
+      "sha256": "27c7203f76937f25fbaf337e1220a4a58d0947f51073a0515e1d7b72e110c12c"
+    },
+    {
+      "path": "docs/auth.md",
+      "coverage": "full text reviewed",
+      "lines": 64,
+      "sha256": "f53a3cc3290e4a1f637e3a1d5c165ffcf6b0dcdd2e2b8ff7a72b3173d7bd4d71"
+    },
+    {
+      "path": "docs/calendar.md",
+      "coverage": "full text reviewed",
+      "lines": 114,
+      "sha256": "d62fb6af9e6c74ba4ce5b4dec536ba048ff1ac70f3af9bc935cf531997d38171"
+    },
+    {
+      "path": "docs/client-contacts.md",
+      "coverage": "full text reviewed",
+      "lines": 121,
+      "sha256": "c075886675532e97c021c78070401c028a0c0b5cd2b597858158b87924644cf6"
+    },
+    {
+      "path": "docs/contracts.md",
+      "coverage": "full text reviewed",
+      "lines": 92,
+      "sha256": "432685f9194b4ff082a163fec74598c6c9be7a602742610b926b033a46c59831"
+    },
+    {
+      "path": "docs/customer-booking-mvp-plan.md",
+      "coverage": "full text reviewed",
+      "lines": 284,
+      "sha256": "8014cd57e468ecd8a67d9d9a27ae68670bacc72f0be273d44b4ee65a77ef3ad9"
+    },
+    {
+      "path": "docs/customer-booking.md",
+      "coverage": "full text reviewed",
+      "lines": 93,
+      "sha256": "0f637034af503017a49b3cd751a6aca7fd28fb065a12782665d68f648440e154"
+    },
+    {
+      "path": "docs/dependency-audit-2026-10-08.md",
+      "coverage": "full text reviewed",
+      "lines": 29,
+      "sha256": "eddd7ea605b5902cc98587eca7c734aeef795e9dd5e536fb9b90624a49374f7e"
+    },
+    {
+      "path": "docs/design/VAGHTY_PREMIUM_MOBILE_EXPERIENCE_2_0.md",
+      "coverage": "full text reviewed",
+      "lines": 776,
+      "sha256": "53852474b48dc40ba957318f4e0d77cac44095eebc78d091cbf07646e67a33e4"
+    },
+    {
+      "path": "docs/design/landing-improvement-plan.md",
+      "coverage": "full text reviewed",
+      "lines": 276,
+      "sha256": "117a77daf4a1434f359efb5c5d51871ef450b1ce6c296bb301f91057ce0f76da"
+    },
+    {
+      "path": "docs/design/premium-implementation.md",
+      "coverage": "full text reviewed",
+      "lines": 104,
+      "sha256": "742e26ec8ffdb5bfc29589f728ec44b7b5b2cc976b37ecd28eab0757b0d60dfc"
+    },
+    {
+      "path": "docs/design/ui-audit.md",
+      "coverage": "full text reviewed",
+      "lines": 82,
+      "sha256": "70b2245a2cac09476aa5c7353f13bca70c01c1537b2ac352cd5c580814644a6d"
+    },
+    {
+      "path": "docs/execution.md",
+      "coverage": "full text reviewed",
+      "lines": 118,
+      "sha256": "65dac2bfcca417c21dd71fa9a2483635bf336ef3a218909a2d30d2f37236b61b"
+    },
+    {
+      "path": "docs/free-wallet-sms.md",
+      "coverage": "full text reviewed",
+      "lines": 95,
+      "sha256": "3a6bbdcd3997b7865ed19b1623d942e1119d99a112b1b55442a9b3471b046cd6"
+    },
+    {
+      "path": "docs/frontend-performance-plan.md",
+      "coverage": "full text reviewed",
+      "lines": 335,
+      "sha256": "c38bfa2c52088943abaaabf9489a98be298162c64bc6bde381f61f2c40db3891"
+    },
+    {
+      "path": "docs/frontend-refinement-implementation.md",
+      "coverage": "full text reviewed",
+      "lines": 66,
+      "sha256": "f8865a1b1cf81e91379a0cf121e5f4875f78ae6718e61a26ab2478fa490c32ab"
+    },
+    {
+      "path": "docs/frontend-refinement.md",
+      "coverage": "full text reviewed",
+      "lines": 167,
+      "sha256": "c5a05294cebaff1d1582d5778e52c77458848311ff8cf9c8b61c8ede7133f929"
+    },
+    {
+      "path": "docs/gtm-v1/README.md",
+      "coverage": "full text reviewed",
+      "lines": 67,
+      "sha256": "018ded44e125ec4a8e61f9c11c5712413829a3b38634775257943119a04bf8fd"
+    },
+    {
+      "path": "docs/gtm-v1/brand-and-copy.md",
+      "coverage": "full text reviewed",
+      "lines": 74,
+      "sha256": "0816f7f7ffd8bcc4d1a3a818b340fd6f2aee55ef973675f4f9f66027c2fda05e"
+    },
+    {
+      "path": "docs/gtm-v1/campaign-assets.md",
+      "coverage": "full text reviewed",
+      "lines": 77,
+      "sha256": "6557fcf390f8fc766d45c9190e49879d42f65c1b28036c3d677c68c3c72f3738"
+    },
+    {
+      "path": "docs/gtm-v1/discovery.md",
+      "coverage": "full text reviewed",
+      "lines": 35,
+      "sha256": "8da42443a31ef501bea1f40451cd0edf67cb80a3552b3dbc862bc35835ba8792"
+    },
+    {
+      "path": "docs/gtm-v1/evidence/crm-reports.md",
+      "coverage": "full text reviewed",
+      "lines": 95,
+      "sha256": "696dbbc4461f1f74468d931501955d40cddcb87fc2411933332267014562bfb9"
+    },
+    {
+      "path": "docs/gtm-v1/evidence/implementation.md",
+      "coverage": "full text reviewed",
+      "lines": 84,
+      "sha256": "c21df93e1372a6beddd2071922586e0a3596daa09bf51d83d527ba1f0c4a0569"
+    },
+    {
+      "path": "docs/gtm-v1/evidence/marketing.md",
+      "coverage": "full text reviewed",
+      "lines": 90,
+      "sha256": "1240fcec558e68cc6d33480a63bdbe5fe9651622a83a92e12330de474c04086e"
+    },
+    {
+      "path": "docs/gtm-v1/handoff.md",
+      "coverage": "full text reviewed",
+      "lines": 19,
+      "sha256": "5ca84d2d91f25703aec1324c72ac3614d79001ad270a0afb00d93f81f4d66d19"
+    },
+    {
+      "path": "docs/gtm-v1/launch-acceptance.md",
+      "coverage": "full text reviewed",
+      "lines": 33,
+      "sha256": "2f1e9afdcbebf237f159c21f2dde6be25f6a808dcff2e4daab881b2875135465"
+    },
+    {
+      "path": "docs/gtm-v1/launch-playbook.md",
+      "coverage": "full text reviewed",
+      "lines": 92,
+      "sha256": "a88f73d08c215a253c8969a367c88f7d5c4bd8a1f8cb6526679796a0edc6df5e"
+    },
+    {
+      "path": "docs/gtm-v1/tasks.md",
+      "coverage": "full text reviewed",
+      "lines": 59,
+      "sha256": "84e9cdc191d0f6f0f4d2fdc961a4ce009fb6d96480676d8cf041344430d54bc0"
+    },
+    {
+      "path": "docs/gtm-v1/tenant-sites.md",
+      "coverage": "full text reviewed",
+      "lines": 68,
+      "sha256": "0bb2fe15184e03cbaf8836ef2019c6b5edaa5ac035511c78252327b08156ea47"
+    },
+    {
+      "path": "docs/gtm-v1/verification.md",
+      "coverage": "full text reviewed",
+      "lines": 51,
+      "sha256": "7f71b6ee035f0f215d453680de87b027261dd7efda5e519dbce179a78613f5de"
+    },
+    {
+      "path": "docs/loading-and-state.md",
+      "coverage": "full text reviewed",
+      "lines": 75,
+      "sha256": "81726dfe7c5f5cdb15fb9f9d0e3cdcbb7740d18927f0d4298c20f40f067dc7fb"
+    },
+    {
+      "path": "docs/media.md",
+      "coverage": "full text reviewed",
+      "lines": 9,
+      "sha256": "577c3d1aad5fcec102a9c20c3956f7b2a4f9b18230bca26f7dc0e6b9e4d033af"
+    },
+    {
+      "path": "docs/mvp-readiness.md",
+      "coverage": "full text reviewed",
+      "lines": 224,
+      "sha256": "e023736f39537e6aac14e6785569c096618d48eb4141dc71d653920395d64d51"
+    },
+    {
+      "path": "docs/offers-implementation.md",
+      "coverage": "full text reviewed",
+      "lines": 21,
+      "sha256": "0dad59cb59a8d43cdf6577143540312de95a70b2292bd3471186317ac04ed416"
+    },
+    {
+      "path": "docs/performance-frontend.md",
+      "coverage": "full text reviewed",
+      "lines": 153,
+      "sha256": "b6ccf3da460c011b11948bd5b8c515eb14ff6fe8bcf0c22084782fd6eb9a770d"
+    },
+    {
+      "path": "docs/provider-home-redesign.md",
+      "coverage": "full text reviewed",
+      "lines": 150,
+      "sha256": "7960243dbb0c13395db465b92d61ef7240d3429a745f76e426a0d08173c85138"
+    },
+    {
+      "path": "docs/provider-review.md",
+      "coverage": "full text reviewed",
+      "lines": 42,
+      "sha256": "866e4cd4ff6400c2ef06293db5ccda3ce6cf02fe3061591fec85ef4f8d7fb687"
+    },
+    {
+      "path": "docs/provider-setup-refinement.md",
+      "coverage": "full text reviewed",
+      "lines": 71,
+      "sha256": "8ce17a872b14e4b54c89006c59e7def41c69543a073250864d25ba36ba59e055"
+    },
+    {
+      "path": "docs/provider.md",
+      "coverage": "full text reviewed",
+      "lines": 86,
+      "sha256": "4a446f7c82fd6b93d5db506ab0e4a2a2aee9171850bf3a5114ffaf45cff18512"
+    },
+    {
+      "path": "docs/pwa-notifications.md",
+      "coverage": "full text reviewed",
+      "lines": 82,
+      "sha256": "e5224e53df7e44c198e46205d04906e5621ff28da252e5c7e50c20eebba0b974"
+    },
+    {
+      "path": "docs/v1.0/NEXT-SESSION.md",
+      "coverage": "full text reviewed",
+      "lines": 34,
+      "sha256": "f125fa26094009948262210f1b650f4993bb5b7e090d4881dcfeb6b76dda64cb"
+    },
+    {
+      "path": "docs/v1.0/README.md",
+      "coverage": "full text reviewed",
+      "lines": 89,
+      "sha256": "de55b167f279c4d42b67dceffe0f3490c8c8387f853bef560b3cbffffa29487e"
+    },
+    {
+      "path": "docs/v1.0/contract.md",
+      "coverage": "full text reviewed",
+      "lines": 106,
+      "sha256": "5b2366ea86652c96990ea715643cc5daa34831b05363048e5c98eae890050659"
+    },
+    {
+      "path": "docs/v1.0/frontend-audit.md",
+      "coverage": "full text reviewed",
+      "lines": 209,
+      "sha256": "1353f18791533534d2c33dc79f172f3b67b0bc82d4d22c3979e10ef66a7db6a7"
+    },
+    {
+      "path": "docs/v1.0/handoff.md",
+      "coverage": "full text reviewed",
+      "lines": 77,
+      "sha256": "fd8ceedc4adf2d404c33646219e1570c862ae1a19949f26f45913dca5e8c6f6d"
+    },
+    {
+      "path": "docs/v1.0/tracking.md",
+      "coverage": "full text reviewed",
+      "lines": 234,
+      "sha256": "418096ec5a94c759f92a262e9fe428266c5a7874db4699e64165d30e5f101a5f"
+    },
+    {
+      "path": "docs/v1.0/verification.md",
+      "coverage": "full text reviewed",
+      "lines": 122,
+      "sha256": "4a2bf94b157b943cb0f061e09175442a031850d7de378bcf010805fc787349ad"
+    },
+    {
+      "path": "notes/ideas.txt",
+      "coverage": "full text reviewed",
+      "lines": 6,
+      "sha256": "8089b4b930960021b9ade7084d36f57a075b0d0fb4628e8fde9bd17dfbcf99cd"
+    },
+    {
+      "path": "notes/remaining.txt",
+      "coverage": "full text reviewed",
+      "lines": 3,
+      "sha256": "2daf18bb80574f14c5030681cb8c43c15f5a51c168f07139a0aa5180483bc2f4"
+    },
+    {
+      "path": "plan.md",
+      "coverage": "full text reviewed",
+      "lines": 555,
+      "sha256": "829e5cbf2a88734361d630a20894ae04e6e5f66db46421e78e954e6b44781d07"
+    },
+    {
+      "path": "proposal.md",
+      "coverage": "full text reviewed",
+      "lines": 367,
+      "sha256": "4e8b16166b6df8e9ff92587c2025799d7bdcc5795835606046f22732bcaa8c10"
+    },
+    {
+      "path": "docs/v1.0/tasks.md",
+      "coverage": "all task headings; detailed frontend/product cards V1-11 through25 and related acceptance; root owns whole-ledger review",
+      "lines": 479,
+      "sha256": "d11c37eabf34bad8bb77f0684a1839cc63eac50a67bf8f605c6377d080a318d3"
+    },
+    {
+      "path": "docs/v1.0/security-boundaries.md",
+      "coverage": "trust-boundary narrative/findings/proposed ADR and extended contacts note; route matrix scoped review; root owns complete backend matrix",
+      "lines": 317,
+      "sha256": "8a38db260f42a1448d569ffdf3b43fd69a97c64af444d82abbfdbc35902d12ab"
+    },
+    {
+      "path": "docs/design/refinement.html",
+      "coverage": "prototype CSS, markup and interaction logic reviewed; fictional study, not product implementation",
+      "lines": 103,
+      "sha256": "5335eaea2a4299b34265ec2df7f7523c48afffed9aaa4d302afac39a013c4024"
+    },
+    {
+      "path": "docs/design/landing-assets.json",
+      "coverage": "all fictional asset/source/size entries reviewed",
+      "lines": 293,
+      "sha256": "0c91af29b6922403e6368a4dad92094bf3ce4eb426a6cff5bd0914d6bb5f195c"
+    },
+    {
+      "path": "docs/v1.0/state.json",
+      "coverage": "parent/child status and open decisions inspected; partial stale ledger, not current code truth",
+      "lines": 1410,
+      "sha256": "a2c30740446d6d2d98a878065428bffb9ac09ed7eaf85ad889d3b6cbbb20c8a5"
+    },
+    {
+      "path": "docs/gtm-v1/state.json",
+      "coverage": "all task status/dependency/evidence entries inspected",
+      "lines": 161,
+      "sha256": "bfd99b473b87c04ee57cd5b52e29a4c16d3a50803c4e13d72f4dd9288641a52c"
+    }
+  ],
+  "delegated_to_other_audit_lanes": [
+    "backend/deployment/operations docs",
+    "Vandar/Kavenegar integration docs",
+    "full V1 backend task/evidence matrix"
+  ],
+  "authority": "Latest founder direction > current free-wallet-v1 and code > dated ledgers > historical PRDs/prototypes"
+}

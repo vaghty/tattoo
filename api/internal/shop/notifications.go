@@ -130,14 +130,14 @@ func (s Store) RegisterNotificationDevice(ctx context.Context, session identity.
 			return identity.ErrRate
 		}
 		if in.Transport == "fcm" {
-			if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "notification-token:"+in.Token); e != nil {
+			if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "notification-token:"+session.Realm+":"+in.Token); e != nil {
 				return e
 			}
-			if _, e = tx.Exec(ctx, `DELETE FROM notification_devices WHERE transport='fcm' AND token=$1 AND installation_id<>$2`, in.Token, in.InstallationID); e != nil {
+			if _, e = tx.Exec(ctx, `DELETE FROM notification_devices WHERE transport='fcm' AND token=$1 AND installation_id<>$2 AND realm=$3`, in.Token, in.InstallationID, session.Realm); e != nil {
 				return e
 			}
 		}
-		result, e := tx.Exec(ctx, `INSERT INTO notification_devices(installation_id,session_id,transport,token) SELECT $1,id,$3,$4 FROM auth_sessions WHERE id=$2 AND realm=$5 AND provider_id=$6 AND revoked_at IS NULL AND expires_at>clock_timestamp() ON CONFLICT(installation_id) DO UPDATE SET session_id=EXCLUDED.session_id,transport=EXCLUDED.transport,token=EXCLUDED.token,updated_at=clock_timestamp()`, in.InstallationID, session.ID, in.Transport, in.Token, session.Realm, session.Principal)
+		result, e := tx.Exec(ctx, `INSERT INTO notification_devices(installation_id,session_id,transport,token,realm) SELECT $1,id,$3,$4,$5 FROM auth_sessions WHERE id=$2 AND realm=$5 AND (($5='provider' AND provider_id=$6) OR ($5='customer' AND customer_id=$6)) AND revoked_at IS NULL AND expires_at>clock_timestamp() ON CONFLICT(installation_id,realm) DO UPDATE SET session_id=EXCLUDED.session_id,transport=EXCLUDED.transport,token=EXCLUDED.token,updated_at=clock_timestamp()`, in.InstallationID, session.ID, in.Transport, in.Token, session.Realm, session.Principal)
 		if e == nil && result.RowsAffected() != 1 {
 			return identity.ErrSession
 		}

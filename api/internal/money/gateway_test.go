@@ -2,6 +2,7 @@ package money
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -47,17 +48,37 @@ func TestVerifyRecoversOneShotAndRejectsWrongAmountOrInvoice(t *testing.T) {
 	}
 }
 func TestPaymentFailureDoesNotVerify(t *testing.T) {
-	v := Vandar{Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
-		if strings.HasSuffix(r.URL.Path, "/verify") {
-			t.Fatal("verified failed payment")
-		}
-		return reply(`{"status":1,"code":4}`), nil
-	})}}
-	out, e := v.Verify(context.Background(), "payment", "token", 100000)
-	if e != nil || out.State != "failed" {
-		t.Fatal(out, e)
+	for _, code := range []int{3, 4} {
+		t.Run(fmt.Sprint(code), func(t *testing.T) {
+			v := Vandar{Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+				if strings.HasSuffix(r.URL.Path, "/verify") {
+					t.Fatal("verified failed or expired payment")
+				}
+				return reply(fmt.Sprintf(`{"status":1,"code":%d}`, code)), nil
+			})}}
+			out, err := v.Verify(context.Background(), "payment", "token", 100000)
+			if err != nil || out.State != "failed" {
+				t.Fatal(out, err)
+			}
+		})
 	}
 }
+
+func TestUncertifiedTransactionStatusRemainsPending(t *testing.T) {
+	for _, body := range []string{`{"status":0,"code":3}`, `{"status":1,"code":0}`, `{"status":1,"code":99}`} {
+		v := Vandar{Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+			if r.URL.Path != "/api/v4/transaction" {
+				t.Fatal("verified without successful payment evidence")
+			}
+			return reply(body), nil
+		})}}
+		out, err := v.Verify(context.Background(), "payment", "token", 100000)
+		if err != nil || out.State != "pending" {
+			t.Fatal("uncertain obligation was closed", out, err)
+		}
+	}
+}
+
 func TestIdentityRequiresExplicitMatch(t *testing.T) {
 	v := Vandar{Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
 		if strings.HasSuffix(r.URL.Path, "/kyc") {
@@ -117,5 +138,36 @@ func TestCredentialRotationSurvivesNewProcess(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "new-access") || strings.Contains(string(raw), "new-refresh") {
 		t.Fatal("plaintext credentials")
+	}
+}
+
+func TestRefundPreservesTypedGatewayFailures(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		code   string
+		cause  error
+	}{
+		{"definite decline", http.StatusUnprocessableEntity, "not_enough_resource", ErrDeclined},
+		{"permission decline", http.StatusForbidden, "permission_denied", ErrDeclined},
+		{"unknown rejection", http.StatusUnprocessableEntity, "unknown", ErrUnavailable},
+		{"rate limit", http.StatusTooManyRequests, "rate_limit", ErrUnavailable},
+		{"outage", http.StatusBadGateway, "unavailable", ErrUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v := Vandar{Business: "fixture", RefundAmountUnit: "rial", Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+				response := reply(fmt.Sprintf(`{"code":%q,"message":"private vendor message"}`, tc.code))
+				response.StatusCode = tc.status
+				return response, nil
+			})}}
+			_, err := v.Refund(context.Background(), "refund-id", "original", 50000)
+			var upstream *GatewayError
+			if !errors.Is(err, tc.cause) || !errors.As(err, &upstream) || upstream.Status != tc.status || upstream.Code != tc.code {
+				t.Fatalf("lost gateway classification: %v (%+v)", err, upstream)
+			}
+			if err.Error() != "money.gateway_error" {
+				t.Fatal("unsafe vendor error", err)
+			}
+		})
 	}
 }

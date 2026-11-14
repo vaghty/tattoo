@@ -1,0 +1,17 @@
+{
+  "top_level_passed": 257,
+  "test_and_subtest_passes": 802,
+  "packages_passed": 16,
+  "skipped": [
+    {
+      "Time": "2026-11-09T18:03:05.104977723Z",
+      "Action": "skip",
+      "Package": "vaghty.com/barbers/internal/telemetry",
+      "Elapsed": 0.001
+    }
+  ],
+  "failures": [],
+  "go_vet": "passed; process exit0, stderr empty",
+  "command": "go test -p 1 -race -count=1 -json ./...; go vet ./...",
+  "source": "current source mounted read-only, synthetic PostgreSQL localhost15432/barbers_test"
+}

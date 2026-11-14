@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("real Go API readiness and unknown-route contracts", async ({ request }) => {
   const ready = await request.get("/v1/ready");
   expect(ready.status()).toBe(200);
-  expect(await ready.json()).toEqual({ status: "ready" });
+  expect(await ready.json()).toMatchObject({ status: "ready", database: "ready", schema: "ready", cache: "ready", workers: { jobs: "running" } });
   expect(ready.headers()["cache-control"]).toBe("no-store");
   const unknown = await request.get("/v1/does-not-exist");
   expect(unknown.status()).toBe(404);

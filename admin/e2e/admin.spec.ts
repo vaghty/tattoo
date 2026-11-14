@@ -550,3 +550,14 @@ test("dialog keyboard access and RTL layout fit small phones and tablets", async
     await expect(page.getByRole("dialog")).not.toBeVisible();
   }
 });
+
+test("closed mobile menu is absent from focus order and Escape restores focus",async({page},info)=>{
+ await page.setViewportSize({width:320,height:760});await fixture(page);await page.goto('/businesses/');await expect(page.getByRole('table')).toBeVisible();
+ const trigger=page.getByRole('button',{name:'باز کردن منو',exact:true});
+ await expect(page.getByRole('navigation',{name:'بخش‌های مدیریت'})).toHaveCount(0);
+ await trigger.click();await expect(trigger).toHaveAttribute('aria-expanded','true');
+ const menu=page.getByRole('dialog');await expect(menu).toBeVisible();
+ for(let index=0;index<18;index++){await page.keyboard.press('Tab');expect(await menu.evaluate(element=>element.contains(document.activeElement))).toBe(true)}
+ await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);await expect(trigger).toBeFocused();await expect(trigger).toHaveAttribute('aria-expanded','false');
+ await page.screenshot({path:info.outputPath('admin-navigation-search-320.png'),fullPage:true});
+});

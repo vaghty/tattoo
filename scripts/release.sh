@@ -20,8 +20,16 @@ container="$(docker compose ps -q app)"
 running_id="$(docker inspect --format '{{.Image}}' "$container")"
 [[ "$running_id" == "$target_id" ]] || { echo 'Running image differs from requested release' >&2; exit 1; }
 docker compose exec -T app wget -q -O /dev/null http://127.0.0.1:8080/v1/ready
-mkdir -p .release
-[[ ! -f .release/current ]] || cp .release/current .release/previous
-printf '%s\n' "$image" > .release/current
+# The server orchestrator defers these markers until public acceptance succeeds.
+case "${RELEASE_RECORD:-1}" in
+  1)
+    mkdir -p .release
+    [[ ! -f .release/current ]] || cp .release/current .release/previous
+    printf '%s\n' "$image" > .release/current.pending
+    mv .release/current.pending .release/current
+    ;;
+  0) ;;
+  *) echo 'RELEASE_RECORD must be 0 or 1' >&2; exit 2 ;;
+esac
 printf 'Healthy image: %s\n' "$image"
-printf 'Verify the same origin through staging HTTPS before promoting this release.\n'
+printf 'Public HTTPS acceptance is still required before promotion.\n'

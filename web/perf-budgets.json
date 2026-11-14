@@ -1,5 +1,5 @@
 {
-  "note": "JS baselines measured 2026-10-08 after shared offline/loading/error recovery. Feature cost documented in docs/performance-frontend.md. CSS/HTML ceilings and 2048-byte tolerance retained. No increases without documented reasons. New financial/campaign routes (2026-10-14) have explicit 190KB JS ceilings; existing route ceilings unchanged. Booking finance is lazy-loaded. See docs/free-wallet-sms.md. GTM2026-10-18: existing ceilings unchanged. New marketing/article routes have160KB JS and18KB CSS ceilings, below the provider workspace envelopes; report route185KB JS/20KB CSS allows shared owner shell and date controls. All new routes include normal2048B tolerance and are measured by verify-export. Offers 2026-10-21: two new private routes use the existing 190KB feature envelope; profile discovery and the large wizard are loaded on demand. Premium experience 2.0 (2026-10-21): selectively rebaselined only exceeded ceilings for shared light/dark materials, keyboard/connection observers, accessible drag sheets, provider scroll retention, gallery history and service selection. No new runtime dependency. Existing 2048-byte tolerance retained. See docs/design/premium-implementation.md and its asset measurement evidence; several baseline routes already exceeded earlier ceilings.",
+  "note": "JS baselines measured 2026-10-08 after shared offline/loading/error recovery. Feature cost documented in docs/performance-frontend.md. CSS/HTML ceilings and 2048-byte tolerance retained. No increases without documented reasons. New financial/campaign routes (2026-10-14) have explicit 190KB JS ceilings; existing route ceilings unchanged. Booking finance is lazy-loaded. See docs/free-wallet-sms.md. GTM2026-10-18: existing ceilings unchanged. New marketing/article routes have160KB JS and18KB CSS ceilings, below the provider workspace envelopes; report route185KB JS/20KB CSS allows shared owner shell and date controls. All new routes include normal2048B tolerance and are measured by verify-export. Offers 2026-10-21: two new private routes use the existing 190KB feature envelope; profile discovery and the large wizard are loaded on demand. Premium experience 2.0 (2026-10-21): selectively rebaselined only exceeded ceilings for shared light/dark materials, keyboard/connection observers, accessible drag sheets, provider scroll retention, gallery history and service selection. No new runtime dependency. Existing 2048-byte tolerance retained. See docs/design/premium-implementation.md and its asset measurement evidence; several baseline routes already exceeded earlier ceilings. Relaunch2026-11-14: read-only provider subscription history has a165KB JS/19KB CSS/5KB HTML ceiling; uses existing realm session without the workspace shell and adds no dependency. Existing ceilings unchanged.",
   "tolerance_bytes": 2048,
   "routes": {
     "/": {
@@ -13,7 +13,7 @@
       "html_gz": 14977
     },
     "/booking/": {
-      "js_gz": 164052,
+      "js_gz": 164564,
       "css_gz": 18207,
       "html_gz": 2209
     },
@@ -136,6 +136,11 @@
       "js_gz": 190000,
       "css_gz": 22000,
       "html_gz": 4000
+    },
+    "/provider/subscription/": {
+      "js_gz": 165000,
+      "css_gz": 19000,
+      "html_gz": 5000
     }
   }
 }

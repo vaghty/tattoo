@@ -8,7 +8,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -29,19 +29,33 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://barbers_test:local-test-only@127.0.0.1:15432/barbers_test?sslmode=disable
         run: go test -p 1 -race -count=1 ./... && go vet ./...
-      - run: python3 scripts/test_dev.py
+      - run: python3 scripts/test_dev.py && python3 scripts/test_release.py
       - name: Go advisory gate
         working-directory: api
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
       - name: Frontend checks
         working-directory: web
         run: yarn test && yarn build && yarn typecheck && yarn verify
+      - name: Admin checks
+        working-directory: admin
+        run: yarn test && yarn lint && yarn build && yarn typecheck && yarn verify
+      - name: Python contract and admin environment checks
+        run: |
+          python3 -m pip install -r docs/v1.0/analytics/requirements.txt
+          python3 scripts/test_analytics_contract.py
+          ADMIN_TEST_DOCKER=1 python3 admin/tests/test_environment.py
       - name: Browser setup
         working-directory: web
         run: yarn playwright install --with-deps chromium
       - name: Browser acceptance
         working-directory: web
         run: yarn test:e2e
+      - name: Admin browser acceptance
+        working-directory: admin
+        run: yarn test:e2e
+      - name: Admin dependency advisory gate
+        working-directory: admin
+        run: yarn npm audit --all --recursive
       - name: Dependency advisory gate
         working-directory: web
         run: yarn npm audit --all --recursive
@@ -49,7 +63,9 @@ jobs:
         if: failure()
         with:
           name: browser-failures
-          path: web/test-results/
+          path: |
+            web/test-results/
+            admin/test-results/
           retention-days: 7
       - if: always()
         run: docker compose -f compose.test.yaml down
@@ -62,6 +78,7 @@ jobs:
         run: |
           docker build --target web-toolchain --tag barbers-ci:web-toolchain .
           docker build --build-arg RELEASE_ID="$GITHUB_SHA" --tag barbers-ci:check .
+          docker build -f admin/Dockerfile --tag barbers-ci:admin .
       - name: Install verified Trivy
         run: |
           curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.76.0/trivy_0.76.0_Linux-64bit.tar.gz --output "$RUNNER_TEMP/trivy.tar.gz"
@@ -72,6 +89,7 @@ jobs:
           "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output node-toolchain-advisories.json barbers-ci:web-toolchain
           "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output go-toolchain-advisories.json golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
           "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output image-advisories.json barbers-ci:check
+          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output admin-image-advisories.json barbers-ci:admin
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

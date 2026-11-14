@@ -109,6 +109,21 @@ func recordAttempt(ctx context.Context, conn *pgxpool.Conn, kind, id string) err
 	}
 }
 
+// Wake coalesces local scheduling hints into one bounded slot. The durable
+// database queue remains authoritative; periodic scans recover restarts and
+// work committed by another process. No request owns the admitted attempt.
+func (s *Store) Wake() {
+	select {
+	case s.wakeChannel() <- struct{}{}:
+	default:
+	}
+}
+
+func (s *Store) wakeChannel() chan struct{} {
+	s.workerWakeOnce.Do(func() { s.workerWake = make(chan struct{}, 1) })
+	return s.workerWake
+}
+
 type pendingOperation struct{ kind, id string }
 
 // Each kind gets one oldest eligible item before another batch can be chosen.
@@ -123,7 +138,7 @@ func (s *Store) pendingWork(ctx context.Context) ([]pendingOperation, error) {
 	allowCreated := controlErr == nil && !state.Frozen
 	rows, err := s.DB.Query(ctx, `SELECT kind,id FROM (
  SELECT 'payment' AS kind,id,0 AS priority FROM (
-  SELECT id FROM money_payments WHERE state IN ('created','ready','verifying','requesting') AND next_attempt_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 1
+  SELECT id FROM money_payments WHERE state IN ('created','ready','verifying','requesting') AND next_attempt_at<=clock_timestamp() AND (state='created' OR updated_at<clock_timestamp()-interval '10 seconds') ORDER BY updated_at,id LIMIT 1
  ) payments
  UNION ALL
  SELECT 'outgoing',id,1 FROM (
@@ -161,28 +176,39 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 	}
 	timer := time.NewTicker(3 * time.Second)
 	defer timer.Stop()
+	wake := s.wakeChannel()
+	s.Wake()
 	for {
 		select {
 		case <-claims.Done():
 			return
 		case <-timer.C:
-			query, cancelQuery := context.WithTimeout(claims, 5*time.Second)
-			items, e := s.pendingWork(query)
-			cancelQuery()
+		case <-wake:
+		}
+		if claims.Err() != nil {
+			return
+		}
+		query, cancelQuery := context.WithTimeout(claims, 5*time.Second)
+		items, e := s.pendingWork(query)
+		cancelQuery()
+		if e != nil {
+			continue
+		}
+		for _, w := range items {
+			if claims.Err() != nil {
+				return
+			}
+			c, cancel := context.WithTimeout(attempts, 25*time.Second)
+			e = s.Process(c, w.kind, w.id)
+			cancel()
 			if e != nil {
-				continue
+				slog.Warn("financial operation awaiting reconciliation", "kind", w.kind, "id", w.id)
 			}
-			for _, w := range items {
-				if claims.Err() != nil {
-					return
-				}
-				c, cancel := context.WithTimeout(attempts, 25*time.Second)
-				e = s.Process(c, w.kind, w.id)
-				cancel()
-				if e != nil {
-					slog.Warn("financial operation awaiting reconciliation", "kind", w.kind, "id", w.id)
-				}
-			}
+		}
+		if len(items) > 0 {
+			// Drain eligible work in fair batches without waiting a tick per
+			// payment. recordAttempt preserves retry deadlines before I/O.
+			s.Wake()
 		}
 	}
 }

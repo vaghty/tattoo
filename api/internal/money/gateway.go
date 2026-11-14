@@ -340,7 +340,12 @@ func (v Vandar) Refund(ctx context.Context, id, ref string, amount int64) (Exter
 		} `json:"data"`
 	}
 	e := v.call(ctx, "POST", v.business()+"/transaction/"+url.PathEscape(ref)+"/refund", map[string]any{"amount": amount, "payment_number": id, "description": "بازگشت اعتبار استفاده‌نشده"}, &out)
-	if e != nil || out.Status != 1 || len(out.Data.Results) == 0 {
+	if e != nil {
+		// Definite declines release the reservation; unknown outcomes must keep
+		// their original identity and remain reserved for reconciliation.
+		return ExternalResult{}, e
+	}
+	if out.Status != 1 || len(out.Data.Results) == 0 {
 		return ExternalResult{}, ErrUnavailable
 	}
 	return ExternalResult{State: "pending", Reference: out.Data.Results[0].ID}, nil

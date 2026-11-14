@@ -7376,6 +7376,643 @@
           }
         ]
       }
+    },
+    "/v1/customer/notifications": {
+      "get": {
+        "operationId": "listCustomerNotifications",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderNotifications"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "0"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/notifications/read": {
+      "post": {
+        "operationId": "readCustomerNotifications",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationReadResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationRead"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/notifications/stream": {
+      "get": {
+        "operationId": "streamCustomerNotifications",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "description": "Authenticated SSE invalidation hints; fetch authorized inbox/home after each invalidate event. Session rechecked every 3 seconds. Heartbeat 15 seconds, reconnect after 10 minutes, at most 6 streams per provider. session-expired event requires reauthentication.",
+        "responses": {
+          "200": {
+            "description": "SSE events: invalidate with JSON revision; session-expired with empty object. No private resource data.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/notification-devices": {
+      "get": {
+        "operationId": "listCustomerNotificationDevices",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeviceList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerCustomerNotificationDevice",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeviceResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationDeviceRegistration"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCustomerNotificationDevice",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeviceResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationDeviceDelete"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/bookings/{id}/details": {
+      "get": {
+        "operationId": "getProviderPrivateBookingDetails",
+        "summary": "Read the authenticated participant's private booking, including retained cancelled obligations",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned private booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/bookings/{id}/calendar.ics": {
+      "get": {
+        "operationId": "downloadProviderBookingCalendar",
+        "summary": "Explicit authenticated private calendar download; held/pending bookings cannot be exported as confirmed",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private calendar file with stable UID and UTC times",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/notifications/ack": {
+      "post": {
+        "operationId": "acknowledgeProviderNotifications",
+        "summary": "Acknowledge actual foreground receipt for this registered installation without marking read",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationAcknowledgment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acknowledged owned notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationAcknowledgmentResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/bookings/{id}/details": {
+      "get": {
+        "operationId": "getCustomerPrivateBookingDetails",
+        "summary": "Read the authenticated participant's private booking, including retained cancelled obligations",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned private booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/bookings/{id}/calendar.ics": {
+      "get": {
+        "operationId": "downloadCustomerBookingCalendar",
+        "summary": "Explicit authenticated private calendar download; held/pending bookings cannot be exported as confirmed",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private calendar file with stable UID and UTC times",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/notifications/ack": {
+      "post": {
+        "operationId": "acknowledgeCustomerNotifications",
+        "summary": "Acknowledge actual foreground receipt for this registered installation without marking read",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationAcknowledgment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acknowledged owned notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationAcknowledgmentResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/plans": {
+      "get": {
+        "operationId": "getPublicPlans",
+        "summary": "Basic catalogue; checkout remains unavailable pending release gates",
+        "responses": {
+          "200": {
+            "description": "Approved prices and explicitly inactive promotion/sales",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPlans"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/subscription": {
+      "get": {
+        "operationId": "getProviderSubscription",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-only access and order history; checkout remains gated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSubscription"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8883,7 +9520,8 @@
         "type": "object",
         "required": [
           "mock_enabled",
-          "devices"
+          "devices",
+          "remote_enabled"
         ],
         "properties": {
           "mock_enabled": {
@@ -8894,6 +9532,9 @@
             "items": {
               "$ref": "#/components/schemas/NotificationDevice"
             }
+          },
+          "remote_enabled": {
+            "type": "boolean"
           }
         }
       },
@@ -11971,6 +12612,519 @@
           "events"
         ],
         "additionalProperties": false
+      },
+      "PrivateBookingParty": {
+        "type": "object",
+        "required": [
+          "name",
+          "phone"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivateBookingBusiness": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "address",
+          "username"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivateBookingMoney": {
+        "type": "object",
+        "required": [
+          "total_rial",
+          "online_rial",
+          "offline_rial"
+        ],
+        "properties": {
+          "total_rial": {
+            "type": "string"
+          },
+          "online_rial": {
+            "type": "string"
+          },
+          "offline_rial": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivateBookingCalendar": {
+        "type": "object",
+        "required": [
+          "title",
+          "description",
+          "location",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BookingDeliveryCapabilities": {
+        "type": "object",
+        "required": [
+          "sms_enabled",
+          "sms_recovery_enabled",
+          "push_enabled"
+        ],
+        "properties": {
+          "sms_enabled": {
+            "type": "boolean"
+          },
+          "sms_recovery_enabled": {
+            "type": "boolean"
+          },
+          "push_enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BookingDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "realm",
+          "status",
+          "version",
+          "starts_at",
+          "ends_at",
+          "created_at",
+          "services",
+          "business",
+          "customer",
+          "provider",
+          "money",
+          "calendar",
+          "delivery",
+          "manage_href"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "realm": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "provider"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "held",
+              "pending",
+              "confirmed",
+              "in_progress",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopService"
+            }
+          },
+          "business": {
+            "$ref": "#/components/schemas/PrivateBookingBusiness"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/PrivateBookingParty"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/PrivateBookingParty"
+          },
+          "money": {
+            "$ref": "#/components/schemas/PrivateBookingMoney"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/PrivateBookingCalendar"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/BookingDeliveryCapabilities"
+          },
+          "manage_href": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationAcknowledgment": {
+        "type": "object",
+        "required": [
+          "ids",
+          "installation_id"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            }
+          },
+          "installation_id": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationAcknowledgmentResult": {
+        "type": "object",
+        "required": [
+          "acknowledged"
+        ],
+        "properties": {
+          "acknowledged": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublicPlans": {
+        "type": "object",
+        "required": [
+          "catalogue_version",
+          "sales_enabled",
+          "terms",
+          "promotion",
+          "pro"
+        ],
+        "properties": {
+          "catalogue_version": {
+            "type": "string"
+          },
+          "sales_enabled": {
+            "type": "boolean"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "plan",
+                "paid_months",
+                "price_rial"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "plan": {
+                  "type": "string",
+                  "enum": [
+                    "basic"
+                  ]
+                },
+                "paid_months": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    3,
+                    6,
+                    12
+                  ]
+                },
+                "price_rial": {
+                  "type": "string",
+                  "pattern": "^[0-9]+$"
+                }
+              }
+            }
+          },
+          "promotion": {
+            "type": "object",
+            "required": [
+              "status",
+              "matching_months"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending_policy"
+                ]
+              },
+              "matching_months": {
+                "type": "boolean"
+              }
+            }
+          },
+          "pro": {
+            "type": "object",
+            "required": [
+              "status",
+              "purchasable"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "future"
+                ]
+              },
+              "purchasable": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "ProviderSubscription": {
+        "type": "object",
+        "required": [
+          "server_now",
+          "business_id",
+          "status",
+          "sales_enabled",
+          "checkout_enabled",
+          "admission_reason",
+          "policy_version",
+          "policy_pending",
+          "effective",
+          "effective_until",
+          "orders",
+          "grants"
+        ],
+        "properties": {
+          "server_now": {
+            "type": "string"
+          },
+          "business_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "no_business",
+              "inactive",
+              "active"
+            ]
+          },
+          "sales_enabled": {
+            "type": "boolean"
+          },
+          "checkout_enabled": {
+            "type": "boolean"
+          },
+          "admission_reason": {
+            "type": "string",
+            "enum": [
+              "no_business",
+              "sales_disabled",
+              "policy_pending",
+              "integration_pending"
+            ]
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "policy_pending": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effective": {
+            "type": "boolean"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "plan",
+                "paid_months",
+                "price_rial",
+                "granted_bonus_months",
+                "state",
+                "version",
+                "created_at"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "plan": {
+                  "type": "string",
+                  "enum": [
+                    "basic"
+                  ]
+                },
+                "paid_months": {
+                  "type": "integer"
+                },
+                "price_rial": {
+                  "type": "string"
+                },
+                "granted_bonus_months": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_payment",
+                    "review",
+                    "paid",
+                    "failed"
+                  ]
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "source_kind",
+                "state",
+                "months",
+                "starts_at",
+                "ends_at",
+                "anchor_at",
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "source_kind": {
+                  "type": "string",
+                  "enum": [
+                    "paid",
+                    "campaign_bonus",
+                    "transition",
+                    "manual"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending_policy",
+                    "active",
+                    "revoked"
+                  ]
+                },
+                "months": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "starts_at": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ends_at": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "anchor_at": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "version": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {

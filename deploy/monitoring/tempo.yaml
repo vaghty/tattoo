@@ -13,8 +13,10 @@ storage:
       path: /var/tempo/wal
     local:
       path: /var/tempo/blocks
-compactor:
-  compaction:
-    block_retention: 48h
+# Tempo 3 monolithic mode: backend maintenance replaces the removed compactor.
+overrides:
+  defaults:
+    compaction:
+      block_retention: 48h
 usage_report:
   reporting_enabled: false

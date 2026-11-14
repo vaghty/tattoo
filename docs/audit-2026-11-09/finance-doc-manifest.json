@@ -1,0 +1,104 @@
+{
+  "reviewed_at": "2026-11-09",
+  "head": "0cb6eab",
+  "workspace": "/home/navid/projects/barbers",
+  "coverage_limit": "Focused finance/SMS/offer audit. This is not the root team's all-Markdown inventory.",
+  "documents": [
+    {
+      "path": "docs/free-wallet-sms.md",
+      "coverage": "full current commercial/accounting/operations contract"
+    },
+    {
+      "path": "docs/vandar/README.md",
+      "coverage": "full design and original baseline; current runbook takes precedence for implementation"
+    },
+    {
+      "path": "docs/vandar/services.md",
+      "coverage": "full service/endpoint catalogue; optional rails distinguished"
+    },
+    {
+      "path": "docs/vandar/implementation.md",
+      "coverage": "full VD-01–16 broader programme, not a completion claim"
+    },
+    {
+      "path": "docs/vandar/testing.md",
+      "coverage": "full scenario/capacity/operations plan; historical status text noted"
+    },
+    {
+      "path": "docs/vandar/verification.md",
+      "coverage": "full local evidence and limitations"
+    },
+    {
+      "path": "docs/vandar/local-and-release.md",
+      "coverage": "full current minimal finance implementation and limits"
+    },
+    {
+      "path": "docs/vandar/production-activation-2026-11-07.md",
+      "coverage": "full current activation record and pending bank receipts"
+    },
+    {
+      "path": "docs/kavenegar/README.md",
+      "coverage": "full commercial/routing decisions and current baseline"
+    },
+    {
+      "path": "docs/kavenegar/design.md",
+      "coverage": "full notification, batching, consent, cost and privacy contract"
+    },
+    {
+      "path": "docs/kavenegar/vendor.md",
+      "coverage": "full feature/limit/error/certification inventory"
+    },
+    {
+      "path": "docs/kavenegar/implementation.md",
+      "coverage": "full K01–15 planned acceptance programme"
+    },
+    {
+      "path": "docs/kavenegar/verification.md",
+      "coverage": "full matrix, live/operator/capacity gates"
+    },
+    {
+      "path": "docs/kavenegar/local-and-release.md",
+      "coverage": "full implemented SMS configuration, controls and release sequence"
+    },
+    {
+      "path": "docs/kavenegar/evidence.md",
+      "coverage": "full local checks and external limits"
+    },
+    {
+      "path": "docs/offers-implementation.md",
+      "coverage": "full current in-progress offer/loyalty integration contract"
+    },
+    {
+      "path": "docs/v1.0/contract.md",
+      "coverage": "full authority/scope and finance/SMS capability map"
+    },
+    {
+      "path": "docs/v1.0/worker-safety.md",
+      "coverage": "full connection, cutoff, fairness, process-death and multi-instance contract"
+    },
+    {
+      "path": "docs/v1.0/security-boundaries.md",
+      "coverage": "relevant financial realm/owner/operator boundary and route matrix"
+    },
+    {
+      "path": "docs/v1.0/tasks.md",
+      "coverage": "finance/SMS, support, history, measurement and capacity acceptance sections"
+    },
+    {
+      "path": "docs/admin-dashboard/Vaghty_Admin_Panel_PRD_v1.0.md",
+      "coverage": "finance E01–E06, operations/support and decision-register requirements; superseded fee policy distinguished"
+    },
+    {
+      "path": "plan.md",
+      "coverage": "authority disclaimer and historical finance/cancellation/KYC/payout/notifications/scale scope"
+    },
+    {
+      "path": "proposal.md",
+      "coverage": "authority disclaimer and historical product/finance/cancellation/growth/decision scope"
+    },
+    {
+      "path": ".claude/product-marketing-context.md",
+      "coverage": "current free-core/SMS policy and advanced-loyalty release-status drift"
+    }
+  ]
+}

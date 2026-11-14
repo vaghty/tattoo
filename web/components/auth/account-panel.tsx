@@ -12,7 +12,8 @@ import { CustomerShell } from '@/components/customer-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { notifySession } from '@/lib/api/auth';
-import { type Realm } from '@/lib/api/client';
+import { RequestError, type Realm } from '@/lib/api/client';
+import type { AuthProfile } from '@/lib/api/contract';
 import { useSession } from './session-provider';
 import { useRouter } from 'next/navigation';
 import { AppearanceSettings } from '@/components/ui/appearance-settings';
@@ -28,24 +29,41 @@ export default function Account({realm}:{realm:Realm}) {
  async function load(){setError(null);await session.ensure(true)}
  useEffect(()=>{void session.ensure()},[session]);
  useEffect(()=>{if(status==='anonymous'&&realm==='provider')router.replace(`/login/?realm=${realm}&next=${encodeURIComponent(path)}`)},[status,realm,path,router]);
- useEffect(()=>{setName(profile?.name??'')},[profile?.id,profile?.name]);
+ const previousProfile=useRef<{id:string;name:string}|null>(null);
+ useEffect(()=>{const previous=previousProfile.current;setName(current=>!profile?'':previous?.id!==profile.id||current===(previous?.name??'')?profile.name:current);previousProfile.current=profile?{id:profile.id,name:profile.name}:null},[profile?.id,profile?.name]);
  async function save(){
   if(lock.current||!profile||name===profile.name)return;lock.current=true;setBusy(true);setError(null);setSaved(false);
   try{session.setProfile(await session.api.call<import('@/lib/api/contract').AuthProfile>(`/v1/${realm}/profile`,{method:'PATCH',body:{name},version:profile.version}));setSaved(true)}
-  catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ ذخیره روشن نیست؛ اتصال را بررسی کن.'):e)}finally{lock.current=false;setBusy(false)}
+  catch(e){
+   const uncertain=e instanceof RequestError&&(e.outcomeUnknown||e.status===412)||e instanceof Error&&e.name==='AbortError';
+   if(uncertain){
+    try{const fresh=await session.api.call<AuthProfile>(`/v1/${realm}/profile`,{fresh:true});
+     if(fresh.id!==profile.id){await session.ensure(true);return}
+     session.setProfile(fresh);
+     if(fresh.name===name){setSaved(true);setError(null)}
+     else setError(new Error('نام ثبت‌شده در حساب «'+fresh.name+'» است. نام واردشده‌ات محفوظ است؛ آن را بررسی کن و دوباره ذخیره کن.'));
+    }catch(readError){setError(readError instanceof Error?readError:new Error('نتیجهٔ ذخیره روشن نیست؛ حساب را دوباره بررسی کن.'))}
+   }else if(e instanceof Error)setError(e);
+  }finally{lock.current=false;setBusy(false)}
  }
  useEffect(()=>{if(error&&!busy)nameInput.current?.focus()},[error,busy]);
  useEffect(()=>{if(!saved)return;const timer=setTimeout(()=>setSaved(false),4000);return()=>clearTimeout(timer)},[saved]);
  async function logout(){
   if(lock.current)return;lock.current=true;setBusy(true);setError(null);session.suspend();setName('');
   try{await session.api.logout();session.reset('anonymous');notifySession(realm);setBusy(false);lock.current=false;login()}
-  catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e);lock.current=false;setBusy(false)}
+  catch(e){
+   // Conceal the old identity until a fresh owned read settles logout uncertainty.
+   await session.resume();const fresh=session.getSnapshot();
+   if(fresh.status==='anonymous'){notifySession(realm);login()}
+   else{setName(fresh.profile?.name??'');setError(e instanceof Error?e:new Error('خروج تأیید نشد. دوباره بررسی کن.'))}
+   lock.current=false;setBusy(false)
+  }
  }
  useLeaveGuard(status==='authenticated'&&!suspended&&name!==(profile?.name??''));
  const content=<div className="auth-panel">{realm==='provider'?<Link className="auth-text-button" href="/provider/profile/">بازگشت به پروفایل آرایشگاه</Link>:null}
   {status==='anonymous'&&realm==='customer'?<CustomerAuth onReady={()=>void session.ensure(true)}/>:null}
   {loading?<Skeleton label="در حال بررسی ورود…" variant="form"/>:null}
-  <div className={error?"autosave-toast autosave-error":undefined}><RequestState error={error??sessionError}/></div>
+  <div className={error?"autosave-toast autosave-error":undefined}><RequestState error={error??sessionError} retry={()=>void load()}/></div>
   {profile&&status==='authenticated'&&!loading?<>
    {profile.test_mode?<p className="test-notice">محیط آزمایشی محلی — پیامک واقعی ارسال نشده است.</p>:null}
    {sessionError?<Button onClick={()=>void load()}>بررسی اتصال</Button>:null}

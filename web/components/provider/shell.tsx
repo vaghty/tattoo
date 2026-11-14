@@ -41,7 +41,7 @@ export function ProviderGate({ title, active, children, guest }: { title: string
     if (active === '/') void session.api.call('/v1/provider/home?date=' + today()).catch(() => {});
   }, [session, status, active]);
   useEffect(() => {
-    if (status === 'anonymous' && !guest) router.replace('/login/?realm=provider&next=' + encodeURIComponent(window.location.pathname));
+    if (status === 'anonymous' && !guest) router.replace('/login/?realm=provider&next=' + encodeURIComponent(window.location.pathname + window.location.search));
   }, [status, guest, router]);
   if (status === 'anonymous' && guest) return <>{guest}</>;
   if (status === 'unknown' || status === 'anonymous' || (!profile && status !== 'error')) return <SessionLoading />;

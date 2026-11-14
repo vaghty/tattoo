@@ -1,5 +1,10 @@
 # Current standalone product contract
 
+> Relaunch note (14 November 2026): the founder’s new Basic/referral product
+> direction supersedes free-publication terms for the upcoming release. See
+> [relaunch decisions](../relaunch-v2/decisions.md). The history below and existing
+> money/booking protections remain intact; this note does not activate sales.
+
 Recorded 2026-10-17 for V1-01 against `ef1de56a61db6e9f7ae8ac80c53554389b691e98`.
 This is the local entry point for scope and decisions; completion lives in
 [state.json](state.json), with task-specific [evidence](evidence/).

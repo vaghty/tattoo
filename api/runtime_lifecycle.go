@@ -123,7 +123,7 @@ func serveRuntime(ctx context.Context, server runtimeServer, runtime *workerRunt
 // contexts and the HTTP grace period. The normal server's Shutdown joins them.
 func withStreamLifecycle(stop context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/provider/notifications/stream" {
+		if r.URL.Path != "/v1/provider/notifications/stream" && r.URL.Path != "/v1/customer/notifications/stream" {
 			next.ServeHTTP(w, r)
 			return
 		}

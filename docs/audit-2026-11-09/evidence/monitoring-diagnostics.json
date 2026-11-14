@@ -1,0 +1,71 @@
+{
+  "vaghty-barbers-tempo-1": {
+    "state": {
+      "Status": "exited",
+      "ExitCode": 1,
+      "OOMKilled": false,
+      "Error": "",
+      "FinishedAt": "2026-11-07T12:58:05.42980682Z"
+    },
+    "startup_errors": [
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:",
+      "failed parsing config: failed to parse configFile /etc/tempo/config.yaml: yaml: unmarshal errors:"
+    ]
+  },
+  "vaghty-barbers-node-exporter-1": {
+    "state": {
+      "Status": "exited",
+      "ExitCode": 2,
+      "OOMKilled": false,
+      "Error": "",
+      "FinishedAt": "2026-11-07T13:09:39.425002957Z"
+    },
+    "startup_errors": [
+      "time=2026-11-07T12:55:02.017Z level=INFO source=node_exporter.go:218 msg=\"Build context\" build_context=\"(go=go1.26.5, platform=linux/amd64, user=root@3a6b59999579, date=20260714-12:05:11, tags=unknown)\"",
+      "time=2026-11-07T12:55:02.019Z level=ERROR source=diskstats_linux.go:255 msg=\"Failed to open directory, disabling udev device properties\" collector=diskstats path=/run/udev/data"
+    ]
+  },
+  "vaghty-barbers-grafana-1": {
+    "state": {
+      "Status": "exited",
+      "ExitCode": 137,
+      "OOMKilled": false,
+      "Error": "",
+      "FinishedAt": "2026-11-07T13:09:49.574223186Z"
+    },
+    "startup_errors": [
+      "logger=grafana-apiserver t=2026-11-07T13:06:32.737805502Z level=error msg=\"Post-timeout activity\" logger=UnhandledError timeElapsed=42.947185518s method=GET path=/apis/dashboard.grafana.app/v0alpha1/namespaces/default/dashboards result=<nil>",
+      "t=2026-11-07T13:06:33.764408915Z level=error caller=logger.go:242 time=2026-11-07T13:06:33.02525377Z msg=\"cleaning up inactive secure values\" error=\"fetching inactive secure values that need to be cleaned up: acquiring leases for inactive secure values: listing lease candidates: context deadline exceeded\"",
+      "logger=dashboard-service t=2026-11-07T13:07:24.798234475Z level=error msg=\"Failed to cleanup k8s dashboard resources\" error=\"org 1: failed to get last resource version: context deadline exceeded\"",
+      "t=2026-11-07T13:07:33.618482735Z level=error caller=logger.go:242 time=2026-11-07T13:07:33.029380869Z msg=\"cleaning up inactive secure values\" error=\"fetching inactive secure values that need to be cleaned up: acquiring leases for inactive secure values: listing lease candidates: context deadline exceeded\"",
+      "logger=sqlstore.transactions t=2026-11-07T13:08:08.944733225Z level=info msg=\"Database locked, sleeping then retrying\" error=\"database is locked (5) (SQLITE_BUSY)\" retry=1 code=(MISSING)",
+      "logger=ngalert.rulesync t=2026-11-07T13:08:10.101361675Z level=error msg=\"Failed to fetch org IDs for external ruler sync\" error=\"[sqlstore.max-retries-reached] retry 1: database is locked (5) (SQLITE_BUSY)\"",
+      "logger=plugin.backgroundinstaller t=2026-11-07T13:08:39.825100318Z level=error msg=\"Failed to install plugin\" pluginId=grafana-lokiexplore-app version= error=\"failed to download plugin archive: Get \\\"https://grafana.com/api/plugins/grafana-lokiexplore-app/versions/3.1.0/download\\\": net/http: TLS handshake timeout\"",
+      "logger=dashboard-service t=2026-11-07T13:08:42.717632955Z level=error msg=\"Failed to cleanup k8s dashboard resources\" error=\"context deadline exceeded\"",
+      "t=2026-11-07T13:08:50.125336139Z level=error caller=logger.go:242 time=2026-11-07T13:08:47.903213123Z msg=\"cleaning up inactive secure values\" error=\"fetching inactive secure values that need to be cleaned up: acquiring leases for inactive secure values: listing lease candidates: context deadline exceeded\"",
+      "logger=plugin.backgroundinstaller t=2026-11-07T13:08:55.172066721Z level=error msg=\"Failed to get plugin info\" pluginId=elasticsearch error=\"Get \\\"https://grafana.com/api/plugins/elasticsearch/versions\\\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\"",
+      "logger=plugin.backgroundinstaller t=2026-11-07T13:09:11.473558653Z level=error msg=\"Failed to get plugin info\" pluginId=opentsdb error=\"Get \\\"https://grafana.com/api/plugins/opentsdb/versions\\\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\"",
+      "logger=plugin.backgroundinstaller t=2026-11-07T13:09:31.711464955Z level=error msg=\"Failed to get plugin info\" pluginId=jaeger error=\"Get \\\"https://grafana.com/api/plugins/jaeger/versions\\\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\""
+    ]
+  },
+  "vaghty-barbers-alloy-1": {
+    "state": {
+      "Status": "exited",
+      "ExitCode": 0,
+      "OOMKilled": false,
+      "Error": "",
+      "FinishedAt": "2026-11-07T13:09:39.484467969Z"
+    },
+    "startup_errors": []
+  }
+}

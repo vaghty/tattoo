@@ -1,6 +1,22 @@
 import { test, expect } from '@playwright/test';
 import { premiumFixture as fixture, settled } from './helpers/premium-fixture';
 
+for (const [theme, color] of [['light', '#fff9f5'], ['dark', '#1c171e']] as const) test(`browser chrome and offline materials use the ${theme} relaunch palette`, async ({ page }) => {
+  await fixture(page); await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+  await page.goto('/account/'); await settled(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect.poll(() => page.locator('meta[name="theme-color"]').evaluateAll(nodes => nodes.length > 0 && nodes.every(node => node.getAttribute('content')?.toLowerCase() === getComputedStyle(document.documentElement).getPropertyValue('--background').trim().toLowerCase()))).toBe(true);
+  expect(await page.locator('meta[name="theme-color"]').first().getAttribute('content')).toMatch(new RegExp('^' + color + '$', 'i'));
+  const manifest = await page.evaluate(() => fetch('/manifest.webmanifest').then(response => response.json()));
+  expect(manifest.background_color.toLowerCase()).toBe('#fff9f5');
+  expect(manifest.theme_color.toLowerCase()).toBe('#fff9f5');
+  expect(manifest.description).toContain('کسب‌وکارهای نوبتی');
+  await page.goto('/offline.html');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', new RegExp('^' + color + '$', 'i'));
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim().toLowerCase())).toBe(color);
+});
+
 test('system appearance follows the device and an explicit choice survives routes and reload', async ({ page }) => {
   await fixture(page); await page.emulateMedia({ colorScheme:'dark' });
   await page.goto('/account/'); await settled(page);

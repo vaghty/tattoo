@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import type { SMSContact, SMSCreditPage, SMSRecipientPage } from '@/lib/api/contract';
@@ -9,10 +9,28 @@ const smsLabels:Record<string,string>={queued:'در صف ارسال',accepted:'�
 function SMSStatus({value}:{value:string}){return smsLabels[value]?<span className={'money-status money-status-'+value}>{smsLabels[value]}</span>:<Status value={value}/>}
 
 export function CampaignDetails({ api, id }: { api: MoneyAPI; id: string }) {
- const [page,setPage]=useState<SMSRecipientPage|null>(null),[error,setError]=useState<Error|null>(null);
- useEffect(()=>{let live=true;async function read(){try{const value=await api.call<SMSRecipientPage>('/v1/provider/campaigns/'+id+'/recipients',{fresh:true});if(live){setPage(value);setError(null)}}catch(e){if(live)setError(e as Error)}}void read();const timer=setInterval(()=>{if(document.visibilityState==='visible')void read()},15000);return()=>{live=false;clearInterval(timer)}},[api,id]);
- async function more(){try{const next=await api.call<SMSRecipientPage>('/v1/provider/campaigns/'+id+'/recipients?cursor='+encodeURIComponent(page?.next_cursor??''),{fresh:true});setPage(p=>({items:[...(p?.items??[]),...next.items],next_cursor:next.next_cursor}));setError(null)}catch(e){setError(e as Error)}}
- return <div><RequestState error={error}/>{page?<><ul className="sms-recipient-list">{page.items.map(r=><li key={r.id}><span>{r.name}</span><SMSStatus value={r.error_code==='cancelled'?'cancelled':r.vendor_status===14?'blocked':r.state}/><small>{r.segments.toLocaleString('fa-IR')} بخش{r.error_code&&r.error_code!=='0'&&r.error_code!=='cancelled'?' · '+r.error_code:''}</small></li>)}</ul>{page.next_cursor?<Button variant="outline" onClick={()=>void more()}>نمایش گیرنده‌های بیشتر</Button>:null}</>:<p role="status">در حال خواندن وضعیت گیرنده‌ها…</p>}</div>;
+ const [page,setPage]=useState<SMSRecipientPage|null>(null),[error,setError]=useState<Error|null>(null),[busy,setBusy]=useState(false);
+ const cursors=useRef<string[]>(['']),lock=useRef(false),refresh=useRef<()=>void>(()=>{}),generation=useRef(0);
+ useEffect(()=>{
+  const own=++generation.current,controller=new AbortController();cursors.current=[''];lock.current=false;setPage(null);setError(null);
+  const path=(cursor:string)=>'/v1/provider/campaigns/'+encodeURIComponent(id)+'/recipients'+(cursor?'?cursor='+encodeURIComponent(cursor):'');
+  async function read(){
+   if(lock.current||controller.signal.aborted||document.visibilityState==='hidden')return;
+   lock.current=true;setBusy(true);
+   try{const pages=await Promise.all(cursors.current.map(cursor=>api.call<SMSRecipientPage>(path(cursor),{fresh:true,signal:controller.signal})));if(own===generation.current&&!controller.signal.aborted){setPage({items:[...new Map(pages.flatMap(value=>value.items).map(item=>[item.id,item])).values()],next_cursor:pages.at(-1)?.next_cursor??''});setError(null)}}
+   catch(error){if(!controller.signal.aborted&&own===generation.current)setError(error as Error)}
+   finally{if(own===generation.current){lock.current=false;setBusy(false)}}
+  }
+  refresh.current=()=>void read();void read();const timer=setInterval(()=>void read(),15000);
+  return()=>{controller.abort();clearInterval(timer);generation.current++};
+ },[api,id]);
+ async function more(){
+  if(lock.current||!page?.next_cursor)return;
+  const own=generation.current,cursor=page.next_cursor;lock.current=true;setBusy(true);
+  try{const next=await api.call<SMSRecipientPage>('/v1/provider/campaigns/'+encodeURIComponent(id)+'/recipients?cursor='+encodeURIComponent(cursor),{fresh:true});if(own===generation.current){if(!cursors.current.includes(cursor))cursors.current.push(cursor);setPage(previous=>({items:[...new Map([...(previous?.items??[]),...next.items].map(item=>[item.id,item])).values()],next_cursor:next.next_cursor}));setError(null)}}
+  catch(error){if(own===generation.current)setError(error as Error)}finally{if(own===generation.current){lock.current=false;setBusy(false)}}
+ }
+ return <div><RequestState error={error} retry={()=>refresh.current()}/>{page?<><ul className="sms-recipient-list">{page.items.map(r=><li key={r.id}><span>{r.name}</span><SMSStatus value={r.error_code==='cancelled'?'cancelled':r.vendor_status===14?'blocked':r.state}/><small>{r.segments.toLocaleString('fa-IR')} بخش{r.error_code&&r.error_code!=='0'&&r.error_code!=='cancelled'?' · '+r.error_code:''}</small></li>)}</ul>{page.next_cursor?<Button variant="outline" disabled={busy} onClick={()=>void more()}>نمایش گیرنده‌های بیشتر</Button>:null}</>:!error?<p role="status">در حال خواندن وضعیت گیرنده‌ها…</p>:null}</div>;
 }
 export function SMSAccountDetails({api}:{api:MoneyAPI}){
  const [phone,setPhone]=useState(''),[credits,setCredits]=useState<SMSCreditPage|null>(null),[error,setError]=useState<Error|null>(null);const cmd=useMoneyCommand(api);

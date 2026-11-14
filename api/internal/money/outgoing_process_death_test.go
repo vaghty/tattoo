@@ -139,8 +139,8 @@ func TestOutgoingProcessDeathHelper(t *testing.T) {
 	}
 	// The parent suite already uses this isolated fixture. Refuse any other
 	// database rather than silently targeting a default PostgreSQL database.
-	if poolConfig.ConnConfig.Database != "barbers_test" || poolConfig.ConnConfig.User != "barbers_test" || poolConfig.ConnConfig.Host != "127.0.0.1" || poolConfig.ConnConfig.Port != 15432 {
-		t.Fatal("outgoing helper requires the isolated barbers_test fixture on 15432")
+	if poolConfig.ConnConfig.Database != "barbers_test" || poolConfig.ConnConfig.User != "barbers_test" || poolConfig.ConnConfig.Host != "127.0.0.1" || (poolConfig.ConnConfig.Port != 15432 && poolConfig.ConnConfig.Port != 25432) {
+		t.Fatal("outgoing helper requires the isolated barbers_test fixture on 15432 or 25432")
 	}
 	poolConfig.MaxConns, poolConfig.MinConns = 2, 0
 	if config.Stage == "before-authorization" {

@@ -1,0 +1,254 @@
+{
+  "date": "2026-11-09",
+  "source_commit": "0cb6eabd785aeaa401efaa86a69b969da0cc613c",
+  "files": 41,
+  "lines": 6505,
+  "documents": [
+    {
+      "path": "docs/auth.md",
+      "lines": 64,
+      "sha256": "f53a3cc3290e4a1f637e3a1d5c165ffcf6b0dcdd2e2b8ff7a72b3173d7bd4d71",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/calendar.md",
+      "lines": 114,
+      "sha256": "d62fb6af9e6c74ba4ce5b4dec536ba048ff1ac70f3af9bc935cf531997d38171",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/client-contacts.md",
+      "lines": 121,
+      "sha256": "c075886675532e97c021c78070401c028a0c0b5cd2b597858158b87924644cf6",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/customer-booking.md",
+      "lines": 93,
+      "sha256": "0f637034af503017a49b3cd751a6aca7fd28fb065a12782665d68f648440e154",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/provider.md",
+      "lines": 86,
+      "sha256": "4a446f7c82fd6b93d5db506ab0e4a2a2aee9171850bf3a5114ffaf45cff18512",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/NEXT-SESSION.md",
+      "lines": 34,
+      "sha256": "f125fa26094009948262210f1b650f4993bb5b7e090d4881dcfeb6b76dda64cb",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/README.md",
+      "lines": 89,
+      "sha256": "de55b167f279c4d42b67dceffe0f3490c8c8387f853bef560b3cbffffa29487e",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/backend-audit.md",
+      "lines": 381,
+      "sha256": "55c447677bf14cf85014e1c988d01afc758fca3def8fa8e9e3fa4d248408f6c1",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/contract.md",
+      "lines": 106,
+      "sha256": "5b2366ea86652c96990ea715643cc5daa34831b05363048e5c98eae890050659",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-01.md",
+      "lines": 63,
+      "sha256": "9f4aa018659c07fc190cd0fb27c8f460ccb73f6cf253e31f79bc433fb31ef998",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-02.md",
+      "lines": 146,
+      "sha256": "45567684a485ffcc5e5fadcabdbc2ad927b729f3e3497a4cf4198767a132a17b",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-03.md",
+      "lines": 112,
+      "sha256": "b321661e20fa464e7ee74a2571b6ba9a0702148f10a7e6f8987e565a6f28ef33",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-04.md",
+      "lines": 110,
+      "sha256": "e40075aee9bf6da4f8f2e29c70737340b771b5642e6ab8ff7689564703629487",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-a.md",
+      "lines": 72,
+      "sha256": "38195c9d3e6d3c349082f3024c707197eb18b7ddd376de57215ba03e866af6e7",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-b.md",
+      "lines": 22,
+      "sha256": "7aaca089193ae5e39b6d192cd97ceb20f36f3c2a48d73c254e476b8e3abab56e",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-b1.md",
+      "lines": 151,
+      "sha256": "72346129ac3ea7a3997930c011a052ce5054534c682ca94aa5f8b6a81046cf9e",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-b2.md",
+      "lines": 149,
+      "sha256": "f7cacc0d9c379619359d4b792631121bc35bc2a9593935631cf46b318c636f38",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-c1.md",
+      "lines": 94,
+      "sha256": "f73d25791af2043e2ddcaece19ea5eae32c24fbb0363a46eaf79a341692b9bf8",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-c2a.md",
+      "lines": 124,
+      "sha256": "e0c301e580d71b15b12b206e5700db1b4922ee05bdfbd31ed66611adeb745009",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-06.md",
+      "lines": 147,
+      "sha256": "b44bfd3aa306073b86997814375ad56e60ef6209455b576558b0a4222e0009af",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-08-a.md",
+      "lines": 67,
+      "sha256": "91c4a397c5541f5883ed7c1fa5adf00517ce1c57b36eb293a12dc77e8fcc3f8e",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-11.md",
+      "lines": 164,
+      "sha256": "c7f16754a42ad13af41c83ab9de7031ce710cc73ac3114033c6889b7a9d1bae0",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-13-a.md",
+      "lines": 102,
+      "sha256": "fcda2ce7b44a87656ee5d68621d620f2faa5279bf91935932c07141aa8d8116e",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-13-b.md",
+      "lines": 111,
+      "sha256": "5ece9639b0fdc00541d5d5c54a05ed700ec9be4c7b7db01547e4639e196fcd81",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-13-c1.md",
+      "lines": 70,
+      "sha256": "eddcce18dbf65c5fa70e3cffd9ae41c5e456e9cddfb855eb9dace054af50eaa1",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-26-a.md",
+      "lines": 99,
+      "sha256": "c3138a9801219fec22b8571f4979bbdbb16db85ef798d1e5d6b986d20968efbd",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-26-b1.md",
+      "lines": 83,
+      "sha256": "f99617309eef92e979bf430ff07ddab2b7f4d35c1da94f1f723e3e63451178ad",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-26-b2a.md",
+      "lines": 144,
+      "sha256": "e58f39a303263af8fa7ce028b6415d44b86ada84e517af75d4cf5029e1b358a0",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-28.md",
+      "lines": 125,
+      "sha256": "973a42043d8646d30704ee50e565de9bc53529ac84d42ec13c44712ae73236a0",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-31-a.md",
+      "lines": 95,
+      "sha256": "f4b01649ca666708d327b70b5d7836ff8d2ead57c58425755e3d4b9476cc6a75",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/evidence/baseline-2026-10-17.md",
+      "lines": 33,
+      "sha256": "988543d11f5294c64d8bffbbcd76b60dc20ca2e01322c6f1ea4c153ebf9218e0",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/frontend-audit.md",
+      "lines": 209,
+      "sha256": "1353f18791533534d2c33dc79f172f3b67b0bc82d4d22c3979e10ef66a7db6a7",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/handoff.md",
+      "lines": 77,
+      "sha256": "fd8ceedc4adf2d404c33646219e1570c862ae1a19949f26f45913dca5e8c6f6d",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/production-runbook.md",
+      "lines": 479,
+      "sha256": "67d349274d7bddb0c9cb01b597c873a043486b77e9aeb041e88c9a75d4ac86ad",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/security-boundaries.md",
+      "lines": 317,
+      "sha256": "8a38db260f42a1448d569ffdf3b43fd69a97c64af444d82abbfdbc35902d12ab",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/tasks.md",
+      "lines": 479,
+      "sha256": "d11c37eabf34bad8bb77f0684a1839cc63eac50a67bf8f605c6377d080a318d3",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/tracking.md",
+      "lines": 234,
+      "sha256": "418096ec5a94c759f92a262e9fe428266c5a7874db4699e64165d30e5f101a5f",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/verification.md",
+      "lines": 122,
+      "sha256": "4a2bf94b157b943cb0f061e09175442a031850d7de378bcf010805fc787349ad",
+      "coverage": "full text read"
+    },
+    {
+      "path": "docs/v1.0/worker-safety.md",
+      "lines": 295,
+      "sha256": "26f0c6241092455c2a8f4e4de78732c964d57dbc47e57e8a411c91d49efad215",
+      "coverage": "full text read"
+    },
+    {
+      "path": "plan.md",
+      "lines": 555,
+      "sha256": "829e5cbf2a88734361d630a20894ae04e6e5f66db46421e78e954e6b44781d07",
+      "coverage": "full text read"
+    },
+    {
+      "path": "proposal.md",
+      "lines": 367,
+      "sha256": "4e8b16166b6df8e9ff92587c2025799d7bdcc5795835606046f22732bcaa8c10",
+      "coverage": "full text read"
+    }
+  ]
+}

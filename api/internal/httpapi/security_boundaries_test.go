@@ -27,10 +27,7 @@ const securityOrigin = "https://security-fixture.test"
 
 type securityRoute struct{ method, path, realm string }
 
-// Keep the security target list tied to the reviewed contract, rather than a
-// hand-picked subset of convenient handlers. Auth-family routes use refresh/OTP
-// credentials and belong to a separate test slice, not this access-cookie gate.
-func securityPrivateRoutes(t *testing.T) []securityRoute {
+func securityContractPaths(t *testing.T) map[string]map[string]json.RawMessage {
 	t.Helper()
 	raw, err := os.ReadFile("../../openapi.json")
 	if err != nil {
@@ -42,9 +39,17 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 	if err := json.Unmarshal(raw, &contract); err != nil {
 		t.Fatal(err)
 	}
+	return contract.Paths
+}
+
+// Keep the security target list tied to the reviewed contract, rather than a
+// hand-picked subset of convenient handlers. Auth-family routes use refresh/OTP
+// credentials and belong to a separate test slice, not this access-cookie gate.
+func securityPrivateRoutes(t *testing.T) []securityRoute {
+	t.Helper()
 	var routes []securityRoute
 	mutations := 0
-	for path, operations := range contract.Paths {
+	for path, operations := range securityContractPaths(t) {
 		for _, realm := range []string{"customer", "provider"} {
 			prefix := "/v1/" + realm + "/"
 			if !strings.HasPrefix(path, prefix) || strings.HasPrefix(path, prefix+"auth/") {
@@ -69,7 +74,10 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	if len(routes) != 98 || mutations != 57 {
+	// The reviewed 98/57 baseline gains 13 operations and five mutations from
+	// booking details/calendar, both-realm notifications and subscription status. The delta
+	// below records those routes; the live-session tables exercise every route.
+	if len(routes) != 111 || mutations != 62 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -77,6 +85,55 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 
 func TestSecurityBoundaryPrivateRouteInventory(t *testing.T) {
 	securityPrivateRoutes(t)
+}
+
+func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
+	paths := securityContractPaths(t)
+	routes := securityPrivateRoutes(t)
+	selected := make(map[securityRoute]bool, len(routes))
+	for _, route := range routes {
+		selected[route] = true
+	}
+	// All added registrations are reached by Auth.Register through
+	// RegisterNotifications and RegisterSubscription. Participant reads authenticate before domain
+	// reads; notification mutations also use the shared Origin/CSRF wrapper.
+	for _, reviewed := range []struct {
+		securityRoute
+		operationID string
+	}{
+		{securityRoute{"GET", "/v1/provider/subscription", "provider"}, "getProviderSubscription"},
+		{securityRoute{"GET", "/v1/customer/bookings/{id}/details", "customer"}, "getCustomerPrivateBookingDetails"},
+		{securityRoute{"GET", "/v1/provider/bookings/{id}/details", "provider"}, "getProviderPrivateBookingDetails"},
+		{securityRoute{"GET", "/v1/customer/bookings/{id}/calendar.ics", "customer"}, "downloadCustomerBookingCalendar"},
+		{securityRoute{"GET", "/v1/provider/bookings/{id}/calendar.ics", "provider"}, "downloadProviderBookingCalendar"},
+		{securityRoute{"GET", "/v1/customer/notifications", "customer"}, "listCustomerNotifications"},
+		{securityRoute{"GET", "/v1/customer/notifications/stream", "customer"}, "streamCustomerNotifications"},
+		{securityRoute{"POST", "/v1/customer/notifications/read", "customer"}, "readCustomerNotifications"},
+		{securityRoute{"POST", "/v1/customer/notifications/ack", "customer"}, "acknowledgeCustomerNotifications"},
+		{securityRoute{"POST", "/v1/provider/notifications/ack", "provider"}, "acknowledgeProviderNotifications"},
+		{securityRoute{"GET", "/v1/customer/notification-devices", "customer"}, "listCustomerNotificationDevices"},
+		{securityRoute{"POST", "/v1/customer/notification-devices", "customer"}, "registerCustomerNotificationDevice"},
+		{securityRoute{"DELETE", "/v1/customer/notification-devices", "customer"}, "deleteCustomerNotificationDevice"},
+	} {
+		t.Run(reviewed.method+" "+reviewed.path, func(t *testing.T) {
+			if !selected[reviewed.securityRoute] {
+				t.Fatal("reviewed operation is absent from the live-session security tables")
+			}
+			var operation struct {
+				ID       string                `json:"operationId"`
+				Security []map[string][]string `json:"security"`
+			}
+			if err := json.Unmarshal(paths[reviewed.path][strings.ToLower(reviewed.method)], &operation); err != nil {
+				t.Fatal(err)
+			}
+			if operation.ID != reviewed.operationID || len(operation.Security) != 1 || len(operation.Security[0]) != 1 {
+				t.Fatal("reviewed operation identity or security alternatives changed")
+			}
+			if scopes, ok := operation.Security[0][reviewed.realm+"Session"]; !ok || len(scopes) != 0 {
+				t.Fatal("reviewed operation lost its independent realm session requirement")
+			}
+		})
+	}
 }
 
 type securitySMS struct{ calls atomic.Int32 }

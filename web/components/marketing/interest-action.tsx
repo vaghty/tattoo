@@ -10,11 +10,12 @@ import type { PlanInterest as Interest, PlanInterestList } from '@/lib/api/contr
 
 type Plan = Interest['plan'];
 
-export default function InterestAction({ api, plan }: { api: SessionAPI; plan: Plan }) {
+export default function InterestAction({ api, plan, withdrawOnly = false }: { api: SessionAPI; plan: Plan; withdrawOnly?: boolean }) {
   const [item, setItem] = useState<Interest | null>(null), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null), [notice, setNotice] = useState(''), [uncertain, setUncertain] = useState(false);
   const read = useRef<AbortController | null>(null), alive = useRef(true), lock = useRef(false);
   const action = useRef<HTMLButtonElement>(null), returnHandled = useRef(false);
+  const noticeElement = useRef<HTMLParagraphElement>(null);
   const intent = useRef<{ key: string; interested: boolean } | null>(null);
   useLeaveGuard(busy || uncertain);
   async function load() {
@@ -34,12 +35,16 @@ export default function InterestAction({ api, plan }: { api: SessionAPI; plan: P
     if (loading || !item || returnHandled.current) return;
     returnHandled.current = true;
     if (new URLSearchParams(window.location.search).get('plan') === plan) {
-      action.current?.focus({ preventScroll: true });
+      document.getElementById(plan)?.closest('details')?.setAttribute('open', '');
+      (action.current ?? document.getElementById(plan)?.querySelector<HTMLElement>('summary'))?.focus({ preventScroll: true });
       document.getElementById(plan)?.scrollIntoView({ block: 'center' });
     }
   }, [loading, item, plan]);
+  useEffect(() => {
+    if (withdrawOnly && notice && item && !item.interested) noticeElement.current?.focus({ preventScroll: true });
+  }, [withdrawOnly, notice, item]);
   async function save() {
-    if (lock.current || !item) return;
+    if (lock.current || !item || (withdrawOnly && !item.interested && !uncertain)) return;
     lock.current = true; setBusy(true); setError(null); setNotice('');
     const attempt = intent.current ?? { key: commandKey(), interested: !item.interested }; intent.current = attempt;
     try {
@@ -57,7 +62,7 @@ export default function InterestAction({ api, plan }: { api: SessionAPI; plan: P
   }
   return <div className="mkt-plan-actions">
     <RequestState error={error} retry={!item ? () => void load() : undefined}/>
-    <Button ref={action} variant="outline" disabled={loading || busy || !item} loading={busy} onClick={() => void save()}>{loading ? 'در حال دریافت وضعیت…' : uncertain ? 'بررسی نتیجهٔ درخواست' : item?.interested ? 'لغو علاقه‌مندی' : 'ثبت علاقه‌مندی'}</Button>
-    {notice ? <p role="status">{notice}</p> : item?.interested ? <p>علاقه‌مندی این طرح برای حساب تو ثبت شده است.</p> : <p>فقط اعلام علاقه‌مندی؛ بدون خرید یا تعهد پرداخت.</p>}
+    {!withdrawOnly || loading || !item || item.interested || uncertain ? <Button ref={action} variant="outline" disabled={loading || busy || !item} loading={busy} onClick={() => void save()}>{loading ? 'در حال دریافت وضعیت…' : uncertain ? 'بررسی نتیجهٔ درخواست' : item?.interested || withdrawOnly ? 'لغو علاقه‌مندی' : 'ثبت علاقه‌مندی'}</Button> : null}
+    {notice ? <p ref={noticeElement} tabIndex={-1} role="status">{notice}</p> : item?.interested ? <p>علاقه‌مندی این طرح برای حساب تو ثبت شده است.</p> : withdrawOnly && item ? <p>علاقه‌مندی فعالی برای این طرح نداری.</p> : <p>فقط اعلام علاقه‌مندی؛ بدون خرید یا تعهد پرداخت.</p>}
   </div>;
 }

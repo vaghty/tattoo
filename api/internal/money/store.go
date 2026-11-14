@@ -30,6 +30,8 @@ type Store struct {
 	workerOnce                                                              sync.Once
 	workerPool                                                              *pgxpool.Pool
 	workerSlots                                                             chan struct{}
+	workerWakeOnce                                                          sync.Once
+	workerWake                                                              chan struct{}
 }
 type Payment struct {
 	Simulated bool      `json:"simulated"`
@@ -103,13 +105,19 @@ func (s *Store) Command(ctx context.Context, realm string, actor int64, key, op 
 	if e != nil {
 		return postgres.Result{}, e
 	}
-	return postgres.Execute(ctx, s.DB, postgres.Command{Realm: realm, ActorID: strconv.FormatInt(actor, 10), Key: key, Operation: op, Body: b}, func(tx pgx.Tx) (postgres.Result, error) {
+	out, e := postgres.Execute(ctx, s.DB, postgres.Command{Realm: realm, ActorID: strconv.FormatInt(actor, 10), Key: key, Operation: op, Body: b}, func(tx pgx.Tx) (postgres.Result, error) {
 		v, e := fn(tx)
 		if e != nil {
 			return postgres.Result{}, e
 		}
 		return Result(v)
 	})
+	if e == nil {
+		// Execute has committed before waking the worker. Its database scan is
+		// authoritative, including when an idempotent response was replayed.
+		s.Wake()
+	}
+	return out, e
 }
 func Ensure(ctx context.Context, tx pgx.Tx, account string) error {
 	_, e := tx.Exec(ctx, `INSERT INTO money_accounts(id) VALUES($1) ON CONFLICT DO NOTHING`, account)

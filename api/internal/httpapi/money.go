@@ -214,7 +214,10 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 			moneyFail(w, r, money.ErrMissing)
 			return
 		}
-		_, _ = s.DB.Exec(r.Context(), `UPDATE money_payments SET next_attempt_at=clock_timestamp(),updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready'`, id)
+		if e = s.SchedulePaymentVerification(r.Context(), id); e != nil {
+			moneyFail(w, r, money.ErrUnavailable)
+			return
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		target := "/payment/?realm=" + url.QueryEscape(realm) + "&id=" + url.QueryEscape(id)
 		if a.Sites != nil && realm == "customer" && returnBusiness != "" {

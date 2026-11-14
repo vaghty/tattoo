@@ -1,6 +1,8 @@
 "use client";
 import dynamic from 'next/dynamic';
 const BookingFunds=dynamic(()=>import('@/components/money/booking-funds').then(m=>m.BookingFunds),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن پرداخت…</p>});
+const ProviderReceipt=dynamic(()=>import('./provider-receipt').then(m=>m.ProviderReceipt),{ssr:false,loading:()=> <p role="status">در حال خواندن نوبت کسب‌وکار…</p>});
+import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -24,7 +26,11 @@ import './booking-offers.css';
 import './experience.css';
 const titles=['چه خدماتی می‌خواهی؟','چه زمانی برایت مناسب است؟','جزئیات نوبت','تأیید شماره برای ثبت نوبت','تأیید نهایی نوبت','نوبتت ثبت شد'];
 type PublicWorkspace=Workspace&{username?:string};
-export function BookingJourney(){const search=useSearchParams(),id=search.get('id')??'';return <Journey key={id?'receipt:'+id:'business:'+(search.get('business')??getPublicSite()?.username??'')}/>}
+export function BookingJourney(){
+ const search=useSearchParams(),id=search.get('id')??'';
+ if(search.getAll('realm').length>1||(search.has('realm')&&search.get('realm')!=='customer'))return <ProviderReceipt query={search.toString()}/>;
+ return <Journey key={id?'receipt:'+id:'business:'+(search.get('business')??getPublicSite()?.username??'')}/>;
+}
 function Journey(){
  const search=useSearchParams(),handle=search.get('business')??getPublicSite()?.username??'',receiptID=search.get('id')??'';
  const [selectedOffer,setSelectedOffer]=useState(search.get('offer')??'');
@@ -32,6 +38,26 @@ function Journey(){
  useEffect(()=>{if(!celebrate)return;const timer=setTimeout(()=>setCelebrate(false),600);return()=>clearTimeout(timer)},[celebrate]);
  const api=useRef(createClient()),customer=useRef(authClient('customer')),heading=useRef<HTMLHeadingElement>(null),lock=useRef(false),intent=useRef<{key:string;body:unknown}|null>(null),confirmKey=useRef(''),customerID=useRef(''),sessionEpoch=useRef(0),receiptRead=useRef<AbortController|null>(null),revalidate=useRef<()=>void>(()=>{});
  const [shop,setShop]=useState<PublicWorkspace|null>(null),[ids,setIDs]=useState<string[]>([]),[date,setDate]=useState(today),[start,setStart]=useState(''),[slots,setSlots]=useState<{start:string;end:string}[]>([]),[quote,setQuote]=useState<Quote|null>(null),[booking,setBooking]=useState<Booking|null>(null),[step,setStep]=useState(0),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState<Error|null>(null),[now,setNow]=useState(Date.now()),[reload,setReload]=useState(0),[receiptAuth,setReceiptAuth]=useState(false),[draftReady,setDraftReady]=useState(false),[prepayment,setPrepayment]=useState(''),[protectedBlocked,setProtectedBlocked]=useState(false);
+ const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
+ const uncertain=error instanceof RequestError&&(error.outcomeUnknown||error.code==='command.in_flight');
+ useLeaveGuard(busy||uncertain,()=>lock.current||uncertain);
+ useEffect(()=>{
+  if(receiptID||booking||!handle||step>3)return;
+  const marker=window.history.state?.vaghtyBookingStep;
+  if(marker?.business===handle&&marker.step===step)return;
+  const state={...window.history.state,vaghtyBookingStep:{business:handle,step}};
+  if(!stageHistory.current){window.history.replaceState(state,'');stageHistory.current=true}
+  else window.history.pushState(state,'');
+ },[handle,receiptID,booking,step]);
+ useEffect(()=>{
+  if(receiptID||booking)return;
+  const back=(event:PopStateEvent)=>{const marker=event.state?.vaghtyBookingStep;if(marker?.business!==handle||!Number.isInteger(marker.step)||marker.step<0||marker.step>3)return;
+   const next=marker.step>=2&&!stage.current.quote?1:marker.step;setError(null);setStep(next);
+   // Update only public stage metadata; private quotes stay in mounted memory.
+   if(next!==marker.step)window.history.replaceState({...window.history.state,vaghtyBookingStep:{business:handle,step:next}},'');
+  };
+  window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back);
+ },[handle,receiptID,booking]);
  const quoteRef=useRef<Quote|null>(null),privatePricing=useRef(false);quoteRef.current=quote;
  // Personalized review data has the same visibility/account lifetime as a
  // receipt. Anonymous service/time selection still needs no identity request.
@@ -75,7 +101,7 @@ function Journey(){
  const input:QuoteInput={service_ids:ids,date,start,...(selectedOffer?{offer_id:selectedOffer}:{}),...(prepayment!==''?{prepayment_rial:String(Number(prepayment)*10)}:{})};
  async function priced(body:QuoteInput){const epoch=sessionEpoch.current;if(csrf('customer')){privatePricing.current=true;try{const q=await customer.current.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});if(epoch!==sessionEpoch.current)throw new DOMException('Account changed','AbortError');return q}catch(e){if(!(e instanceof RequestError)||e.status!==401)throw e}finally{privatePricing.current=false}}const {offer_id,...publicBody}=body;void offer_id;const q=await api.current.request<Quote>('/v1/public/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body:publicBody});if(epoch!==sessionEpoch.current)throw new DOMException('Account changed','AbortError');return q}
  function review(){void run(async()=>{const q=await priced(input);setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current=null;setStep(2)})}
- function hold(){void run(async()=>{if(!quote)return;const epoch=sessionEpoch.current;if(!intent.current){const body={...input};if(!quote.customer_binding)delete body.prepayment_rial;const q=await customer.current.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});if(epoch!==sessionEpoch.current)return;setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current={key:commandKey(),body:{username:handle,quote:body,quote_token:q.token}}}const b=await customer.current.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);window.history.replaceState(null,'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());setStep(4)})}
+ function hold(){void run(async()=>{if(!quote)return;const epoch=sessionEpoch.current;if(!intent.current){const body={...input};if(!quote.customer_binding)delete body.prepayment_rial;const q=await customer.current.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});if(epoch!==sessionEpoch.current)return;setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current={key:commandKey(),body:{username:handle,quote:body,quote_token:q.token}}}const b=await customer.current.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());setStep(4)})}
  function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.current.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setCelebrate(true);setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
  const expired=booking?.hold_expires_at?now>=Date.parse(booking.hold_expires_at):false,seconds=booking?.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;
  const username=quote?.username??shop?.username??handle,publicURL=username?(getPublicSite()?.tenant?'/':publicProfileURL(username)):receiptID?platformURL('/wallet/'):'/';

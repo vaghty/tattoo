@@ -74,17 +74,9 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 			return errors.New("admin and finance keys must differ")
 		}
 	}
-	networks := []*net.IPNet{}
-	for _, raw := range strings.Split(os.Getenv("ADMIN_ALLOWED_CIDRS"), ",") {
-		_, cidr, e := net.ParseCIDR(strings.TrimSpace(raw))
-		if e != nil {
-			return errors.New("ADMIN_ALLOWED_CIDRS requires explicit CIDRs")
-		}
-		ones, _ := cidr.Mask.Size()
-		if ones == 0 {
-			return errors.New("admin cannot allow the entire Internet")
-		}
-		networks = append(networks, cidr)
+	networks, e := adminNetworks(os.Getenv("ADMIN_NETWORK_MODE"), os.Getenv("ADMIN_ALLOWED_CIDRS"))
+	if e != nil {
+		return e
 	}
 	settings := staff.Settings{Lifetime: 15 * time.Minute, Idle: 5 * time.Minute, Fresh: 5 * time.Minute}
 	for _, value := range []struct {
@@ -272,4 +264,32 @@ func adminOperator(ctx context.Context, db *pgxpool.Pool, args []string) error {
 		return errors.New("staff provisioning rejected; verify input and existing account")
 	}
 	return nil
+}
+
+// Public access is an explicit deployment choice; authentication remains mandatory.
+func adminNetworks(mode, raw string) ([]*net.IPNet, error) {
+	if mode == "public" {
+		if strings.TrimSpace(raw) != "" {
+			return nil, errors.New("public admin mode cannot include an allowlist")
+		}
+		_, v4, _ := net.ParseCIDR("0.0.0.0/0")
+		_, v6, _ := net.ParseCIDR("::/0")
+		return []*net.IPNet{v4, v6}, nil
+	}
+	if mode != "" && mode != "restricted" {
+		return nil, errors.New("invalid admin network mode")
+	}
+	var networks []*net.IPNet
+	for _, entry := range strings.Split(raw, ",") {
+		_, cidr, err := net.ParseCIDR(strings.TrimSpace(entry))
+		if err != nil {
+			return nil, errors.New("ADMIN_ALLOWED_CIDRS requires explicit CIDRs")
+		}
+		ones, _ := cidr.Mask.Size()
+		if ones == 0 {
+			return nil, errors.New("unrestricted CIDRs require explicit public mode")
+		}
+		networks = append(networks, cidr)
+	}
+	return networks, nil
 }

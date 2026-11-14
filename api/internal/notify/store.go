@@ -26,6 +26,7 @@ type Store struct {
 }
 type facts struct {
 	Address  string     `json:"address"`
+	ProviderName string `json:"provider_name"`
 	Actor    string     `json:"actor"`
 	Business string     `json:"business"`
 	Service  string     `json:"service"`
@@ -130,7 +131,7 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 		var state, kind, business, appointment, name, current string
 		var provider, transaction int64
 		var raw, customerPhone, providerPhone, currentCustomer, currentProvider []byte
-		e := tx.QueryRow(ctx, `SELECT e.state,e.kind,e.business_id,e.appointment_id,e.provider_id,e.transaction_id,e.facts,e.customer_phone,e.provider_phone,c.name,a.status,c.phone_cipher,p.phone_cipher FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id WHERE e.id=$1 FOR UPDATE OF e`, id).Scan(&state, &kind, &business, &appointment, &provider, &transaction, &raw, &customerPhone, &providerPhone, &name, &current, &currentCustomer, &currentProvider)
+		e := tx.QueryRow(ctx, `SELECT e.state,e.kind,e.business_id,e.appointment_id,e.provider_id,e.transaction_id,e.facts,e.customer_phone,e.provider_phone,COALESCE(NULLIF(cu.name,''),c.name),a.status,COALESCE(cu.phone_cipher,c.phone_cipher),p.phone_cipher FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id LEFT JOIN customers cu ON cu.id=a.customer_id WHERE e.id=$1 FOR UPDATE OF e`, id).Scan(&state, &kind, &business, &appointment, &provider, &transaction, &raw, &customerPhone, &providerPhone, &name, &current, &currentCustomer, &currentProvider)
 		if e != nil {
 			return e
 		}
@@ -222,6 +223,16 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 			if role == "both" && combined && businessPhone != "" && businessPhone != cp {
 				body += "\nتماس کسب‌وکار: " + businessPhone
 			}
+			// Booking confirmation itself authorizes counterpart contact sharing,
+            // including zero-deposit appointments. Never use the provider login
+            // phone as the business contact, and never add bearer credentials.
+            counterpart:=clean(f.ProviderName,60)
+            if counterpart=="" { counterpart=clean(f.Business,60) }
+            if role=="provider" { counterpart=clean(name,40) }
+            body+="\n"+counterpart
+            if contact!="" {body+="\nتماس: "+contact} else if role=="customer" {body+="\nتماس مجموعه هنوز ثبت نشده است."}
+            linkRole:=role;if linkRole=="both" {linkRole="provider"}
+            body+="\nجزئیات خصوصی: "+s.Money.Origin+"/booking/?realm="+linkRole+"&id="+appointment
 			key, _, e := s.Identity.ProtectContact(phone)
 			if e != nil {
 				return e
@@ -271,8 +282,8 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 	var submitted *time.Time
 	var segments, attempts int
 	e = s.Money.DB.QueryRow(ctx, `SELECT n.state,n.role,n.phone_cipher,n.body_cipher,n.event_id,COALESCE(n.external_id,0),n.submitted_at,n.segments,n.attempts,e.kind,a.status,e.provider_id,
- CASE WHEN n.role='customer' THEN e.customer_phone ELSE e.provider_phone END,CASE WHEN n.role='customer' THEN c.phone_cipher ELSE p.phone_cipher END
- FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id WHERE n.id=$1`, id).Scan(&state, &role, &phone, &body, &event, &external, &submitted, &segments, &attempts, &kind, &current, &provider, &snapshot, &currentPhone)
+ CASE WHEN n.role='customer' THEN e.customer_phone ELSE e.provider_phone END,CASE WHEN n.role='customer' THEN COALESCE(cu.phone_cipher,c.phone_cipher) ELSE p.phone_cipher END
+ FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id LEFT JOIN customers cu ON cu.id=a.customer_id WHERE n.id=$1`, id).Scan(&state, &role, &phone, &body, &event, &external, &submitted, &segments, &attempts, &kind, &current, &provider, &snapshot, &currentPhone)
 	if e != nil {
 		return e
 	}
@@ -352,7 +363,7 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 			_, _ = s.Money.DB.Exec(cleanup, `UPDATE sms_notification_events SET state='suppressed' WHERE state='pending' AND created_at<clock_timestamp()-interval '24 hours'`)
 			_, _ = s.Money.DB.Exec(cleanup, `UPDATE sms_notices SET state='suppressed',error_code='expired' WHERE state='queued' AND created_at<clock_timestamp()-interval '24 hours'`)
 			cancelCleanup()
-			if s.Transport.Control != nil && time.Since(maintenanceAt) > time.Minute {
+			if s.Transport.Control != nil && s.Transport.Key != "" && time.Since(maintenanceAt) > time.Minute {
 				maintenanceAt = time.Now()
 				c, x := context.WithTimeout(attempts, 5*time.Second)
 				_ = s.Transport.Control.Maintenance(c, s.Transport)
@@ -380,6 +391,7 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 				}
 				x()
 			}
+			if s.Transport.Key == "" {continue} // render durable notices without vendor credentials
 			ids = nil
 			rows, e = s.Money.DB.Query(claims, `SELECT id FROM sms_notices WHERE state IN ('queued','submitting','accepted') AND next_at<=clock_timestamp() ORDER BY CASE WHEN state='queued' THEN 1 ELSE 0 END,next_at,id LIMIT 20`)
 			if e != nil {

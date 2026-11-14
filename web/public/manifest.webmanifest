@@ -7,8 +7,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#faf7f6",
-  "theme_color": "#ca2a02",
+  "background_color": "#FFF9F5",
+  "theme_color": "#FFF9F5",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -22,7 +22,7 @@
       "purpose": "any maskable"
     }
   ],
-  "description": "صفحهٔ آرایشگاه، رزرو نوبت و دفتر روزانهٔ وقتی",
+  "description": "نوبت‌دهی برای سالن‌ها و کسب‌وکارهای نوبتی؛ صفحهٔ اختصاصی و دفتر روزانهٔ وقتی",
   "display_override": [
     "standalone",
     "minimal-ui"

@@ -19,20 +19,20 @@ services:
     pids_limit: 128
     logging: *logs
   postgres:
-    image: focker.ir/postgres:17-alpine
+    image: focker.ir/postgres@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
     mem_limit: 1536m
     cpus: 1.0
     shm_size: 128m
     pids_limit: 256
     logging: *logs
   redis:
-    image: focker.ir/redis:7-alpine
+    image: focker.ir/redis@sha256:c5d34a98396a4775e223c74e929162c35c5a2182901ba26b50ade939941ce14b
     mem_limit: 128m
     cpus: 0.25
     pids_limit: 64
     logging: *logs
   admin:
-    image: vaghty-admin:cc72208
+    image: ${ADMIN_IMAGE:-vaghty-admin:cc72208}
     build:
       context: .
       dockerfile: admin/Dockerfile

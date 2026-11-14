@@ -1,0 +1,37 @@
+rule_files: [/etc/prometheus/alerts.yaml]
+evaluation_interval: 1m
+tests:
+  - name: quiet application still exports runtime telemetry
+    interval: 1m
+    input_series:
+      - series: 'go_goroutines{service_name="vaghty-api"}'
+        values: '20+0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: VaghtyTelemetryMissing
+        exp_alerts: []
+  - name: lost telemetry alerts and recovers
+    interval: 1m
+    input_series:
+      - series: 'go_goroutines{service_name="vaghty-api"}'
+        values: '20 _ _ _ _ _ _ _ _ _ 20+0x5'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: VaghtyTelemetryMissing
+        exp_alerts:
+          - exp_labels: {severity: critical, service_name: vaghty-api}
+            exp_annotations: {summary: "API runtime telemetry absent; check app and collector"}
+      - eval_time: 12m
+        alertname: VaghtyTelemetryMissing
+        exp_alerts: []
+  - name: down scrape target alerts
+    interval: 1m
+    input_series:
+      - series: 'up{job="tempo",instance="tempo:3200"}'
+        values: '0+0x5'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: VaghtyMonitoringTargetDown
+        exp_alerts:
+          - exp_labels: {severity: warning, job: tempo, instance: 'tempo:3200'}
+            exp_annotations: {summary: "A private monitoring target is unavailable"}

@@ -1,0 +1,98 @@
+package subscription
+
+import "errors"
+
+// CatalogueVersion identifies this founder-approved price snapshot. Later price
+// changes must not rewrite a purchase that already references this version.
+const catalogueV1 = "basic-2026-11-14-v1"
+const CatalogueVersion = catalogueV1
+
+type Plan string
+
+const (
+	Basic Plan = "basic"
+	Pro   Plan = "pro" // Roadmap only: never returned as a purchasable offer.
+)
+
+var ErrOffer = errors.New("subscription.offer_unavailable")
+
+type Offer struct {
+	ID                                string `json:"id"`
+	CatalogueVersion                  string `json:"catalogue_version"`
+	Plan                              Plan   `json:"plan"`
+	PaidMonths                        int    `json:"paid_months"`
+	PriceRial                         Rial   `json:"price_rial"`
+	PotentialFirstPurchaseBonusMonths int    `json:"potential_first_purchase_bonus_months"`
+}
+
+// Catalogue returns independent values; callers cannot mutate future reads.
+// The potential campaign bonus is extra subscription months, never money or
+// SMS credit. Listing it does not approve a campaign or grant it on an invoice.
+func Catalogue() []Offer {
+	return archivedCatalogueV1()
+}
+
+// This version is frozen independently of whichever catalogue is active later.
+// Add a new version for repricing; retain this one for old invoice verification.
+func archivedCatalogueV1() []Offer {
+	return []Offer{
+		{"basic-1m", catalogueV1, Basic, 1, 3300000, 1},
+		{"basic-3m", catalogueV1, Basic, 3, 9900000, 3},
+		{"basic-6m", catalogueV1, Basic, 6, 19800000, 6},
+		{"basic-12m", catalogueV1, Basic, 12, 39600000, 12},
+	}
+}
+
+func FindOffer(plan Plan, months int) (Offer, error) {
+	for _, offer := range Catalogue() {
+		if offer.Plan == plan && offer.PaidMonths == months {
+			return offer, nil
+		}
+	}
+	return Offer{}, ErrOffer
+}
+
+func OfferByID(id string) (Offer, error) {
+	for _, offer := range Catalogue() {
+		if offer.ID == id {
+			return offer, nil
+		}
+	}
+	return Offer{}, ErrOffer
+}
+
+func (o Offer) valid() bool {
+	return ValidateOfferSnapshot(o) == nil
+}
+
+// ValidateOfferSnapshot uses a frozen version registry, not the active sales
+// catalogue. Historic purchases must survive offer removal and future repricing.
+func ValidateOfferSnapshot(o Offer) error {
+	var archived []Offer
+	switch o.CatalogueVersion {
+	case catalogueV1:
+		archived = archivedCatalogueV1()
+	default:
+		return ErrOffer
+	}
+	for _, expected := range archived {
+		if o == expected {
+			return nil
+		}
+	}
+	return ErrOffer
+}
+
+// FirstSubscriptionCommission calculates the fixed 90% rate on the eligible
+// amount actually collected after discounts, excluding tax. Qualification and
+// captured-amount validation are separate from this exact arithmetic function.
+// Booking payments, renewals, wallet topups and SMS purchases are not eligible.
+func FirstSubscriptionCommission(eligibleBase Rial) (Rial, error) {
+	if eligibleBase < 0 {
+		return 0, ErrAmount
+	}
+	// 9000bps, rounded half-up to a whole Toman: floor((base*9+50)/100)
+	// Toman. Split quotient/remainder so even MaxInt64 Rial cannot overflow.
+	toman := eligibleBase/100*9 + (eligibleBase%100*9+50)/100
+	return toman * 10, nil
+}

@@ -132,3 +132,24 @@ test('a rapid double tap submits one confirmation and exposes an honest pending 
  await expect(page.getByRole('heading',{name:'نوبتت ثبت شد'})).toBeVisible();
  expect(calls.filter(path=>path==='/v1/customer/bookings/apt_test/confirm')).toHaveLength(1);
 });
+
+test('wallet hold expiry explains recovery and disables new funding',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ const calls=await setup(page,{walletMode:true,expiredHold:true});await selectAndReview(page);await verifyCustomer(page);
+ await expect(page.locator('.booking-hold')).toContainText('مهلت نگه‌داشتن این زمان تمام شد.');
+ await expect(page.getByRole('link',{name:'انتخاب زمان تازه',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'بررسی وضعیت نوبت',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true})).toBeDisabled();
+ expect(calls).not.toContain('/v1/customer/bookings/apt_test/fund');
+ await page.screenshot({path:info.outputPath('wallet-expired-hold-recovery-390.png'),fullPage:true});
+});
+
+test('browser Back and Forward follow checkout stages without losing the selected services',async({page})=>{
+ await setup(page);await selectAndReview(page);
+ await page.goBack();await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible();
+ await expect(page.locator('.booking-footer strong').first()).toHaveText('10:00');
+ await page.goBack();await expect(page.getByRole('heading',{name:'چه خدماتی می‌خواهی؟',exact:true})).toBeVisible();
+ await expect(page.getByRole('checkbox').nth(0)).toBeChecked();await expect(page.getByRole('checkbox').nth(1)).toBeChecked();
+ await page.goForward();await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible();
+ await page.goForward();await expect(page.getByRole('heading',{name:'جزئیات نوبت',exact:true})).toBeVisible();
+});

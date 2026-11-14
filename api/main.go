@@ -129,11 +129,13 @@ func run() error {
 	workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
 	workers.start(&workers.health.notices, auth.Notices != nil, func(claims, attempts context.Context) { auth.Notices.RunWorker(claims, attempts) })
 	workers.start(&workers.health.jobs, true, func(claims, attempts context.Context) {
-		jobs.RunWorker(claims, attempts, db, map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob, "offers.tick": (offers.Store{DB: db, Identity: auth.Service}).Tick})
+		handlers:=map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob, "offers.tick": (offers.Store{DB: db, Identity: auth.Service}).Tick}
+        if auth.Push!=nil {handlers["notification.push"]=auth.Push.Expand;handlers["notification.push.device"]=auth.Push.Deliver}
+        jobs.RunWorker(claims, attempts, db, handlers)
 	})
 	server := &http.Server{
 		Addr:              env("ADDR", "0.0.0.0:8080"),
-		Handler:           withStreamLifecycle(workers.claims, httpapi.Budget(routesWithReadiness(ready.check, env("STATIC_DIR", "../web/out"), auth), requestLimit, streamLimit)),
+		Handler:           withStreamLifecycle(workers.claims, routesWithBudget(ready.check, env("STATIC_DIR", "../web/out"), requestLimit, streamLimit, auth)),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
 		MaxHeaderBytes: 1 << 20,
@@ -238,6 +240,10 @@ func launchWorker(ctx context.Context, state *atomic.Uint32, enabled bool, run f
 }
 
 func routesWithReadiness(ready func(context.Context) readinessStatus, directory string, auth ...*httpapi.Auth) http.Handler {
+	return routesWithBudget(ready, directory, 64, 128, auth...)
+}
+
+func routesWithBudget(ready func(context.Context) readinessStatus, directory string, requests, streams int, auth ...*httpapi.Auth) http.Handler {
 	mux := http.NewServeMux()
 	if len(auth) > 0 && auth[0] != nil {
 		auth[0].Register(mux)
@@ -386,7 +392,7 @@ func routesWithReadiness(ready func(context.Context) readinessStatus, directory 
 	if len(auth) > 0 && auth[0] != nil {
 		handler = auth[0].SiteBoundary(handler)
 	}
-	return httpapi.Middleware(handler)
+	return httpapi.Middleware(httpapi.Budget(handler, requests, streams))
 }
 
 func respond(w http.ResponseWriter, status int, message string) {

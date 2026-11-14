@@ -12,13 +12,20 @@ import (
 
 type admittedRequestGateway struct {
 	Gateway
-	entered chan context.Context
-	finish  <-chan struct{}
-	calls   atomic.Int32
+	entered    chan context.Context
+	requestIDs chan string
+	finish     <-chan struct{}
+	calls      atomic.Int32
 }
 
 func (gateway *admittedRequestGateway) Request(ctx context.Context, id string, amount int64, callback string) (string, error) {
 	gateway.calls.Add(1)
+	if gateway.requestIDs != nil {
+		select {
+		case gateway.requestIDs <- id:
+		default:
+		}
+	}
 	select {
 	case gateway.entered <- ctx:
 	default:

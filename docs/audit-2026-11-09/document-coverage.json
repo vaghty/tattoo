@@ -1,0 +1,1321 @@
+{
+  "scope": "All existing repository Markdown files, including hidden project context and pre-existing untracked admin plan; excludes audit additions. Team reading coverage, not proof every requirement is complete.",
+  "count": 105,
+  "documents": [
+    {
+      "path": ".agent/CONTEXT.md",
+      "sha256": "03dd86536b7f686e101766c70a419f7166b4bef2f77e3a58a55b88ee08d1073f",
+      "lines": 44,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": ".agent/MEMORY.md",
+      "sha256": "e10392a6a9536e60532b38b5e235db3de80b2df2881aa2bd57a1a9098a06ce18",
+      "lines": 245,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": ".claude/product-marketing-context.md",
+      "sha256": "afecdee2f96a8e8ad44e028f8d9ea1acbc6becd38a5faccfcca007b6d1f6b416",
+      "lines": 161,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "current free-core/SMS policy and advanced-loyalty release-status drift"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "README.md",
+      "sha256": "8ff8d8fe4903d0b1e6aa7d21c0e64cb760168ed788def6a6fa5b2204088d79ef",
+      "lines": 214,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "admin/README.md",
+      "sha256": "68a3e7103fceadb5e597e1d1b156b92749a73bb4515ac6ef83ca9340b0af2bb3",
+      "lines": 58,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "admin/THIRD-PARTY-NOTICES.md",
+      "sha256": "b91e3c2c14672ee54c61f1c5f086be9bbfce000c0abd204cdcb2c31f32efdc8b",
+      "lines": 32,
+      "reviewers": [
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "admin/docs/architecture.md",
+      "sha256": "019c051d3b0308d4ff1cbe5b225f23385b7717e40b082e67d059475c60c25eb5",
+      "lines": 132,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "admin/docs/completion-plan.md",
+      "sha256": "3b0e8cd9129c67267f536d3c88c57d38a3a0cc74ddeb9abc6ee62a096a27c260",
+      "lines": 24,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "admin/docs/decisions-and-blockers.md",
+      "sha256": "e6cef826abf042140660768ae6fa166be0c9d55dfd72baafaa777e0ad1af7121",
+      "lines": 63,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "admin/docs/feature-matrix.md",
+      "sha256": "1eb48b7e8245f931ca72674d5773a0a8b47a4f82e906d5506f87ee76912591ac",
+      "lines": 80,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "admin/docs/implementation-plan.md",
+      "sha256": "59705536da64387f2265bf411988cb5a26f6e358f66a853ef916a28c966352f3",
+      "lines": 42,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "admin/docs/integration-status.md",
+      "sha256": "f7c32285003492bd21a0f5feccf63f4b0186dfcb10a2ee1abbbdcbcf43d29869",
+      "lines": 52,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "admin/docs/testing.md",
+      "sha256": "364616b2fc4a3b36124afe07ee46f4e64edc691bf9dd8a7217bb1d68902a4c2d",
+      "lines": 98,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/admin-dashboard/Vaghty_Admin_Panel_PRD_v1.0.md",
+      "sha256": "27c7203f76937f25fbaf337e1220a4a58d0947f51073a0515e1d7b72e110c12c",
+      "lines": 736,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "finance E01\u2013E06, operations/support and decision-register requirements; superseded fee policy distinguished"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/auth.md",
+      "sha256": "f53a3cc3290e4a1f637e3a1d5c165ffcf6b0dcdd2e2b8ff7a72b3173d7bd4d71",
+      "lines": 64,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/calendar.md",
+      "sha256": "d62fb6af9e6c74ba4ce5b4dec536ba048ff1ac70f3af9bc935cf531997d38171",
+      "lines": 114,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/client-contacts.md",
+      "sha256": "c075886675532e97c021c78070401c028a0c0b5cd2b597858158b87924644cf6",
+      "lines": 121,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/contracts.md",
+      "sha256": "432685f9194b4ff082a163fec74598c6c9be7a602742610b926b033a46c59831",
+      "lines": 92,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/customer-booking-mvp-plan.md",
+      "sha256": "8014cd57e468ecd8a67d9d9a27ae68670bacc72f0be273d44b4ee65a77ef3ad9",
+      "lines": 284,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/customer-booking.md",
+      "sha256": "0f637034af503017a49b3cd751a6aca7fd28fb065a12782665d68f648440e154",
+      "lines": 93,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/dependency-audit-2026-10-08.md",
+      "sha256": "eddd7ea605b5902cc98587eca7c734aeef795e9dd5e536fb9b90624a49374f7e",
+      "lines": 29,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/deployment.md",
+      "sha256": "bc2906df6df79ce80ac1394da1e6ecfe7b7318fc4a77c1da9ac7bfe32f2b616d",
+      "lines": 101,
+      "reviewers": [
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/design/VAGHTY_PREMIUM_MOBILE_EXPERIENCE_2_0.md",
+      "sha256": "53852474b48dc40ba957318f4e0d77cac44095eebc78d091cbf07646e67a33e4",
+      "lines": 776,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/design/landing-improvement-plan.md",
+      "sha256": "117a77daf4a1434f359efb5c5d51871ef450b1ce6c296bb301f91057ce0f76da",
+      "lines": 276,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/design/premium-implementation.md",
+      "sha256": "742e26ec8ffdb5bfc29589f728ec44b7b5b2cc976b37ecd28eab0757b0d60dfc",
+      "lines": 104,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/design/ui-audit.md",
+      "sha256": "70b2245a2cac09476aa5c7353f13bca70c01c1537b2ac352cd5c580814644a6d",
+      "lines": 82,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/execution.md",
+      "sha256": "65dac2bfcca417c21dd71fa9a2483635bf336ef3a218909a2d30d2f37236b61b",
+      "lines": 118,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/free-wallet-sms.md",
+      "sha256": "3a6bbdcd3997b7865ed19b1623d942e1119d99a112b1b55442a9b3471b046cd6",
+      "lines": 95,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full current commercial/accounting/operations contract"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/frontend-performance-plan.md",
+      "sha256": "c38bfa2c52088943abaaabf9489a98be298162c64bc6bde381f61f2c40db3891",
+      "lines": 335,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/frontend-refinement-implementation.md",
+      "sha256": "f8865a1b1cf81e91379a0cf121e5f4875f78ae6718e61a26ab2478fa490c32ab",
+      "lines": 66,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/frontend-refinement.md",
+      "sha256": "c5a05294cebaff1d1582d5778e52c77458848311ff8cf9c8b61c8ede7133f929",
+      "lines": 167,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/README.md",
+      "sha256": "018ded44e125ec4a8e61f9c11c5712413829a3b38634775257943119a04bf8fd",
+      "lines": 67,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/brand-and-copy.md",
+      "sha256": "0816f7f7ffd8bcc4d1a3a818b340fd6f2aee55ef973675f4f9f66027c2fda05e",
+      "lines": 74,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/campaign-assets.md",
+      "sha256": "6557fcf390f8fc766d45c9190e49879d42f65c1b28036c3d677c68c3c72f3738",
+      "lines": 77,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/discovery.md",
+      "sha256": "8da42443a31ef501bea1f40451cd0edf67cb80a3552b3dbc862bc35835ba8792",
+      "lines": 35,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/evidence/crm-reports.md",
+      "sha256": "696dbbc4461f1f74468d931501955d40cddcb87fc2411933332267014562bfb9",
+      "lines": 95,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/evidence/implementation.md",
+      "sha256": "c21df93e1372a6beddd2071922586e0a3596daa09bf51d83d527ba1f0c4a0569",
+      "lines": 84,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/evidence/marketing.md",
+      "sha256": "1240fcec558e68cc6d33480a63bdbe5fe9651622a83a92e12330de474c04086e",
+      "lines": 90,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/handoff.md",
+      "sha256": "5ca84d2d91f25703aec1324c72ac3614d79001ad270a0afb00d93f81f4d66d19",
+      "lines": 19,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/launch-acceptance.md",
+      "sha256": "2f1e9afdcbebf237f159c21f2dde6be25f6a808dcff2e4daab881b2875135465",
+      "lines": 33,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/launch-playbook.md",
+      "sha256": "a88f73d08c215a253c8969a367c88f7d5c4bd8a1f8cb6526679796a0edc6df5e",
+      "lines": 92,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/tasks.md",
+      "sha256": "84e9cdc191d0f6f0f4d2fdc961a4ce009fb6d96480676d8cf041344430d54bc0",
+      "lines": 59,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/tenant-sites.md",
+      "sha256": "0bb2fe15184e03cbaf8836ef2019c6b5edaa5ac035511c78252327b08156ea47",
+      "lines": 68,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/gtm-v1/verification.md",
+      "sha256": "7f71b6ee035f0f215d453680de87b027261dd7efda5e519dbce179a78613f5de",
+      "lines": 51,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/kavenegar/README.md",
+      "sha256": "ff3ba134ed88349c7d902bc7c2c2aa36260eff5c5b77a220d634eb30c515588f",
+      "lines": 55,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full commercial/routing decisions and current baseline"
+        }
+      ]
+    },
+    {
+      "path": "docs/kavenegar/design.md",
+      "sha256": "c79247742b27707caf09c18d6879fc98ec0ccd87040293580fbeedbe126174be",
+      "lines": 200,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full notification, batching, consent, cost and privacy contract"
+        }
+      ]
+    },
+    {
+      "path": "docs/kavenegar/evidence.md",
+      "sha256": "489a694022ca9ba14488380e9841aca171b9abde6f8a06745fdeae2be0614057",
+      "lines": 25,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full local checks and external limits"
+        }
+      ]
+    },
+    {
+      "path": "docs/kavenegar/implementation.md",
+      "sha256": "a39263fc6a0e906488c2e25ca236fdbf3aaf2c17a4c95f3e8b0d929f4f08dafa",
+      "lines": 115,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full K01\u201315 planned acceptance programme"
+        }
+      ]
+    },
+    {
+      "path": "docs/kavenegar/local-and-release.md",
+      "sha256": "9a74921ade17b69cbd161e6f789a742f8c96e042eb560e18b1c25fb721f4939e",
+      "lines": 76,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full implemented SMS configuration, controls and release sequence"
+        }
+      ]
+    },
+    {
+      "path": "docs/kavenegar/vendor.md",
+      "sha256": "0c50589924bf33844d824bd9aec022df64a067eba3d4663a35d2be0a0ab84c71",
+      "lines": 100,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full feature/limit/error/certification inventory"
+        }
+      ]
+    },
+    {
+      "path": "docs/kavenegar/verification.md",
+      "sha256": "dcaab46362d1a8874e538d5ba1dabfe294d79540a2417bd9efaa35ab41d7436b",
+      "lines": 94,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full matrix, live/operator/capacity gates"
+        }
+      ]
+    },
+    {
+      "path": "docs/loading-and-state.md",
+      "sha256": "81726dfe7c5f5cdb15fb9f9d0e3cdcbb7740d18927f0d4298c20f40f067dc7fb",
+      "lines": 75,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/media.md",
+      "sha256": "577c3d1aad5fcec102a9c20c3956f7b2a4f9b18230bca26f7dc0e6b9e4d033af",
+      "lines": 9,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/mvp-readiness.md",
+      "sha256": "e023736f39537e6aac14e6785569c096618d48eb4141dc71d653920395d64d51",
+      "lines": 224,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/offers-implementation.md",
+      "sha256": "0dad59cb59a8d43cdf6577143540312de95a70b2292bd3471186317ac04ed416",
+      "lines": 21,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full current in-progress offer/loyalty integration contract"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/performance-frontend.md",
+      "sha256": "b6ccf3da460c011b11948bd5b8c515eb14ff6fe8bcf0c22084782fd6eb9a770d",
+      "lines": 153,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/provider-home-redesign.md",
+      "sha256": "7960243dbb0c13395db465b92d61ef7240d3429a745f76e426a0d08173c85138",
+      "lines": 150,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/provider-review.md",
+      "sha256": "866e4cd4ff6400c2ef06293db5ccda3ce6cf02fe3061591fec85ef4f8d7fb687",
+      "lines": 42,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/provider-setup-refinement.md",
+      "sha256": "8ce17a872b14e4b54c89006c59e7def41c69543a073250864d25ba36ba59e055",
+      "lines": 71,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/provider.md",
+      "sha256": "4a446f7c82fd6b93d5db506ab0e4a2a2aee9171850bf3a5114ffaf45cff18512",
+      "lines": 86,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/pwa-notifications.md",
+      "sha256": "e5224e53df7e44c198e46205d04906e5621ff28da252e5c7e50c20eebba0b974",
+      "lines": 82,
+      "reviewers": [
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        },
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/server-setup.md",
+      "sha256": "0535cb202eae694cd6efd196cdd6afd273aa0855ed2b5d94ef91aa5df8ac6229",
+      "lines": 124,
+      "reviewers": [
+        {
+          "reviewer": "primary agent",
+          "scope": "read and reconciled; historical baseline distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/NEXT-SESSION.md",
+      "sha256": "f125fa26094009948262210f1b650f4993bb5b7e090d4881dcfeb6b76dda64cb",
+      "lines": 34,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/README.md",
+      "sha256": "de55b167f279c4d42b67dceffe0f3490c8c8387f853bef560b3cbffffa29487e",
+      "lines": 89,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/backend-audit.md",
+      "sha256": "55c447677bf14cf85014e1c988d01afc758fca3def8fa8e9e3fa4d248408f6c1",
+      "lines": 381,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/contract.md",
+      "sha256": "5b2366ea86652c96990ea715643cc5daa34831b05363048e5c98eae890050659",
+      "lines": 106,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "finance agent",
+          "scope": "full authority/scope and finance/SMS capability map"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-01.md",
+      "sha256": "9f4aa018659c07fc190cd0fb27c8f460ccb73f6cf253e31f79bc433fb31ef998",
+      "lines": 63,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-02.md",
+      "sha256": "45567684a485ffcc5e5fadcabdbc2ad927b729f3e3497a4cf4198767a132a17b",
+      "lines": 146,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-03.md",
+      "sha256": "b321661e20fa464e7ee74a2571b6ba9a0702148f10a7e6f8987e565a6f28ef33",
+      "lines": 112,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-04.md",
+      "sha256": "e40075aee9bf6da4f8f2e29c70737340b771b5642e6ab8ff7689564703629487",
+      "lines": 110,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-a.md",
+      "sha256": "38195c9d3e6d3c349082f3024c707197eb18b7ddd376de57215ba03e866af6e7",
+      "lines": 72,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-b.md",
+      "sha256": "7aaca089193ae5e39b6d192cd97ceb20f36f3c2a48d73c254e476b8e3abab56e",
+      "lines": 22,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-b1.md",
+      "sha256": "72346129ac3ea7a3997930c011a052ce5054534c682ca94aa5f8b6a81046cf9e",
+      "lines": 151,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-b2.md",
+      "sha256": "f7cacc0d9c379619359d4b792631121bc35bc2a9593935631cf46b318c636f38",
+      "lines": 149,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-c1.md",
+      "sha256": "f73d25791af2043e2ddcaece19ea5eae32c24fbb0363a46eaf79a341692b9bf8",
+      "lines": 94,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-05-c2a.md",
+      "sha256": "e0c301e580d71b15b12b206e5700db1b4922ee05bdfbd31ed66611adeb745009",
+      "lines": 124,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-06.md",
+      "sha256": "b44bfd3aa306073b86997814375ad56e60ef6209455b576558b0a4222e0009af",
+      "lines": 147,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-08-a.md",
+      "sha256": "91c4a397c5541f5883ed7c1fa5adf00517ce1c57b36eb293a12dc77e8fcc3f8e",
+      "lines": 67,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-11.md",
+      "sha256": "c7f16754a42ad13af41c83ab9de7031ce710cc73ac3114033c6889b7a9d1bae0",
+      "lines": 164,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-13-a.md",
+      "sha256": "fcda2ce7b44a87656ee5d68621d620f2faa5279bf91935932c07141aa8d8116e",
+      "lines": 102,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-13-b.md",
+      "sha256": "5ece9639b0fdc00541d5d5c54a05ed700ec9be4c7b7db01547e4639e196fcd81",
+      "lines": 111,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-13-c1.md",
+      "sha256": "eddcce18dbf65c5fa70e3cffd9ae41c5e456e9cddfb855eb9dace054af50eaa1",
+      "lines": 70,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-26-a.md",
+      "sha256": "c3138a9801219fec22b8571f4979bbdbb16db85ef798d1e5d6b986d20968efbd",
+      "lines": 99,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-26-b1.md",
+      "sha256": "f99617309eef92e979bf430ff07ddab2b7f4d35c1da94f1f723e3e63451178ad",
+      "lines": 83,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-26-b2a.md",
+      "sha256": "e58f39a303263af8fa7ce028b6415d44b86ada84e517af75d4cf5029e1b358a0",
+      "lines": 144,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-28.md",
+      "sha256": "973a42043d8646d30704ee50e565de9bc53529ac84d42ec13c44712ae73236a0",
+      "lines": 125,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/V1-31-a.md",
+      "sha256": "f4b01649ca666708d327b70b5d7836ff8d2ead57c58425755e3d4b9476cc6a75",
+      "lines": 95,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/evidence/baseline-2026-10-17.md",
+      "sha256": "988543d11f5294c64d8bffbbcd76b60dc20ca2e01322c6f1ea4c153ebf9218e0",
+      "lines": 33,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/frontend-audit.md",
+      "sha256": "1353f18791533534d2c33dc79f172f3b67b0bc82d4d22c3979e10ef66a7db6a7",
+      "lines": 209,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/handoff.md",
+      "sha256": "fd8ceedc4adf2d404c33646219e1570c862ae1a19949f26f45913dca5e8c6f6d",
+      "lines": 77,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/production-runbook.md",
+      "sha256": "67d349274d7bddb0c9cb01b597c873a043486b77e9aeb041e88c9a75d4ac86ad",
+      "lines": 479,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/security-boundaries.md",
+      "sha256": "8a38db260f42a1448d569ffdf3b43fd69a97c64af444d82abbfdbc35902d12ab",
+      "lines": 317,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "finance agent",
+          "scope": "relevant financial realm/owner/operator boundary and route matrix"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "trust-boundary narrative/findings/proposed ADR and extended contacts note; route matrix scoped review; root owns complete backend matrix"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/tasks.md",
+      "sha256": "d11c37eabf34bad8bb77f0684a1839cc63eac50a67bf8f605c6377d080a318d3",
+      "lines": 479,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "finance agent",
+          "scope": "finance/SMS, support, history, measurement and capacity acceptance sections"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "all task headings; detailed frontend/product cards V1-11 through25 and related acceptance; root owns whole-ledger review"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/tracking.md",
+      "sha256": "418096ec5a94c759f92a262e9fe428266c5a7874db4699e64165d30e5f101a5f",
+      "lines": 234,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/verification.md",
+      "sha256": "4a2bf94b157b943cb0f061e09175442a031850d7de378bcf010805fc787349ad",
+      "lines": 122,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "docs/v1.0/worker-safety.md",
+      "sha256": "26f0c6241092455c2a8f4e4de78732c964d57dbc47e57e8a411c91d49efad215",
+      "lines": 295,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "finance agent",
+          "scope": "full connection, cutoff, fairness, process-death and multi-instance contract"
+        }
+      ]
+    },
+    {
+      "path": "docs/vandar/README.md",
+      "sha256": "384181d987f26b1ecced9eaba9eeb989fd5bb24588b2444d78d57891ee5e3931",
+      "lines": 332,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full design and original baseline; current runbook takes precedence for implementation"
+        }
+      ]
+    },
+    {
+      "path": "docs/vandar/implementation.md",
+      "sha256": "157688af7f004e5df772c8229f8785626d89982a17006c1b8f9695658610a301",
+      "lines": 265,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full VD-01\u201316 broader programme, not a completion claim"
+        }
+      ]
+    },
+    {
+      "path": "docs/vandar/local-and-release.md",
+      "sha256": "fb37b9346c8964504cb589e040362864e58666b0eeb78f41e53f2f22b9b1161b",
+      "lines": 216,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full current minimal finance implementation and limits"
+        }
+      ]
+    },
+    {
+      "path": "docs/vandar/production-activation-2026-11-07.md",
+      "sha256": "4e626c507b922f2574729007b1caf0cfb576169cc883b152583f9085af4a2461",
+      "lines": 71,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full current activation record and pending bank receipts"
+        }
+      ]
+    },
+    {
+      "path": "docs/vandar/services.md",
+      "sha256": "0f9db77f42c633d729ad3805731d61b98f726836acdfddc7791438f5a03ba879",
+      "lines": 312,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full service/endpoint catalogue; optional rails distinguished"
+        }
+      ]
+    },
+    {
+      "path": "docs/vandar/testing.md",
+      "sha256": "955addb520549ba18bd7e4c1547c6e62771f80d5f13ebbf882effb05846b5a3b",
+      "lines": 303,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full scenario/capacity/operations plan; historical status text noted"
+        }
+      ]
+    },
+    {
+      "path": "docs/vandar/verification.md",
+      "sha256": "edff22e51fecafe3fdd3623ef7971c4952cce492aa59d584c758e60a6cc57c20",
+      "lines": 72,
+      "reviewers": [
+        {
+          "reviewer": "finance agent",
+          "scope": "full local evidence and limitations"
+        }
+      ]
+    },
+    {
+      "path": "plan.md",
+      "sha256": "829e5cbf2a88734361d630a20894ae04e6e5f66db46421e78e954e6b44781d07",
+      "lines": 555,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "finance agent",
+          "scope": "authority disclaimer and historical finance/cancellation/KYC/payout/notifications/scale scope"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    },
+    {
+      "path": "proposal.md",
+      "sha256": "4e8b16166b6df8e9ff92587c2025799d7bdcc5795835606046f22732bcaa8c10",
+      "lines": 367,
+      "reviewers": [
+        {
+          "reviewer": "backend agent",
+          "scope": "full text read"
+        },
+        {
+          "reviewer": "finance agent",
+          "scope": "authority disclaimer and historical product/finance/cancellation/growth/decision scope"
+        },
+        {
+          "reviewer": "frontend agent",
+          "scope": "full text reviewed"
+        }
+      ]
+    }
+  ]
+}

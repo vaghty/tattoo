@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Dialog as SidebarDialog } from "radix-ui";
 import {
   Activity,
   ArrowLeft,
@@ -160,6 +161,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false),
     [query, setQuery] = useState(""),
     [error, setError] = useState("");
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 901px)");
+    const resize = () => { if (wide.matches) setMenu(false); };
+    wide.addEventListener("change", resize);
+    return () => wide.removeEventListener("change", resize);
+  }, []);
   async function logout() {
     try {
       await authProvider.logout({});
@@ -167,23 +174,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
       setError(e instanceof Error ? e.message : "خروج تأیید نشد.");
     }
   }
-  return (
-    <div className="admin-shell" data-theme={dark ? "dark" : "light"}>
-      <aside className="sidebar" data-open={menu}>
+  const navigation = <>
         <div className="sidebar-head">
           <Link href="/" className="wordmark">
             <span className="brand-mark">و</span>وقتی
             <span className="brand-meta">مرکز مدیریت</span>
           </Link>
-          <Button
+          <SidebarDialog.Close asChild><Button
             size="icon"
             variant="ghost"
             className="mobile-only"
             aria-label="بستن منو"
-            onClick={() => setMenu(false)}
           >
             <X />
-          </Button>
+          </Button></SidebarDialog.Close>
         </div>
         <div className="sidebar-caption">عملیات پلتفرم</div>
         <nav aria-label="بخش‌های مدیریت">
@@ -219,26 +223,29 @@ export function Shell({ children }: { children: React.ReactNode }) {
             دسترسی محافظت‌شده<small>هر دسترسی در سابقه ثبت می‌شود</small>
           </div>
         </div>
-      </aside>
-      {menu ? (
-        <button
-          className="sidebar-backdrop"
-          aria-label="بستن منو"
-          onClick={() => setMenu(false)}
-        />
-      ) : null}
+    </>;
+  return (
+    <SidebarDialog.Root open={menu} onOpenChange={setMenu}><div className="admin-shell" data-theme={dark ? "dark" : "light"}>
+      <aside className="sidebar desktop-sidebar">{navigation}</aside>
+      <SidebarDialog.Portal container={typeof document !== "undefined" ? document.querySelector<HTMLElement>(".admin-shell") : undefined}>
+        <SidebarDialog.Overlay className="sidebar-backdrop" />
+        <SidebarDialog.Content className="sidebar mobile-sidebar" dir="rtl">
+          <SidebarDialog.Title className="sr-only">بخش‌های مدیریت</SidebarDialog.Title>
+          <SidebarDialog.Description className="sr-only">بخش مورد نظر را انتخاب کن. برای بستن منو کلید Escape را بزن.</SidebarDialog.Description>
+          {navigation}
+        </SidebarDialog.Content>
+      </SidebarDialog.Portal>
       <div className="workspace">
         <header className="topbar">
           <div className="flex items-center gap-3">
-            <Button
+            <SidebarDialog.Trigger asChild><Button
               variant="ghost"
               size="icon"
               className="mobile-only"
               aria-label="باز کردن منو"
-              onClick={() => setMenu(true)}
             >
               <Menu />
-            </Button>
+            </Button></SidebarDialog.Trigger>
             <form
               className="global-search"
               role="search"
@@ -310,6 +317,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span>زمان‌ها به وقت تهران · مبالغ به تومان</span>
         </footer>
       </div>
-    </div>
+    </div></SidebarDialog.Root>
   );
 }

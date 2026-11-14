@@ -100,11 +100,12 @@ fi
 if (( maintenance_needed )); then
   docker compose up -d --no-build finance-maintenance
 fi
+export VAGHTY_SMOKE_IPV4=1
 python3 scripts/smoke.py https://vaghty.com
 python3 - <<'PYTHON'
-import urllib.request
+from scripts.smoke import open_url
 for url in ['https://api.vaghty.com/v1/health','https://api.vaghty.com/v1/ready','https://admin.vaghty.com/','https://www.vaghty.com/']:
-    with urllib.request.urlopen(url,timeout=15) as r:
+    with open_url(url,timeout=15) as r:
         assert r.status==200,(url,r.status)
         print('PASS',r.status,url)
 PYTHON

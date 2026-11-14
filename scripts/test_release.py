@@ -45,7 +45,7 @@ if args==['scripts/smoke.py','https://vaghty.com']:
  sys.exit(7 if os.environ.get('FAKE_FAIL')=='smoke' else 0)
 if args==['-']:
  source=sys.stdin.read()
- if 'urllib.request' in source:
+ if 'urllib.request' in source or 'from scripts.smoke import open_url' in source:
   sys.exit(8 if os.environ.get('FAKE_FAIL')=='public' else 0)
  sys.exit(subprocess.run([os.environ['REAL_PYTHON'],'-'],input=source,text=True).returncode)
 sys.exit(subprocess.run([os.environ['REAL_PYTHON']]+args).returncode)

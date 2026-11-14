@@ -553,7 +553,8 @@ test("dialog keyboard access and RTL layout fit small phones and tablets", async
 
 test("closed mobile menu is absent from focus order and Escape restores focus",async({page},info)=>{
  await page.setViewportSize({width:320,height:760});await fixture(page);await page.goto('/businesses/');await expect(page.getByRole('table')).toBeVisible();
- const trigger=page.getByRole('button',{name:'باز کردن منو',exact:true});
+ // The modal intentionally hides the background trigger from the accessibility tree.
+ const trigger=page.getByRole('button',{name:'باز کردن منو',exact:true,includeHidden:true});
  await expect(page.getByRole('navigation',{name:'بخش‌های مدیریت'})).toHaveCount(0);
  await trigger.click();await expect(trigger).toHaveAttribute('aria-expanded','true');
  const menu=page.getByRole('dialog');await expect(menu).toBeVisible();

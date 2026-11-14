@@ -1,10 +1,26 @@
 #!/usr/bin/env python3
 """Read-only smoke checks against the exact same origin testers will use."""
 import json
+import os
+import socket
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+
+
+# This host's IPv6 egress is unreliable. Scope IPv4 selection to release probes;
+# keep public hostnames and normal TLS certificate verification intact.
+if os.environ.get('VAGHTY_SMOKE_IPV4') == '1':
+    _lookup = socket.getaddrinfo
+    def _ipv4(host, port, family=0, type=0, proto=0, flags=0):
+        return _lookup(host, port, socket.AF_INET, type, proto, flags)
+    socket.getaddrinfo = _ipv4
+
+
+def open_url(url, timeout=15):
+    request = urllib.request.Request(url, headers={'User-Agent': 'Vaghty-Release-Check/1.0'})
+    return urllib.request.urlopen(request, timeout=timeout)
 
 
 def check(origin):
@@ -17,7 +33,7 @@ def check(origin):
               ('/not-a-route/', 404)]
     for path, expected in checks:
         try:
-            response = urllib.request.urlopen(origin + path, timeout=15)
+            response = open_url(origin + path, timeout=15)
         except urllib.error.HTTPError as error:
             response = error
         with response:

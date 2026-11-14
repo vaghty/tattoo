@@ -424,6 +424,11 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.Handle("/v1/admin/", a.boundary(sub))
 }
 func (a *Admin) fail(w http.ResponseWriter, r *http.Request, e error) {
+	var field *staff.FieldError
+	if errors.As(e, &field) {
+		Fail(w, r, 400, "admin.invalid_field", field.Message)
+		return
+	}
 	status, code, message := 503, "admin.unavailable", "اطلاعات موقتاً در دسترس نیست. دوباره بررسی کنید."
 	switch {
 	case errors.Is(e, staff.ErrSession):

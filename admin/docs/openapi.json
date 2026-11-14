@@ -4863,6 +4863,129 @@
           }
         }
       }
+    },
+    "/v1/admin/agent/referrals": {
+      "get": {
+        "operationId": "getAgentReferrals",
+        "responses": {
+          "200": {
+            "description": "Authenticated agent own data or idempotent operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Staff session required"
+          },
+          "403": {
+            "description": "Agent permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, or unverified identity"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postAgentReferrals",
+        "responses": {
+          "200": {
+            "description": "Authenticated agent own data or idempotent operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Staff session required"
+          },
+          "403": {
+            "description": "Agent permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, or unverified identity"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/agent/wallet": {
+      "get": {
+        "operationId": "getAgentWallet",
+        "responses": {
+          "200": {
+            "description": "Authenticated agent own data or idempotent operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Staff session required"
+          },
+          "403": {
+            "description": "Agent permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, or unverified identity"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/agent/identity": {
+      "post": {
+        "operationId": "postAgentIdentity",
+        "responses": {
+          "200": {
+            "description": "Authenticated agent own data or idempotent operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Staff session required"
+          },
+          "403": {
+            "description": "Agent permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, or unverified identity"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/agent/withdraw": {
+      "post": {
+        "operationId": "postAgentWithdraw",
+        "responses": {
+          "200": {
+            "description": "Authenticated agent own data or idempotent operation result"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Staff session required"
+          },
+          "403": {
+            "description": "Agent permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, or unverified identity"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
     }
   }
 }

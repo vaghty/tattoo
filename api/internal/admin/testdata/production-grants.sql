@@ -13,3 +13,7 @@ GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO vaghty_admin_runtime;
 -- Canonical workspace-save triggers enqueue notifications and refresh read caches.
 GRANT SELECT ON shop_clients,auth_sessions TO vaghty_admin_runtime;
 GRANT SELECT,INSERT,UPDATE ON jobs,provider_notifications,provider_notification_revisions,customer_notifications,customer_notification_revisions,sms_notification_events TO vaghty_admin_runtime;
+GRANT SELECT,INSERT,UPDATE ON marketing_referral_codes TO vaghty_admin_runtime;
+GRANT SELECT ON marketing_referral_claims TO vaghty_admin_runtime;
+-- A super-admin changing an agent's verified phone invalidates that wallet's KYC.
+GRANT SELECT,UPDATE ON money_kyc TO vaghty_admin_runtime;

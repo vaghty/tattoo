@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Fingerprint, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { authProvider } from "@/lib/providers";
@@ -100,7 +101,10 @@ export function Login({
     <main className="login-layout" id="main">
       <div className="login-context">
         <Link className="wordmark" href="/">
-          <span className="brand-mark">و</span>وقتی
+          <span className="brand-mark">
+            <Image src="/logo.svg" alt="" width={48} height={48} priority />
+          </span>
+          وقتی
           <span className="brand-meta">مدیریت پلتفرم</span>
         </Link>
         <div>

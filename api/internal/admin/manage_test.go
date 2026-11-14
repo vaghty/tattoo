@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/shop"
 )
 
@@ -88,6 +89,18 @@ func TestManagementEnrollmentPasswordAndAgentIsolation(t *testing.T) {
 	}
 	if _, e = s.SaveAgent(ctx, ap, identity.NewID("cmd"), "test", agent); !errors.Is(e, ErrDenied) {
 		t.Fatal("agent create", e)
+	}
+	s.Finance = &money.Store{DB: s.DB}
+	walletID, e := s.AgentFinanceActor(ctx, ap, false)
+	if e != nil || walletID <= 0 {
+		t.Fatal("agent wallet", walletID, e)
+	}
+	if _, e = s.CreateAgentReferral(ctx, ap, identity.NewID("cmd"), "test", "agent-test"); e != nil {
+		t.Fatal("agent referral", e)
+	}
+	links, e := s.AgentReferrals(ctx, ap, "test")
+	if e != nil || len(links) != 1 {
+		t.Fatal(links, e)
 	}
 	summary, e := s.AgentOverview(ctx, ap, "test")
 	if e != nil || summary["assigned_businesses"] != int64(0) {
@@ -173,6 +186,9 @@ func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {
 	var n int
 	if e = pool.QueryRow(ctx, `SELECT count(*) FROM businesses`).Scan(&n); e != nil || n != 0 {
 		t.Fatal("unscoped access", n, e)
+	}
+	if _, e = restricted.SaveAgent(ctx, p, identity.NewID("cmd"), "test", StaffInput{Name: "نماینده آزمون", Username: "agent.test", Phone: "09350000001", Password: "Agent123!", Active: true, Reason: "ساخت نماینده آزمایشی"}); e != nil {
+		t.Fatal("restricted-role agent creation", e)
 	}
 	in := BusinessInput{Phone: "09120000005", Reason: "RLS business creation", Save: shop.Save{Document: shop.Document{Name: "RLS shop", Services: []shop.Service{}, Week: []shop.Day{}, Exceptions: []shop.Exception{}}}}
 	if _, e = restricted.ManageBusiness(ctx, p, identity.NewID("cmd"), "test", in); e != nil {

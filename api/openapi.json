@@ -8013,6 +8013,170 @@
           }
         }
       }
+    },
+    "/v1/provider/subscription/purchase": {
+      "post": {
+        "operationId": "postProviderSubscriptionPurchase",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "offer_id"
+                ],
+                "properties": {
+                  "offer_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      }
+    },
+    "/v1/provider/referral": {
+      "post": {
+        "operationId": "postProviderReferral",
+        "responses": {
+          "200": {
+            "description": "Authoritative operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflict or insufficient balance"
+          },
+          "503": {
+            "description": "Unavailable or awaiting verification"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      }
+    },
+    "/v1/provider/subscription/offers": {
+      "get": {
+        "operationId": "getProviderSubscriptionOffers",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable Basic offers with integer Rial prices"
+          },
+          "401": {
+            "description": "Provider authentication required"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12967,7 +13131,8 @@
               "no_business",
               "sales_disabled",
               "policy_pending",
-              "integration_pending"
+              "integration_pending",
+              "ready"
             ]
           },
           "policy_version": {

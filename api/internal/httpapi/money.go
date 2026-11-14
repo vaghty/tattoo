@@ -13,6 +13,7 @@ import (
 	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/sms"
+	"vaghty.com/barbers/internal/subscription"
 )
 
 func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
@@ -72,6 +73,29 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 			fn(w, r, session)
 		})))
 	}
+	mount("provider", "GET", "/subscription/offers", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		JSON(w, 200, map[string]any{"items": subscription.Catalogue()})
+	})
+	mount("provider", "POST", "/subscription/purchase", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Offer string `json:"offer_id"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.PurchaseSubscription(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Offer)
+		command(w, r, out, e)
+	})
+	mount("provider", "POST", "/referral", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		var in struct {
+			Code string `json:"code"`
+		}
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.ClaimReferral(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Code)
+		command(w, r, out, e)
+	})
 	for _, realm := range []string{"customer", "provider"} {
 		mount(realm, "POST", "/wallet/outgoing/{id}/cancel", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 			out, e := s.CancelOutgoing(r.Context(), p.Realm, p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"))

@@ -77,7 +77,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 	// The reviewed 98/57 baseline gains 13 operations and five mutations from
 	// booking details/calendar, both-realm notifications and subscription status. The delta
 	// below records those routes; the live-session tables exercise every route.
-	if len(routes) != 111 || mutations != 62 {
+	if len(routes) != 114 || mutations != 64 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes

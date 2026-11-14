@@ -11,7 +11,7 @@ import (
 func TestUnknownPurposeCannotCreatePayment(t *testing.T) {
 	// No database or gateway is supplied: rejection must precede all effects.
 	s := &Store{PaymentsEnabled: true}
-	for _, purpose := range []string{"subscription", "agent_payout", "", "TOPUP", "future-purpose"} {
+	for _, purpose := range []string{"future_subscription", "agent_payout", "", "TOPUP", "future-purpose"} {
 		_, err := s.createPayment(context.Background(), nil, "provider", 1, purpose, "", 3300000, 0)
 		if !errors.Is(err, ErrInvalid) {
 			t.Errorf("purpose %q: got %v, want invalid before any side effect", purpose, err)
@@ -52,7 +52,7 @@ func TestWorkerRejectsFuturePurposeWithoutFundingWallet(t *testing.T) {
 		if state == "ready" {
 			token = "original-token"
 		}
-		if _, err = s.DB.Exec(ctx, `UPDATE money_payments SET purpose='subscription',state=$2,token=NULLIF($3,'') WHERE id=$1`, payment.ID, state, token); err != nil {
+		if _, err = s.DB.Exec(ctx, `UPDATE money_payments SET purpose='future_product',state=$2,token=NULLIF($3,'') WHERE id=$1`, payment.ID, state, token); err != nil {
 			t.Fatal(err)
 		}
 		if err = s.processPayment(ctx, payment.ID); !errors.Is(err, ErrUnavailable) {

@@ -45,7 +45,7 @@ func subscriptionDB(t *testing.T, upgrade bool) *subscriptionFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.ConnConfig.Database != "barbers_test" && config.ConnConfig.Database != "barbers_test_adminfinal" {
+	if config.ConnConfig.Database != "barbers_test" && config.ConnConfig.Database != "barbers_test_adminfinal" && config.ConnConfig.Database != "barbers_test_commerce" {
 		t.Fatal("subscription persistence tests require the isolated barbers_test database")
 	}
 	root, err := pgxpool.NewWithConfig(ctx, config.Copy())
@@ -279,8 +279,8 @@ func TestSubscriptionFreshAndUpgradeRemainDisabled(t *testing.T) {
 			if _, err = f.admin.Exec(ctx, `UPDATE subscription_offers SET price_rial=10 WHERE offer_id='basic-1m'`); err == nil {
 				t.Fatal("immutable price was rewritten")
 			}
-			if _, err = f.admin.Exec(ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,amount) VALUES($1,'provider',$2,'subscription',3300000)`, identity.NewID("pay"), f.owners[0]); subscriptionPGCode(err) != "23514" {
-				t.Fatalf("044 expanded the money-purpose contract: %v", err)
+			if _, err = f.admin.Exec(ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,amount) VALUES($1,'provider',$2,'unknown_future_product',3300000)`, identity.NewID("pay"), f.owners[0]); subscriptionPGCode(err) != "23514" {
+				t.Fatalf("unknown payment purpose admitted: %v", err)
 			}
 			var unprotected int
 			if err = f.admin.QueryRow(ctx, `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname IN ('subscription_policy_versions','subscription_controls','subscription_orders','subscription_captures','subscription_first_sales','subscription_grants') AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity)`, f.schema).Scan(&unprotected); err != nil || unprotected != 0 {

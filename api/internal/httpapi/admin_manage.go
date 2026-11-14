@@ -7,6 +7,7 @@ import (
 )
 
 func (a *Admin) registerManagement(mount func(string, string, string, http.HandlerFunc)) {
+	a.registerAgentCommerce(mount)
 	mount("GET", "/management/stats", "businesses.manage", func(w http.ResponseWriter, r *http.Request) {
 		out, e := a.Service.ManagementStats(r.Context(), adminPrincipal(r), RequestID(r.Context()))
 		if e != nil {

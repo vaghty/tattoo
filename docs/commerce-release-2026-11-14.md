@@ -1,0 +1,13 @@
+# Commerce and admin release
+
+This release replaces the admin monogram with the existing Vaghty SVG, adds agent-specific referral links and a separate commission wallet, provides field-specific errors for agent creation, and connects Basic subscription checkout to verified gateway captures.
+
+The production agent-creation audit showed HTTP 400 validation failures and a later expired session (401). The restricted production-role creation test passed. The form now explains username/password constraints and the backend returns safe, specific validation messages. Agents still use the shared staff login and first-use QR enrollment; sensitive identity/withdrawal requests require fresh MFA.
+
+Agent financial identities are isolated from normal provider phone login and business earnings. A server-resolved binding selects each agent's wallet; client-supplied identity IDs are not accepted. An agent can create up to 20 referral codes. Referral registration belongs to the authenticated business owner before business creation, is immutable, and is applied when the business is created. Commission remains the existing 90% first-Basic-purchase rule; renewals do not create another commission. Gateway verification, subscription receipt, access grant and commission credit commit together and repeated processing cannot duplicate them.
+
+Subscription purchases preserve the existing 1/3/6/12-month catalogue, exact Rial prices, and Persian-calendar extension logic. Outstanding checkout is reused. The payment status page returns providers to their subscription. Sales still require an explicitly recorded subscription policy and active controls; this release does not invent refund terms or activate a promotion/bonus window.
+
+Operational configuration: enable the implemented KYC and payout paths, preserve enabled appointment payments and wallet refunds. Booking SMS remains disabled because both the server transactional sender and the Kavenegar account default sender are empty. No SMS, synthetic identity lookup, or bank payout is sent as part of acceptance. SMS credits and campaigns remain disabled until a sending line is configured. Subscription sales stay disabled pending refund terms. Wildcard tenant delivery still requires matching DNS and TLS configuration.
+
+Validation includes production-role agent creation, agent-only referral/wallet reads, 90% first-sale credit, repeated capture, renewal without duplicate commission, payment fee recovery, admin QR decoding, agent dashboard rendering, and the main frontend's export/asset-budget checks. Backend tests use a new isolated `barbers_test_commerce` database; earlier scratch databases retain their original migration checksums.

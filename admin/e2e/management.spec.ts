@@ -52,6 +52,8 @@ async function setup(
         path === "/customers"
       )
         return send({ items: [] });
+      if (path === "/agent/wallet") return send({available_rial:"2970000",kyc:{state:"missing",iban_last4:""},kyc_enabled:true,payouts_enabled:true,transactions:[],outgoing:[]});
+      if (path === "/agent/referrals") return send({items:[{code:"agent-test",url:"https://vaghty.com/login/?ref=agent-test",active:true}]});
       if (path === "/agent/overview")
         return send({
           name: "نماینده آزمون",

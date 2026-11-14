@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { ErrorState, Loading } from "./states";
 import { number } from "@/lib/format";
+import { AgentCommerce } from "./agent-commerce";
 
 // Keep the same idempotency key after an ambiguous response; payloads stay in memory only.
 const pendingCommands = new Map<string, { body: string; key: string }>();
@@ -160,7 +161,7 @@ export function AccountSettings() {
     </section>
   );
 }
-function StepUp() {
+export function StepUp() {
   const [code, setCode] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -292,6 +293,10 @@ function Agents() {
         </div>
       ) : null}
       <h3>{form.id ? "ویرایش نماینده" : "نمایندهٔ جدید"}</h3>
+      <p className="muted">
+        نام کاربری انگلیسی، حداقل ۳ نویسه و شروع با حرف؛ گذرواژه حداقل ۸ نویسه.
+        شمارهٔ موبایل را کامل وارد کنید.
+      </p>
       <form
         className="form-stack"
         onSubmit={async (e) => {
@@ -801,9 +806,12 @@ export function AgentDashboard() {
             {number(remote.data.assigned_businesses)}
           </div>
           <p>کسب‌وکارهای منتسب به شما</p>
-          <p className="notice">ثبت کمیسیون و تسویه هنوز فعال نشده است.</p>
+          <p className="notice">
+            درآمد فروش و لینک‌های معرفی شما در همین داشبورد قرار دارند.
+          </p>
         </section>
       ) : null}
+      <AgentCommerce />
     </>
   );
 }

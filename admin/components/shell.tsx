@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Dialog as SidebarDialog } from "radix-ui";
@@ -204,7 +205,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <>
       <div className="sidebar-head">
         <Link href="/" className="wordmark">
-          <span className="brand-mark">و</span>وقتی
+          <span className="brand-mark">
+            <Image src="/logo.svg" alt="" width={48} height={48} priority />
+          </span>
+          وقتی
           <span className="brand-meta">مرکز مدیریت</span>
         </Link>
         <SidebarDialog.Close asChild>

@@ -5,7 +5,7 @@ package money
 // particular subscription income must never fall through to wallet allocation.
 func supportedPaymentPurpose(purpose string) bool {
 	switch purpose {
-	case "topup", "booking", "settlement", "sms":
+	case "topup", "booking", "settlement", "sms", "subscription":
 		return true
 	default:
 		return false

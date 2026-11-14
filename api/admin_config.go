@@ -129,6 +129,7 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 	if e != nil {
 		return e
 	}
+	service.Finance = auth.Money
 	bootstrap, e := adminBootstrapConfig()
 	if e != nil {
 		return e

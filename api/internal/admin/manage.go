@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -46,16 +47,19 @@ func (s *Service) management(ctx context.Context, tx pgx.Tx, p Principal, right 
 	return nil
 }
 func (s *Service) SaveAgent(ctx context.Context, p Principal, key, requestID string, in StaffInput) (postgres.Result, error) {
-	if !validText(in.Name, 1, 100) || !validText(in.Reason, 8, 500) {
-		return postgres.Result{}, ErrInvalid
+	if !validText(in.Name, 1, 100) {
+		return postgres.Result{}, &FieldError{"نام نماینده را وارد کنید (حداکثر ۱۰۰ نویسه)."}
+	}
+	if !validText(in.Reason, 8, 500) {
+		return postgres.Result{}, &FieldError{"دلیل تغییر باید حداقل ۸ نویسه، بدون فاصله‌های ابتدا و انتها باشد."}
 	}
 	in.Username = strings.ToLower(strings.TrimSpace(in.Username))
 	if !usernamePattern.MatchString(in.Username) {
-		return postgres.Result{}, ErrInvalid
+		return postgres.Result{}, &FieldError{"نام کاربری باید ۳ تا ۶۴ نویسهٔ انگلیسی باشد و با حرف شروع شود؛ فقط حروف، عدد، نقطه، خط تیره و زیرخط مجاز است."}
 	}
-	phone, e := identity.Phone(in.Phone)
+	phone, e := identity.Phone(strings.TrimSpace(in.Phone))
 	if e != nil {
-		return postgres.Result{}, ErrInvalid
+		return postgres.Result{}, &FieldError{"شمارهٔ موبایل معتبر ایران را وارد کنید؛ مانند ۰۹۱۲۳۴۵۶۷۸۹."}
 	}
 	pc, e := s.protect(phone, "phone")
 	if e != nil {
@@ -65,7 +69,7 @@ func (s *Service) SaveAgent(ctx context.Context, p Principal, key, requestID str
 	if in.Password != "" {
 		hash, e = passwordHash(in.Password)
 		if e != nil {
-			return postgres.Result{}, e
+			return postgres.Result{}, &FieldError{"گذرواژهٔ نماینده باید حداقل ۸ نویسه باشد."}
 		}
 	}
 	if in.ID == "" && hash == "" {
@@ -97,10 +101,34 @@ func (s *Service) SaveAgent(ctx context.Context, p Principal, key, requestID str
 			if _, e = tx.Exec(ctx, `INSERT INTO admin_credentials(staff_id,username,password_hash) VALUES($1,$2,$3)`, id, in.Username, hash); e != nil {
 				return postgres.Result{}, e
 			}
-			if _, e = tx.Exec(ctx, `INSERT INTO marketing_agents(staff_id) VALUES($1)`, id); e != nil {
+			_, walletPhone, e := s.Identity.ProtectContact(phone)
+			if e != nil {
+				return postgres.Result{}, e
+			}
+			var walletID int64
+			if e = tx.QueryRow(ctx, `INSERT INTO providers(phone_key,phone_cipher,name,public_id,account_kind) VALUES($1,$2,$3,$4,'agent_wallet') RETURNING id`, s.keyed("agent-wallet", id), walletPhone, in.Name, identity.NewID("pro")).Scan(&walletID); e != nil {
+				return postgres.Result{}, e
+			}
+			if _, e = tx.Exec(ctx, `INSERT INTO marketing_agents(staff_id,wallet_provider_id) VALUES($1,$2)`, id, walletID); e != nil {
 				return postgres.Result{}, e
 			}
 		} else {
+			var oldPhone []byte
+			if e := tx.QueryRow(ctx, `SELECT phone_key FROM admin_staff WHERE id=$1 AND role='marketing_agent' FOR UPDATE`, id).Scan(&oldPhone); e != nil {
+				return postgres.Result{}, ErrMissing
+			}
+			if !bytes.Equal(oldPhone, s.keyed("phone", phone)) {
+				_, protected, e := s.Identity.ProtectContact(phone)
+				if e != nil {
+					return postgres.Result{}, e
+				}
+				if _, e = tx.Exec(ctx, `UPDATE providers SET phone_cipher=$2 WHERE id=(SELECT wallet_provider_id FROM marketing_agents WHERE staff_id=$1)`, id, protected); e != nil {
+					return postgres.Result{}, e
+				}
+				if _, e = tx.Exec(ctx, `UPDATE money_kyc SET state='rejected',error_code='identity.changed',version=version+1,updated_at=clock_timestamp() WHERE provider_id=(SELECT wallet_provider_id FROM marketing_agents WHERE staff_id=$1)`, id); e != nil {
+					return postgres.Result{}, e
+				}
+			}
 			tag, e := tx.Exec(ctx, `UPDATE admin_staff SET name=$2,phone_key=$3,phone_cipher=$4,active=$5,version=version+1 WHERE id=$1 AND role='marketing_agent' AND version=$6`, id, in.Name, s.keyed("phone", phone), pc, in.Active, in.Version)
 			if e != nil {
 				return postgres.Result{}, e
@@ -175,7 +203,7 @@ func (s *Service) AgentOverview(ctx context.Context, p Principal, requestID stri
 		if e = tx.QueryRow(ctx, `SELECT count(*) FROM marketing_agent_businesses WHERE staff_id=$1 AND EXISTS(SELECT 1 FROM marketing_agents WHERE staff_id=$1)`, id).Scan(&count); e != nil {
 			return e
 		}
-		out = map[string]any{"name": p.Name, "assigned_businesses": count, "commission_status": "not_active", "referral_status": "not_active"}
+		out = map[string]any{"name": p.Name, "assigned_businesses": count, "commission_status": "active", "referral_status": "active"}
 		return audit(ctx, tx, p, "agent.overview.read", id, p.Purpose, requestID)
 	})
 	return
@@ -347,7 +375,7 @@ func (s *Service) ManagementStats(ctx context.Context, p Principal, requestID st
 		if e := s.authorize(ctx, tx, p, "businesses.manage"); e != nil {
 			return e
 		}
-		if e := tx.QueryRow(ctx, `SELECT jsonb_build_object('as_of',statement_timestamp(),'customers',(SELECT count(*) FROM customers),'providers',(SELECT count(*) FROM providers),'active_agents',(SELECT count(*) FROM admin_staff WHERE role='marketing_agent' AND active),'bookings_total',(SELECT count(*) FROM appointments),'paid_rial',(SELECT COALESCE(sum(amount),0)::text FROM money_payments WHERE state='paid'),'daily',(SELECT jsonb_agg(jsonb_build_object('day',day::date,'bookings',n) ORDER BY day) FROM (SELECT day,(SELECT count(*) FROM appointments a WHERE a.starts_at>=day AT TIME ZONE 'Asia/Tehran' AND a.starts_at<(day+interval '1 day') AT TIME ZONE 'Asia/Tehran') n FROM generate_series(date_trunc('day',statement_timestamp() AT TIME ZONE 'Asia/Tehran')-interval '13 days',date_trunc('day',statement_timestamp() AT TIME ZONE 'Asia/Tehran'),interval '1 day') day) counts))`).Scan(&out); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT jsonb_build_object('as_of',statement_timestamp(),'customers',(SELECT count(*) FROM customers),'providers',(SELECT count(*) FROM providers WHERE account_kind='business'),'active_agents',(SELECT count(*) FROM admin_staff WHERE role='marketing_agent' AND active),'bookings_total',(SELECT count(*) FROM appointments),'paid_rial',(SELECT COALESCE(sum(amount),0)::text FROM money_payments WHERE state='paid'),'daily',(SELECT jsonb_agg(jsonb_build_object('day',day::date,'bookings',n) ORDER BY day) FROM (SELECT day,(SELECT count(*) FROM appointments a WHERE a.starts_at>=day AT TIME ZONE 'Asia/Tehran' AND a.starts_at<(day+interval '1 day') AT TIME ZONE 'Asia/Tehran') n FROM generate_series(date_trunc('day',statement_timestamp() AT TIME ZONE 'Asia/Tehran')-interval '13 days',date_trunc('day',statement_timestamp() AT TIME ZONE 'Asia/Tehran'),interval '1 day') day) counts))`).Scan(&out); e != nil {
 			return e
 		}
 		return audit(ctx, tx, p, "management.stats", "overview", p.Purpose, requestID)

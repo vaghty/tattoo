@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/postgres"
 )
 
@@ -39,6 +40,7 @@ var (
 
 type Settings struct{ Lifetime, Idle, Fresh time.Duration }
 type Service struct {
+	Finance  *money.Store
 	DB       *pgxpool.Pool
 	Identity *identity.Service
 	Sender   identity.Sender

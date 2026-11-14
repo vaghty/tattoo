@@ -21,7 +21,7 @@ func TestSMSFreshInstallAndUpgradeReplay(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if cfg.ConnConfig.Database != "barbers_test" && cfg.ConnConfig.Database != "barbers_test_adminfinal" {
+	if cfg.ConnConfig.Database != "barbers_test" && cfg.ConnConfig.Database != "barbers_test_adminfinal" && cfg.ConnConfig.Database != "barbers_test_commerce" {
 		t.Fatal("SMS migration test requires isolated barbers_test database")
 	}
 	root, e := pgxpool.NewWithConfig(ctx, cfg)

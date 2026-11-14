@@ -295,6 +295,15 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 	if !supportedPaymentPurpose(purpose) {
 		return ErrUnavailable
 	}
+	if purpose == "subscription" {
+		var valid bool
+		if e := s.DB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM subscription_orders WHERE payment_id=$1 AND provider_id=$2 AND price_rial=$3 AND state IN ('awaiting_payment','review'))`, id, actor, n).Scan(&valid); e != nil {
+			return e
+		}
+		if realm != "provider" || booking != "" || !valid {
+			return ErrUnavailable
+		}
+	}
 	if token == "" {
 		// A lost token response is not evidence that send failed. Never mint a
 		// second payable token for the same invoice after a crash/timeout.
@@ -322,6 +331,14 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 	}
 	if result.State == "failed" {
 		return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+			if purpose == "subscription" {
+				if e := lockSubscription(ctx, tx, id); e != nil {
+					return e
+				}
+				if _, e := tx.Exec(ctx, `UPDATE subscription_orders SET state='failed' WHERE payment_id=$1 AND state<>'paid'`, id); e != nil {
+					return e
+				}
+			}
 			if booking != "" {
 				_, status, _, _, _, _, _, e := lockBooking(ctx, tx, actor, booking)
 				if e != nil {
@@ -344,6 +361,11 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 		return ErrConflict
 	}
 	return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+		if purpose == "subscription" {
+			if e := lockSubscription(ctx, tx, id); e != nil {
+				return e
+			}
+		}
 		var owner int64
 		var status string
 		var total, paid, offline int64
@@ -364,7 +386,11 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 		if state == "paid" {
 			return nil
 		}
-		if purpose == "sms" {
+		if purpose == "subscription" {
+			if e = captureSubscription(ctx, tx, id, n, result.Reference); e != nil {
+				return e
+			}
+		} else if purpose == "sms" {
 			if _, e = tx.Exec(ctx, `INSERT INTO sms_credit_entries(id,provider_id,available_delta,reserved_delta,kind,reference) VALUES($1,$2,$3,0,'purchase',$1) ON CONFLICT DO NOTHING`, id, actor, qty); e != nil {
 				return e
 			}

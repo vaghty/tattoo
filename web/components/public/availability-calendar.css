@@ -1,0 +1,18 @@
+.business-page .public-availability{display:grid;gap:16px;min-width:0;color:var(--foreground)}
+.business-page .public-availability details{border:1px solid var(--border);border-radius:16px;padding:12px;background:var(--card)}
+.business-page .public-availability summary{min-height:44px;align-content:center;cursor:pointer;font-weight:700}
+.business-page .public-availability fieldset{display:grid;gap:4px;border:0;min-width:0;padding:0}
+.business-page .public-availability label{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px;border-radius:12px;background:var(--background)}
+.business-page .public-availability input{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0}
+.business-page .public-availability label span{overflow-wrap:anywhere}.business-page .public-availability small{display:block;color:var(--muted-foreground);font-size:12px}
+.business-page .public-availability button{min-height:48px;padding:10px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:14px;transition:background .16s,color .16s}
+.business-page .public-availability button:focus-visible,.business-page .public-availability summary:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+.business-page .public-availability button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.business-page .availability-dates{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:4px;scroll-snap-type:x proximity}
+.business-page .availability-dates button{flex:0 0 142px;border-radius:24px;scroll-snap-align:start;font-size:13px;line-height:1.7}
+.business-page .availability-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.business-page .public-availability h3{font-size:15px;font-weight:700}.business-page .public-availability nav{display:flex;gap:8px;flex-wrap:wrap}
+.business-page .availability-continue{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:15;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:var(--shadow-raised)}
+.business-page .availability-continue button{background:var(--primary);color:var(--primary-foreground)}
+@media(max-width:359px){.business-page .availability-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.business-page .availability-continue{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.business-page .public-availability button{transition:none}}

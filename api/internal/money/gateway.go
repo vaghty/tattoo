@@ -32,6 +32,7 @@ type Identity struct {
 	IBAN         string `json:"iban"`
 }
 type Capture struct {
+	Surplus   int64
 	Fee       int64
 	State     string
 	Reference string
@@ -195,8 +196,8 @@ func (v Vandar) Verify(ctx context.Context, id, token string, expected int64) (C
 	if info.Status != 1 || (info.Code != 1 && info.Code != 2) {
 		return Capture{State: "pending"}, nil
 	}
-	amount, e := exactRial(info.Amount)
-	if e != nil || amount != expected || string(info.Factor) != id || string(info.TransID) == "" {
+	_, _, e := collectionAmounts(info.Amount, info.RealAmount, info.Wage, info.Shaparak, expected)
+	if e != nil || string(info.Factor) != id || string(info.TransID) == "" {
 		return Capture{}, ErrConflict
 	}
 	// Inquiry code 2 recovers a crash after the one-shot verify succeeded remotely.
@@ -208,31 +209,56 @@ func (v Vandar) Verify(ctx context.Context, id, token string, expected int64) (C
 		if verified.Status != 1 {
 			return Capture{State: "pending"}, nil
 		}
-		n, e := exactRial(verified.Amount)
-		if e != nil || n != expected || verified.TransID != info.TransID || string(verified.Factor) != id {
+		_, _, e := collectionAmounts(verified.Amount, verified.RealAmount, verified.Wage, verified.Shaparak, expected)
+		if e != nil || verified.TransID != info.TransID || string(verified.Factor) != id {
 			return Capture{}, ErrConflict
 		}
 		info = verified
 	}
-	fee := int64(0)
-	if info.Wage != "" {
-		fee, e = exactRial(info.Wage)
-		if e != nil {
-			return Capture{}, e
-		}
+	fee, surplus, e := collectionAmounts(info.Amount, info.RealAmount, info.Wage, info.Shaparak, expected)
+	if e != nil {
+		return Capture{}, e
 	}
-	if info.Shaparak != "" {
-		n, e := exactRial(info.Shaparak)
-		if e != nil {
-			return Capture{}, e
-		}
-		if fee > math.MaxInt64-n {
-			return Capture{}, ErrConflict
-		}
-		fee += n
-	}
-	return Capture{State: "paid", Amount: amount, Reference: string(info.TransID), Fee: fee}, nil
+	return Capture{State: "paid", Amount: expected, Reference: string(info.TransID), Fee: fee, Surplus: surplus}, nil
 }
+
+// Vandar may add payer-funded fees to amount. Bind the response to the stored
+// token/invoice/reference separately; require enough verified proceeds for the
+// invoice rather than mistaking the payer's surcharge for an invoice mismatch.
+// Any excess merchant proceeds go to suspense, never silently to customer funds
+// or revenue. Only merchant-funded fees are a platform expense.
+func collectionAmounts(grossValue, netValue, wageValue, shaparakValue scalar, expected int64) (fee, surplus int64, err error) {
+	gross, err := exactRial(grossValue)
+	if err != nil || expected <= 0 || gross < expected || gross > MaxAmount {
+		return 0, 0, ErrConflict
+	}
+	totalFee := int64(0)
+	for _, value := range []scalar{wageValue, shaparakValue} {
+		if value == "" {
+			continue
+		}
+		n, e := exactRial(value)
+		if e != nil || n > gross-totalFee {
+			return 0, 0, ErrConflict
+		}
+		totalFee += n
+	}
+	net := gross - totalFee
+	if netValue != "" {
+		n, e := exactRial(netValue)
+		if e != nil || n != net {
+			return 0, 0, ErrConflict
+		}
+	}
+	if gross != expected && (totalFee == 0 || net < expected) {
+		return 0, 0, ErrConflict
+	}
+	if net < expected {
+		return expected - net, 0, nil
+	}
+	return 0, net - expected, nil
+}
+
 func (v Vandar) CheckIdentity(ctx context.Context, id string, in Identity) (bool, error) {
 	for _, check := range []string{"identity", "iban", "mobile"} {
 		if check == "mobile" && in.Mobile == "" {

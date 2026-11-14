@@ -214,3 +214,45 @@ func TestCaptureRecoversLostOneShotVerificationResponse(t *testing.T) {
 		t.Fatal(state, err)
 	}
 }
+
+func TestWorkerAutomaticallyRecoversReviewedPaymentWithPayerFees(t *testing.T) {
+	s, customer, _, business := paymentLifecycleFixture(t)
+	ctx := context.Background()
+	bookingID := booking(t, s, customer, business)
+	result, err := s.Fund(ctx, customer, identity.NewID("key"), bookingID, FundInput{Wallet: "0", Topup: "200000"})
+	funding := decode[Funding](t, result, err)
+	_, err = s.DB.Exec(ctx, `UPDATE money_payments SET token='synthetic-token',state='review',error_code='external.mismatch',updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1`, funding.PaymentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	visible, err := s.Payment(ctx, "customer", customer, funding.PaymentID)
+	if err != nil || visible.State != "verifying" {
+		t.Fatal("customer must keep polling without staff approval", visible.State, err)
+	}
+	work, err := s.pendingWork(ctx)
+	if err != nil || len(work) != 1 || work[0].id != funding.PaymentID {
+		t.Fatal(work, err)
+	}
+	calls := 0
+	s.Gateway = Vandar{Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path != "/api/v4/transaction" && r.URL.Path != "/api/v4/verify" {
+			t.Fatal("must not request another payable token", r.URL.Path)
+		}
+		calls++
+		return reply(fmt.Sprintf(`{"status":1,"code":1,"amount":"218500","realAmount":202000,"wage":"16500","shaparakWage":0,"factorNumber":%q,"transId":"synthetic-bank"}`, funding.PaymentID)), nil
+	})}}
+	for range 2 {
+		if err = s.Process(ctx, "payment", funding.PaymentID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var state, status, paymentStatus string
+	if err = s.DB.QueryRow(ctx, `SELECT p.state,a.status,a.payment_status FROM money_payments p JOIN appointments a ON a.id=p.booking_id WHERE p.id=$1`, funding.PaymentID).Scan(&state, &status, &paymentStatus); err != nil || state != "paid" || status != "confirmed" || paymentStatus != "paid" {
+		t.Fatal(state, status, paymentStatus, err)
+	}
+	checkBalance(t, s, "system:gateway_suspense", 2000)
+	checkBalance(t, s, "system:expenses", 0)
+	if calls != 2 {
+		t.Fatal("duplicate gateway verification", calls)
+	}
+}

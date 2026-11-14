@@ -92,7 +92,7 @@ func (s *Store) Process(ctx context.Context, kind, id string) error {
 func recordAttempt(ctx context.Context, conn *pgxpool.Conn, kind, id string) error {
 	switch kind {
 	case "payment":
-		_, err := conn.Exec(ctx, `UPDATE money_payments SET updated_at=clock_timestamp(),attempts=attempts+1,next_attempt_at=clock_timestamp()+make_interval(secs=>LEAST(900,10*power(2,LEAST(attempts,6)))+mod(abs(hashtext(id )::bigint),7)) WHERE id=$1 AND state IN ('created','ready','verifying','requesting')`, id)
+		_, err := conn.Exec(ctx, `UPDATE money_payments SET updated_at=clock_timestamp(),attempts=attempts+1,next_attempt_at=clock_timestamp()+make_interval(secs=>LEAST(900,10*power(2,LEAST(attempts,6)))+mod(abs(hashtext(id )::bigint),7)) WHERE id=$1 AND (state IN ('created','ready','verifying','requesting') OR (state='review' AND token IS NOT NULL))`, id)
 		return err
 	case "outgoing":
 		_, err := conn.Exec(ctx, `UPDATE money_outgoing SET updated_at=clock_timestamp(),attempts=attempts+1,next_attempt_at=clock_timestamp()+make_interval(secs=>LEAST(900,10*power(2,LEAST(attempts,6)))+mod(abs(hashtext(id )::bigint),7)) WHERE id=$1 AND state IN ('created','submitting','pending')`, id)
@@ -138,7 +138,7 @@ func (s *Store) pendingWork(ctx context.Context) ([]pendingOperation, error) {
 	allowCreated := controlErr == nil && !state.Frozen
 	rows, err := s.DB.Query(ctx, `SELECT kind,id FROM (
  SELECT 'payment' AS kind,id,0 AS priority FROM (
-  SELECT id FROM money_payments WHERE state IN ('created','ready','verifying','requesting') AND next_attempt_at<=clock_timestamp() AND (state='created' OR updated_at<clock_timestamp()-interval '10 seconds') ORDER BY updated_at,id LIMIT 1
+  SELECT id FROM money_payments WHERE (state IN ('created','ready','verifying','requesting') OR (state='review' AND token IS NOT NULL)) AND next_attempt_at<=clock_timestamp() AND (state='created' OR updated_at<clock_timestamp()-interval '10 seconds') ORDER BY updated_at,id LIMIT 1
  ) payments
  UNION ALL
  SELECT 'outgoing',id,1 FROM (

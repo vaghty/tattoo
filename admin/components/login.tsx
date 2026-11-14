@@ -9,6 +9,7 @@ import { latinDigits, number } from "@/lib/format";
 import type { Challenge, Session } from "@/lib/types";
 import { Button } from "./ui/button";
 import { Input, Textarea } from "./ui/input";
+import { AuthenticatorEnrollment } from "./authenticator-enrollment";
 
 export function Login({
   onAuthenticated,
@@ -16,7 +17,9 @@ export function Login({
   onAuthenticated: (p: Session) => void;
 }) {
   const [method, setMethod] = useState<"password" | "phone">("password"),
-    [step, setStep] = useState<"credentials" | "otp" | "totp">("credentials"),
+    [step, setStep] = useState<"credentials" | "otp" | "enroll" | "totp">(
+      "credentials",
+    ),
     [username, setUsername] = useState(""),
     [password, setPassword] = useState(""),
     [phone, setPhone] = useState(""),
@@ -51,7 +54,13 @@ export function Login({
         );
         setChallenge(c);
         setPassword("");
-        setStep(method === "password" ? "totp" : "otp");
+        setStep(
+          method === "password"
+            ? c.enrollment_secret
+              ? "enroll"
+              : "totp"
+            : "otp",
+        );
         setCode("");
       } else if (step === "otp") {
         await api("/auth/otp/verify", {
@@ -120,179 +129,197 @@ export function Login({
               ? "ورود کارکنان"
               : step === "otp"
                 ? "تأیید شمارهٔ موبایل"
-                : "تأیید دومرحله‌ای"}
+                : step === "enroll"
+                  ? "راه‌اندازی برای اولین ورود"
+                  : "تأیید دومرحله‌ای"}
           </span>
           <h2>
             {step === "credentials"
               ? "به مرکز عملیات وارد شوید"
               : step === "otp"
                 ? "کد پیامک را وارد کنید"
-                : "کد برنامهٔ رمزساز"}
+                : step === "enroll"
+                  ? "راه‌اندازی رمزساز"
+                  : "کد برنامهٔ رمزساز"}
           </h2>
           <p className="muted">
             {step === "credentials"
               ? "فقط حساب‌های دعوت‌شده امکان ورود دارند."
               : step === "otp"
                 ? "اگر حساب فعالی با این شماره وجود داشته باشد، کد ورود ارسال می‌شود."
-                : "کد شش‌رقمی رمزساز ثبت‌شده برای حساب کاری خود را وارد کنید."}
+                : step === "enroll"
+                  ? "QR را اسکن کنید یا کلید را به برنامهٔ رمزساز اضافه کنید."
+                  : "کد شش‌رقمی حساب وقتی را از برنامهٔ رمزساز وارد کنید."}
           </p>
-          {step === "totp" && challenge?.enrollment_secret ? (
-            <section className="notice">
-              <h3>راه‌اندازی رمزساز</h3>
-              <p>
-                در برنامهٔ رمزساز، حسابی با نام وقتی بسازید و این کلید را وارد
-                کنید. سپس کد شش‌رقمی را پایین بنویسید. کلید را در جای امن نگه
-                دارید.
-              </p>
-              <code
-                dir="ltr"
-                style={{ overflowWrap: "anywhere", userSelect: "all" }}
-              >
-                {challenge.enrollment_secret}
-              </code>
-            </section>
+          {step === "enroll" && challenge?.enrollment_secret ? (
+            <AuthenticatorEnrollment
+              secret={challenge.enrollment_secret}
+              username={username}
+              onContinue={() => setStep("totp")}
+              onBack={() => {
+                setStep("credentials");
+                setChallenge(null);
+                setCode("");
+                setError("");
+              }}
+            />
           ) : null}
-          <form onSubmit={submit} className="form-stack">
-            {step === "credentials" && method === "password" ? (
-              <>
+          {step !== "enroll" ? (
+            <form onSubmit={submit} className="form-stack">
+              {step === "credentials" && method === "password" ? (
+                <>
+                  <label>
+                    نام کاربری
+                    <Input
+                      autoFocus
+                      autoComplete="username"
+                      dir="ltr"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      required
+                      maxLength={64}
+                      spellCheck={false}
+                      autoCapitalize="none"
+                    />
+                  </label>
+                  <label>
+                    گذرواژه
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      dir="ltr"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      maxLength={256}
+                    />
+                  </label>
+                </>
+              ) : step === "credentials" ? (
                 <label>
-                  نام کاربری
+                  شمارهٔ موبایل
                   <Input
                     autoFocus
-                    autoComplete="username"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     dir="ltr"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="09•• ••• ••••"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
                     required
-                    maxLength={64}
-                    spellCheck={false}
-                    autoCapitalize="none"
+                    maxLength={20}
                   />
                 </label>
+              ) : (
                 <label>
-                  گذرواژه
+                  {step === "otp" ? "کد پیامک" : "کد دومرحله‌ای"}
                   <Input
-                    type="password"
-                    autoComplete="current-password"
+                    autoFocus
+                    key={step}
                     dir="ltr"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete={step === "otp" ? "one-time-code" : "off"}
+                    value={code}
+                    onChange={(e) =>
+                      setCode(
+                        latinDigits(e.target.value)
+                          .replace(/\D/g, "")
+                          .slice(0, 6),
+                      )
+                    }
                     required
-                    maxLength={256}
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    className="code-input"
                   />
                 </label>
-              </>
-            ) : step === "credentials" ? (
-              <label>
-                شمارهٔ موبایل
-                <Input
-                  autoFocus
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  dir="ltr"
-                  placeholder="09•• ••• ••••"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  maxLength={20}
-                />
-              </label>
-            ) : (
-              <label>
-                {step === "otp" ? "کد پیامک" : "کد دومرحله‌ای"}
-                <Input
-                  autoFocus
-                  key={step}
-                  dir="ltr"
-                  inputMode="numeric"
-                  autoComplete={step === "otp" ? "one-time-code" : "off"}
-                  value={code}
-                  onChange={(e) =>
-                    setCode(
-                      latinDigits(e.target.value)
-                        .replace(/\D/g, "")
-                        .slice(0, 6),
-                    )
-                  }
-                  required
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  className="code-input"
-                />
-              </label>
-            )}
-            {step === "totp" ? (
-              <label>
-                هدف دسترسی
-                <Textarea
-                  value={purpose}
-                  onChange={(e) => setPurpose(e.target.value)}
-                  minLength={8}
-                  maxLength={500}
-                  placeholder="موضوعی که امروز بررسی می‌کنید"
-                  required
-                />
-                <small className="muted">
-                  این هدف همراه دسترسی‌های شما در سابقه ثبت می‌شود. اطلاعات
-                  محرمانه وارد نکنید.
-                </small>
-              </label>
-            ) : null}
-            {error ? (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <Button disabled={busy || wait > 0}>
-              {busy
-                ? "در حال بررسی…"
-                : wait
-                  ? `${number(wait)} ثانیه تا تلاش بعدی`
-                  : step === "credentials"
-                    ? method === "password"
-                      ? "تأیید اطلاعات ورود"
-                      : "دریافت کد ورود"
-                    : step === "otp"
-                      ? "تأیید و ادامه"
-                      : "ورود به مدیریت"}
+              )}
+              {step === "totp" ? (
+                <label>
+                  هدف دسترسی
+                  <Textarea
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                    minLength={8}
+                    maxLength={500}
+                    placeholder="موضوعی که امروز بررسی می‌کنید"
+                    required
+                  />
+                  <small className="muted">
+                    این هدف همراه دسترسی‌های شما در سابقه ثبت می‌شود. اطلاعات
+                    محرمانه وارد نکنید.
+                  </small>
+                </label>
+              ) : null}
+              {error ? (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <Button disabled={busy || wait > 0}>
+                {busy
+                  ? "در حال بررسی…"
+                  : wait
+                    ? `${number(wait)} ثانیه تا تلاش بعدی`
+                    : step === "credentials"
+                      ? method === "password"
+                        ? "تأیید اطلاعات ورود"
+                        : "دریافت کد ورود"
+                      : step === "otp"
+                        ? "تأیید و ادامه"
+                        : "ورود به مدیریت"}
+              </Button>
+              {step !== "credentials" ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy || resend > 0}
+                  onClick={() => {
+                    setStep("credentials");
+                    setPassword("");
+                    setChallenge(null);
+                    setCode("");
+                    setError("");
+                  }}
+                >
+                  {resend
+                    ? `دریافت دوباره پس از ${number(resend)} ثانیه`
+                    : "شروع دوبارهٔ ورود"}
+                </Button>
+              ) : null}
+              {step === "credentials" ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setMethod(method === "password" ? "phone" : "password");
+                    setPassword("");
+                    setCode("");
+                    setError("");
+                  }}
+                >
+                  {method === "password"
+                    ? "ورود با پیامک و رمزساز"
+                    : "ورود با نام کاربری و گذرواژه"}
+                </Button>
+              ) : null}
+            </form>
+          ) : null}
+          {step === "totp" && challenge?.enrollment_secret ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setStep("enroll");
+                setCode("");
+                setError("");
+              }}
+            >
+              نمایش دوبارهٔ QR و کلید
             </Button>
-            {step !== "credentials" ? (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={busy || resend > 0}
-                onClick={() => {
-                  setStep("credentials");
-                  setPassword("");
-                  setChallenge(null);
-                  setCode("");
-                  setError("");
-                }}
-              >
-                {resend
-                  ? `دریافت دوباره پس از ${number(resend)} ثانیه`
-                  : "شروع دوبارهٔ ورود"}
-              </Button>
-            ) : null}
-            {step === "credentials" ? (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => {
-                  setMethod(method === "password" ? "phone" : "password");
-                  setPassword("");
-                  setCode("");
-                  setError("");
-                }}
-              >
-                {method === "password"
-                  ? "ورود با پیامک و رمزساز"
-                  : "ورود با نام کاربری و گذرواژه"}
-              </Button>
-            ) : null}
-          </form>
+          ) : null}
           <p className="login-footnote">
             حساب مشتری یا ارائه‌دهنده به این پنل دسترسی ندارد.
             <br />

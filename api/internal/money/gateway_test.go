@@ -171,3 +171,36 @@ func TestRefundPreservesTypedGatewayFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestCollectionPayerFeesAndMerchantProceeds(t *testing.T) {
+	for _, tc := range []struct {
+		name                       string
+		gross, net, wage, shaparak scalar
+		fee, surplus               int64
+		bad                        bool
+	}{
+		{"payer fees", "116500", "100000", "16500", "0", 0, 0, false},
+		{"production surcharge", "118500.00", "102000", "16500", "0", 0, 2000, false},
+		{"merchant fees", "100000", "83500", "16500", "0", 16500, 0, false},
+		{"short payment", "99990", "99990", "0", "0", 0, 0, true},
+		{"unexplained higher amount", "100010", "100010", "0", "0", 0, 0, true},
+		{"inconsistent proceeds", "118500", "110000", "16500", "0", 0, 0, true},
+		{"fees exceed proceeds", "118500", "0", "120000", "0", 0, 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fee, surplus, err := collectionAmounts(tc.gross, tc.net, tc.wage, tc.shaparak, 100000)
+			if (err != nil) != tc.bad || fee != tc.fee || surplus != tc.surplus {
+				t.Fatal(fee, surplus, err)
+			}
+		})
+	}
+	for _, code := range []int{1, 2} {
+		v := Vandar{Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+			return reply(fmt.Sprintf(`{"status":1,"code":%d,"amount":"118500.00","realAmount":102000,"wage":"16500","shaparakWage":0,"factorNumber":"payment","transId":123}`, code)), nil
+		})}}
+		got, err := v.Verify(context.Background(), "payment", "token", 100000)
+		if err != nil || got.State != "paid" || got.Amount != 100000 || got.Surplus != 2000 || got.Fee != 0 {
+			t.Fatal(got, err)
+		}
+	}
+}

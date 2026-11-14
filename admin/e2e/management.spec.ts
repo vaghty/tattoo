@@ -119,6 +119,34 @@ test("password login presents first-use authenticator enrollment", async ({
   await expect(
     page.getByRole("heading", { name: "راه‌اندازی رمزساز" }),
   ).toBeVisible();
+  await expect(page.getByLabel("کد دومرحله‌ای", { exact: true })).toHaveCount(
+    0,
+  );
+  await page.addScriptTag({ path: resolve("node_modules/jsqr/dist/jsQR.js") });
+  await expect
+    .poll(async () =>
+      page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas
+          .getContext("2d")!
+          .getImageData(0, 0, canvas.width, canvas.height);
+        return (
+          window as unknown as {
+            jsQR: (
+              data: Uint8ClampedArray,
+              w: number,
+              h: number,
+            ) => { data: string } | null;
+          }
+        ).jsQR(pixels.data, pixels.width, pixels.height)?.data;
+      }),
+    )
+    .toBe(
+      "otpauth://totp/Vaghty%3Afounder?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Vaghty&algorithm=SHA1&digits=6&period=30",
+    );
+  await page
+    .getByRole("button", { name: "حساب را به رمزساز اضافه کردم" })
+    .click();
+  await expect(page.getByLabel("کد دومرحله‌ای", { exact: true })).toBeVisible();
 });
 test("agent sees own dashboard and account security only", async ({ page }) => {
   await setup(page, "marketing_agent");

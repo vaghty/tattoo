@@ -110,6 +110,9 @@ func (s *Store) Payment(ctx context.Context, realm string, actor int64, id strin
 	if e == pgx.ErrNoRows {
 		return p, ErrMissing
 	}
+	if p.State == "review" && token != "" {
+		p.State = "verifying"
+	}
 	if p.State == "ready" && token != "" {
 		p.Redirect = "https://ipg.vandar.io/v4/" + url.PathEscape(token)
 		if _, ok := s.Gateway.(Simulator); ok {
@@ -283,7 +286,7 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 	if e != nil {
 		return e
 	}
-	if state == "paid" || state == "failed" || state == "review" {
+	if state == "paid" || state == "failed" || (state == "review" && token == "") {
 		return nil
 	}
 	// A compatible worker must never interpret a new commercial purpose as a
@@ -330,7 +333,7 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 					}
 				}
 			}
-			_, e := tx.Exec(ctx, `UPDATE money_payments SET state='failed',updated_at=clock_timestamp() WHERE id=$1 AND state<>'paid'`, id)
+			_, e := tx.Exec(ctx, `UPDATE money_payments SET state='failed',error_code='gateway.failed',updated_at=clock_timestamp() WHERE id=$1 AND state<>'paid'`, id)
 			return e
 		})
 	}
@@ -437,6 +440,11 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 				}
 			}
 		}
+		if result.Surplus > 0 {
+			if e = Transfer(ctx, tx, "surplus:"+id, "system:clearing", "system:gateway_suspense", result.Surplus, "gateway.surplus", id); e != nil {
+				return e
+			}
+		}
 		if result.Fee > 0 {
 			if e = Transfer(ctx, tx, "fee:"+id, "system:expenses", "system:clearing", result.Fee, "gateway.fee", id); e != nil {
 				return e
@@ -512,6 +520,9 @@ func (s *Store) BookingMoney(ctx context.Context, customer int64, id string) (Bo
 		return out, e
 	}
 	if e == nil {
+		if p.State == "review" && token != "" {
+			p.State = "verifying"
+		}
 		if p.State == "ready" && token != "" {
 			p.Redirect = "https://ipg.vandar.io/v4/" + url.PathEscape(token)
 			if _, ok := s.Gateway.(Simulator); ok {

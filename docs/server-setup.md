@@ -10,7 +10,7 @@ Internet :443 -> Nginx
   www.vaghty.com     -> redirect to vaghty.com
   api.vaghty.com/v1/ -> same Go process
   admin.vaghty.com   -> static admin (127.0.0.1:8081)
-  admin /v1/admin/   -> Go, disabled until its production security gate passes
+  admin /v1/admin/   -> Go, independent staff authentication and scoped permissions
 Go -> private PostgreSQL (durable data) + private Redis (disposable cache)
 ```
 
@@ -64,11 +64,13 @@ Local development admin bootstrap credentials were not promoted.
 
 ## Remaining boundaries
 
-Production admin login is deliberately off: the backend requires reviewed FORCE
-RLS policies on source tables, restricted staff DB credentials, a dedicated key,
-staff CIDR allowlist and enrolled MFA. The current repository explicitly lacks
-the required complete RLS migration. Serving the admin frontend does not establish
-staff authentication readiness. Do not bypass that guard.
+Production admin login is enabled as of 14 November 2026. Migration 045 supplies
+source-table FORCE RLS, and a dedicated non-owning staff database role, private
+key and private one-time enrollment configuration are mounted read-only. Public
+network access is explicit; exact host/origin, CSRF, bounded password attempts,
+audit and mandatory authenticator verification remain enforced. First password
+login supports authenticator enrollment. Marketing agents have their own scoped
+dashboard. See [activation evidence](admin-production-2026-11-14.md).
 
 Backups under `.release/backups` are local archives, not off-host recovery or PITR.
 Back up both encryption keys separately. External backup destination and restore
@@ -122,3 +124,13 @@ docker compose logs --tail 20 finance-maintenance
 Earlier1,000-Toman test intents with no confirmed gateway token remain in review;
 they were not retried, credited, or refunded. Live acceptance still requires a
 cardholder-completed checkout and original-source refund receipt.
+
+## Live release — 2026-11-14
+
+App/finance-maintenance: `vaghty-barbers:admin-69225a4`; admin:
+`vaghty-admin:admin-69225a4`. Public HTTPS acceptance and initial owner password
+challenge passed. Source/activation commit 69225a4 and release-probe correction
+3ebf38c are on main. Host nginx retains the existing explicit domain routes;
+`../deploy/Caddyfile` is not the active TLS proxy. The certificate covers the four
+existing names only; wildcard business-host HTTPS still needs DNS validation
+and wildcard certificate deployment before tenant routing is enabled.

@@ -1,4 +1,4 @@
-import { Detail } from "@/components/detail";
+import { Detail } from "@/components/deferred-pages";
 import type { Resource } from "@/lib/types";
 export function generateStaticParams() {
   return ["businesses", "customers", "bookings", "cases"].map((resource) => ({

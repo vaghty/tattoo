@@ -79,3 +79,29 @@ func TestAPIKeyRotationPreservesVendorAccountingIdentity(t *testing.T) {
 		t.Fatal("default account changed with credentials")
 	}
 }
+
+func TestSendOmitsUnsetSenderAndPreservesLocalIdentity(t *testing.T) {
+	for _, line := range []string{"", "1000"} {
+		t.Run("sender="+line, func(t *testing.T) {
+			client := &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+				if !strings.HasSuffix(r.URL.Path, "/sms/send.json") {
+					t.Fatal("unexpected endpoint")
+				}
+				if e := r.ParseForm(); e != nil {
+					t.Fatal(e)
+				}
+				if r.Form.Has("sender") != (line != "") || r.Form.Get("sender") != line {
+					t.Fatal("optional sender must be omitted", r.Form.Get("sender"))
+				}
+				if r.Form.Get("localid") != "17" || r.Form.Get("receptor") != "09123456001" || r.Form.Get("message") != "نوبت شما ثبت شد" {
+					t.Fatal("message identity lost")
+				}
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":123,"status":1,"cost":300}]}`))}, nil
+			})}
+			got, e := (Transport{Key: "synthetic", Line: line, HTTP: client}).Send(context.Background(), 17, "09123456001", "نوبت شما ثبت شد")
+			if e != nil || got.ID != 123 || got.State != "accepted" {
+				t.Fatal(got, e)
+			}
+		})
+	}
+}

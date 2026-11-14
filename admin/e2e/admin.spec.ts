@@ -551,14 +551,101 @@ test("dialog keyboard access and RTL layout fit small phones and tablets", async
   }
 });
 
-test("closed mobile menu is absent from focus order and Escape restores focus",async({page},info)=>{
- await page.setViewportSize({width:320,height:760});await fixture(page);await page.goto('/businesses/');await expect(page.getByRole('table')).toBeVisible();
- // The modal intentionally hides the background trigger from the accessibility tree.
- const trigger=page.getByRole('button',{name:'باز کردن منو',exact:true,includeHidden:true});
- await expect(page.getByRole('navigation',{name:'بخش‌های مدیریت'})).toHaveCount(0);
- await trigger.click();await expect(trigger).toHaveAttribute('aria-expanded','true');
- const menu=page.getByRole('dialog');await expect(menu).toBeVisible();
- for(let index=0;index<18;index++){await page.keyboard.press('Tab');expect(await menu.evaluate(element=>element.contains(document.activeElement))).toBe(true)}
- await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);await expect(trigger).toBeFocused();await expect(trigger).toHaveAttribute('aria-expanded','false');
- await page.screenshot({path:info.outputPath('admin-navigation-search-320.png'),fullPage:true});
+test("closed mobile menu is absent from focus order and Escape restores focus", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await fixture(page);
+  await page.goto("/businesses/");
+  await expect(page.getByRole("table")).toBeVisible();
+  // The modal intentionally hides the background trigger from the accessibility tree.
+  const trigger = page.getByRole("button", {
+    name: "باز کردن منو",
+    exact: true,
+    includeHidden: true,
+  });
+  await expect(
+    page.getByRole("navigation", { name: "بخش‌های مدیریت" }),
+  ).toHaveCount(0);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  const menu = page.getByRole("dialog");
+  await expect(menu).toBeVisible();
+  for (let index = 0; index < 18; index++) {
+    await page.keyboard.press("Tab");
+    expect(
+      await menu.evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+    ).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.screenshot({
+    path: info.outputPath("admin-navigation-search-320.png"),
+    fullPage: true,
+  });
+});
+
+test("access checks coalesce focus and visibility and hide private content until verified", async ({
+  page,
+}) => {
+  await fixture(page);
+  let calls = 0,
+    release: () => void = () => {};
+  let pause = false;
+  await page.route("**/v1/admin/session", async (route) => {
+    calls++;
+    if (pause)
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    await route.fulfill({ status: 200, json: session });
+  });
+  await page.goto("/businesses/");
+  await expect(
+    page.getByRole("link", { name: business.name, exact: true }),
+  ).toBeVisible();
+  const initial = calls;
+  pause = true;
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(
+    page.getByText("در حال بررسی دسترسی…", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: business.name, exact: true }),
+  ).toBeHidden();
+  await expect.poll(() => calls).toBe(initial + 1);
+  release();
+  await expect(
+    page.getByRole("link", { name: business.name, exact: true }),
+  ).toBeVisible();
+  expect(calls).toBe(initial + 1);
+});
+test("a stalled initial access check ends with a retry instead of an endless spinner", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.route("**/v1/admin/session", () => new Promise(() => {}));
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "بررسی دوباره", exact: true }),
+  ).toBeVisible({ timeout: 8000 });
+  await expect(
+    page.getByText("در حال بررسی دسترسی…", { exact: true }),
+  ).toBeHidden();
 });

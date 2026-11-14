@@ -2,14 +2,31 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Providers } from "@/components/providers";
 import "./globals.css";
-import { appearanceBootstrap } from '../../web/lib/appearance';
-import { AppearanceRuntime } from '@/hooks/use-appearance';
+import { appearanceBootstrap } from "../../web/lib/appearance";
+import { AppearanceRuntime } from "@/hooks/use-appearance";
+import { sessionBootstrap } from "@/lib/session-bootstrap";
+import { AdminPWA } from "@/components/pwa";
 export const metadata: Metadata = {
   title: { default: "مدیریت وقتی", template: "%s | مدیریت وقتی" },
   description: "کنسول خصوصی عملیات وقتی",
   robots: { index: false, follow: false },
+  icons: {
+    icon: { url: "/logo.svg", type: "image/svg+xml", sizes: "any" },
+    apple: { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+  },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "مدیریت وقتی",
+    statusBarStyle: "default",
+  },
 };
-export const viewport: Viewport = { themeColor: [{media:'(prefers-color-scheme: light)',color:'#faf7f6'},{media:'(prefers-color-scheme: dark)',color:'#15171c'}] };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf7f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#15171c" },
+  ],
+};
 export default function RootLayout({
   children,
 }: {
@@ -17,7 +34,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }}/></head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
+        <script dangerouslySetInnerHTML={{ __html: sessionBootstrap }} />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           رفتن به محتوای اصلی
@@ -31,7 +51,8 @@ export default function RootLayout({
         >
           <Providers>{children}</Providers>
         </Suspense>
-        <AppearanceRuntime/>
+        <AppearanceRuntime />
+        <AdminPWA />
       </body>
     </html>
   );

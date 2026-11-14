@@ -75,3 +75,16 @@ func TestCreditSalesCanStopWhileExistingCreditCampaignsContinue(t *testing.T) {
 		t.Fatal("sales and campaign admission were coupled")
 	}
 }
+
+func TestTransactionalSMSUsesDefaultSender(t *testing.T) {
+	for key, value := range map[string]string{"APP_ENV": "production", "APP_ORIGIN": "https://app.test", "AUTH_KEY_B64": "YmFyYmVycy1sb2NhbC10ZXN0LWtleS0wMDAwMDAwMDA=", "SMS_PROVIDER": "kavenegar", "KAVENEGAR_API_KEY": "fixture-key", "KAVENEGAR_OTP_TEMPLATE": "fixture-template", "KAVENEGAR_TRANSACTIONAL_SENDER": "", "TRANSACTIONAL_SMS_ENABLED": "1", "PAYMENT_PROVIDER": "none", "CAMPAIGNS_ENABLED": "0", "VANDAR_API_KEY": "", "ADMIN_ENABLED": "0"} {
+		t.Setenv(key, value)
+	}
+	auth, e := authConfig(nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !auth.Notices.Enabled || auth.Notices.Transport.Line != "" || auth.Notices.Transport.Key != "fixture-key" {
+		t.Fatal("default sender rejected")
+	}
+}

@@ -21,6 +21,28 @@ export class ApiError extends Error {
 }
 let session: Session | null = null;
 let generation = 0;
+declare global {
+  interface Window {
+    __vaghtySessionBootstrap?: {
+      startedAt: number;
+      result: Promise<{ response?: Response; failed?: boolean }>;
+    };
+  }
+}
+let sessionCheck: { generation: number; promise: Promise<Session> } | undefined;
+// Visibility, focus and the dashboard auth provider share one pending inquiry.
+// Successful checks are never persisted or used to slide server-side expiry.
+export function checkSession(): Promise<Session> {
+  if (sessionCheck?.generation === generation) return sessionCheck.promise;
+  const promise = api<Session>("/session");
+  sessionCheck = { generation, promise };
+  void promise
+    .finally(() => {
+      if (sessionCheck?.promise === promise) sessionCheck = undefined;
+    })
+    .catch(() => {});
+  return promise;
+}
 export function currentSession() {
   return session;
 }
@@ -42,13 +64,28 @@ export async function api<T>(
     headers.set("X-CSRF-Token", session.csrf_token);
   let response: Response;
   try {
-    response = await fetch(`/v1/admin${path}`, {
-      ...options,
-      headers,
-      credentials: "same-origin",
-      cache: "no-store",
-      signal: options.signal || AbortSignal.timeout(12000),
-    });
+    const preload =
+      path === "/session" && typeof window !== "undefined"
+        ? window.__vaghtySessionBootstrap
+        : undefined;
+    if (preload) delete window.__vaghtySessionBootstrap;
+    const early =
+      preload && Date.now() - preload.startedAt < 10000
+        ? await preload.result
+        : undefined;
+    if (early?.failed) throw new Error("session inquiry timed out");
+    const timeout = AbortSignal.timeout(path === "/session" ? 5000 : 12000);
+    response =
+      early?.response ||
+      (await fetch(`/v1/admin${path}`, {
+        ...options,
+        headers,
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: options.signal
+          ? AbortSignal.any([options.signal, timeout])
+          : timeout,
+      }));
   } catch {
     throw new ApiError(
       options.method && options.method !== "GET"

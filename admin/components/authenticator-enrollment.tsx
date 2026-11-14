@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import { Button } from "./ui/button";
 
 export function AuthenticatorEnrollment({
@@ -18,17 +17,26 @@ export function AuthenticatorEnrollment({
   const [message, setMessage] = useState("");
   const uri = `otpauth://totp/${encodeURIComponent(`Vaghty:${username}`)}?${new URLSearchParams({ secret, issuer: "Vaghty", algorithm: "SHA1", digits: "6", period: "30" })}`;
   useEffect(() => {
-    if (!canvas.current) return;
-    void QRCode.toCanvas(canvas.current, uri, {
-      width: 240,
-      margin: 4,
-      errorCorrectionLevel: "M",
-      color: { dark: "#000000ff", light: "#ffffffff" },
-    }).catch(() =>
-      setMessage(
-        "نمایش QR ممکن نشد؛ کلید زیر را به‌صورت دستی در رمزساز وارد کنید.",
-      ),
-    );
+    let active = true;
+    void import("qrcode")
+      .then(async ({ default: QRCode }) => {
+        if (!active || !canvas.current) return;
+        await QRCode.toCanvas(canvas.current, uri, {
+          width: 240,
+          margin: 4,
+          errorCorrectionLevel: "M",
+          color: { dark: "#000000ff", light: "#ffffffff" },
+        });
+      })
+      .catch(() => {
+        if (active)
+          setMessage(
+            "نمایش QR ممکن نشد؛ کلید زیر را به‌صورت دستی در رمزساز وارد کنید.",
+          );
+      });
+    return () => {
+      active = false;
+    };
   }, [uri]);
   return (
     <section

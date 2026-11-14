@@ -6,6 +6,7 @@ import type {
 } from "@refinedev/core";
 import {
   api,
+  checkSession,
   ApiError,
   command,
   currentSession,
@@ -83,7 +84,7 @@ export const authProvider: AuthProvider = {
   },
   check: async () => {
     try {
-      const p = await api<Session>("/session");
+      const p = await checkSession();
       setCurrentSession(p);
       return { authenticated: true };
     } catch {

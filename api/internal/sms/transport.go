@@ -148,7 +148,13 @@ func (t Transport) Send(ctx context.Context, local int64, phone, text string) (D
 		return Delivery{State: "rejected", Code: 413}, nil
 	}
 	var entries []vendorEntry
-	code, e := t.call(ctx, "sms", "send", url.Values{"receptor": {phone}, "message": {text}, "sender": {t.Line}, "localid": {strconv.FormatInt(local, 10)}}, &entries)
+	form := url.Values{"receptor": {phone}, "message": {text}, "localid": {strconv.FormatInt(local, 10)}}
+	// Kavenegar selects the account default when sender is omitted. An empty
+	// sender parameter is not the documented default-selection mechanism.
+	if strings.TrimSpace(t.Line) != "" {
+		form.Set("sender", t.Line)
+	}
+	code, e := t.call(ctx, "sms", "send", form, &entries)
 	if errors.Is(e, ErrNotSubmitted) {
 		return Delivery{State: "retry", Code: 451}, nil
 	}

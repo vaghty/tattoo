@@ -1,4 +1,4 @@
-import { Directory } from "@/components/directory";
+import { Directory } from "@/components/deferred-pages";
 import { resources, type Resource } from "@/lib/types";
 export function generateStaticParams() {
   return resources.map((resource) => ({ resource }));

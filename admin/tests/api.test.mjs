@@ -58,3 +58,53 @@ test("ambiguous writes and non-JSON success never become success", async () => {
     globalThis.fetch = original;
   }
 });
+
+test("simultaneous access checks share one request and do not cache success", async () => {
+  const { checkSession } = await import("../lib/api.ts");
+  const original = globalThis.fetch;
+  let calls = 0,
+    release;
+  globalThis.fetch = () => {
+    calls++;
+    return new Promise((resolve) => {
+      release = resolve;
+    });
+  };
+  try {
+    const a = checkSession(),
+      b = checkSession();
+    assert.equal(calls, 1);
+    release(Response.json(p));
+    assert.deepEqual(await a, p);
+    assert.deepEqual(await b, p);
+    const c = checkSession();
+    assert.equal(calls, 2);
+    release(Response.json(p));
+    await c;
+  } finally {
+    globalThis.fetch = original;
+    setCurrentSession(null);
+  }
+});
+test("early startup response is consumed without a second access request", async () => {
+  const { checkSession } = await import("../lib/api.ts");
+  const original = globalThis.fetch,
+    originalWindow = globalThis.window;
+  globalThis.window = {
+    __vaghtySessionBootstrap: {
+      startedAt: Date.now(),
+      result: Promise.resolve({ response: Response.json(p) }),
+    },
+  };
+  globalThis.fetch = () => {
+    throw new Error("duplicate session request");
+  };
+  try {
+    assert.deepEqual(await checkSession(), p);
+    assert.equal(globalThis.window.__vaghtySessionBootstrap, undefined);
+  } finally {
+    globalThis.fetch = original;
+    globalThis.window = originalWindow;
+    setCurrentSession(null);
+  }
+});

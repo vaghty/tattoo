@@ -102,22 +102,29 @@ export function Providers({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [load]);
+  const loginUnavailable = error instanceof ApiError && error.statusCode === 404;
   let content: React.ReactNode;
   if (!session)
     content = (
       <>
         <div hidden={!visible || checking} inert={!visible || checking}>
-          {error ? (
+          {loginUnavailable ? (
+            <main className="state-panel" role="status">
+              <h1>ورود به پنل مدیریت هنوز فعال نشده است</h1>
+              <p>دسترسی مدیریت در حال آماده‌سازی است. پس از فعال‌سازی، می‌توانید وارد شوید.</p>
+              <button type="button" onClick={() => void load()}>بررسی دوباره</button>
+            </main>
+          ) : error ? (
             <ErrorState error={error} retry={() => void load()} />
           ) : null}
-          <Login
+          {!loginUnavailable ? <Login
             onAuthenticated={(p) => {
               latestCheck.current++;
               setCurrentSession(p);
               setSession(p);
               setError(null);
             }}
-          />
+          /> : null}
         </div>
         {!visible || checking ? (
           <Loading

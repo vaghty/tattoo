@@ -28,7 +28,7 @@ func tenantQuoteFixture(t *testing.T) (context.Context, *pgxpool.Pool, *identity
 		t.Skip("TEST_DATABASE_URL required")
 	}
 	u, e := url.Parse(dsn)
-	if e != nil || u.Path != "/barbers_test" || (u.Hostname() != "localhost" && !net.ParseIP(u.Hostname()).IsLoopback()) {
+	if e != nil || (u.Path != "/barbers_test" && u.Path != "/barbers_test_adminfinal") || (u.Hostname() != "localhost" && !net.ParseIP(u.Hostname()).IsLoopback()) {
 		t.Fatal("audit requires loopback barbers_test")
 	}
 	t.Setenv("DB_POOL_MAX_CONNS", "16")

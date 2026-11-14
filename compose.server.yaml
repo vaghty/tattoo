@@ -11,7 +11,15 @@ services:
     tmpfs: ["/tmp:size=32m,mode=1777"]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    volumes:
+      - ./secrets/admin:/run/vaghty-admin:ro
     environment:
+      ADMIN_ENABLED: ${ADMIN_ENABLED:-0}
+      ADMIN_ORIGIN: https://admin.vaghty.com
+      ADMIN_NETWORK_MODE: public
+      ADMIN_KEY_FILE: /run/vaghty-admin/key
+      ADMIN_DATABASE_URL_FILE: /run/vaghty-admin/database-url
+      ADMIN_BOOTSTRAP_FILE: /run/vaghty-admin/bootstrap.json
       GOMEMLIMIT: 768MiB
       GOMAXPROCS: "2"
     mem_limit: 1g

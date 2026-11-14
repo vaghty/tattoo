@@ -16,6 +16,7 @@ import (
 
 	staff "vaghty.com/barbers/internal/admin"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/shop"
 )
 
 type Admin struct {
@@ -180,6 +181,7 @@ func (a *Admin) Register(mux *http.ServeMux) {
 		sub.HandleFunc(method+" /v1/admin"+path, a.protected(permission, h))
 	}
 	a.registerOfferControls(mount)
+	a.registerManagement(mount)
 	mount("GET", "/system", "system.read", func(w http.ResponseWriter, r *http.Request) {
 		evidence, e := a.Service.IntegrationEvidence(r.Context(), adminPrincipal(r), RequestID(r.Context()))
 		if e != nil {
@@ -210,7 +212,12 @@ func (a *Admin) Register(mux *http.ServeMux) {
 			a.fail(w, r, e)
 			return
 		}
-		JSON(w, 201, out)
+		secret, e := a.Service.Enrollment(r.Context(), out.ID, a.ip(r), a.Service.Device(device, r.UserAgent()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 201, map[string]any{"challenge_id": out.ID, "expires_at": out.ExpiresAt, "resend_at": out.ResendAt, "enrollment_secret": secret})
 	})
 	sub.HandleFunc("POST /v1/admin/auth/otp/request", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -432,11 +439,11 @@ func (a *Admin) fail(w http.ResponseWriter, r *http.Request, e error) {
 		w.Header().Set("Retry-After", "60")
 	case errors.Is(e, staff.ErrFresh):
 		status, code, message = 403, e.Error(), "ابتدا ورود دومرحله‌ای را دوباره تأیید کنید."
-	case errors.Is(e, staff.ErrInvalid), errors.Is(e, postgres.ErrInvalidKey):
+	case errors.Is(e, staff.ErrInvalid), errors.Is(e, postgres.ErrInvalidKey), errors.Is(e, shop.ErrInvalid), errors.Is(e, shop.ErrIncomplete):
 		status, code, message = 400, "admin.invalid_request", "اطلاعات یا شناسهٔ درخواست معتبر نیست."
 	case errors.Is(e, staff.ErrMissing):
 		status, code, message = 404, e.Error(), "رکورد پیدا نشد."
-	case errors.Is(e, staff.ErrConflict), errors.Is(e, postgres.ErrKeyReused), errors.Is(e, postgres.ErrInFlight):
+	case errors.Is(e, shop.ErrConflict), errors.Is(e, shop.ErrStale), errors.Is(e, staff.ErrConflict), errors.Is(e, postgres.ErrKeyReused), errors.Is(e, postgres.ErrInFlight):
 		status, code, message = 409, "admin.conflict", "اطلاعات تغییر کرده است. نسخهٔ تازه را بررسی کنید."
 	}
 	Fail(w, r, status, code, message)

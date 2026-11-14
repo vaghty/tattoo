@@ -1,0 +1,13 @@
+# Staff activation release
+
+Owner-authorized scope: username/password plus authenticator login on the shared admin hostname, first-use authenticator enrollment, own password changes, super-admin management of marketing agents, customer records, business profiles, services and hours, and source-backed platform statistics.
+
+The initial owner account is provisioned once from private configuration. Credentials, phone and authenticator seed are not committed. Bootstrap never overwrites existing staff. Passwords use salted Argon2id, minimum eight characters with mandatory TOTP, bounded attempts and session revocation. First login reveals enrollment material only after a valid password and a device/IP-bound challenge; completed enrollment never exposes the seed again. Changing the password invalidates outstanding challenges and other sessions. The operator provisions recovery separately; no public password-reset or MFA-bypass endpoint exists.
+
+Marketing agents use the same login page. They can see their own assigned-business count and change their password. They cannot read global businesses/customers, manage staff, or access platform statistics. Super-admin agent changes revoke active sessions and outstanding challenges. Attribution is immutable once assigned. Commission, referral-link sales and payout execution remain outside this release; their dashboard reports that these are inactive.
+
+Business creation uses the canonical normalized phone key, preserving provider OTP account continuity. Existing owned workspaces are never overwritten by a create command. Workspace saves reuse provider validation, service archival, schedule-conflict checks and booking snapshots inside the same authorized/audited transaction. Customer names use version checks; this interface does not transfer phone ownership. Financial records are inspectable through existing authorized projections; arbitrary ledger editing is not provided.
+
+Migration 045 adds source-table FORCE RLS, staff enrollment/version fields, and scoped agent attribution. The non-owning production staff role gets explicit grants from `api/internal/admin/testdata/production-grants.sql`. Normal application connections remain separate. The full customer/provider and subscription suite must pass before promotion. Deployment provisions grants after checksummed migrations and before runtime startup. `ROLLBACK_DISABLE_ADMIN=1` disables staff access when falling back to a pre-activation image; schemas and history are preserved.
+
+Verification and actual production promotion are recorded below after they occur. No automated acceptance sends real SMS or performs a payment.

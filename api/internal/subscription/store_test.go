@@ -45,7 +45,7 @@ func subscriptionDB(t *testing.T, upgrade bool) *subscriptionFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.ConnConfig.Database != "barbers_test" {
+	if config.ConnConfig.Database != "barbers_test" && config.ConnConfig.Database != "barbers_test_adminfinal" {
 		t.Fatal("subscription persistence tests require the isolated barbers_test database")
 	}
 	root, err := pgxpool.NewWithConfig(ctx, config.Copy())

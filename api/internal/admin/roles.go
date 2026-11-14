@@ -27,7 +27,7 @@ var roles = map[string][]string{
 	"auditor":          {"audit.read", "staff.read", "policies.read"},
 	RoleMarketingAgent: {PermissionAgentOverviewRead, PermissionAgentLinksRead, PermissionAgentReferralsRead, PermissionAgentCommissionsRead, PermissionAgentPayoutsRead},
 	"super_admin": {
-		"overview.read", "businesses.read", "customers.read", "bookings.read", "cases.read", "cases.write", "cases.assign", "notifications.read", "finance.read", "audit.read", "staff.read", "staff.revoke", "policies.read", "offers.read", "offers.manage",
+		"overview.read", "businesses.read", "customers.read", "bookings.read", "cases.read", "cases.write", "cases.assign", "notifications.read", "finance.read", "audit.read", "staff.read", "staff.revoke", "policies.read", "offers.read", "offers.manage", "businesses.manage", "customers.manage", "staff.manage",
 		"subscription.read", "subscription.manage", "referral_campaigns.read", "referral_campaigns.manage", "agents.read", "agents.manage", "commissions.read", "commissions.manage", "agent_payouts.read", "agent_payouts.manage",
 	},
 }

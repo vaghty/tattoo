@@ -172,7 +172,7 @@ func (s *Service) authorize(ctx context.Context, tx pgx.Tx, p Principal, permiss
 	if role != p.Role {
 		return ErrSession
 	}
-	_, e := tx.Exec(ctx, `SELECT set_config('barbers.actor','admin',true),set_config('vaghty.realm','admin',true),set_config('vaghty.admin_justified','on',true),set_config('vaghty.admin_id',$1,true)`, p.ID)
+	_, e := tx.Exec(ctx, `SELECT set_config('barbers.actor','admin',true),set_config('vaghty.realm','admin',true),set_config('vaghty.admin_justified','on',true),set_config('vaghty.admin_id',$1,true),set_config('vaghty.admin_session',$2,true)`, p.ID, p.SessionID)
 	return e
 }
 func (s *Service) Audit(ctx context.Context, actor, action, target, reason, requestID string) error {

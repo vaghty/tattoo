@@ -13,6 +13,7 @@ export APP_IMAGE="$image"
 docker compose up -d --wait postgres redis
 if [[ "$mode" == release ]]; then
   docker compose run --rm --no-deps app /app/server migrate
+  if [[ -f secrets/admin-role.sql ]]; then bash scripts/provision-admin-db.sh; fi
 fi
 # Rollback restores an image only; it never reverses data or migrations.
 docker compose up -d --no-build --wait --wait-timeout 90 app

@@ -1,0 +1,212 @@
+package admin
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha1"
+	"encoding/base32"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"os"
+	"strings"
+	"testing"
+	"time"
+	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/shop"
+)
+
+func loginPassword(t *testing.T, s *Service, username, password, secret string) Principal {
+	t.Helper()
+	ctx := context.Background()
+	device := s.Device(Token(), "test")
+	c, e := s.PasswordChallenge(ctx, username, password, "127.0.0.1", device)
+	if e != nil {
+		t.Fatal(e)
+	}
+	token, e := s.VerifyMFA(ctx, c.ID, testTOTP(secret, time.Now()), "127.0.0.1", device, "Manage isolated test accounts")
+	if e != nil {
+		t.Fatal(e)
+	}
+	p, e := s.Authenticate(ctx, token, device)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return p
+}
+func TestManagementEnrollmentPasswordAndAgentIsolation(t *testing.T) {
+	s := credentialsFixture(t)
+	ctx := context.Background()
+	in := initialCredentials()
+	in.EnrollMFA = true
+	in.Phone = "09120000001"
+	if e := s.Bootstrap(ctx, in); e != nil {
+		t.Fatal(e)
+	}
+	device := s.Device(Token(), "test")
+	c, e := s.PasswordChallenge(ctx, in.Username, in.Password, "127.0.0.1", device)
+	if e != nil {
+		t.Fatal(e)
+	}
+	secret, e := s.Enrollment(ctx, c.ID, "127.0.0.1", device)
+	if e != nil || secret != testSecret {
+		t.Fatal("enrollment unavailable", e)
+	}
+	if other, _ := s.Enrollment(ctx, c.ID, "127.0.0.2", device); other != "" {
+		t.Fatal("cross-IP enrollment")
+	}
+	token, e := s.VerifyMFA(ctx, c.ID, testTOTP(secret, time.Now()), "127.0.0.1", device, "Manage isolated accounts")
+	if e != nil {
+		t.Fatal(e)
+	}
+	p, e := s.Authenticate(ctx, token, device)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if other, _ := s.Enrollment(ctx, c.ID, "127.0.0.1", device); other != "" {
+		t.Fatal("enrollment revealed after use")
+	}
+	agent := StaffInput{Name: "Agent One", Username: "agent.one", Phone: "09120000002", Password: fixturePassword, Active: true, Reason: "Create isolated agent"}
+	res, e := s.SaveAgent(ctx, p, identity.NewID("cmd"), "req-test", agent)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var created map[string]string
+	json.Unmarshal(res.Body, &created)
+	agent.ID = created["id"]
+	var cipher []byte
+	if e = s.DB.QueryRow(ctx, `SELECT totp_cipher FROM admin_staff WHERE id=$1`, agent.ID).Scan(&cipher); e != nil {
+		t.Fatal(e)
+	}
+	asecret, _ := s.unprotect(cipher, "totp")
+	ap := loginPassword(t, s, agent.Username, agent.Password, asecret)
+	if _, e = s.Agents(ctx, ap, "test"); !errors.Is(e, ErrDenied) {
+		t.Fatal("agent global list", e)
+	}
+	if _, e = s.SaveAgent(ctx, ap, identity.NewID("cmd"), "test", agent); !errors.Is(e, ErrDenied) {
+		t.Fatal("agent create", e)
+	}
+	summary, e := s.AgentOverview(ctx, ap, "test")
+	if e != nil || summary["assigned_businesses"] != int64(0) {
+		t.Fatal(summary, e)
+	}
+	business := BusinessInput{Phone: "09120000003", Username: "isolated-shop", Reason: "Prepare provider workspace", Save: shop.Save{Document: shop.Document{Name: "Shop", OwnerName: "Owner", Services: []shop.Service{{Name: "Haircut", Price: "100000", Duration: 30}}, Week: []shop.Day{}, Exceptions: []shop.Exception{}}}, AgentID: agent.ID}
+	res, e = s.ManageBusiness(ctx, p, identity.NewID("cmd"), "test", business)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var w shop.Workspace
+	json.Unmarshal(res.Body, &w)
+	if w.ID == "" || w.Document.Services[0].ID == "" {
+		t.Fatal("workspace missing")
+	}
+	if _, e = s.ManageBusiness(ctx, p, identity.NewID("cmd"), "test", business); !errors.Is(e, ErrConflict) {
+		t.Fatal("duplicate owner overwrite", e)
+	}
+	if _, e = s.BusinessWorkspace(ctx, ap, w.ID, "test"); !errors.Is(e, ErrDenied) {
+		t.Fatal("agent business data", e)
+	}
+	// The same account key used by real OTP resolves the prepared provider.
+	pk, _ := s.Identity.AccountPhoneKey(business.Phone)
+	var owner int64
+	var savedName string
+	if e = s.DB.QueryRow(ctx, `SELECT p.id,p.name FROM providers p JOIN businesses b ON b.owner_id=p.id WHERE p.phone_key=$1 AND b.id=$2`, pk, w.ID).Scan(&owner, &savedName); e != nil || savedName != "Owner" {
+		t.Fatal("provider continuity", e)
+	}
+	if e = s.ChangePassword(ctx, p, "wrong", fixturePassword+"new", "test"); !errors.Is(e, ErrCredentials) {
+		t.Fatal(e)
+	}
+	if e = s.ChangePassword(ctx, p, fixturePassword, fixturePassword+"new", "test"); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.PasswordChallenge(ctx, in.Username, fixturePassword, "127.0.0.3", device); !errors.Is(e, ErrCredentials) {
+		t.Fatal("old password accepted", e)
+	}
+	agent.Version = 1
+	agent.Active = false
+	agent.Password = ""
+	if _, e = s.SaveAgent(ctx, p, identity.NewID("cmd"), "test", agent); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.AgentOverview(ctx, ap, "test"); !errors.Is(e, ErrSession) {
+		t.Fatal("suspended agent", e)
+	}
+}
+func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {
+	s := credentialsFixture(t)
+	ctx := context.Background()
+	if e := s.Bootstrap(ctx, initialCredentials()); e != nil {
+		t.Fatal(e)
+	}
+	p := loginPassword(t, s, "founder", fixturePassword, testSecret)
+	role := "admin_role_" + strings.TrimPrefix(identity.NewID("r"), "r_")
+	quoted := pgx.Identifier{role}.Sanitize()
+	var schema string
+	s.DB.QueryRow(ctx, `SELECT current_schema()`).Scan(&schema)
+	qs := pgx.Identifier{schema}.Sanitize()
+	if _, e := s.DB.Exec(ctx, "CREATE ROLE "+quoted+" NOLOGIN NOSUPERUSER NOBYPASSRLS"); e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { s.DB.Exec(ctx, "DROP OWNED BY "+quoted); s.DB.Exec(ctx, "DROP ROLE "+quoted) })
+
+	grants, e := os.ReadFile("testdata/production-grants.sql")
+	if e != nil {
+		t.Fatal(e)
+	}
+	sql := strings.ReplaceAll(strings.ReplaceAll(string(grants), "vaghty_admin_runtime", quoted), "SCHEMA public", "SCHEMA "+qs)
+	if _, e = s.DB.Exec(ctx, sql); e != nil {
+		t.Fatal("production grants", e)
+	}
+
+	cfg := s.DB.Config()
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error { _, e := c.Exec(ctx, "SET ROLE "+quoted); return e }
+	pool, e := pgxpool.NewWithConfig(ctx, cfg)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer pool.Close()
+	restricted := *s
+	restricted.DB = pool
+	var n int
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM businesses`).Scan(&n); e != nil || n != 0 {
+		t.Fatal("unscoped access", n, e)
+	}
+	in := BusinessInput{Phone: "09120000005", Reason: "RLS business creation", Save: shop.Save{Document: shop.Document{Name: "RLS shop", Services: []shop.Service{}, Week: []shop.Day{}, Exceptions: []shop.Exception{}}}}
+	if _, e = restricted.ManageBusiness(ctx, p, identity.NewID("cmd"), "test", in); e != nil {
+		t.Fatal("restricted-role write", e)
+	}
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM businesses`).Scan(&n); e != nil || n != 0 {
+		t.Fatal("pooled context leaked", n, e)
+	}
+	if _, e = restricted.Overview(ctx, p, "test"); e != nil {
+		t.Fatal("restricted overview", e)
+	}
+	if _, e = restricted.ManagementStats(ctx, p, "test"); e != nil {
+		t.Fatal("restricted statistics", e)
+	}
+	for _, resource := range []string{"businesses", "customers", "bookings", "cases", "staff", "audit", "notifications", "transactions", "outgoing", "activity"} {
+		if _, e = restricted.UnsafeAllTenantsList(ctx, p, resource, Query{Limit: 20}, "test"); e != nil {
+			t.Fatalf("restricted %s: %v", resource, e)
+		}
+	}
+	if _, e = s.DB.Exec(ctx, `UPDATE admin_staff SET active=false WHERE id=$1`, p.ID); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = restricted.Overview(ctx, p, "test"); !errors.Is(e, ErrSession) {
+		t.Fatal(fmt.Sprint("revoked staff ", e))
+	}
+}
+
+func testTOTP(secret string, now time.Time) string {
+	key, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], uint64(now.Unix()/30))
+	h := hmac.New(sha1.New, key)
+	h.Write(b[:])
+	hash := h.Sum(nil)
+	o := hash[len(hash)-1] & 15
+	return fmt.Sprintf("%06d", (binary.BigEndian.Uint32(hash[o:o+4])&0x7fffffff)%1000000)
+}

@@ -85,102 +85,120 @@ func (s Store) Save(ctx context.Context, actor int64, key string, version int64,
 		Version int64
 		Input   Save
 	}{version, in}, func(tx pgx.Tx) (any, error) {
-		w, e := read(ctx, tx, actor, true)
-		if e != nil {
-			return nil, e
-		}
-		if version != w.Version {
-			return nil, ErrStale
-		}
-		if w.ID == "" {
-			w.ID = identity.NewID("biz")
-			doc, _ := json.Marshal(empty().Document)
-			if e = tx.QueryRow(ctx, `INSERT INTO businesses(id,owner_id,document) VALUES($1,$2,$3) RETURNING username`, w.ID, actor, doc).Scan(&w.Username); e != nil {
-				return nil, e
-			}
-			if _, e = tx.Exec(ctx, `INSERT INTO locations(id,business_id) VALUES($1,$2)`, identity.NewID("loc"), w.ID); e != nil {
-				return nil, e
-			}
-			if _, e = tx.Exec(ctx, `INSERT INTO practitioners(id,business_id,provider_id) VALUES($1,$2,$3)`, identity.NewID("staff"), w.ID, actor); e != nil {
-				return nil, e
-			}
-		}
-		if !in.Published {
-			if _, e = tx.Exec(ctx, `UPDATE appointments SET status='cancelled',hold_expires_at=NULL,version=version+1 WHERE business_id=$1 AND status IN ('pending','held')`, w.ID); e != nil {
-				return nil, e
-			}
-		}
-		known := map[string]bool{}
-		for _, v := range w.Document.Services {
-			known[v.ID] = true
-		}
-		for i := range in.Document.Services {
-			id := in.Document.Services[i].ID
-			if id == "" {
-				in.Document.Services[i].ID = identity.NewID("svc")
-			} else if !known[id] {
-				return nil, ErrInvalid
-			}
-			delete(known, id)
-		}
-		// Existing services are archived, never silently deleted (bookings keep snapshots).
-		if len(known) > 0 {
-			return nil, ErrInvalid
-		}
-		rows, e := tx.Query(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND status IN ('held','confirmed','in_progress') AND ends_at>clock_timestamp()`, w.ID)
-		if e != nil {
-			return nil, e
-		}
-		conflict := false
-		for rows.Next() {
-			var a, b time.Time
-			if e = rows.Scan(&a, &b); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			if !fits(in.Document, a, b) {
-				conflict = true
-			}
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return nil, e
-		}
-		if conflict {
-			return nil, ErrConflict
-		}
-		if in.Document.Services == nil {
-			in.Document.Services = []Service{}
-		}
-		if in.Document.Week == nil {
-			in.Document.Week = []Day{}
-		}
-		if in.Document.Exceptions == nil {
-			in.Document.Exceptions = []Exception{}
-		}
-		doc, _ := json.Marshal(in.Document)
-		w.Document = in.Document
-		w.Published = in.Published
-		w.Version++
-		_, e = tx.Exec(ctx, `UPDATE businesses SET document=$2,published=$3,version=$4 WHERE id=$1`, w.ID, doc, w.Published, w.Version)
-		if e != nil {
-			return nil, e
-		}
-		if in.Document.OwnerName != "" {
-			_, e = tx.Exec(ctx, `UPDATE providers SET name=$2,version=version+1 WHERE id=$1 AND name<>$2`, actor, in.Document.OwnerName)
-			if e != nil {
-				return nil, e
-			}
-		}
-		if w.Published {
-			if _, e = tx.Exec(ctx, `INSERT INTO jobs(kind,dedupe_key,payload,available_at) SELECT 'offers.tick',$2,jsonb_build_object('business_id',$1::text),clock_timestamp() WHERE EXISTS(SELECT 1 FROM offers WHERE business_id=$1 AND status='active') ON CONFLICT(dedupe_key) DO NOTHING`, w.ID, fmt.Sprintf("offers:workspace:%s:%d", w.ID, w.Version)); e != nil {
-				return nil, e
-			}
-		}
-		return w, event(ctx, tx, actor, w.ID, "workspace.saved", w.ID)
+		return s.SaveInTransaction(ctx, tx, actor, version, in)
+
 	})
 }
+
+// SaveInTransaction shares canonical validation, scheduling and history rules with
+// explicitly authorized administrative commands. The caller owns authorization and audit.
+func (s Store) SaveInTransaction(ctx context.Context, tx pgx.Tx, actor, version int64, in Save) (any, error) {
+	in.Document.Services = append([]Service(nil), in.Document.Services...)
+	if e := validate(in.Document); e != nil {
+		return nil, e
+	}
+	if in.Published && !complete(in.Document) {
+		return nil, ErrIncomplete
+	}
+	if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", actor)); e != nil {
+		return nil, e
+	}
+	w, e := read(ctx, tx, actor, true)
+	if e != nil {
+		return nil, e
+	}
+	if version != w.Version {
+		return nil, ErrStale
+	}
+	if w.ID == "" {
+		w.ID = identity.NewID("biz")
+		doc, _ := json.Marshal(empty().Document)
+		if e = tx.QueryRow(ctx, `INSERT INTO businesses(id,owner_id,document) VALUES($1,$2,$3) RETURNING username`, w.ID, actor, doc).Scan(&w.Username); e != nil {
+			return nil, e
+		}
+		if _, e = tx.Exec(ctx, `INSERT INTO locations(id,business_id) VALUES($1,$2)`, identity.NewID("loc"), w.ID); e != nil {
+			return nil, e
+		}
+		if _, e = tx.Exec(ctx, `INSERT INTO practitioners(id,business_id,provider_id) VALUES($1,$2,$3)`, identity.NewID("staff"), w.ID, actor); e != nil {
+			return nil, e
+		}
+	}
+	if !in.Published {
+		if _, e = tx.Exec(ctx, `UPDATE appointments SET status='cancelled',hold_expires_at=NULL,version=version+1 WHERE business_id=$1 AND status IN ('pending','held')`, w.ID); e != nil {
+			return nil, e
+		}
+	}
+	known := map[string]bool{}
+	for _, v := range w.Document.Services {
+		known[v.ID] = true
+	}
+	for i := range in.Document.Services {
+		id := in.Document.Services[i].ID
+		if id == "" {
+			in.Document.Services[i].ID = identity.NewID("svc")
+		} else if !known[id] {
+			return nil, ErrInvalid
+		}
+		delete(known, id)
+	}
+	// Existing services are archived, never silently deleted (bookings keep snapshots).
+	if len(known) > 0 {
+		return nil, ErrInvalid
+	}
+	rows, e := tx.Query(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND status IN ('held','confirmed','in_progress') AND ends_at>clock_timestamp()`, w.ID)
+	if e != nil {
+		return nil, e
+	}
+	conflict := false
+	for rows.Next() {
+		var a, b time.Time
+		if e = rows.Scan(&a, &b); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		if !fits(in.Document, a, b) {
+			conflict = true
+		}
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return nil, e
+	}
+	if conflict {
+		return nil, ErrConflict
+	}
+	if in.Document.Services == nil {
+		in.Document.Services = []Service{}
+	}
+	if in.Document.Week == nil {
+		in.Document.Week = []Day{}
+	}
+	if in.Document.Exceptions == nil {
+		in.Document.Exceptions = []Exception{}
+	}
+	doc, _ := json.Marshal(in.Document)
+	w.Document = in.Document
+	w.Published = in.Published
+	w.Version++
+	_, e = tx.Exec(ctx, `UPDATE businesses SET document=$2,published=$3,version=$4 WHERE id=$1`, w.ID, doc, w.Published, w.Version)
+	if e != nil {
+		return nil, e
+	}
+	if in.Document.OwnerName != "" {
+		_, e = tx.Exec(ctx, `UPDATE providers SET name=$2,version=version+1 WHERE id=$1 AND name<>$2`, actor, in.Document.OwnerName)
+		if e != nil {
+			return nil, e
+		}
+	}
+	if w.Published {
+		if _, e = tx.Exec(ctx, `INSERT INTO jobs(kind,dedupe_key,payload,available_at) SELECT 'offers.tick',$2,jsonb_build_object('business_id',$1::text),clock_timestamp() WHERE EXISTS(SELECT 1 FROM offers WHERE business_id=$1 AND status='active') ON CONFLICT(dedupe_key) DO NOTHING`, w.ID, fmt.Sprintf("offers:workspace:%s:%d", w.ID, w.Version)); e != nil {
+			return nil, e
+		}
+	}
+	return w, event(ctx, tx, actor, w.ID, "workspace.saved", w.ID)
+}
+
 func (s Store) Clients(ctx context.Context, actor int64, cursor string) (ClientList, error) {
 	return s.SearchClients(ctx, actor, ClientSearch{Cursor: cursor, Archived: "all"})
 }

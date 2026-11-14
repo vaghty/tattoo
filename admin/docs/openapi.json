@@ -4705,6 +4705,164 @@
           }
         }
       }
+    },
+    "/v1/admin/auth/password/change": {
+      "post": {
+        "operationId": "changeOwnPassword",
+        "summary": "Change own password and revoke other sessions",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      }
+    },
+    "/v1/admin/agents": {
+      "get": {
+        "operationId": "listMarketingAgents",
+        "summary": "Super-admin agent directory",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      },
+      "post": {
+        "operationId": "manageMarketingAgent",
+        "summary": "Create or update a marketing agent; requires fresh MFA",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      }
+    },
+    "/v1/admin/agent/overview": {
+      "get": {
+        "operationId": "ownAgentOverview",
+        "summary": "Authenticated agent-only aggregate",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      }
+    },
+    "/v1/admin/businesses/{id}/workspace": {
+      "get": {
+        "operationId": "adminBusinessWorkspace",
+        "summary": "Full workspace for super-admin editing",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      }
+    },
+    "/v1/admin/businesses/manage": {
+      "post": {
+        "operationId": "adminManageBusiness",
+        "summary": "Canonical audited workspace save with owner identity continuity",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      }
+    },
+    "/v1/admin/customers/manage": {
+      "post": {
+        "operationId": "adminManageCustomer",
+        "summary": "Create customer or update name with version check",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      }
+    },
+    "/v1/admin/management/stats": {
+      "get": {
+        "operationId": "adminManagementStats",
+        "summary": "Super-admin platform counts and fourteen-day booking series",
+        "responses": {
+          "200": {
+            "description": "Successful authorized operation"
+          },
+          "401": {
+            "description": "Staff authentication required"
+          },
+          "403": {
+            "description": "Permission or fresh MFA required"
+          },
+          "409": {
+            "description": "Version or ownership conflict"
+          }
+        }
+      }
     }
   }
 }

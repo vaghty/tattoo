@@ -15,8 +15,11 @@ import { useSession } from "./providers";
 import { Badge } from "./ui/badge";
 import { Empty, ErrorState, Loading } from "./states";
 
+import { AgentDashboard, ManagementStats } from "./management";
+
 export function Overview() {
   const p = useSession();
+  if (p.role === "marketing_agent") return <AgentDashboard />;
   return (
     <>
       <div className="page-heading">
@@ -37,6 +40,7 @@ export function Overview() {
           بخش‌های مجاز شما از منوی مدیریت در دسترس‌اند.
         </div>
       )}
+      {p.role === "super_admin" ? <ManagementStats /> : null}
       <div className="overview-grid">
         {p.permissions.includes("cases.read") ? <InboxPreview /> : null}
         <section className="context-panel">

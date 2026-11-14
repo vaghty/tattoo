@@ -21,6 +21,7 @@ export interface ListResult {
   as_of: string;
 }
 export interface Challenge {
+  enrollment_secret?: string;
   challenge_id: string;
   expires_at: string;
   resend_at: string;

@@ -21,7 +21,7 @@ export function Login({
     [password, setPassword] = useState(""),
     [phone, setPhone] = useState(""),
     [code, setCode] = useState(""),
-    [purpose, setPurpose] = useState(""),
+    [purpose, setPurpose] = useState("مدیریت حساب کاری"),
     [challenge, setChallenge] = useState<Challenge | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -136,6 +136,22 @@ export function Login({
                 ? "اگر حساب فعالی با این شماره وجود داشته باشد، کد ورود ارسال می‌شود."
                 : "کد شش‌رقمی رمزساز ثبت‌شده برای حساب کاری خود را وارد کنید."}
           </p>
+          {step === "totp" && challenge?.enrollment_secret ? (
+            <section className="notice">
+              <h3>راه‌اندازی رمزساز</h3>
+              <p>
+                در برنامهٔ رمزساز، حسابی با نام وقتی بسازید و این کلید را وارد
+                کنید. سپس کد شش‌رقمی را پایین بنویسید. کلید را در جای امن نگه
+                دارید.
+              </p>
+              <code
+                dir="ltr"
+                style={{ overflowWrap: "anywhere", userSelect: "all" }}
+              >
+                {challenge.enrollment_secret}
+              </code>
+            </section>
+          ) : null}
           <form onSubmit={submit} className="form-stack">
             {step === "credentials" && method === "password" ? (
               <>

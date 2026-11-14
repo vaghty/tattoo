@@ -63,7 +63,7 @@ func TestAgentReadScopeUsesRevalidatedStaffIdentity(t *testing.T) {
 			if tx.queries != 1 || !reflect.DeepEqual(tx.queryArgs, []any{p.ID, p.SessionID, int64(300)}) {
 				t.Fatalf("session not revalidated for actual principal: %v", tx.queryArgs)
 			}
-			if tx.contexts != 1 || !reflect.DeepEqual(tx.contextArgs, []any{p.ID}) {
+			if tx.contexts != 1 || !reflect.DeepEqual(tx.contextArgs, []any{p.ID, p.SessionID}) {
 				t.Fatalf("transaction context is not the actual principal: %v", tx.contextArgs)
 			}
 		})

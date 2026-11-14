@@ -140,7 +140,7 @@ func (s *Service) VerifyMFA(ctx context.Context, id, code, ip, device, purpose s
 			_, e = tx.Exec(ctx, `UPDATE admin_staff SET mfa_failures=mfa_failures+1,locked_until=CASE WHEN mfa_failures>=4 THEN clock_timestamp()+interval '15 minutes' ELSE locked_until END WHERE id=$1`, staff)
 			return e
 		}
-		if _, e = tx.Exec(ctx, `UPDATE admin_staff SET last_totp_step=$2,mfa_failures=0,locked_until=NULL WHERE id=$1`, staff, step); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE admin_staff SET last_totp_step=$2,mfa_failures=0,locked_until=NULL,mfa_enrolled=true WHERE id=$1`, staff, step); e != nil {
 			return e
 		}
 		if _, e = tx.Exec(ctx, `UPDATE admin_challenges SET consumed=true WHERE id=$1`, id); e != nil {
@@ -186,7 +186,7 @@ func (s *Service) StepUp(ctx context.Context, p Principal, code string) error {
 			_, e = tx.Exec(ctx, `UPDATE admin_staff SET mfa_failures=mfa_failures+1,locked_until=CASE WHEN mfa_failures>=4 THEN clock_timestamp()+interval '15 minutes' ELSE locked_until END WHERE id=$1`, p.ID)
 			return e
 		}
-		if _, e = tx.Exec(ctx, `UPDATE admin_staff SET last_totp_step=$2,mfa_failures=0,locked_until=NULL WHERE id=$1`, p.ID, step); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE admin_staff SET last_totp_step=$2,mfa_failures=0,locked_until=NULL,mfa_enrolled=true WHERE id=$1`, p.ID, step); e != nil {
 			return e
 		}
 		_, e = tx.Exec(ctx, `UPDATE admin_sessions SET fresh_at=clock_timestamp() WHERE id=$1`, p.SessionID)

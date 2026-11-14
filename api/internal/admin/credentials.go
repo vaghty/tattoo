@@ -23,7 +23,7 @@ var usernamePattern = regexp.MustCompile(`^[a-z][a-z0-9_.-]{2,63}$`)
 const passwordParameters = "$argon2id$v=19$m=19456,t=2,p=1$"
 
 func passwordHash(password string) (string, error) {
-	if utf8.RuneCountInString(password) < 16 || len(password) > 256 {
+	if utf8.RuneCountInString(password) < 8 || len(password) > 256 {
 		return "", ErrInvalid
 	}
 	salt := make([]byte, 16)
@@ -61,6 +61,8 @@ type BootstrapCredentials struct {
 	Password   string `json:"password"`
 	Name       string `json:"name"`
 	TOTPSecret string `json:"totp_secret"`
+	Phone      string `json:"phone"`
+	EnrollMFA  bool   `json:"enroll_mfa"`
 	Operator   string `json:"operator"`
 	Reason     string `json:"reason"`
 }
@@ -101,6 +103,24 @@ func (s *Service) Bootstrap(ctx context.Context, in BootstrapCredentials) error 
 		id := identity.NewID("adm")
 		if _, e = tx.Exec(ctx, `INSERT INTO admin_staff(id,name,totp_cipher,role) VALUES($1,$2,$3,'super_admin')`, id, in.Name, cipher); e != nil {
 			return e
+		}
+		if in.Phone != "" {
+			phone, e := identity.Phone(in.Phone)
+			if e != nil {
+				return ErrInvalid
+			}
+			pc, e := s.protect(phone, "phone")
+			if e != nil {
+				return e
+			}
+			if _, e = tx.Exec(ctx, `UPDATE admin_staff SET phone_key=$2,phone_cipher=$3 WHERE id=$1`, id, s.keyed("phone", phone), pc); e != nil {
+				return e
+			}
+		}
+		if in.EnrollMFA {
+			if _, e = tx.Exec(ctx, `UPDATE admin_staff SET mfa_enrolled=false WHERE id=$1`, id); e != nil {
+				return e
+			}
 		}
 		if _, e = tx.Exec(ctx, `INSERT INTO admin_credentials(staff_id,username,password_hash) VALUES($1,$2,$3)`, id, in.Username, hash); e != nil {
 			return e
@@ -159,7 +179,7 @@ func (s *Service) PasswordChallenge(ctx context.Context, username, password, ip,
 	out.ID = identity.NewID("aotp")
 	err = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		var active bool
-		if e := tx.QueryRow(ctx, `SELECT active AND (locked_until IS NULL OR locked_until<clock_timestamp()) FROM admin_staff WHERE id=$1 FOR UPDATE`, id).Scan(&active); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT active AND (locked_until IS NULL OR locked_until<clock_timestamp()) AND EXISTS(SELECT 1 FROM admin_credentials WHERE staff_id=$1 AND password_hash=$2) FROM admin_staff WHERE id=$1 FOR UPDATE`, id, encoded).Scan(&active); e != nil {
 			return e
 		}
 		if !active {

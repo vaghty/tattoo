@@ -41,6 +41,7 @@ rollback() {
   local status="$1"
   trap - ERR INT TERM
   set +e
+  if [[ "${ROLLBACK_DISABLE_ADMIN:-0}" == 1 ]]; then export ADMIN_ENABLED=0; fi
   if (( runtime_changed )); then
     # Fence candidate workers before restoring the last compatible runtime.
     docker compose stop finance-maintenance
@@ -66,6 +67,15 @@ rollback() {
   fi
   if (( env_changed )); then
     cp "$env_backup" .env.release && mv .env.release .env
+  fi
+  if [[ "${ROLLBACK_DISABLE_ADMIN:-0}" == 1 ]]; then
+    python3 - <<'PYTHON'
+from pathlib import Path
+p=Path('.env')
+lines=[line for line in p.read_text().splitlines() if not line.startswith('ADMIN_ENABLED=')]
+lines.append('ADMIN_ENABLED=0')
+p.write_text('\n'.join(lines)+'\n')
+PYTHON
   fi
   echo 'Release failed. Promotion markers were not advanced; migrations/data were not reversed.' >&2
   exit "$status"

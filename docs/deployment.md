@@ -101,3 +101,5 @@ Preserve its ignored mode-0600 `.env`: replacing the auth key prevents decryptin
 stored phones. No automated test sends real SMS. Handset receipt is pending.
 
 For a production candidate, run `scripts/build-release-images.sh <reviewed-commit>` on the build host. It builds the app and admin from Git archives of that exact revision and checks both OCI revision labels. The resulting tags are `vaghty-barbers:<full-sha>` and `vaghty-barbers-admin:<full-sha>`. Record both immutable image IDs before promotion.
+
+On a build host using the configured focker.ir mirror, prefix the candidate build command with `REGISTRY_PREFIX=focker.ir/`. Both Dockerfiles retain their pinned upstream base-image digests.

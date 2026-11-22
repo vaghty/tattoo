@@ -50,6 +50,16 @@ jobs:
       - name: Browser acceptance
         working-directory: web
         run: yarn test:e2e
+      - name: Static export browser acceptance
+        working-directory: web
+        env:
+          PLAYWRIGHT_EXPORT: '1'
+        run: >-
+          yarn test:e2e
+          profile-editor.spec.ts
+          read-identity.spec.ts
+          payment-polling.spec.ts
+          share-kit.spec.ts
       - name: Admin browser acceptance
         working-directory: admin
         run: yarn test:e2e

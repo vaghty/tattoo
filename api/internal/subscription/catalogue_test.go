@@ -96,3 +96,30 @@ func TestCommissionUsesActualEligibleCollectedBase(t *testing.T) {
 		}
 	}
 }
+
+func TestLaunchCataloguePricesAndLegacyIsolation(t *testing.T) {
+	want := []Offer{
+		{"basic-free", "basic-pro-2026-11-21-v1", Basic, 0, 0, 0},
+		{"pro-monthly-v1", "basic-pro-2026-11-21-v1", Pro, 1, 9900000, 0},
+	}
+	offers := LaunchCatalogue()
+	if len(offers) != len(want) {
+		t.Fatalf("expected exactly two plans, got %d", len(offers))
+	}
+	for i, offer := range offers {
+		if offer != want[i] {
+			t.Errorf("offer %d: got %+v, want %+v", i, offer, want[i])
+		}
+		if _, err := OfferByID(offer.ID); err == nil {
+			t.Errorf("legacy checkout admitted new offer %q", offer.ID)
+		}
+	}
+	offers[1].PriceRial = 0
+	if LaunchCatalogue()[1] != want[1] {
+		t.Fatal("mutation changed frozen Pro terms")
+	}
+	legacy := Offer{"basic-1m", "basic-2026-11-14-v1", Basic, 1, 3300000, 1}
+	if err := ValidateOfferSnapshot(legacy); err != nil {
+		t.Fatalf("historical Basic invoice: %v", err)
+	}
+}

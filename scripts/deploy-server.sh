@@ -9,7 +9,7 @@ image="${1:?Usage: bash scripts/deploy-server.sh immutable-image-tag [immutable-
 admin_image="${2:-}"
 if [[ -n "$admin_image" ]]; then
   [[ "$admin_image" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/:@-]+$ && "$admin_image" != *:latest && "$admin_image" != *:local ]] || { echo 'Use an immutable admin image.' >&2; exit 2; }
-  docker image inspect "$admin_image" >/dev/null
+  target_admin_id="$(docker image inspect --format '{{.Id}}' "$admin_image")"
   export ADMIN_IMAGE="$admin_image"
 fi
 mkdir -p .release/backups
@@ -93,6 +93,14 @@ runtime_changed=1
 docker compose stop finance-maintenance app
 RELEASE_RECORD=0 bash scripts/release.sh "$image"
 docker compose up -d --no-build admin
+if [[ -n "$admin_image" ]]; then
+  admin_container="$(docker compose ps -q admin)"
+  running_admin_id="$(docker inspect --format '{{.Image}}' "$admin_container")"
+  if [[ "$running_admin_id" != "$target_admin_id" ]]; then
+    echo 'Running admin image differs from requested release' >&2
+    rollback 1
+  fi
+fi
 maintenance_needed="$maintenance_was_running"
 if python3 -c 'from pathlib import Path; v=dict(l.split("=",1) for l in Path(".env").read_text().splitlines() if "=" in l and not l.lstrip().startswith("#")); raise SystemExit(0 if v.get("VANDAR_API_KEY") else 1)'; then
   maintenance_needed=1

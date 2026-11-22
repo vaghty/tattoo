@@ -99,3 +99,5 @@ persistent Postgres volume, separate from the disposable tests. `APP_ENV=develop
 allows this loopback HTTP origin only; public staging still requires HTTPS.
 Preserve its ignored mode-0600 `.env`: replacing the auth key prevents decrypting
 stored phones. No automated test sends real SMS. Handset receipt is pending.
+
+For a production candidate, run `scripts/build-release-images.sh <reviewed-commit>` on the build host. It builds the app and admin from Git archives of that exact revision and checks both OCI revision labels. The resulting tags are `vaghty-barbers:<full-sha>` and `vaghty-barbers-admin:<full-sha>`. Record both immutable image IDs before promotion.

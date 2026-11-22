@@ -11,7 +11,7 @@ type Plan string
 
 const (
 	Basic Plan = "basic"
-	Pro   Plan = "pro" // Roadmap only: never returned as a purchasable offer.
+	Pro   Plan = "pro"
 )
 
 var ErrOffer = errors.New("subscription.offer_unavailable")
@@ -23,6 +23,19 @@ type Offer struct {
 	PaidMonths                        int    `json:"paid_months"`
 	PriceRial                         Rial   `json:"price_rial"`
 	PotentialFirstPurchaseBonusMonths int    `json:"potential_first_purchase_bonus_months"`
+}
+
+// LaunchCatalogueVersion identifies the November 21 Basic/Pro price terms.
+const LaunchCatalogueVersion = "basic-pro-2026-11-21-v1"
+
+// LaunchCatalogue describes Basic's indefinite free access (zero billed
+// months) and one prepaid month of Pro. Admission to checkout and historical
+// order validation use their own approved catalogue until rollout.
+func LaunchCatalogue() []Offer {
+	return []Offer{
+		{ID: "basic-free", CatalogueVersion: LaunchCatalogueVersion, Plan: Basic},
+		{ID: "pro-monthly-v1", CatalogueVersion: LaunchCatalogueVersion, Plan: Pro, PaidMonths: 1, PriceRial: 9900000},
+	}
 }
 
 // Catalogue returns independent values; callers cannot mutate future reads.

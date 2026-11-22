@@ -33,6 +33,7 @@ elif a[0]=='compose':
  elif b[0]=='up':
   if 'app' in b: s['app']=os.environ.get('APP_IMAGE')
   if 'admin' in b: s['admin']=os.environ.get('ADMIN_IMAGE',s.get('admin'))
+  if 'admin' in b and os.environ.get('FAKE_FAIL')=='admin_mismatch' and os.environ.get('ADMIN_IMAGE')=='vaghty-admin:candidate': s['admin']='vaghty-admin:unexpected'
   if 'finance-maintenance' in b: s['maintenance']=True; s['maintenance_image']=os.environ.get('APP_IMAGE')
  elif b[0]=='exec' and os.environ.get('FAKE_FAIL')=='health' and s['app']=='vaghty:candidate':
   code=9
@@ -108,6 +109,14 @@ class ReleaseTests(unittest.TestCase):
   self.assertNotEqual(result.returncode,0)
   self.assertIsNone(state['app'])
   self.assertFalse(state['maintenance'])
+
+ def test_admin_image_mismatch_rolls_back(self):
+  root,result,state,original=self.run_release('admin_mismatch',admin=True)
+  self.assertNotEqual(result.returncode,0)
+  self.assertIn('Running admin image differs',result.stderr)
+  self.assertEqual(state['admin'],'vaghty-admin:previous')
+  self.assertEqual(state['app'],'vaghty:previous')
+  self.assertEqual((root/'.env').read_text(),original)
 
  def test_admin_image_is_promoted_and_restored_with_app(self):
   root,result,state,_=self.run_release(admin=True)

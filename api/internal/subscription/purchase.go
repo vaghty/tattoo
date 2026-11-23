@@ -54,7 +54,7 @@ func NewPurchase(id, businessID string, providerID int64, offerID string, salesE
 }
 
 func (p Purchase) valid() bool {
-	if !validID(p.ID) || !validID(p.BusinessID) || p.ProviderID < 1 || !p.Offer.valid() {
+	if !validID(p.ID) || !validID(p.BusinessID) || p.ProviderID < 1 || p.Offer.PriceRial <= 0 || ValidateOfferSnapshot(p.Offer) != nil {
 		return false
 	}
 	if p.GrantedBonusMonths == 0 {

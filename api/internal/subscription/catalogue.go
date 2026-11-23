@@ -74,10 +74,6 @@ func OfferByID(id string) (Offer, error) {
 	return Offer{}, ErrOffer
 }
 
-func (o Offer) valid() bool {
-	return ValidateOfferSnapshot(o) == nil
-}
-
 // ValidateOfferSnapshot uses a frozen version registry, not the active sales
 // catalogue. Historic purchases must survive offer removal and future repricing.
 func ValidateOfferSnapshot(o Offer) error {
@@ -85,6 +81,8 @@ func ValidateOfferSnapshot(o Offer) error {
 	switch o.CatalogueVersion {
 	case catalogueV1:
 		archived = archivedCatalogueV1()
+	case LaunchCatalogueVersion:
+		archived = LaunchCatalogue()
 	default:
 		return ErrOffer
 	}

@@ -123,3 +123,19 @@ func TestLaunchCataloguePricesAndLegacyIsolation(t *testing.T) {
 		t.Fatalf("historical Basic invoice: %v", err)
 	}
 }
+
+func TestLaunchCatalogueSnapshotAndInvoiceValidation(t *testing.T) {
+	for _, offer := range LaunchCatalogue() {
+		if err := ValidateOfferSnapshot(offer); err != nil {
+			t.Fatalf("canonical %s snapshot rejected: %v", offer.ID, err)
+		}
+		invoice := Purchase{ID: "invoice", BusinessID: "business", ProviderID: 1, Offer: offer, State: AwaitingPayment}
+		if invoice.valid() != (offer.Plan == Pro) {
+			t.Fatalf("unexpected invoice eligibility for %s", offer.ID)
+		}
+		invoice.Offer.PriceRial += 10
+		if invoice.valid() || ValidateOfferSnapshot(invoice.Offer) == nil {
+			t.Fatalf("altered %s price accepted", offer.ID)
+		}
+	}
+}

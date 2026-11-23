@@ -58,3 +58,7 @@ The browser suite covers the corrected public-name form, its audit link, unavail
 Fixture screenshots are saved alongside this report. [Business profile correction](screenshots/business-workspace.png), [monitoring outage](screenshots/monitoring-unavailable.png), [mobile dark mode](screenshots/mobile-dark.png).
 
 An isolated OTLP ingestion check also passed using the pinned Alloy and Prometheus containers and repository configs. After Alloy's receiver became ready, the fixture's runtime timestamp, traffic rate, zero-error percentage and 95 ms p95 were queryable in Prometheus. No test ports were published. This verifies the collector path with controlled inputs.
+
+## Admin frontend deployment, 2026-11-23
+
+The admin frontend and branded PWA were promoted independently of the shared API. The first frontend image used commit 95b68978e6f8a9a3f931211c9112d14e355e2f1a. Public HTTPS checks verified the manifest, SVG, ordinary and maskable PNGs, Apple touch icon and service worker against the release source. The admin session endpoint returned 401 without credentials and the public application readiness endpoint returned 200. The earlier hold applies to the full backend/database rollout. The shared production API and catalogue were outside this promotion.

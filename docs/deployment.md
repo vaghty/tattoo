@@ -103,3 +103,18 @@ stored phones. No automated test sends real SMS. Handset receipt is pending.
 For a production candidate, run `scripts/build-release-images.sh <reviewed-commit>` on the build host. It builds the app and admin from Git archives of that exact revision and checks both OCI revision labels. The resulting tags are `vaghty-barbers:<full-sha>` and `vaghty-barbers-admin:<full-sha>`. Record both immutable image IDs before promotion.
 
 On a build host using the configured focker.ir mirror, prefix the candidate build command with `REGISTRY_PREFIX=focker.ir/`. Both Dockerfiles retain their pinned upstream base-image digests.
+
+### HTTP/3 at the Cloudflare edge
+
+In the vaghty.com zone, enable proxying for the web, admin and API DNS records and confirm that the edge certificate covers all three hostnames. Under **Speed → Settings → Protocol Optimization**, turn **HTTP/3 (with QUIC)** on. Cloudflare terminates QUIC at its edge and uses a separate HTTPS connection to the origin. The origin firewall can keep UDP 443 closed for this setup. [Cloudflare HTTP/3 documentation](https://developers.cloudflare.com/speed/optimization/protocol/http3/)
+
+From a client with HTTP/3-enabled curl and outbound UDP 443, check the negotiated protocol:
+
+```sh
+for url in https://vaghty.com/ https://admin.vaghty.com/ https://api.vaghty.com/v1/ready; do
+  curl --http3-only --fail --silent --show-error --max-time 10 --output /dev/null \
+    --write-out '%{http_version} %{http_code} %{url_effective}\n' "$url"
+done
+```
+
+Expect version 3 and status 200 on each endpoint. An Alt-Svc header advertises availability. A successful request forced to HTTP/3 verifies negotiation.

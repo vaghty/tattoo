@@ -125,14 +125,24 @@ func run() error {
 	if auth.Admin != nil {
 		auth.Admin.RuntimeStatus = func(ctx context.Context) any { return ready.check(ctx) }
 	}
-	workers.start(&workers.health.money, auth.Money != nil && auth.Money.Gateway != nil, func(claims, attempts context.Context) { auth.Money.RunWorker(claims, attempts) })
-	workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
-	workers.start(&workers.health.notices, auth.Notices != nil, func(claims, attempts context.Context) { auth.Notices.RunWorker(claims, attempts) })
-	workers.start(&workers.health.jobs, true, func(claims, attempts context.Context) {
-		handlers:=map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob, "offers.tick": (offers.Store{DB: db, Identity: auth.Service}).Tick}
-        if auth.Push!=nil {handlers["notification.push"]=auth.Push.Expand;handlers["notification.push.device"]=auth.Push.Deliver}
-        jobs.RunWorker(claims, attempts, db, handlers)
-	})
+	switch env("APP_WORKERS_ENABLED", "1") {
+	case "1":
+		workers.start(&workers.health.money, auth.Money != nil && auth.Money.Gateway != nil, func(claims, attempts context.Context) { auth.Money.RunWorker(claims, attempts) })
+		workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
+		workers.start(&workers.health.notices, auth.Notices != nil, func(claims, attempts context.Context) { auth.Notices.RunWorker(claims, attempts) })
+		workers.start(&workers.health.jobs, true, func(claims, attempts context.Context) {
+			handlers := map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob, "offers.tick": (offers.Store{DB: db, Identity: auth.Service}).Tick}
+			if auth.Push != nil {
+				handlers["notification.push"] = auth.Push.Expand
+				handlers["notification.push.device"] = auth.Push.Deliver
+			}
+			jobs.RunWorker(claims, attempts, db, handlers)
+		})
+	case "0":
+		// HTTP-only replicas share the primary instance's durable queues.
+	default:
+		return errors.New("APP_WORKERS_ENABLED must be 0 or 1")
+	}
 	server := &http.Server{
 		Addr:              env("ADDR", "0.0.0.0:8080"),
 		Handler:           withStreamLifecycle(workers.claims, routesWithBudget(ready.check, env("STATIC_DIR", "../web/out"), requestLimit, streamLimit, auth)),

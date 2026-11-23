@@ -17,6 +17,9 @@ function installHelp() {
   return "در نوار نشانی یا منوی مرورگر گزینهٔ نصب برنامه را انتخاب کنید. اگر مرورگر نصب را ارائه نمی‌کند، صفحه را برای دسترسی سریع نشانک‌گذاری کنید.";
 }
 
+function installWindow() {
+  return window as Window & { __vaghtyInstall?: InstallEvent };
+}
 export function AdminPWA() {
   const [install, setInstall] = useState<InstallEvent | null>(null),
     [standalone, setStandalone] = useState(false),
@@ -33,17 +36,14 @@ export function AdminPWA() {
           ),
       );
     const updateNetwork = () => setOffline(!navigator.onLine);
-    const early = window as Window & { __vaghtyInstall?: InstallEvent };
-    if (early.__vaghtyInstall) {
-      setInstall(early.__vaghtyInstall);
-      delete early.__vaghtyInstall;
-    }
+    const early = installWindow();
     const prompt = (event: Event) => {
       delete early.__vaghtyInstall;
       event.preventDefault();
       setInstall(event as InstallEvent);
     };
     const installed = () => {
+      delete early.__vaghtyInstall;
       setStandalone(true);
       setInstall(null);
       setHelp(false);
@@ -96,15 +96,17 @@ export function AdminPWA() {
             variant="outline"
             disabled={busy}
             onClick={async () => {
-              if (!install) {
+              const prompt = install ?? installWindow().__vaghtyInstall;
+              if (!prompt) {
                 setHelp((v) => !v);
                 return;
               }
+              delete installWindow().__vaghtyInstall;
               setBusy(true);
               setInstall(null);
               try {
-                await install.prompt();
-                await install.userChoice;
+                await prompt.prompt();
+                await prompt.userChoice;
               } catch {
                 setHelp(true);
               } finally {

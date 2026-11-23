@@ -475,25 +475,65 @@ function Customers() {
     </section>
   );
 }
+function ProGrant({ business }: { business: Workspace }) {
+  const [end, setEnd] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  return <form className="form-stack" onSubmit={async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    setError(null);
+    setMessage("");
+    setBusy(true);
+    try {
+      await saveCommand("/businesses/" + encodeURIComponent(business.id) + "/pro-grants", {
+        ends_at: new Date(end).toISOString(), reason: reason.trim(),
+      });
+      setMessage("دسترسی پرو برای این کسب‌وکار ثبت شد.");
+      setEnd("");
+      setReason("");
+    } catch (cause) {
+      setError(cause);
+    } finally {
+      setBusy(false);
+    }
+  }}>
+    <h3>اعطای دسترسی پرو به {business.document.name}</h3>
+    <label>پایان دسترسی به وقت محلی دستگاه<Input type="datetime-local" required value={end} onChange={e => setEnd(e.target.value)} /></label>
+    <label>دلیل اعطای دسترسی<Input required minLength={8} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+    <Button type="submit" disabled={busy}>ثبت دسترسی پرو</Button>
+    {error ? <ErrorState error={error} /> : null}
+    {message ? <p role="status">{message}</p> : null}
+  </form>;
+}
+
 function Businesses() {
   const [w, setW] = useState<Workspace>(blank),
     [phone, setPhone] = useState(""),
     [reason, setReason] = useState(""),
     [items, setItems] = useState<{ id: string; name: string }[]>([]),
+    [cursor, setCursor] = useState(""),
+    [listing, setListing] = useState(false),
     [agents, setAgents] = useState<Agent[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [message, setMessage] = useState("");
-  async function load() {
+  async function load(after = "") {
+    setListing(true);
     try {
       const [b, a] = await Promise.all([
-        api<{ items: typeof items }>("/businesses?limit=100"),
+        api<{ items: typeof items; next_cursor?: string }>("/businesses?limit=100&cursor=" + encodeURIComponent(after)),
         api<{ items: Agent[] }>("/agents"),
       ]);
-      setItems(b.items);
+      setItems(previous => after ? [...previous, ...b.items] : b.items);
+      setCursor(b.next_cursor || "");
       setAgents(a.items);
     } catch (e) {
       setError(e);
+    } finally {
+      setListing(false);
     }
   }
   function field(
@@ -524,7 +564,7 @@ function Businesses() {
         ساخت پروفایل با شمارهٔ مالک؛ مالک پس از ورود با پیامک، همین اطلاعات را
         می‌بیند.
       </p>
-      <Button variant="outline" onClick={() => void load()}>
+      <Button variant="outline" disabled={listing} onClick={() => void load()}>
         دریافت کسب‌وکارها
       </Button>
       <div className="management-list">
@@ -545,6 +585,8 @@ function Businesses() {
           </button>
         ))}
       </div>
+      {cursor ? <Button variant="outline" disabled={listing} onClick={() => void load(cursor)}>کسب‌وکارهای بیشتر</Button> : null}
+      {w.id ? <ProGrant key={w.id} business={w} /> : null}
       {error ? <ErrorState error={error} /> : null}
       <form
         className="form-stack"

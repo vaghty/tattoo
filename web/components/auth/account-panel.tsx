@@ -13,10 +13,28 @@ import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { notifySession } from '@/lib/api/auth';
 import { RequestError, type Realm } from '@/lib/api/client';
-import type { AuthProfile } from '@/lib/api/contract';
-import { useSession } from './session-provider';
+import type { AuthProfile, ProviderSubscription } from '@/lib/api/contract';
+import { useSession, type SessionAPI } from './session-provider';
 import { useRouter } from 'next/navigation';
 import { AppearanceSettings } from '@/components/ui/appearance-settings';
+
+function AccountPlan({ api }: { api: SessionAPI }) {
+ const [plan, setPlan] = useState<ProviderSubscription | null>(null);
+ const [failed, setFailed] = useState(false);
+ useEffect(() => {
+  const controller = new AbortController();
+  void api.call<ProviderSubscription>('/v1/provider/subscription', {fresh:true,signal:controller.signal})
+   .then(value => { if (!controller.signal.aborted) setPlan(value); })
+   .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+  return () => controller.abort();
+ }, [api]);
+ return <section aria-label="طرح کسب‌وکار">
+  <h2>{plan?.plan === 'pro' ? 'طرح پرو' : plan?.plan === 'basic' ? 'طرح پایهٔ رایگان' : 'اشتراک کسب‌وکار'}</h2>
+  {plan?.plan === 'pro' && plan.pro_until ? <p>پایان دسترسی پرو: <time dateTime={plan.pro_until}>{new Intl.DateTimeFormat('fa-IR', {dateStyle:'long',timeStyle:'short',timeZone:'Asia/Tehran'}).format(new Date(plan.pro_until))}</time> به وقت تهران</p> : null}
+  {failed ? <p>وضعیت طرح دریافت نشد.</p> : null}
+  <Link href="/provider/subscription/">جزئیات اشتراک</Link>
+ </section>;
+}
 
 export default function Account({realm}:{realm:Realm}) {
  const {session,profile,status,suspended,error:sessionError}=useSession(realm);
@@ -65,6 +83,7 @@ export default function Account({realm}:{realm:Realm}) {
   {loading?<Skeleton label="در حال بررسی ورود…" variant="form"/>:null}
   <div className={error?"autosave-toast autosave-error":undefined}><RequestState error={error??sessionError} retry={()=>void load()}/></div>
   {profile&&status==='authenticated'&&!loading?<>
+   {realm==='provider'?<AccountPlan key={profile.id} api={session.api}/>:null}
    {profile.test_mode?<p className="test-notice">محیط آزمایشی محلی — پیامک واقعی ارسال نشده است.</p>:null}
    {sessionError?<Button onClick={()=>void load()}>بررسی اتصال</Button>:null}
    <p>شمارهٔ تأییدشده: <bdi dir="ltr">{profile.phone}</bdi></p>

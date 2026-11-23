@@ -8,6 +8,18 @@ import (
 
 func (a *Admin) registerManagement(mount func(string, string, string, http.HandlerFunc)) {
 	a.registerAgentCommerce(mount)
+	mount("POST", "/businesses/{id}/pro-grants", "businesses.manage", func(w http.ResponseWriter, r *http.Request) {
+		var in staff.ProGrantInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, err := a.Service.GrantPro(r.Context(), adminPrincipal(r), r.Header.Get("Idempotency-Key"), r.PathValue("id"), RequestID(r.Context()), in)
+		if err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
+	})
 	mount("GET", "/management/stats", "businesses.manage", func(w http.ResponseWriter, r *http.Request) {
 		out, e := a.Service.ManagementStats(r.Context(), adminPrincipal(r), RequestID(r.Context()))
 		if e != nil {

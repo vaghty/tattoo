@@ -11,3 +11,5 @@ docker run --rm --network none --cpus 0.5 --memory 384m --user postgres --tmpfs 
 ```
 
 This verifies the archive format and restore of a small synthetic workload. Off-host backup retrieval, actual recovery time and point, escrowed keys, gateway reconciliation, roles, and production-scale disaster recovery still need acceptance. Production data and running services were outside the rehearsal.
+
+Repeated on 2026-11-23 against migration 047 inclusive in network-isolated PostgreSQL 17. Exit 0. The 333,132-byte archive restored with all expected booking, escrow, wallet, catalogue, media and audit assertions satisfied. The CI verify job now runs this rehearsal on each push and pull request.

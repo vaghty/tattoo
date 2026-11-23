@@ -24,6 +24,12 @@ jobs:
           corepack prepare yarn@4.18.0 --activate
       - run: make install
       - run: docker compose -f compose.test.yaml up -d --wait
+      - name: Verify restore of booking deposits and funding allocations
+        run: |
+          docker run --rm --network none --user postgres --tmpfs /tmp:rw,mode=1777 \
+            -v "$PWD/api/migrations:/migrations:ro" \
+            -v "$PWD/docs/launch-2026-11-21/evidence/P0-RESTORE.sh:/rehearse:ro" \
+            --entrypoint sh postgres:17-alpine /rehearse
       - name: Go integration and race tests
         working-directory: api
         env:

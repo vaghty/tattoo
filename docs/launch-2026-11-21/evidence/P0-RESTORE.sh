@@ -30,7 +30,9 @@ pg_restore --list /tmp/fixture.dump >/dev/null
 pg_restore --exit-on-error --single-transaction --no-acl --no-owner -d restored_fixture /tmp/fixture.dump
 for db in source_fixture restored_fixture; do
  psql -XAtq -v ON_ERROR_STOP=1 -d "$db" > "/tmp/$db.check" <<'SQL'
-SELECT count(*),sum(price_rial) FROM subscription_offers;
+SELECT count(*),sum(price_rial) FROM subscription_offers WHERE catalogue_version='basic-2026-11-14-v1';
+SELECT offer_id,plan,paid_months,price_rial,potential_first_purchase_bonus_months FROM subscription_offers WHERE catalogue_version='basic-pro-2026-11-21-v1' ORDER BY offer_id;
+SELECT active_catalogue_version,sales_enabled FROM subscription_controls;
 SELECT count(*),encode(sha256(data),'hex') FROM shop_media JOIN shop_media_profile ON shop_media.business_id=shop_media_profile.business_id AND shop_media.id=avatar_media_id GROUP BY data;
 SELECT count(*) FROM audit_entries WHERE request_id='synthetic';
 SELECT count(*) FROM pg_constraint WHERE NOT convalidated;
@@ -46,6 +48,10 @@ SELECT sum(balance),count(*) FROM money_accounts;
 SQL
 done
 cmp /tmp/source_fixture.check /tmp/restored_fixture.check
+grep -Fxq '4|72600000' /tmp/restored_fixture.check
+grep -Fxq 'basic-free|basic|0|0|0' /tmp/restored_fixture.check
+grep -Fxq 'pro-monthly-v1|pro|1|9900000|0' /tmp/restored_fixture.check
+grep -Fxq 'basic-2026-11-14-v1|f' /tmp/restored_fixture.check
 grep -Fxq 'confirmed|paid|1000000|200000|200000|300000|100000|300000|200000|200000|100000' /tmp/restored_fixture.check
 grep -Eq '^0[|][1-9][0-9]*$' /tmp/restored_fixture.check
 cat /tmp/restored_fixture.check

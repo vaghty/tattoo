@@ -11,3 +11,5 @@ go test -v -count=1 -run 'Test(LaunchCatalogue|BasicOnlyCatalogue|CatalogueMutat
 ```
 
 Exit 0, 3 passed, 0 skipped, package time 0.009 s. Scope is the pure domain contract. PostgreSQL admission, APIs, clients, entitlement enforcement and release activation remain open.
+
+Migration 048 persists both launch offers and retains the four historical terms. Isolated PostgreSQL 17 applied migrations 001–048 and restored a 333,431-byte fixture archive on 2026-11-23. The CI restore script checked both offer IDs, exact prices and periods, zero bonuses, original catalogue aggregate, disabled sales controls and the historical deposit allocation. Exit 0.

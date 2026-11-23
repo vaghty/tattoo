@@ -80,6 +80,11 @@ func (f *fakeGateway) Inquiry(_ context.Context, id string) (ExternalResult, err
 }
 func fixture(t *testing.T) (*Store, int64, int64, string) {
 	t.Helper()
+	return fixtureWithSchema(t, migrations.Apply)
+}
+
+func fixtureWithSchema(t *testing.T, install func(context.Context, *pgxpool.Pool) error) (*Store, int64, int64, string) {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL required")
@@ -89,7 +94,7 @@ func fixture(t *testing.T) (*Store, int64, int64, string) {
 		t.Fatal(e)
 	}
 	t.Cleanup(db.Close)
-	if e = migrations.Apply(context.Background(), db); e != nil {
+	if e = install(context.Background(), db); e != nil {
 		t.Fatal(e)
 	}
 	s := &Store{DB: db, Gateway: &fakeGateway{amounts: map[string]int64{}, outgoing: map[string]int64{}}, Key: bytes.Repeat([]byte{5}, 32), Origin: "https://example.test", PaymentsEnabled: true, RefundsEnabled: true, PayoutsEnabled: true, KYCEnabled: true, SMSEnabled: true}

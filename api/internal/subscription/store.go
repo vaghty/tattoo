@@ -8,9 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
 )
 
@@ -19,9 +17,7 @@ var (
 	ErrConflict = errors.New("subscription.conflict")
 )
 
-// Store is a read/status and nonpayable-order foundation. It has no gateway,
-// capture, first-sale, active-grant, commission or refund write API. Do not expose
-// CreateOrder as checkout before the atomic capture/accounting slice is ready.
+// Store reads historical subscription orders, grants and catalogue facts.
 type Store struct{ DB *pgxpool.Pool }
 
 type OrderSummary struct {
@@ -151,19 +147,11 @@ func (s Store) Owner(ctx context.Context, providerID int64) (OwnerStatus, error)
 		}
 		out.Status, out.AdmissionReason = "inactive", "sales_disabled"
 		var policy PolicyGates
-		var configuredEnabled bool
-		var activeCatalogue string
-		configuredEnabled, activeCatalogue, out.PolicyVersion, policy, err = readControls(ctx, tx)
+		_, _, out.PolicyVersion, policy, err = readControls(ctx, tx)
 		if err != nil {
 			return err
 		}
 		out.PolicyPending = policy.Pending()
-		out.SalesEnabled = configuredEnabled && out.PolicyVersion != "" && policy.MonthActivation && policy.Refund && activeCatalogue == CatalogueVersion
-		if configuredEnabled && (out.PolicyVersion == "" || !policy.MonthActivation || !policy.Refund || activeCatalogue != CatalogueVersion) {
-			out.AdmissionReason = "policy_pending"
-		} else if out.SalesEnabled {
-			out.AdmissionReason = "integration_pending"
-		}
 		// Include only future extensions connected to access effective now.
 		// A disconnected future grant does not imply uninterrupted access.
 		err = tx.QueryRow(ctx, `WITH RECURSIVE at AS MATERIALIZED(SELECT statement_timestamp() AS now), reachable(ends_at) AS (
@@ -253,68 +241,4 @@ func (s Store) Order(ctx context.Context, providerID int64, id string) (OrderRec
 		return err
 	})
 	return out, err
-}
-
-// CreateOrder is internal and intentionally unexposed. It reserves a
-// nonpayable ordinary invoice only after explicit stored admission approval;
-// payment/campaign/first-sale/referral fulfillment remains unimplemented.
-func (s Store) CreateOrder(ctx context.Context, providerID int64, key, offerID string) (postgres.Result, error) {
-	if providerID < 1 {
-		return postgres.Result{}, ErrPurchase
-	}
-	input, err := json.Marshal(struct {
-		OfferID string `json:"offer_id"`
-	}{offerID})
-	if err != nil {
-		return postgres.Result{}, err
-	}
-	result, err := postgres.Execute(ctx, s.DB, postgres.Command{Realm: "provider", ActorID: strconv.FormatInt(providerID, 10), Operation: "subscription.order.prepare", Key: key, Body: input}, func(tx pgx.Tx) (postgres.Result, error) {
-		if err := providerContext(ctx, tx, providerID); err != nil {
-			return postgres.Result{}, err
-		}
-		var businessID string
-		if err := tx.QueryRow(ctx, `SELECT id FROM businesses WHERE owner_id=$1 FOR UPDATE`, providerID).Scan(&businessID); errors.Is(err, pgx.ErrNoRows) {
-			return postgres.Result{}, ErrMissing
-		} else if err != nil {
-			return postgres.Result{}, err
-		}
-		enabled, catalogue, policyVersion, policy, err := readControls(ctx, tx)
-		if err != nil {
-			return postgres.Result{}, err
-		}
-		if !enabled {
-			return postgres.Result{}, ErrDisabled
-		}
-		if policyVersion == "" || !policy.MonthActivation || !policy.Refund {
-			return postgres.Result{}, ErrPolicyPending
-		}
-		purchase, err := NewPurchase(identity.NewID("sub"), businessID, providerID, offerID, enabled, policy)
-		if err != nil {
-			return postgres.Result{}, err
-		}
-		if catalogue != purchase.Offer.CatalogueVersion {
-			return postgres.Result{}, ErrOffer
-		}
-		offer, err := json.Marshal(purchase.Offer)
-		if err != nil {
-			return postgres.Result{}, err
-		}
-		if _, err = tx.Exec(ctx, `INSERT INTO subscription_orders(id,business_id,provider_id,catalogue_version,offer_id,offer_snapshot,price_rial,policy_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, purchase.ID, businessID, providerID, purchase.Offer.CatalogueVersion, offerID, offer, int64(purchase.Offer.PriceRial), policyVersion); err != nil {
-			return postgres.Result{}, err
-		}
-		order, err := readOrder(ctx, tx, providerID, purchase.ID)
-		if err != nil {
-			return postgres.Result{}, err
-		}
-		if _, err = tx.Exec(ctx, `INSERT INTO audit_entries(realm,actor_id,action,resource_id,reason,request_id) VALUES('provider',$1,'subscription.order.prepare',$2,'Prepared nonpayable subscription order',$3)`, strconv.FormatInt(providerID, 10), purchase.ID, key); err != nil {
-			return postgres.Result{}, err
-		}
-		body, err := json.Marshal(order)
-		return postgres.Result{Status: 200, Body: body}, err
-	})
-	var constraint *pgconn.PgError
-	if errors.As(err, &constraint) && constraint.Code == "23505" {
-		return result, ErrConflict
-	}
-	return result, err
 }

@@ -4,45 +4,28 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
 
-func TestPublicPlansNeverAdvertiseActiveSalesOrPro(t *testing.T) {
+func TestPublicPlansShowTwoLaunchTermsWithSalesClosed(t *testing.T) {
 	mux := http.NewServeMux()
 	RegisterPlans(mux)
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/public/plans", nil))
-	var result struct {
-		Sales bool `json:"sales_enabled"`
-		Terms []struct {
-			Plan   string `json:"plan"`
-			Months int    `json:"paid_months"`
-			Price  string `json:"price_rial"`
-		} `json:"terms"`
-		Promotion struct {
-			Status string `json:"status"`
-		} `json:"promotion"`
-		Pro struct {
-			Purchasable bool `json:"purchasable"`
-		} `json:"pro"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+	var got map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || result.Sales || result.Pro.Purchasable || result.Promotion.Status != "pending_policy" || w.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("unsafe catalogue response: %s", w.Body.String())
+	want := map[string]any{
+		"catalogue_version": "basic-pro-2026-11-21-v1",
+		"sales_enabled":     false,
+		"terms": []any{
+			map[string]any{"id": "basic-free", "plan": "basic", "paid_months": float64(0), "price_rial": "0"},
+			map[string]any{"id": "pro-monthly-v1", "plan": "pro", "paid_months": float64(1), "price_rial": "9900000"},
+		},
 	}
-	prices := map[int]string{1: "3300000", 3: "9900000", 6: "19800000", 12: "39600000"}
-	if len(result.Terms) != len(prices) {
-		t.Fatal("missing or unexpected terms")
-	}
-	for _, term := range result.Terms {
-		if term.Plan != "basic" || prices[term.Months] != term.Price {
-			t.Fatalf("unexpected term: %+v", term)
-		}
-		delete(prices, term.Months)
-	}
-	if len(prices) != 0 {
-		t.Fatal("duplicate catalogue term")
+	if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" || !reflect.DeepEqual(got, want) {
+		t.Fatalf("unexpected public plans: status=%d body=%s", w.Code, w.Body.String())
 	}
 }

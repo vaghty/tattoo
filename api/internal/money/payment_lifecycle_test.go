@@ -15,11 +15,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/migrations"
 )
 
 // Worker timing tests own a fresh schema so unrelated fixture backlogs cannot
 // change their scheduling or be processed by this test's synthetic gateway.
 func paymentLifecycleFixture(t *testing.T) (*Store, int64, int64, string) {
+	t.Helper()
+	return isolatedPaymentFixture(t, migrations.Apply)
+}
+
+func isolatedPaymentFixture(t *testing.T, install func(context.Context, *pgxpool.Pool) error) (*Store, int64, int64, string) {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -37,7 +43,7 @@ func paymentLifecycleFixture(t *testing.T) (*Store, int64, int64, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		cleanup, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		if _, err := base.Exec(cleanup, "DROP SCHEMA "+schema+" CASCADE"); err != nil {
 			t.Error(err)
@@ -51,7 +57,7 @@ func paymentLifecycleFixture(t *testing.T) (*Store, int64, int64, string) {
 	query.Set("search_path", schema)
 	parsed.RawQuery = query.Encode()
 	t.Setenv("TEST_DATABASE_URL", parsed.String())
-	s, customer, provider, business := fixture(t)
+	s, customer, provider, business := fixtureWithSchema(t, install)
 	var actualSchema string
 	if err = s.DB.QueryRow(ctx, `SELECT current_schema()`).Scan(&actualSchema); err != nil || actualSchema != schemaName {
 		t.Fatalf("lifecycle fixture did not select its isolated schema: %v", err)

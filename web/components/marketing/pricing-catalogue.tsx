@@ -6,7 +6,6 @@ import type { PublicPlans } from '@/lib/api/contract';
 import { money } from '@/lib/money-format';
 import { LoadingPanel } from '@/components/ui/loading';
 import { RequestState } from '@/components/ui/request-state';
-import { MarketingButton } from './action';
 
 export function PricingCatalogue() {
   const [api] = useState(createClient);
@@ -21,11 +20,12 @@ export function PricingCatalogue() {
     void api.request<PublicPlans>('/v1/public/plans', { signal: controller.signal }).then(result => {
       if (controller.signal.aborted) return;
       const terms = result?.terms;
-      if (!result?.catalogue_version || result.sales_enabled !== false || !Array.isArray(terms) || terms.length !== 4
-        || terms.some(term => term?.plan !== 'basic' || typeof term.id !== 'string' || !term.id || ![1, 3, 6, 12].includes(term.paid_months) || typeof term.price_rial !== 'string' || !/^[1-9][0-9]*$/.test(term.price_rial))
-        || new Set(terms.map(term => term.id)).size !== 4 || new Set(terms.map(term => term.paid_months)).size !== 4
-        || result.promotion?.status !== 'pending_policy' || result.promotion.matching_months !== true
-        || result.pro?.status !== 'future' || result.pro.purchasable !== false) {
+      const basic = Array.isArray(terms) && terms.find(term => term?.id === 'basic-free');
+      const pro = Array.isArray(terms) && terms.find(term => term?.id === 'pro-monthly-v1');
+      if (result?.catalogue_version !== 'basic-pro-2026-11-21-v1' || result.sales_enabled !== false
+        || !Array.isArray(terms) || terms.length !== 2
+        || !basic || basic.plan !== 'basic' || basic.paid_months !== 0 || basic.price_rial !== '0'
+        || !pro || pro.plan !== 'pro' || pro.paid_months !== 1 || pro.price_rial !== '9900000') {
         throw new Error('تعرفه‌ها دریافت نشدند. دوباره تلاش کن.');
       }
       setCatalogue({ ...result, terms: [...terms].sort((a, b) => a.paid_months - b.paid_months) });
@@ -36,19 +36,14 @@ export function PricingCatalogue() {
   }, [api, attempt]);
 
   return <section className="mkt-catalogue" aria-labelledby="basic-terms-title" aria-busy={loading}>
-    <div className="mkt-catalogue-heading"><h2 id="basic-terms-title">چهار دورهٔ اشتراک پایه</h2><p>مبلغ هر کارت، هزینهٔ کامل همان دوره است.</p></div>
-    {loading ? <LoadingPanel label="در حال دریافت تعرفه‌های اشتراک…" minHeight={240}/> : error ? <RequestState error={error} retry={() => setAttempt(value => value + 1)}/> : catalogue ? <>
-      <p className="mkt-purchase-status" id="subscription-sales-status">خرید آنلاین اشتراک در این صفحه هنوز فعال نیست. این تعرفه‌ها برای آشنایی با دوره‌ها هستند و پرداختی از این صفحه انجام نمی‌شود.</p>
-      <div className="mkt-pricing-grid">
-        {catalogue.terms.map(term => <article className="mkt-plan mkt-term" key={term.id} aria-labelledby={'term-' + term.id}>
-          <h3 id={'term-' + term.id}>{term.paid_months.toLocaleString('fa-IR')} ماه اشتراک پایه</h3>
-          <p className="mkt-term-price"><bdi>{money(term.price_rial)}</bdi></p>
-          <p className="mkt-term-period">برای {term.paid_months.toLocaleString('fa-IR')} ماه خریداری‌شده</p>
-          <p className="mkt-term-bonus">در طرح آغازین پیشنهادی: {term.paid_months.toLocaleString('fa-IR')} ماه هدیه</p>
-          <MarketingButton disabled aria-describedby="subscription-sales-status launch-gift-status">خرید هنوز فعال نیست</MarketingButton>
-        </article>)}
-      </div>
-      <aside className="mkt-launch-note" id="launch-gift-status" aria-labelledby="launch-gift-title"><h3 id="launch-gift-title">هدیهٔ آغازین؛ هنوز فعال نیست</h3><p>در طرح پیشنهادی، خریدهای واجد شرایط به تعداد ماه‌های خریداری‌شده، ماه هدیه می‌گیرند. تاریخ شروع و پایان، شرایط شمول و زمان فعال‌شدن هنوز اعلام نشده‌اند. این هدیه در حال حاضر قابل دریافت نیست.</p></aside>
-    </> : null}
+    <div className="mkt-catalogue-heading"><h2 id="basic-terms-title">مقایسهٔ طرح‌ها</h2></div>
+    {loading ? <LoadingPanel label="در حال دریافت تعرفه‌های اشتراک…" minHeight={240}/> : error ? <RequestState error={error} retry={() => setAttempt(value => value + 1)}/> : catalogue ? <div className="mkt-pricing-grid">
+      {catalogue.terms.map(term => <article className="mkt-plan mkt-term" key={term.id}>
+        <h3>{term.plan === 'basic' ? 'پایه' : 'پرو'}</h3>
+        <p className="mkt-term-price">{term.plan === 'basic' ? 'رایگان' : <><bdi>{money(term.price_rial)}</bdi> در ماه</>}</p>
+        <p>{term.plan === 'basic' ? 'بدون محدودیت زمانی. صفحهٔ کسب‌وکار، تقویم، مشتری‌ها و رزرو بدون بیعانه؛ هزینهٔ خدمت در محل پرداخت می‌شود.' : 'امکانات پایه به همراه امکان دریافت بیعانهٔ آنلاین برای کسب‌وکارهای واجد شرایط. خرید آنلاین پرو فعلاً فعال نیست.'}</p>
+        <a className="mkt-text-link" href={term.plan === 'basic' ? '/provider/setup/' : '/provider/subscription/'}>{term.plan === 'basic' ? 'راه‌اندازی کسب‌وکار' : 'مشاهدهٔ وضعیت ارتقا به پرو'}</a>
+      </article>)}
+    </div> : null}
   </section>;
 }

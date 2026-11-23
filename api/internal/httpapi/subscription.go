@@ -7,7 +7,7 @@ import (
 )
 
 // RegisterSubscription exposes owner-scoped access and invoice history.
-// Checkout mutations are mounted with the payment routes and require approved controls.
+// Existing grants and receipts remain readable with checkout closed.
 func (a Auth) RegisterSubscription(mux *http.ServeMux) {
 	if a.Shop == nil || a.Service == nil {
 		return
@@ -23,10 +23,6 @@ func (a Auth) RegisterSubscription(mux *http.ServeMux) {
 		if err != nil {
 			Fail(w, r, http.StatusServiceUnavailable, "subscription.unavailable", "وضعیت اشتراک موقتاً در دسترس نیست. دوباره تلاش کنید.")
 			return
-		}
-		if status.SalesEnabled && a.Money != nil && a.Money.PaymentsEnabled {
-			status.CheckoutEnabled = true
-			status.AdmissionReason = "ready"
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		JSON(w, http.StatusOK, status)

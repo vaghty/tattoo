@@ -17,17 +17,16 @@ func RegisterPlans(mux *http.ServeMux) {
 			PaidMonths int               `json:"paid_months"`
 			Price      subscription.Rial `json:"price_rial"`
 		}
-		terms := make([]term, 0, 4)
-		for _, offer := range subscription.Catalogue() {
+		offers := subscription.LaunchCatalogue()
+		terms := make([]term, 0, len(offers))
+		for _, offer := range offers {
 			terms = append(terms, term{offer.ID, offer.Plan, offer.PaidMonths, offer.PriceRial})
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		JSON(w, http.StatusOK, map[string]any{
-			"catalogue_version": subscription.CatalogueVersion,
+			"catalogue_version": subscription.LaunchCatalogueVersion,
 			"sales_enabled":     false,
 			"terms":             terms,
-			"promotion":         map[string]any{"status": "pending_policy", "matching_months": true},
-			"pro":               map[string]any{"status": "future", "purchasable": false},
 		})
 	})
 }

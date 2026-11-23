@@ -53,22 +53,19 @@ test('anonymous interest preserves the plan through login without registering it
   await exported(page); await anonymous(page); const writes: string[] = [];
   page.on('request', request => { if (request.method() !== 'GET' && request.url().includes('/plan-interest')) writes.push(request.url()); });
   await page.goto('/pricing/?plan=pro');
-  await expect(page.locator('#pro').getByRole('link', { name: 'ورود برای ثبت علاقه‌مندی' })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3Dpro');
-  await expect(page.locator('#enterprise').getByRole('link', { name: 'ورود برای ثبت علاقه‌مندی' })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3Denterprise');
+  for (const plan of ['pro', 'enterprise']) {
+    const legacy = page.locator('#' + plan);
+    await legacy.locator('summary').click();
+    await expect(legacy.getByRole('link', { name: 'ورود برای مدیریت علاقه‌مندی' })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3D' + plan);
+  }
   expect(writes).toEqual([]);
-  await expect(page.locator('main')).toContainText('اجازهٔ ارسال پیامک تبلیغاتی عمومی نیست');
-  await expect(page.locator('main')).not.toContainText('username.vaghty.com');
-});
-
-test('subdomain promise is shown only when trusted site capability is present', async ({ page }) => {
-  await exported(page, true); await anonymous(page); await page.goto('/pricing/');
-  await expect(page.locator('main')).toContainText('username.vaghty.com');
 });
 
 async function interestFixture(page: Page, loseFirstResponse = false) {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }));
   await page.context().addCookies([{ name: 'provider_csrf', value: 'fixture-csrf', domain: '127.0.0.1', path: '/' }]);
   let actor = 'provider-a', lost = false;
-  const states: Record<string, Record<string, boolean>> = { 'provider-a': { pro: false, enterprise: false }, 'provider-b': { pro: false, enterprise: false } };
+  const states: Record<string, Record<string, boolean>> = { 'provider-a': { pro: true, enterprise: false }, 'provider-b': { pro: false, enterprise: false } };
   const attempts: { plan: string; interested: boolean; key: string; csrf: string }[] = [];
   await page.route('**/v1/**', async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
@@ -89,26 +86,24 @@ async function interestFixture(page: Page, loseFirstResponse = false) {
 test('interest requires an explicit click and supports withdrawal and account isolation', async ({ page }) => {
   await exported(page); const fixture = await interestFixture(page); await page.goto('/pricing/?plan=pro');
   const pro = page.locator('#pro');
-  await expect(pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true })).toBeEnabled(); expect(fixture.attempts).toHaveLength(0);
-  await expect(pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true })).toBeFocused();
-  await pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true }).click();
-  await expect(pro.getByRole('status')).toContainText('علاقه‌مندی‌ات ثبت شد'); expect(fixture.attempts).toHaveLength(1);
-  expect(fixture.attempts[0].csrf).toBe('fixture-csrf'); expect(fixture.attempts[0].key).toBeTruthy();
-  await page.reload(); await expect(pro.getByRole('button', { name: 'لغو علاقه‌مندی' })).toBeVisible();
-  await pro.getByRole('button', { name: 'لغو علاقه‌مندی' }).click(); await expect(pro.getByRole('status')).toContainText('لغو شد');
-  expect(fixture.attempts[1].key).not.toBe(fixture.attempts[0].key);
-  await pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true }).click(); await expect(pro.getByRole('button', { name: 'لغو علاقه‌مندی' })).toBeVisible();
+  const withdraw = pro.getByRole('button', { name: 'لغو علاقه‌مندی', exact: true });
+  await expect(withdraw).toBeFocused();
+  expect(fixture.attempts).toHaveLength(0);
+  await withdraw.click();
+  await expect(pro.getByRole('status')).toContainText('لغو شد');
+  expect(fixture.attempts[0]).toMatchObject({ interested: false, csrf: 'fixture-csrf' });
+  expect(fixture.attempts[0].key).toBeTruthy();
   fixture.switchActor(); await page.evaluate(() => window.dispatchEvent(new CustomEvent('barbers-session', { detail: { realm: 'provider' } })));
-  await expect(pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true })).toBeEnabled();
-  expect(fixture.attempts).toHaveLength(3);
+  await expect(pro).toContainText('علاقه‌مندی فعالی برای این طرح نداری');
+  expect(fixture.attempts).toHaveLength(1);
 });
 
 test('an uncertain interest save retries its original key and desired value', async ({ page }) => {
-  await exported(page); const fixture = await interestFixture(page, true); await page.goto('/pricing/');
-  const pro = page.locator('#pro'); await pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true }).click();
+  await exported(page); const fixture = await interestFixture(page, true); await page.goto('/pricing/?plan=pro');
+  const pro = page.locator('#pro'); await pro.getByRole('button', { name: 'لغو علاقه‌مندی', exact: true }).click();
   await expect(pro.getByRole('alert')).toContainText('نتیجهٔ درخواست روشن نیست');
   await pro.getByRole('button', { name: 'بررسی نتیجهٔ درخواست' }).click();
-  await expect(pro.getByRole('button', { name: 'لغو علاقه‌مندی' })).toBeVisible();
+  await expect(pro.getByRole('status')).toContainText('لغو شد');
   expect(fixture.attempts).toHaveLength(2); expect(fixture.attempts[1]).toEqual(fixture.attempts[0]);
 });
 

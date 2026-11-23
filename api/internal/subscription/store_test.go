@@ -2,15 +2,11 @@ package subscription
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
-	"sort"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/testfixture"
 	"vaghty.com/barbers/migrations"
 )
 
@@ -34,7 +31,7 @@ type subscriptionFixture struct {
 
 // Every persistence test owns its schema and nonowner SQL role. It neither
 // truncates shared tables nor starts a server, gateway, worker, or SMS sender.
-func subscriptionDB(t *testing.T, upgrade bool) *subscriptionFixture {
+func subscriptionDB(t *testing.T, upgrade, historical bool) *subscriptionFixture {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -92,17 +89,21 @@ func subscriptionDB(t *testing.T, upgrade bool) *subscriptionFixture {
 	var legacyID, legacyBefore string
 	prior := map[string]string{}
 	if upgrade {
-		prior = installBeforeSubscription(t, f.admin)
+		prior = testfixture.InstallBefore(t, f.admin, "044_")
 		_, legacyID = insertSubscriptionBusiness(t, f.admin)
 		if err = f.admin.QueryRow(ctx, `SELECT to_jsonb(b)::text FROM businesses b WHERE id=$1`, legacyID).Scan(&legacyBefore); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err = migrations.Apply(ctx, f.admin); err != nil {
-		t.Fatal(err)
-	}
-	if err = migrations.Check(ctx, f.admin); err != nil {
-		t.Fatal(err)
+	if historical {
+		testfixture.InstallBefore(t, f.admin, "047_")
+	} else {
+		if err = migrations.Apply(ctx, f.admin); err != nil {
+			t.Fatal(err)
+		}
+		if err = migrations.Check(ctx, f.admin); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if upgrade {
 		var after string
@@ -116,8 +117,10 @@ func subscriptionDB(t *testing.T, upgrade bool) *subscriptionFixture {
 			}
 		}
 	}
-	if err = migrations.Apply(ctx, f.admin); err != nil {
-		t.Fatal("migration replay failed", err)
+	if !historical {
+		if err = migrations.Apply(ctx, f.admin); err != nil {
+			t.Fatal("migration replay failed", err)
+		}
 	}
 	for i := range f.owners {
 		f.owners[i], f.business[i] = insertSubscriptionBusiness(t, f.admin)
@@ -152,44 +155,6 @@ func subscriptionDB(t *testing.T, upgrade bool) *subscriptionFixture {
 	}
 	f.store = Store{DB: f.runtime}
 	return f
-}
-
-func installBeforeSubscription(t *testing.T, db *pgxpool.Pool) map[string]string {
-	t.Helper()
-	entries, err := os.ReadDir(filepath.Join("..", "..", "migrations"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
-	prior := map[string]string{}
-	for _, entry := range entries {
-		name := entry.Name()
-		if !strings.HasSuffix(name, ".sql") || name >= "044_" {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join("..", "..", "migrations", name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		checksum := fmt.Sprintf("%x", sha256.Sum256(body))
-		ctx := context.Background()
-		tx, err := db.Begin(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err = tx.Exec(ctx, string(body)); err == nil {
-			_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(name,checksum) VALUES($1,$2)`, name, checksum)
-		}
-		if err != nil {
-			_ = tx.Rollback(ctx)
-			t.Fatalf("baseline migration %s: %v", name, err)
-		}
-		if err = tx.Commit(ctx); err != nil {
-			t.Fatal(err)
-		}
-		prior[name] = checksum
-	}
-	return prior
 }
 
 func insertSubscriptionBusiness(t *testing.T, db *pgxpool.Pool) (int64, string) {
@@ -253,7 +218,7 @@ func subscriptionPGCode(err error) string {
 func TestSubscriptionFreshAndUpgradeRemainDisabled(t *testing.T) {
 	for _, upgrade := range []bool{false, true} {
 		t.Run(fmt.Sprintf("upgrade=%t", upgrade), func(t *testing.T) {
-			f := subscriptionDB(t, upgrade)
+			f := subscriptionDB(t, upgrade, false)
 			ctx := context.Background()
 			offers, err := f.store.Catalogue(ctx)
 			if err != nil || len(offers) != 4 {
@@ -273,7 +238,7 @@ func TestSubscriptionFreshAndUpgradeRemainDisabled(t *testing.T) {
 			if err = f.admin.QueryRow(ctx, `SELECT (SELECT count(*) FROM subscription_orders),(SELECT count(*) FROM subscription_first_sales),(SELECT count(*) FROM subscription_grants)`).Scan(&counts[0], &counts[1], &counts[2]); err != nil || counts != [3]int{} {
 				t.Fatalf("migration invented commercial/access facts: %v, %v", counts, err)
 			}
-			if _, err = f.store.CreateOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m"); !errors.Is(err, ErrDisabled) {
+			if _, err = f.store.prepareHistoricalOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m"); !errors.Is(err, ErrDisabled) {
 				t.Fatalf("default-off admission succeeded: %v", err)
 			}
 			if _, err = f.admin.Exec(ctx, `UPDATE subscription_offers SET price_rial=10 WHERE offer_id='basic-1m'`); err == nil {
@@ -291,13 +256,17 @@ func TestSubscriptionFreshAndUpgradeRemainDisabled(t *testing.T) {
 }
 
 func TestSubscriptionOrderAdmissionSnapshotsAndReplay(t *testing.T) {
-	f := subscriptionDB(t, false)
+	f := subscriptionDB(t, false, true)
 	ctx := context.Background()
 	approveSubscriptionPolicy(t, f, PolicyGates{MonthActivation: true}, true)
-	if _, err := f.store.CreateOrder(ctx, f.owners[0], identity.NewID("key"), "basic-3m"); !errors.Is(err, ErrPolicyPending) {
+	if _, err := f.store.prepareHistoricalOrder(ctx, f.owners[0], identity.NewID("key"), "basic-3m"); !errors.Is(err, ErrPolicyPending) {
 		t.Fatalf("unapproved refund terms admitted an order: %v", err)
 	}
 	policy := approveSubscriptionPolicy(t, f, PolicyGates{MonthActivation: true, Refund: true}, true)
+	status, err := f.store.Owner(ctx, f.owners[0])
+	if err != nil || status.SalesEnabled || status.CheckoutEnabled || status.AdmissionReason != "sales_disabled" {
+		t.Fatalf("historical controls reopened sales: %+v, %v", status, err)
+	}
 	if _, err := f.admin.Exec(ctx, `UPDATE subscription_policy_versions SET approved_gates=jsonb_set(approved_gates,'{refund}','false') WHERE id=$1`, policy); err == nil {
 		t.Fatal("an approved policy revision was rewritten")
 	}
@@ -309,20 +278,20 @@ func TestSubscriptionOrderAdmissionSnapshotsAndReplay(t *testing.T) {
 		t.Fatal("unknown policy gate was accepted as approval")
 	}
 	key := identity.NewID("key")
-	result, err := f.store.CreateOrder(ctx, f.owners[0], key, "basic-3m")
+	result, err := f.store.prepareHistoricalOrder(ctx, f.owners[0], key, "basic-3m")
 	first := decodeSubscriptionOrder(t, result, err)
 	if first.ID == "" || first.BusinessID != f.business[0] || first.ProviderID != f.owners[0] || first.Offer.PriceRial != 9900000 || first.GrantedBonusMonths != 0 || first.Campaign != (CampaignSnapshot{}) || !first.FirstSaleCandidate || first.PolicyVersion != policy || first.State != AwaitingPayment {
 		t.Fatalf("nonpayable ordinary order did not freeze authoritative facts: %+v", first)
 	}
-	result, err = f.store.CreateOrder(ctx, f.owners[0], key, "basic-3m")
+	result, err = f.store.prepareHistoricalOrder(ctx, f.owners[0], key, "basic-3m")
 	replay := decodeSubscriptionOrder(t, result, err)
 	if replay.ID != first.ID || replay.Version != first.Version || !replay.CreatedAt.Equal(first.CreatedAt) || replay.Offer != first.Offer {
 		t.Fatalf("idempotent replay created or repriced an invoice: %+v -> %+v", first, replay)
 	}
-	if _, err := f.store.CreateOrder(ctx, f.owners[0], key, "basic-6m"); !errors.Is(err, postgres.ErrKeyReused) {
+	if _, err := f.store.prepareHistoricalOrder(ctx, f.owners[0], key, "basic-6m"); !errors.Is(err, postgres.ErrKeyReused) {
 		t.Fatalf("same command key accepted another offer: %v", err)
 	}
-	if _, err := f.store.CreateOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m"); !errors.Is(err, ErrConflict) {
+	if _, err := f.store.prepareHistoricalOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("parallel unresolved first order bypassed the business slot: %v", err)
 	}
 	snapshot, err := json.Marshal(first.Offer)
@@ -356,13 +325,13 @@ func TestSubscriptionOrderAdmissionSnapshotsAndReplay(t *testing.T) {
 	if _, err = f.admin.Exec(ctx, `UPDATE subscription_orders SET state='review' WHERE id=$1`, first.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.store.CreateOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m"); !errors.Is(err, ErrConflict) {
+	if _, err = f.store.prepareHistoricalOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("unknown payment outcome released first eligibility: %v", err)
 	}
 	if _, err = f.admin.Exec(ctx, `UPDATE subscription_orders SET state='failed' WHERE id=$1`, first.ID); err != nil {
 		t.Fatal(err)
 	}
-	result, err = f.store.CreateOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m")
+	result, err = f.store.prepareHistoricalOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m")
 	next := decodeSubscriptionOrder(t, result, err)
 	if next.ID == first.ID || !next.FirstSaleCandidate {
 		t.Fatalf("definitive failure reused old identity or failed to release admission: %+v", next)
@@ -372,7 +341,7 @@ func TestSubscriptionOrderAdmissionSnapshotsAndReplay(t *testing.T) {
 	outcomes := make(chan error, 2)
 	for _, offerID := range []string{"basic-1m", "basic-3m"} {
 		go func(offerID string) {
-			_, err := f.store.CreateOrder(ctx, f.owners[1], identity.NewID("key"), offerID)
+			_, err := f.store.prepareHistoricalOrder(ctx, f.owners[1], identity.NewID("key"), offerID)
 			outcomes <- err
 		}(offerID)
 	}
@@ -394,12 +363,12 @@ func TestSubscriptionOrderAdmissionSnapshotsAndReplay(t *testing.T) {
 }
 
 func TestSubscriptionOwnerReadsAndRLSFailClosed(t *testing.T) {
-	f := subscriptionDB(t, false)
+	f := subscriptionDB(t, false, true)
 	ctx := context.Background()
 	approveSubscriptionPolicy(t, f, PolicyGates{MonthActivation: true, Refund: true}, true)
 	var orders [2]OrderRecord
 	for i := range f.owners {
-		result, err := f.store.CreateOrder(ctx, f.owners[i], identity.NewID("key"), "basic-1m")
+		result, err := f.store.prepareHistoricalOrder(ctx, f.owners[i], identity.NewID("key"), "basic-1m")
 		orders[i] = decodeSubscriptionOrder(t, result, err)
 	}
 	for i := range f.owners {
@@ -448,7 +417,7 @@ func insertExplicitGrant(t *testing.T, f *subscriptionFixture, business, policy 
 }
 
 func TestSubscriptionGrantProvenanceAndDatabaseTime(t *testing.T) {
-	f := subscriptionDB(t, false)
+	f := subscriptionDB(t, false, true)
 	ctx := context.Background()
 	policy := approveSubscriptionPolicy(t, f, PolicyGates{MonthActivation: true, Refund: true, Transition: true}, true)
 	var now time.Time
@@ -502,7 +471,7 @@ func TestSubscriptionGrantProvenanceAndDatabaseTime(t *testing.T) {
 			t.Fatalf("manual grant lost explicit provenance or invented monthly units: %+v", invalid)
 		}
 	}
-	result, err := f.store.CreateOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m")
+	result, err := f.store.prepareHistoricalOrder(ctx, f.owners[0], identity.NewID("key"), "basic-1m")
 	order := decodeSubscriptionOrder(t, result, err)
 	_, err = f.admin.Exec(ctx, `INSERT INTO subscription_grants(id,business_id,source_order_id,source_kind,source_reference,months,policy_version,state,starts_at,ends_at,anchor_at,reason,recorded_by) VALUES($1,$2,$3,'paid',$4,1,$5,'active',$6,$7,$6,'Uncaptured order must not grant','fixture:operator')`, identity.NewID("grant"), f.business[0], order.ID, identity.NewID("reason"), policy, now, firstEnd)
 	if err == nil {
@@ -511,7 +480,7 @@ func TestSubscriptionGrantProvenanceAndDatabaseTime(t *testing.T) {
 }
 
 func TestSubscriptionOrderGuardIgnoresTemporaryPolicyShadows(t *testing.T) {
-	f := subscriptionDB(t, false)
+	f := subscriptionDB(t, false, true)
 	ctx := context.Background()
 	// The real recorded policy deliberately leaves refunds unapproved, even
 	// though the control switch is on. Temporary relations must not replace it.
@@ -564,7 +533,7 @@ func TestSubscriptionOrderGuardIgnoresTemporaryPolicyShadows(t *testing.T) {
 }
 
 func TestSubscriptionEvidenceRejectsInfinitePolicyAndGrantDates(t *testing.T) {
-	f := subscriptionDB(t, false)
+	f := subscriptionDB(t, false, true)
 	ctx := context.Background()
 	var now time.Time
 	if err := f.admin.QueryRow(ctx, `SELECT statement_timestamp()`).Scan(&now); err != nil {
@@ -595,7 +564,7 @@ func TestSubscriptionEvidenceRejectsInfinitePolicyAndGrantDates(t *testing.T) {
 }
 
 func TestSubscriptionCampaignAdmissionUsesActualDatabaseWindow(t *testing.T) {
-	f := subscriptionDB(t, false)
+	f := subscriptionDB(t, false, true)
 	ctx := context.Background()
 	var now time.Time
 	if err := f.admin.QueryRow(ctx, `SELECT statement_timestamp()`).Scan(&now); err != nil {
@@ -660,4 +629,66 @@ func TestSubscriptionCampaignAdmissionUsesActualDatabaseWindow(t *testing.T) {
 	if err := f.admin.QueryRow(ctx, `SELECT count(*) FROM subscription_orders`).Scan(&orders); err != nil || orders != 0 {
 		t.Fatalf("campaign acceptance fixture persisted an order: %d, %v", orders, err)
 	}
+}
+
+// Reconstruct historical nonpayable orders for schema and invoice tests.
+func (s Store) prepareHistoricalOrder(ctx context.Context, providerID int64, key, offerID string) (postgres.Result, error) {
+	if providerID < 1 {
+		return postgres.Result{}, ErrPurchase
+	}
+	input, err := json.Marshal(struct {
+		OfferID string `json:"offer_id"`
+	}{offerID})
+	if err != nil {
+		return postgres.Result{}, err
+	}
+	result, err := postgres.Execute(ctx, s.DB, postgres.Command{Realm: "provider", ActorID: strconv.FormatInt(providerID, 10), Operation: "subscription.order.prepare", Key: key, Body: input}, func(tx pgx.Tx) (postgres.Result, error) {
+		if err := providerContext(ctx, tx, providerID); err != nil {
+			return postgres.Result{}, err
+		}
+		var businessID string
+		if err := tx.QueryRow(ctx, `SELECT id FROM businesses WHERE owner_id=$1 FOR UPDATE`, providerID).Scan(&businessID); errors.Is(err, pgx.ErrNoRows) {
+			return postgres.Result{}, ErrMissing
+		} else if err != nil {
+			return postgres.Result{}, err
+		}
+		enabled, catalogue, policyVersion, policy, err := readControls(ctx, tx)
+		if err != nil {
+			return postgres.Result{}, err
+		}
+		if !enabled {
+			return postgres.Result{}, ErrDisabled
+		}
+		if policyVersion == "" || !policy.MonthActivation || !policy.Refund {
+			return postgres.Result{}, ErrPolicyPending
+		}
+		purchase, err := NewPurchase(identity.NewID("sub"), businessID, providerID, offerID, enabled, policy)
+		if err != nil {
+			return postgres.Result{}, err
+		}
+		if catalogue != purchase.Offer.CatalogueVersion {
+			return postgres.Result{}, ErrOffer
+		}
+		offer, err := json.Marshal(purchase.Offer)
+		if err != nil {
+			return postgres.Result{}, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO subscription_orders(id,business_id,provider_id,catalogue_version,offer_id,offer_snapshot,price_rial,policy_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, purchase.ID, businessID, providerID, purchase.Offer.CatalogueVersion, offerID, offer, int64(purchase.Offer.PriceRial), policyVersion); err != nil {
+			return postgres.Result{}, err
+		}
+		order, err := readOrder(ctx, tx, providerID, purchase.ID)
+		if err != nil {
+			return postgres.Result{}, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO audit_entries(realm,actor_id,action,resource_id,reason,request_id) VALUES('provider',$1,'subscription.order.prepare',$2,'Prepared nonpayable subscription order',$3)`, strconv.FormatInt(providerID, 10), purchase.ID, key); err != nil {
+			return postgres.Result{}, err
+		}
+		body, err := json.Marshal(order)
+		return postgres.Result{Status: 200, Body: body}, err
+	})
+	var constraint *pgconn.PgError
+	if errors.As(err, &constraint) && constraint.Code == "23505" {
+		return result, ErrConflict
+	}
+	return result, err
 }

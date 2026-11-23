@@ -74,7 +74,7 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		})))
 	}
 	mount("provider", "GET", "/subscription/offers", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
-		JSON(w, 200, map[string]any{"items": subscription.Catalogue()})
+		JSON(w, 200, map[string]any{"items": subscription.LaunchCatalogue(), "sales_enabled": false})
 	})
 	mount("provider", "POST", "/subscription/purchase", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		var in struct {

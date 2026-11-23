@@ -51,7 +51,7 @@ for (const width of [320, 1280]) for (const theme of ['light', 'dark'] as const)
   await expect(page.locator('h1')).toHaveText('اشتراک من');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-  await expect(page.locator('.subscription-access')).toContainText('اشتراک پایهٔ کسب‌وکارت فعال است');
+  await expect(page.locator('.subscription-access')).toContainText('دورهٔ ثبت‌شدهٔ کسب‌وکارت فعال است');
   await expect(page.locator('.subscription-records')).toHaveCount(2);
   await expect(page.locator('.subscription-history').first()).toContainText('۹۹۰٬۰۰۰ تومان');
   await expect(page.locator('.subscription-history').first()).toContainText('در حال بررسی نتیجهٔ پرداخت');
@@ -59,7 +59,7 @@ for (const width of [320, 1280]) for (const theme of ['light', 'dark'] as const)
   await expect(page.locator('main')).toContainText('به وقت تهران');
   for (const technical of ['integration_pending', 'pending_policy', 'private-policy-version', 'private-policy-gate']) await expect(page.locator('main')).not.toContainText(technical);
   await expect(page.getByRole('button', { name: /خرید|پرداخت/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'دیدن تعرفه‌های اشتراک پایه', exact: true })).toHaveAttribute('href', '/pricing/');
+  await expect(page.getByRole('link', { name: 'مقایسهٔ طرح پایه و پرو', exact: true })).toHaveAttribute('href', '/pricing/');
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: info.outputPath(`subscription-${width}-${theme}.png`), fullPage: true, animations: 'disabled' });
@@ -70,7 +70,7 @@ for (const width of [320, 1280]) for (const theme of ['light', 'dark'] as const)
 test('an empty inactive subscription has explicit empty histories and no publication enforcement claim', async ({ page }) => {
   await fixture(page);
   await page.goto('/provider/subscription/');
-  await expect(page.locator('.subscription-access')).toContainText('در حال حاضر اشتراک فعالی نداری');
+  await expect(page.locator('.subscription-access')).toContainText('طرح پایهٔ رایگان');
   await expect(page.locator('main')).toContainText('هنوز سفارشی برای این کسب‌وکار ثبت نشده است');
   await expect(page.locator('main')).toContainText('هنوز دورهٔ دسترسی ثبت نشده است');
   await expect(page.locator('main')).not.toContainText('صفحهٔ عمومی مسدود');
@@ -96,7 +96,7 @@ test('stored active grants display past, future and current intervals using serv
   ] } });
   await page.goto('/provider/subscription/');
   await expect(page.locator('.subscription-history').last().locator('.subscription-status')).toHaveText(['پایان‌یافته', 'آغاز نشده', 'فعال']);
-  await expect(page.locator('.subscription-access')).toContainText('اشتراک پایهٔ کسب‌وکارت فعال است');
+  await expect(page.locator('.subscription-access')).toContainText('دورهٔ ثبت‌شدهٔ کسب‌وکارت فعال است');
 });
 
 test('inconsistent effective expiry and incomplete active grant intervals fail closed', async ({ page }) => {
@@ -170,4 +170,30 @@ test('a late subscription read from the old account cannot replace the new accou
   await expect(page.locator('main')).toContainText('هنوز سفارشی برای این کسب‌وکار ثبت نشده است');
   release();
   await expect(page.locator('main')).not.toContainText('order_previous_owner');
+});
+
+test('stale paid Basic offers cannot initiate a new order', async ({ page }) => {
+  const { requests } = await fixture(page, { data: { ...inactive, checkout_enabled: true, sales_enabled: true, admission_reason: 'ready' } });
+  await page.route('**/v1/provider/subscription/offers', route => route.fulfill({ json: {
+    items: [{ id: 'basic-1m', plan: 'basic', paid_months: 1, price_rial: '3300000' }],
+  } }));
+  await page.goto('/provider/subscription/');
+  await expect(page.locator('.subscription-access')).toContainText('خرید آنلاین پرو فعلاً فعال نیست');
+  expect(requests.some(request => request.path.endsWith('/subscription/offers'))).toBe(false);
+  await expect(page.getByRole('button', { name: 'ارتقا به پرو' })).toHaveCount(0);
+  expect(requests.filter(request => request.method !== 'GET')).toEqual([]);
+});
+
+test('historic Basic receipts and Pro receipts retain their original plan and amounts', async ({ page }) => {
+  const previous = history.orders[1];
+  await fixture(page, { data: { ...history, orders: [
+    previous,
+    { ...previous, id: 'pro-renewal', plan: 'pro', price_rial: '9900000', state: 'paid' },
+  ] } });
+  await page.goto('/provider/subscription/');
+  const orders = page.locator('.subscription-history').first().getByRole('listitem');
+  await expect(orders.nth(0)).toContainText('۱ ماه اشتراک پایه');
+  await expect(orders.nth(0)).toContainText('۳۳۰٬۰۰۰ تومان');
+  await expect(orders.nth(1)).toContainText('۱ ماه اشتراک پرو');
+  await expect(orders.nth(1)).toContainText('۹۹۰٬۰۰۰ تومان');
 });

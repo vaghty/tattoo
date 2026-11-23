@@ -28,3 +28,9 @@ Baseline d2beb887ca11ba4f7dc83db7e06c47b71a3d13e3. All implementation rows are o
 P0-INV implemented and reviewed against migration 044. Two isolated PostgreSQL fixture scenarios passed, zero skipped. See [inventory verification](evidence/P0-INV.md). P0 remains open for full action-level verification, admin build provenance, host inventory, operational baseline and approval of the migration/rollout plan. [Live baseline](evidence/P0-OPS.md) and [release test baseline](evidence/P0-CI.md) record the scope of completed checks. P1–P8 await their listed dependencies.
 
 Release tooling now builds both images from a single commit archive and validates running admin image identity during paired promotion. See [test evidence](evidence/P0-CI.md). The inactive Phase 1 price contract has a [focused test record](evidence/P1-catalogue.md). Database enforcement, migration approval and release rehearsal remain open.
+
+The isolated PostgreSQL 17 restore rehearsal now covers an actual synthetic booking, deposit escrow, balanced journal and source allocation in addition to catalogue, media references and audit data. [Reproduction procedure and checked amounts](evidence/P0-RESTORE.md). Encrypted off-host recovery remains open.
+
+Migration 047 rejects a stale binary inserting an order under the November 14 paid Basic catalogue. Its pre/post migration regression preserves a historical invoice and capture ([evidence](evidence/P1-retired-sales.md)). The paired baseline image rehearsal uses commit 85d287d; a newer integrated pricing/entitlement candidate must be built and verified before promotion.
+
+Paired Phase 0 images built and passed startup/readiness on the isolated staging network ([image evidence](evidence/P0-images.md)). Both were derived from 85d287d. Public/provider pricing changes remain in the working tree pending complete integrated verification. The focused public pricing suite passed 13 browser cases with intercepted responses.

@@ -4,15 +4,11 @@ import { premiumFixture } from './helpers/premium-fixture';
 // Synthetic API fixtures and intercepted static exports only; no app process,
 // subscription, payment, promotion activation or external request is created.
 const catalogue = {
-  catalogue_version: 'basic-2026-11-14-v1', sales_enabled: false,
+  catalogue_version: 'basic-pro-2026-11-21-v1', sales_enabled: false,
   terms: [
-    { id: 'basic-1m', plan: 'basic', paid_months: 1, price_rial: '3300000' },
-    { id: 'basic-3m', plan: 'basic', paid_months: 3, price_rial: '9900000' },
-    { id: 'basic-6m', plan: 'basic', paid_months: 6, price_rial: '19800000' },
-    { id: 'basic-12m', plan: 'basic', paid_months: 12, price_rial: '39600000' },
+    { id: 'basic-free', plan: 'basic', paid_months: 0, price_rial: '0' },
+    { id: 'pro-monthly-v1', plan: 'pro', paid_months: 1, price_rial: '9900000' },
   ],
-  promotion: { status: 'pending_policy', matching_months: true },
-  pro: { status: 'future', purchasable: false },
 };
 
 async function fixture(page: Page, options: { enterprise?: boolean; loseWithdrawal?: boolean; anonymous?: boolean } = {}) {
@@ -49,15 +45,11 @@ for (const width of [320, 1280]) for (const theme of ['light', 'dark'] as const)
     await page.goto('/pricing/');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await expect(page.locator('.mkt-term')).toHaveCount(4);
-    await expect(page.locator('.mkt-term-price')).toHaveText(['۳۳۰٬۰۰۰ تومان', '۹۹۰٬۰۰۰ تومان', '۱٬۹۸۰٬۰۰۰ تومان', '۳٬۹۶۰٬۰۰۰ تومان']);
-    await expect(page.locator('.mkt-term h3')).toHaveText(['۱ ماه اشتراک پایه', '۳ ماه اشتراک پایه', '۶ ماه اشتراک پایه', '۱۲ ماه اشتراک پایه']);
-    for (const button of await page.locator('.mkt-term button').all()) await expect(button).toBeDisabled();
-    await expect(page.locator('.mkt-launch-note')).toContainText('هنوز فعال نیست');
-    await expect(page.locator('.mkt-launch-note')).toContainText('شرایط شمول');
-    await expect(page.locator('#pro')).toContainText('برای آینده؛ قابل خرید نیست');
-    await expect(page.locator('#pro .mkt-term-price')).toHaveCount(0);
-    await expect(page.locator('main')).not.toContainText('رایگان');
+    await expect(page.locator('.mkt-term')).toHaveCount(2);
+    await expect(page.locator('.mkt-term-price')).toHaveText(['رایگان', '۹۹۰٬۰۰۰ تومان در ماه']);
+    await expect(page.locator('.mkt-term h3')).toHaveText(['پایه', 'پرو']);
+    await expect(page.locator('.mkt-term').last()).toContainText('خرید آنلاین پرو فعلاً فعال نیست');
+    await expect(page.locator('.mkt-term').last().getByRole('link')).toHaveAttribute('href', '/provider/subscription/');
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.screenshot({ path: info.outputPath(`pricing-${width}-${theme}.png`), fullPage: true, animations: 'disabled' });
@@ -78,7 +70,7 @@ test('catalogue loading and failure do not show invented prices and retry reads 
   await expect(page.locator('.mkt-term')).toHaveCount(0);
   await page.route('**/v1/public/plans', route => route.fulfill({ json: catalogue }));
   await page.locator('.mkt-catalogue').getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
-  await expect(page.locator('.mkt-term')).toHaveCount(4);
+  await expect(page.locator('.mkt-term')).toHaveCount(2);
   await expect(page.locator('.mkt-catalogue')).toHaveAttribute('aria-busy', 'false');
 });
 
@@ -88,7 +80,7 @@ for (const [name, invalid] of [
   ['duplicate identifiers', { ...catalogue, terms: catalogue.terms.map(term => ({ ...term, id: 'duplicate' })) }],
   ['invalid amount', { ...catalogue, terms: catalogue.terms.map(term => ({ ...term, price_rial: '-10' })) }],
   ['unsupported sale activation', { ...catalogue, sales_enabled: true }],
-  ['unsupported Pro sale', { ...catalogue, pro: { status: 'future', purchasable: true } }],
+  ['retired Basic offer', { ...catalogue, terms: [catalogue.terms[0], { id: 'basic-1m', plan: 'basic', paid_months: 1, price_rial: '3300000' }] }],
 ] as const) test(`a ${name} fails closed without purchasable terms`, async ({ page }) => {
   await fixture(page);
   await page.route('**/v1/public/plans', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify(invalid) }));
@@ -96,19 +88,6 @@ for (const [name, invalid] of [
   await expect(page.locator('.mkt-catalogue').getByRole('alert')).toContainText('تعرفه‌ها دریافت نشدند');
   await expect(page.locator('.mkt-term')).toHaveCount(0);
   await expect(page.locator('.mkt-catalogue').getByRole('button', { name: 'تلاش دوباره', exact: true })).toBeEnabled();
-});
-
-test('future Pro interest still needs an explicit action and can be withdrawn', async ({ page }) => {
-  const { writes } = await fixture(page);
-  await page.goto('/pricing/?plan=pro');
-  const pro = page.locator('#pro');
-  await expect(pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true })).toBeFocused();
-  expect(writes).toEqual([]);
-  await pro.getByRole('button', { name: 'ثبت علاقه‌مندی', exact: true }).click();
-  await expect(pro.getByRole('status')).toContainText('هنوز اشتراکی خریداری نشده است');
-  await pro.getByRole('button', { name: 'لغو علاقه‌مندی', exact: true }).click();
-  await expect(pro.getByRole('status')).toContainText('لغو شد');
-  expect(writes.map(({ plan, interested }) => ({ plan, interested }))).toEqual([{ plan: 'pro', interested: true }, { plan: 'pro', interested: false }]);
 });
 
 test('legacy Enterprise withdrawal retains its original command after a lost response and restores focus', async ({ page }) => {
@@ -140,6 +119,7 @@ test('an anonymous visitor can reach legacy preference management without regist
   const legacy = page.locator('#enterprise');
   await legacy.locator('summary').click();
   await expect(legacy.getByRole('link', { name: 'ورود برای مدیریت علاقه‌مندی', exact: true })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3Denterprise');
-  await expect(page.locator('#pro').getByRole('link', { name: 'ورود برای ثبت علاقه‌مندی', exact: true })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3Dpro');
+  await page.locator('#pro summary').click();
+  await expect(page.locator('#pro').getByRole('link', { name: 'ورود برای مدیریت علاقه‌مندی', exact: true })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3Dpro');
   expect(writes).toEqual([]);
 });

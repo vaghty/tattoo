@@ -80,7 +80,11 @@ test("admin PWA installs its public shell and keeps private responses out of off
     expect(manifest.icons.map((x: { sizes: string }) => x.sizes)).toEqual([
       "192x192",
       "512x512",
+      "512x512",
+      "any",
     ]);
+    expect(manifest.icons.find((icon: { purpose?: string }) => icon.purpose === "maskable").src).toBe("/icon-maskable-512.png");
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/apple-touch-icon.png");
     await page.evaluate(() => navigator.serviceWorker.ready);
     await expect
       .poll(() =>

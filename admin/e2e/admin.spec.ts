@@ -8,9 +8,14 @@ const session = {
   id: "adm_fixture",
   name: "همکار آزمون",
   role: "super_admin",
+  profile_corrections_enabled: true,
   permissions: [
     "overview.read",
     "businesses.read",
+    "businesses.manage",
+    "businesses.profile.write",
+    "subscription.read",
+    "observability.read",
     "customers.read",
     "bookings.read",
     "cases.read",
@@ -30,6 +35,7 @@ const session = {
 };
 const business = {
   id: "biz_fixture",
+  version: 7,
   name: "آرایشگاه آزمون",
   username: "fixture_barber",
   neighborhood: "محلهٔ آزمون",
@@ -204,6 +210,14 @@ async function fixture(
           },
           403,
         );
+      if (path.endsWith("/monitoring/overview"))
+        return send({status: "unavailable", observed_at: booking.created_at, metrics: {}});
+      if (path.endsWith("/" + business.id + "/profile") && route.request().method() === "PATCH") {
+        writes.push({key:route.request().headers()["idempotency-key"],body:route.request().postDataJSON()});
+        return send({id:business.id,version:8,request_id:"req_profile_fixture"});
+      }
+      if (path.endsWith("/" + business.id + "/subscriptions"))
+        return send({items: [], next_cursor: "", total: 0});
       if (path.endsWith("/overview"))
         return send({
           as_of: booking.created_at,
@@ -648,4 +662,27 @@ test("a stalled initial access check ends with a retry instead of an endless spi
   await expect(
     page.getByText("در حال بررسی دسترسی…", { exact: true }),
   ).toBeHidden();
+});
+
+test("business workspace opens the selected editable record and grant history", async ({page}) => {
+  const writes = await fixture(page);
+  await page.goto("/businesses/show/?id=" + business.id);
+  await page.getByRole("button", {name:"ویرایش کسب‌وکار"}).click();
+  await expect(page.getByLabel("نام کسب‌وکار", {exact:true})).toHaveValue(business.name);
+  await expect(page.getByText("سابقه‌ای ثبت نشده است.")).toBeVisible();
+  await expect(page.getByRole("button", {name:"کسب‌وکار جدید"})).toHaveCount(0);
+  await page.getByLabel("نام کسب‌وکار", {exact:true}).fill("نام اصلاح‌شده");
+  await page.getByLabel("دلیل اصلاح").fill("اصلاح نام عمومی کسب‌وکار");
+  await page.getByRole("button", {name:"تأیید و ثبت اصلاح"}).click();
+  await expect(page.getByRole("link",{name:"مشاهدهٔ سابقه"})).toHaveAttribute("href","/audit/?q=req_profile_fixture");
+  expect(writes.writes.at(-1)?.body).toMatchObject({field:"name",value:"نام اصلاح‌شده",version:7});
+  await page.screenshot({path:"test-results/business-workspace.png",fullPage:true});
+});
+
+test("monitoring outage preserves empty metrics", async ({page}) => {
+  await fixture(page);
+  await page.goto("/monitoring/");
+  await expect(page.getByText("دادهٔ پایش در دسترس نیست")).toBeVisible();
+  await expect(page.getByText("داده‌ای نیست", {exact:true})).toHaveCount(5);
+  await page.screenshot({path:"test-results/monitoring-unavailable.png",fullPage:true});
 });

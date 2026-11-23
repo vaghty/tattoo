@@ -165,7 +165,7 @@ func parseDate(date string) (time.Time, error) {
 	return d, nil
 }
 func validate(d Document) error {
-	if !validText(d.Bio, 240, false) || !validText(d.Name, 100, false) || !validText(d.OwnerName, 100, false) || !validText(d.Address, 300, false) || !validText(d.Neighborhood, 100, false) || len(d.Services) > 50 || len(d.Week) > 7 || len(d.Exceptions) > 90 {
+	if ValidateProfileField("bio", d.Bio, false) != nil || ValidateProfileField("name", d.Name, false) != nil || !validText(d.OwnerName, 100, false) || ValidateProfileField("address", d.Address, false) != nil || ValidateProfileField("neighborhood", d.Neighborhood, false) != nil || len(d.Services) > 50 || len(d.Week) > 7 || len(d.Exceptions) > 90 {
 		return ErrInvalid
 	}
 	ids := map[string]bool{}

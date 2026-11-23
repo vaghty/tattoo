@@ -160,6 +160,20 @@ func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
 	if e = f.db.QueryRow(f.ctx, `SELECT count(*) FROM audit_entries WHERE realm='admin' AND actor_id=$1 AND action='http.GET'`, p.ID).Scan(&auditCount); e != nil || auditCount < 10 {
 		t.Fatal("request outcome auditing", auditCount, e)
 	}
+	// A marketing-agent session cannot enter the observability realm.
+	if _, e = f.db.Exec(f.ctx, `UPDATE admin_staff SET role='marketing_agent' WHERE id=$1`, p.ID); e != nil {
+		t.Fatal(e)
+	}
+	for _, path := range []string{"/monitoring/overview", "/businesses/example/subscriptions"} {
+		w = request("GET", path, nil, cookies, nil)
+		if w.Code != 403 {
+			t.Fatalf("agent %s status = %d", path, w.Code)
+		}
+	}
+	w = request("PATCH", "/businesses/example/profile", map[string]any{}, cookies, map[string]string{"X-CSRF-Token": p.CSRF})
+	if w.Code != 403 {
+		t.Fatalf("agent correction status = %d", w.Code)
+	}
 	// Account revocation is observed by the very next request, without Redis.
 	if _, e = f.db.Exec(f.ctx, `UPDATE admin_staff SET active=false WHERE id=$1`, p.ID); e != nil {
 		t.Fatal(e)

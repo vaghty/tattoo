@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   icons: {
     icon: { url: "/logo.svg", type: "image/svg+xml", sizes: "any" },
-    apple: { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -37,6 +37,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
         <script dangerouslySetInnerHTML={{ __html: sessionBootstrap }} />
+        <script dangerouslySetInnerHTML={{ __html: "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__vaghtyInstall=e},{once:true})" }} />
       </head>
       <body>
         <a className="skip-link" href="#main">

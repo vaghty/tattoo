@@ -198,6 +198,28 @@ func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {
 	if err := s.DB.QueryRow(ctx, `SELECT id FROM businesses WHERE document->>'name'='RLS shop'`).Scan(&businessID); err != nil {
 		t.Fatal(err)
 	}
+	var profileVersion int64
+	if err := s.DB.QueryRow(ctx, `UPDATE businesses SET document=document||'{"future_public_metadata":{"gallery":[1,2]}}'::jsonb WHERE id=$1 RETURNING version`, businessID).Scan(&profileVersion); err != nil {
+		t.Fatal(err)
+	}
+	name := "Corrected business name"
+	correction := ProfileCorrection{Field: "name", Value: &name, Version: profileVersion, Reason: "Correct public display name"}
+	correctionKey := identity.NewID("cmd")
+	for range 2 {
+		if _, err := restricted.CorrectProfile(ctx, p, businessID, correctionKey, "profile-test", correction); err != nil {
+			t.Fatal("profile correction or replay", err)
+		}
+	}
+	if _, err := restricted.CorrectProfile(ctx, p, businessID, identity.NewID("cmd"), "stale", correction); !errors.Is(err, ErrConflict) {
+		t.Fatal("stale correction", err)
+	}
+	var preserved bool
+	if err := s.DB.QueryRow(ctx, `SELECT document->>'name'=$2 AND document->'future_public_metadata'='{"gallery":[1,2]}'::jsonb AND version=$3 FROM businesses WHERE id=$1`, businessID, name, profileVersion+1).Scan(&preserved); err != nil || !preserved {
+		t.Fatal("profile correction lost data or version", err)
+	}
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM audit_entries WHERE request_id='profile-test' AND resource_id=$1 AND change_summary->>'field'='name'`, businessID).Scan(&n); err != nil || n != 1 {
+		t.Fatal("expected one redacted audit", n, err)
+	}
 	grantKey := identity.NewID("cmd")
 	grant := ProGrantInput{EndsAt: time.Now().UTC().AddDate(25, 0, 0), Reason: "Long-term founder grant"}
 	for range 2 {
@@ -207,6 +229,10 @@ func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {
 	}
 	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM subscription_grants WHERE business_id=$1 AND policy_version='admin-pro-grant-v1' AND source_order_id IS NULL AND recorded_by=$2`, businessID, p.ID).Scan(&n); err != nil || n != 1 {
 		t.Fatal("expected one complimentary grant on replay", n, err)
+	}
+	history, err := restricted.GrantHistory(ctx, p, businessID, "", "history-test")
+	if err != nil || len(history.Items) != 1 || history.Total != 1 || history.Next != "" {
+		t.Fatal("restricted-role grant history", history, err)
 	}
 	other := p
 	other.Role = "marketing_agent"
@@ -244,4 +270,44 @@ func testTOTP(secret string, now time.Time) string {
 	hash := h.Sum(nil)
 	o := hash[len(hash)-1] & 15
 	return fmt.Sprintf("%06d", (binary.BigEndian.Uint32(hash[o:o+4])&0x7fffffff)%1000000)
+}
+
+func TestCorrectionReachesProviderAndPublicProfile(t *testing.T) {
+	s, sms := fixture(t)
+	p, _, _ := staffLogin(t, s, sms, "super_admin")
+	ctx := context.Background()
+	in := BusinessInput{Phone: fmt.Sprintf("+989%09d", time.Now().UnixNano()%1000000000), Reason: "Create published shop fixture", Save: shop.Save{Published: true, Document: shop.Document{Name: "Published shop", OwnerName: "Owner", Address: "Street", Neighborhood: "District", Services: []shop.Service{{Name: "Service", Price: "100000", Duration: 30}}, Week: []shop.Day{{Day: 1, Intervals: []shop.Interval{{Start: "09:00", End: "18:00"}}}}}}}
+	created, err := s.ManageBusiness(ctx, p, identity.NewID("cmd"), "fixture-create", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var business shop.Workspace
+	if err = json.Unmarshal(created.Body, &business); err != nil {
+		t.Fatal(err)
+	}
+	name := "Corrected public name"
+	input := ProfileCorrection{Field: "name", Value: &name, Version: business.Version, Reason: "Correct public name by request"}
+	key := identity.NewID("cmd")
+	if _, err = s.CorrectProfile(ctx, p, business.ID, key, "fixture-correct", input); err != nil {
+		t.Fatal(err)
+	}
+	store := shop.Store{DB: s.DB, Identity: s.Identity}
+	pub, err := store.PublicUsername(ctx, business.Username)
+	if err != nil || pub.Document.Name != name || len(pub.Document.Services) != 1 {
+		t.Fatal("public profile readback", err)
+	}
+	var owner int64
+	if err = s.DB.QueryRow(ctx, `SELECT owner_id FROM businesses WHERE id=$1`, business.ID).Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	provider, err := store.Get(ctx, owner)
+	if err != nil || provider.Document.Name != name || provider.Version != business.Version+1 || !provider.Published {
+		t.Fatal("provider profile readback", err)
+	}
+	if _, err = s.DB.Exec(ctx, `UPDATE admin_sessions SET fresh_at=clock_timestamp()-interval '10 minutes' WHERE id=$1`, p.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.CorrectProfile(ctx, p, business.ID, key, "expired-replay", input); !errors.Is(err, ErrFresh) {
+		t.Fatal("expired MFA replay", err)
+	}
 }

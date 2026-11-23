@@ -35,3 +35,24 @@ tests:
         exp_alerts:
           - exp_labels: {severity: warning, job: tempo, instance: 'tempo:3200'}
             exp_annotations: {summary: "A private monitoring target is unavailable"}
+  - name: sustained API latency and recovery
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_bucket{service_name="vaghty-api",le="1"}'
+        values: '0+0x10 60+60x10'
+      - series: 'http_server_request_duration_seconds_bucket{service_name="vaghty-api",le="2.5"}'
+        values: '0+60x21'
+      - series: 'http_server_request_duration_seconds_bucket{service_name="vaghty-api",le="+Inf"}'
+        values: '0+60x21'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: VaghtyApiLatencyHigh
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: VaghtyApiLatencyHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "API p95 request duration above one second"}
+      - eval_time: 18m
+        alertname: VaghtyApiLatencyHigh
+        exp_alerts: []

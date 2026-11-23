@@ -26,3 +26,8 @@ groups:
         for: 2m
         labels: {severity: warning}
         annotations: {summary: "A private monitoring target is unavailable"}
+      - alert: VaghtyApiLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name="vaghty-api"}[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "API p95 request duration above one second"}

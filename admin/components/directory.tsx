@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useList, type CrudFilters } from "@refinedev/core";
 import { ArrowLeft, ArrowRight, RefreshCw, Search } from "lucide-react";
 import { ApiError } from "@/lib/api";
-import { date, gregorianDate, jalaliDay, money, number } from "@/lib/format";
+import { publicationStatus, date, gregorianDate, jalaliDay, money, number } from "@/lib/format";
 import {
   text,
   titles,
@@ -136,7 +136,7 @@ const columns: Record<Resource, Column[]> = {
     {
       key: "published",
       label: "انتشار",
-      render: (r) => <Badge value={r.published ? "published" : "draft"} />,
+      render: (r) => <Badge value={publicationStatus(r.published)} />,
     },
     {
       key: "created_at",
@@ -592,6 +592,7 @@ function DirectoryView({
             </>
           ) : null}
           {[
+            "businesses",
             "bookings",
             "audit",
             "transactions",

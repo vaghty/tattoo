@@ -35,7 +35,7 @@ var roles = map[string][]string{
 var operationalRights = map[string][]string{
 	"support": {"activity.read"}, "operations": {"activity.read", "system.read"},
 	"verification": {"activity.read"}, "finance": {"activity.read"}, "trust": {"activity.read"},
-	"super_admin": {"activity.read", "system.read"},
+	"super_admin": {"activity.read", "system.read", "observability.read", "businesses.profile.write"},
 }
 
 func Permissions(role string) []string {

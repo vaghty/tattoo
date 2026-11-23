@@ -34,7 +34,11 @@ function Results({ query }: { query: string }) {
               list.items.map((r) => (
                 <Link
                   key={r.id}
-                  href={`/${resource}/show/?id=${encodeURIComponent(r.id)}`}
+                  href={
+                    resource === "transactions"
+                      ? `/transactions/?q=${encodeURIComponent(r.id)}`
+                      : `/${resource}/show/?id=${encodeURIComponent(r.id)}`
+                  }
                   className="search-result"
                 >
                   <strong>

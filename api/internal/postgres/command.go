@@ -20,6 +20,7 @@ var ErrInvalidKey = errors.New("idempotency.invalid_key")
 type Command struct {
 	Realm, ActorID, Operation, Key string
 	Body                           []byte
+	Authorize                      func(pgx.Tx) error // Run before reading cached responses and before executing.
 }
 type Result struct {
 	Status int
@@ -52,6 +53,11 @@ func Execute(ctx context.Context, pool *pgxpool.Pool, c Command, fn func(pgx.Tx)
 	}
 	hash := sha256.Sum256(c.Body)
 	err = InTx(ctx, pool, func(tx pgx.Tx) error {
+		if c.Authorize != nil {
+			if err := c.Authorize(tx); err != nil {
+				return err
+			}
+		}
 		// The transaction lock makes in-flight behavior immediate. Hash collisions
 		// can only cause a harmless retry; durable identity is the composite PK.
 		lockID := fmt.Sprintf("%q/%q/%q/%q", c.Realm, c.ActorID, c.Operation, c.Key)

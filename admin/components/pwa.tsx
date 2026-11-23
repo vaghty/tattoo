@@ -6,6 +6,17 @@ type InstallEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: string }>;
 };
+function installHelp() {
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+    return "در Safari منوی اشتراک‌گذاری را باز کنید و Add to Home Screen را بزنید. اگر Open as Web App نمایش داده شد، آن را فعال کنید.";
+  if (/Android/.test(ua))
+    return "در منوی مرورگر گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی را بزنید. اگر در مرورگر داخلی یک برنامه هستید، این صفحه را در مرورگر دستگاه باز کنید.";
+  if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua))
+    return "در Safari از منوی File گزینهٔ Add to Dock را انتخاب کنید. اگر این گزینه در دسترس نیست، صفحه را نشانک‌گذاری کنید.";
+  return "در نوار نشانی یا منوی مرورگر گزینهٔ نصب برنامه را انتخاب کنید. اگر مرورگر نصب را ارائه نمی‌کند، صفحه را برای دسترسی سریع نشانک‌گذاری کنید.";
+}
+
 export function AdminPWA() {
   const [install, setInstall] = useState<InstallEvent | null>(null),
     [standalone, setStandalone] = useState(false),
@@ -13,7 +24,7 @@ export function AdminPWA() {
     [offline, setOffline] = useState(false),
     [busy, setBusy] = useState(false);
   useEffect(() => {
-    const mode = window.matchMedia("(display-mode: standalone)");
+    const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen), (display-mode: window-controls-overlay)");
     const updateMode = () =>
       setStandalone(
         mode.matches ||
@@ -22,7 +33,13 @@ export function AdminPWA() {
           ),
       );
     const updateNetwork = () => setOffline(!navigator.onLine);
+    const early = window as Window & { __vaghtyInstall?: InstallEvent };
+    if (early.__vaghtyInstall) {
+      setInstall(early.__vaghtyInstall);
+      delete early.__vaghtyInstall;
+    }
     const prompt = (event: Event) => {
+      delete early.__vaghtyInstall;
       event.preventDefault();
       setInstall(event as InstallEvent);
     };
@@ -37,7 +54,8 @@ export function AdminPWA() {
     window.addEventListener("appinstalled", installed);
     window.addEventListener("online", updateNetwork);
     window.addEventListener("offline", updateNetwork);
-    mode.addEventListener("change", updateMode);
+    if (mode.addEventListener) mode.addEventListener("change", updateMode);
+    else mode.addListener(updateMode);
     if ("serviceWorker" in navigator)
       void navigator.serviceWorker
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
@@ -47,7 +65,8 @@ export function AdminPWA() {
       window.removeEventListener("appinstalled", installed);
       window.removeEventListener("online", updateNetwork);
       window.removeEventListener("offline", updateNetwork);
-      mode.removeEventListener("change", updateMode);
+      if (mode.removeEventListener) mode.removeEventListener("change", updateMode);
+      else mode.removeListener(updateMode);
     };
   }, []);
   return (
@@ -70,10 +89,7 @@ export function AdminPWA() {
                 <X size={18} />
               </Button>
               <strong>مدیریت وقتی روی دستگاه شما</strong>
-              <p>
-                در منوی مرورگر «نصب برنامه» را انتخاب کنید. در آیفون از دکمهٔ
-                اشتراک‌گذاری، «افزودن به صفحهٔ اصلی» را بزنید.
-              </p>
+              <p>{installHelp()}</p>
             </div>
           ) : null}
           <Button
@@ -85,10 +101,10 @@ export function AdminPWA() {
                 return;
               }
               setBusy(true);
+              setInstall(null);
               try {
                 await install.prompt();
                 await install.userChoice;
-                setInstall(null);
               } catch {
                 setHelp(true);
               } finally {

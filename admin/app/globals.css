@@ -1648,7 +1648,11 @@
   font-size: 13px;
   color: var(--muted-foreground);
 }
+body:has(.admin-offline) .admin-shell {
+  padding-block-start: 3.5rem;
+}
 .admin-offline {
+  pointer-events: none;
   position: fixed;
   top: 0;
   inset-inline: 0;

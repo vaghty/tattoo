@@ -5,6 +5,7 @@ export interface Entity {
   [key: string]: Value;
 }
 export interface Session {
+  profile_corrections_enabled?: boolean;
   id: string;
   name: string;
   role: string;

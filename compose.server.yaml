@@ -14,6 +14,7 @@ services:
     volumes:
       - ./secrets/admin:/run/vaghty-admin:ro
     environment:
+      ADMIN_PROFILE_CORRECTIONS_ENABLED: ${ADMIN_PROFILE_CORRECTIONS_ENABLED:-false}
       ADMIN_ENABLED: ${ADMIN_ENABLED:-0}
       ADMIN_ORIGIN: https://admin.vaghty.com
       ADMIN_NETWORK_MODE: public

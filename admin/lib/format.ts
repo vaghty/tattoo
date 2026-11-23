@@ -84,3 +84,8 @@ export function jalaliDay(day: string) {
     .map((key) => parts.find((p) => p.type === key)?.value)
     .join("/");
 }
+
+export function publicationStatus(value: unknown) {
+  if (typeof value !== "boolean") return "unavailable";
+  return value ? "published" : "draft";
+}

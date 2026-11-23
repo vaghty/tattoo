@@ -89,8 +89,8 @@ FROM events WHERE ($1='' OR strpos(lower(title),lower($1))>0 OR strpos(action,$1
 		permission = "businesses.read"
 		var phoneKey []byte
 		phoneKey, _ = s.Identity.AccountPhoneKey(q.Search)
-		sql = `WITH filtered AS (SELECT b.id,jsonb_build_object('id',b.id,'name',b.document->>'name','username',b.username,'neighborhood',b.document->>'neighborhood','published',b.published,'created_at',b.created_at,'phone_masked','••••••••••','verification_status','unavailable') AS data FROM businesses b JOIN providers p ON p.id=b.owner_id WHERE ($1='' OR strpos(lower(COALESCE(b.document->>'name','')),lower($1))>0 OR strpos(b.username,lower($1))>0 OR b.id=$1 OR p.phone_key=$2) AND ($3='' OR ($3='published' AND b.published) OR ($3='draft' AND NOT b.published))) SELECT id,data,(SELECT count(*) FROM filtered) FROM filtered WHERE ($4='' OR id<$4) ORDER BY id DESC LIMIT $5`
-		args = []any{q.Search, phoneKey, q.Status, q.Cursor, q.Limit + 1}
+		sql = `WITH filtered AS (SELECT b.id,jsonb_build_object('id',b.id,'name',b.document->>'name','username',b.username,'neighborhood',b.document->>'neighborhood','published',b.published,'created_at',b.created_at,'phone_masked','••••••••••','verification_status','unavailable') AS data FROM businesses b JOIN providers p ON p.id=b.owner_id WHERE ($1='' OR strpos(lower(COALESCE(b.document->>'name','')),lower($1))>0 OR strpos(b.username,lower($1))>0 OR b.id=$1 OR p.phone_key=$2) AND ($3='' OR ($3='published' AND b.published) OR ($3='draft' AND NOT b.published)) AND ($6::timestamptz IS NULL OR b.created_at>=$6) AND ($7::timestamptz IS NULL OR b.created_at<$7)) SELECT id,data,(SELECT count(*) FROM filtered) FROM filtered WHERE ($4='' OR id<$4) ORDER BY id DESC LIMIT $5`
+		args = []any{q.Search, phoneKey, q.Status, q.Cursor, q.Limit + 1, from, to}
 	case "customers":
 		permission = "customers.read"
 		var phoneKey []byte
@@ -107,7 +107,7 @@ FROM events WHERE ($1='' OR strpos(lower(title),lower($1))>0 OR strpos(action,$1
 		args = []any{q.Search, q.Status, q.Entity, q.Priority, q.Owner, q.Cursor, q.Limit + 1, caseCategories(p.Role), p.ID}
 	case "audit":
 		permission = "audit.read"
-		sql = `WITH filtered AS (SELECT id,jsonb_build_object('id',id::text,'actor_id',actor_id,'action',action,'resource_id',resource_id,'reason',reason,'request_id',request_id,'created_at',created_at) AS data FROM audit_entries WHERE realm='admin' AND ($1='' OR actor_id=$1 OR resource_id=$1 OR request_id=$1 OR strpos(action,$1)>0) AND ($2::timestamptz IS NULL OR created_at>=$2) AND ($3::timestamptz IS NULL OR created_at<$3)) SELECT id::text,data,(SELECT count(*) FROM filtered) FROM filtered WHERE ($4='' OR id<NULLIF($4,'')::bigint) ORDER BY id DESC LIMIT $5`
+		sql = `WITH filtered AS (SELECT id,jsonb_build_object('id',id::text,'actor_id',actor_id,'action',action,'resource_id',resource_id,'change_summary',change_summary,'reason',reason,'request_id',request_id,'created_at',created_at) AS data FROM audit_entries WHERE realm='admin' AND ($1='' OR actor_id=$1 OR resource_id=$1 OR request_id=$1 OR strpos(action,$1)>0) AND ($2::timestamptz IS NULL OR created_at>=$2) AND ($3::timestamptz IS NULL OR created_at<$3)) SELECT id::text,data,(SELECT count(*) FROM filtered) FROM filtered WHERE ($4='' OR id<NULLIF($4,'')::bigint) ORDER BY id DESC LIMIT $5`
 		args = []any{q.Search, from, to, q.Cursor, q.Limit + 1}
 	case "staff":
 		permission = "staff.read"
@@ -168,7 +168,7 @@ func (s *Service) UnsafeAllTenantsDetail(ctx context.Context, p Principal, resou
 	switch resource {
 	case "businesses":
 		permission = "businesses.read"
-		sql = `SELECT jsonb_build_object('id',b.id,'name',b.document->>'name','username',b.username,'published',b.published,'created_at',b.created_at,'profile',jsonb_build_object('owner_name',b.document->>'owner_name','address',b.document->>'address','neighborhood',b.document->>'neighborhood','bio',b.document->>'bio'),'services',b.document->'services','week',b.document->'week','exceptions',b.document->'exceptions','verification_status','unavailable','source_attribution','unavailable','booking_counts',(SELECT jsonb_object_agg(status,n) FROM (SELECT status,count(*) n FROM appointments WHERE business_id=b.id GROUP BY status) x)) FROM businesses b WHERE b.id=$1`
+		sql = `SELECT jsonb_build_object('id',b.id,'version',b.version,'name',b.document->>'name','username',b.username,'published',b.published,'created_at',b.created_at,'profile',jsonb_build_object('owner_name',b.document->>'owner_name','address',b.document->>'address','neighborhood',b.document->>'neighborhood','bio',b.document->>'bio'),'services',b.document->'services','week',b.document->'week','exceptions',b.document->'exceptions','verification_status','unavailable','source_attribution','unavailable','booking_counts',(SELECT jsonb_object_agg(status,n) FROM (SELECT status,count(*) n FROM appointments WHERE business_id=b.id GROUP BY status) x)) FROM businesses b WHERE b.id=$1`
 	case "customers":
 		permission = "customers.read"
 		sql = `SELECT jsonb_build_object('id',c.public_id,'name',c.name,'version',c.version,'phone_masked','••••••••••','created_at',c.created_at,'account_status','unavailable','consent_status','business_specific','booking_counts',(SELECT jsonb_object_agg(status,n) FROM (SELECT status,count(*) n FROM appointments WHERE customer_id=c.id GROUP BY status) x)) FROM customers c WHERE c.public_id=$1`
@@ -219,8 +219,12 @@ func (s *Service) Search(ctx context.Context, p Principal, query, requestID stri
 		return nil, ErrInvalid
 	}
 	out := map[string]List{}
-	for _, resource := range []string{"businesses", "customers", "bookings", "cases"} {
-		if Allowed(p.Role, resource+".read") {
+	for _, resource := range []string{"businesses", "customers", "bookings", "cases", "transactions"} {
+		right := resource + ".read"
+		if resource == "transactions" {
+			right = "finance.read"
+		}
+		if Allowed(p.Role, right) {
 			list, e := s.UnsafeAllTenantsList(ctx, p, resource, Query{Search: query, Limit: 5}, requestID)
 			if e != nil {
 				return nil, e

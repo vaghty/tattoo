@@ -1,10 +1,12 @@
 "use client";
+import { useState } from "react";
+import { BusinessEditor } from "./business-editor";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useOne } from "@refinedev/core";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { ApiError } from "@/lib/api";
-import { date, money, number } from "@/lib/format";
+import { publicationStatus, date, money, number } from "@/lib/format";
 import {
   array,
   object,
@@ -49,6 +51,7 @@ export function Detail({ resource }: { resource: Resource }) {
 function DetailView({ resource, id }: { resource: Resource; id: string }) {
   const p = useSession(),
     { query, result: r } = useOne<Entity, ApiError>({ resource, id });
+  const [editing, setEditing] = useState(false);
   if (query.isLoading) return <Loading />;
   if (query.isError)
     return (
@@ -70,6 +73,11 @@ function DetailView({ resource, id }: { resource: Resource; id: string }) {
           </p>
         </div>
         <div className="flex gap-2">
+          {resource === "businesses" && p.permissions.includes("businesses.profile.write") && (
+            <Button variant="outline" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+              {editing ? "بستن ویرایش" : "ویرایش کسب‌وکار"}
+            </Button>
+          )}
           {resource !== "cases" && p.permissions.includes("cases.write") ? (
             <CreateCaseDialog entityType={resource} entityId={id} />
           ) : null}
@@ -84,6 +92,9 @@ function DetailView({ resource, id }: { resource: Resource; id: string }) {
           </Button>
         </div>
       </div>
+      {editing && resource === "businesses" && p.permissions.includes("businesses.profile.write") && (
+        <BusinessEditor record={r} onSaved={() => void query.refetch()} />
+      )}
       <div className="detail-grid">
         <div className="detail-primary">
           <section className="detail-panel">
@@ -95,7 +106,7 @@ function DetailView({ resource, id }: { resource: Resource; id: string }) {
                     <bdi dir="ltr">@{text(r.username)}</bdi>
                   </Field>
                   <Field title="انتشار">
-                    <Badge value={r.published ? "published" : "draft"} />
+                    <Badge value={publicationStatus(r.published)} />
                   </Field>
                   {Object.entries(object(r.profile)).map(([key, value]) => (
                     <Field

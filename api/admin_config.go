@@ -141,7 +141,7 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 			return errors.New("initial admin enrollment rejected; existing staff are never overwritten")
 		}
 	}
-	auth.Admin = &httpapi.Admin{Service: service, Origin: origin, Secure: u.Scheme == "https", Networks: networks, TrustedProxy: auth.TrustedProxy}
+	auth.Admin = &httpapi.Admin{Service: service, ProfileCorrectionsEnabled: os.Getenv("ADMIN_PROFILE_CORRECTIONS_ENABLED") == "true", MonitoringEnabled: os.Getenv("ADMIN_MONITORING_ENABLED") == "true", Origin: origin, Secure: u.Scheme == "https", Networks: networks, TrustedProxy: auth.TrustedProxy}
 	keep = true
 	return nil
 }

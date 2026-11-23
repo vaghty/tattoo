@@ -8,6 +8,30 @@ import (
 
 func (a *Admin) registerManagement(mount func(string, string, string, http.HandlerFunc)) {
 	a.registerAgentCommerce(mount)
+	mount("PATCH", "/businesses/{id}/profile", "businesses.profile.write", func(w http.ResponseWriter, r *http.Request) {
+		if !a.ProfileCorrectionsEnabled {
+			Fail(w, r, 503, "admin.profile_disabled", "ویرایش پروفایل در این محیط فعال نیست.")
+			return
+		}
+		var in staff.ProfileCorrection
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, err := a.Service.CorrectProfile(r.Context(), adminPrincipal(r), r.PathValue("id"), r.Header.Get("Idempotency-Key"), RequestID(r.Context()), in)
+		if err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
+	})
+	mount("GET", "/businesses/{id}/subscriptions", "subscription.read", func(w http.ResponseWriter, r *http.Request) {
+		out, err := a.Service.GrantHistory(r.Context(), adminPrincipal(r), r.PathValue("id"), r.URL.Query().Get("cursor"), RequestID(r.Context()))
+		if err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		JSON(w, 200, out)
+	})
 	mount("POST", "/businesses/{id}/pro-grants", "businesses.manage", func(w http.ResponseWriter, r *http.Request) {
 		var in staff.ProGrantInput
 		if !Decode(w, r, &in) {

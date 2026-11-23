@@ -20,12 +20,14 @@ import (
 )
 
 type Admin struct {
-	Service       *staff.Service
-	Origin        string
-	Secure        bool
-	Networks      []*net.IPNet
-	TrustedProxy  *net.IPNet
-	RuntimeStatus func(context.Context) any
+	Service                   *staff.Service
+	Origin                    string
+	Secure                    bool
+	Networks                  []*net.IPNet
+	TrustedProxy              *net.IPNet
+	ProfileCorrectionsEnabled bool
+	MonitoringEnabled         bool
+	RuntimeStatus             func(context.Context) any
 }
 type adminPrincipalKey struct{}
 type adminActorKey struct{}
@@ -182,6 +184,14 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	}
 	a.registerOfferControls(mount)
 	a.registerManagement(mount)
+	mount("GET", "/monitoring/overview", "observability.read", func(w http.ResponseWriter, r *http.Request) {
+		out, err := a.Service.Monitoring(r.Context(), adminPrincipal(r), RequestID(r.Context()), a.MonitoringEnabled)
+		if err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		JSON(w, 200, out)
+	})
 	mount("GET", "/system", "system.read", func(w http.ResponseWriter, r *http.Request) {
 		evidence, e := a.Service.IntegrationEvidence(r.Context(), adminPrincipal(r), RequestID(r.Context()))
 		if e != nil {
@@ -285,7 +295,13 @@ func (a *Admin) Register(mux *http.ServeMux) {
 		a.setCookie(w, a.tokenName(), token, int(a.Service.Settings.Lifetime.Seconds()))
 		JSON(w, 200, p)
 	})
-	mount("GET", "/session", "", func(w http.ResponseWriter, r *http.Request) { JSON(w, 200, adminPrincipal(r)) })
+	mount("GET", "/session", "", func(w http.ResponseWriter, r *http.Request) {
+		p := adminPrincipal(r)
+		JSON(w, 200, struct {
+			staff.Principal
+			ProfileEnabled bool `json:"profile_corrections_enabled,omitempty"`
+		}{p, a.ProfileCorrectionsEnabled && staff.Allowed(p.Role, "businesses.profile.write")})
+	})
 	mount("POST", "/auth/activity", "", func(w http.ResponseWriter, r *http.Request) {
 		if e := a.Service.Activity(r.Context(), adminPrincipal(r)); e != nil {
 			a.fail(w, r, e)

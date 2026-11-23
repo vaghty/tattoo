@@ -475,7 +475,7 @@ function Customers() {
     </section>
   );
 }
-function ProGrant({ business }: { business: Workspace }) {
+export function ProGrant({ business }: { business: { id: string; document: { name: string } } }) {
   const [end, setEnd] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);

@@ -139,6 +139,7 @@ const groups = [
         icon: Tags,
         right: "offers.read",
       },
+      { href: "/monitoring/", name: "پایش سامانه", icon: Activity, right: "observability.read" },
       {
         href: "/system/",
         name: "وضعیت سامانه",

@@ -64,3 +64,39 @@ func TestActivityFeedScopesCasesAndEvidenceWithoutPrivateNotes(t *testing.T) {
 		}
 	}
 }
+
+func TestGlobalSearchScopesTransactions(t *testing.T) {
+	s, sms := fixture(t)
+	paymentID := identity.NewID("pay")
+	reference := identity.NewID("external")
+	if _, err := s.DB.Exec(context.Background(), `INSERT INTO money_payments (id,realm,actor_id,purpose,amount,external_id) VALUES ($1,'customer',1,'topup',10000,$2)`, paymentID, reference); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		role string
+		want bool
+	}{{"finance", true}, {"super_admin", true}, {"support", false}} {
+		p, _, _ := staffLogin(t, s, sms, tc.role)
+		found, err := s.Search(context.Background(), p, reference, "search-test")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := found["transactions"]; ok != tc.want {
+			t.Errorf("%s transaction result present = %v", tc.role, ok)
+		}
+		if tc.want {
+			items := found["transactions"].Items
+			var item struct {
+				ID     string `json:"id"`
+				Amount string `json:"amount_rial"`
+			}
+			if len(items) != 1 || json.Unmarshal(items[0], &item) != nil || item.ID != paymentID || item.Amount != "10000" {
+				t.Fatal("missing exact transaction reference or amount")
+			}
+		}
+	}
+	found, err := s.Search(context.Background(), Principal{Role: RoleMarketingAgent}, "reference-search", "agent-search")
+	if !errors.Is(err, ErrDenied) || found != nil {
+		t.Fatal("agent global search should be denied")
+	}
+}

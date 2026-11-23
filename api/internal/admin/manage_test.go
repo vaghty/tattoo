@@ -194,6 +194,25 @@ func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {
 	if _, e = restricted.ManageBusiness(ctx, p, identity.NewID("cmd"), "test", in); e != nil {
 		t.Fatal("restricted-role write", e)
 	}
+	var businessID string
+	if err := s.DB.QueryRow(ctx, `SELECT id FROM businesses WHERE document->>'name'='RLS shop'`).Scan(&businessID); err != nil {
+		t.Fatal(err)
+	}
+	grantKey := identity.NewID("cmd")
+	grant := ProGrantInput{EndsAt: time.Now().UTC().AddDate(25, 0, 0), Reason: "Long-term founder grant"}
+	for range 2 {
+		if _, err := restricted.GrantPro(ctx, p, grantKey, businessID, "test", grant); err != nil {
+			t.Fatal("restricted-role complimentary Pro", err)
+		}
+	}
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM subscription_grants WHERE business_id=$1 AND policy_version='admin-pro-grant-v1' AND source_order_id IS NULL AND recorded_by=$2`, businessID, p.ID).Scan(&n); err != nil || n != 1 {
+		t.Fatal("expected one complimentary grant on replay", n, err)
+	}
+	other := p
+	other.Role = "marketing_agent"
+	if _, err := restricted.GrantPro(ctx, other, identity.NewID("cmd"), businessID, "test", grant); !errors.Is(err, ErrDenied) {
+		t.Fatal("role isolation", err)
+	}
 	if e = pool.QueryRow(ctx, `SELECT count(*) FROM businesses`).Scan(&n); e != nil || n != 0 {
 		t.Fatal("pooled context leaked", n, e)
 	}

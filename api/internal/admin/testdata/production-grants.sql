@@ -17,3 +17,5 @@ GRANT SELECT,INSERT,UPDATE ON marketing_referral_codes TO vaghty_admin_runtime;
 GRANT SELECT ON marketing_referral_claims TO vaghty_admin_runtime;
 -- A super-admin changing an agent's verified phone invalidates that wallet's KYC.
 GRANT SELECT,UPDATE ON money_kyc TO vaghty_admin_runtime;
+GRANT SELECT ON subscription_policy_versions TO vaghty_admin_runtime;
+GRANT SELECT,INSERT ON subscription_grants TO vaghty_admin_runtime;

@@ -43,6 +43,8 @@ type GrantSummary struct {
 }
 
 type OwnerStatus struct {
+	Plan            Plan          `json:"plan"`
+	ProUntil        *time.Time    `json:"pro_until"`
 	ServerNow       time.Time      `json:"server_now"`
 	BusinessID      string         `json:"business_id"`
 	Status          string         `json:"status"`
@@ -127,7 +129,7 @@ func EffectiveAt(ctx context.Context, tx pgx.Tx, businessID string) (bool, error
 }
 
 func (s Store) Owner(ctx context.Context, providerID int64) (OwnerStatus, error) {
-	out := OwnerStatus{Status: "no_business", AdmissionReason: "no_business", PolicyPending: (PolicyGates{}).Pending(), Orders: []OrderSummary{}, Grants: []GrantSummary{}}
+	out := OwnerStatus{Plan: Basic, Status: "no_business", AdmissionReason: "no_business", PolicyPending: (PolicyGates{}).Pending(), Orders: []OrderSummary{}, Grants: []GrantSummary{}}
 	err := postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`); err != nil {
 			return err
@@ -160,6 +162,17 @@ func (s Store) Owner(ctx context.Context, providerID int64) (OwnerStatus, error)
  SELECT at.now,(SELECT max(ends_at) FROM reachable) FROM at`, out.BusinessID).Scan(&out.ServerNow, &out.EffectiveUntil)
 		if err != nil {
 			return err
+		}
+		err = tx.QueryRow(ctx, `SELECT max(g.ends_at) FROM subscription_grants g
+ LEFT JOIN subscription_orders o ON o.id=g.source_order_id AND o.business_id=g.business_id
+ WHERE g.business_id=$1 AND g.state='active' AND g.starts_at<=$2 AND g.ends_at>$2
+ AND ((g.source_kind='manual' AND g.policy_version='admin-pro-grant-v1') OR
+ (g.source_kind='paid' AND o.state='paid' AND o.offer_snapshot->>'plan'='pro'))`, out.BusinessID, out.ServerNow).Scan(&out.ProUntil)
+		if err != nil {
+			return err
+		}
+		if out.ProUntil != nil {
+			out.Plan = Pro
 		}
 		out.Effective = out.EffectiveUntil != nil
 		if out.Effective {

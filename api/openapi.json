@@ -13183,7 +13183,9 @@
           "effective",
           "effective_until",
           "orders",
-          "grants"
+          "grants",
+          "plan",
+          "pro_until"
         ],
         "properties": {
           "server_now": {
@@ -13370,6 +13372,23 @@
                 }
               }
             }
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "pro"
+            ]
+          },
+          "pro_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       }

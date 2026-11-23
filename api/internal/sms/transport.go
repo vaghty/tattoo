@@ -295,6 +295,26 @@ func (t Transport) Lookup(ctx context.Context, phone, code, template string) (De
 	}
 	return d, nil
 }
+func (t Transport) BookingLookup(ctx context.Context, phone, template string, tokens url.Values) (Delivery, error) {
+	tokens.Set("receptor", canonical(phone))
+	tokens.Set("template", template)
+	tokens.Set("type", "sms")
+	var entries []vendorEntry
+	code, err := t.call(ctx, "verify", "lookup", tokens, &entries)
+	if errors.Is(err, ErrNotSubmitted) {
+		return Delivery{State: "retry", Code: 451}, nil
+	}
+	if err != nil {
+		return Delivery{}, err
+	}
+	if code != 200 {
+		return rejection(code)
+	}
+	if len(entries) != 1 || entries[0].ID <= 0 || canonical(entries[0].Receptor) != canonical(phone) {
+		return Delivery{}, ErrUnavailable
+	}
+	return outcome(entries[0]), nil
+}
 func (t Transport) Balance(ctx context.Context) (int64, error) {
 	var entry struct {
 		Credit int64 `json:"remaincredit"`

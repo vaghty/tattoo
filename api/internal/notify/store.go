@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"log/slog"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -19,25 +20,26 @@ import (
 )
 
 type Store struct {
-	Money     *money.Store
-	Identity  *identity.Service
-	Transport sms.Transport
-	Enabled   bool
+	Money       *money.Store
+	Identity    *identity.Service
+	Transport   sms.Transport
+	Enabled     bool
+	BookingOnly bool
 }
 type facts struct {
-	Address  string     `json:"address"`
-	ProviderName string `json:"provider_name"`
-	Actor    string     `json:"actor"`
-	Business string     `json:"business"`
-	Service  string     `json:"service"`
-	Start    time.Time  `json:"start"`
-	OldStart *time.Time `json:"old_start"`
-	Price    int64      `json:"price"`
-	Paid     int64      `json:"paid"`
-	Offline  int64      `json:"offline"`
-	Delta    int64      `json:"delta"`
-	Refund   bool       `json:"refund"`
-	First    bool       `json:"first_payment"`
+	Address      string     `json:"address"`
+	ProviderName string     `json:"provider_name"`
+	Actor        string     `json:"actor"`
+	Business     string     `json:"business"`
+	Service      string     `json:"service"`
+	Start        time.Time  `json:"start"`
+	OldStart     *time.Time `json:"old_start"`
+	Price        int64      `json:"price"`
+	Paid         int64      `json:"paid"`
+	Offline      int64      `json:"offline"`
+	Delta        int64      `json:"delta"`
+	Refund       bool       `json:"refund"`
+	First        bool       `json:"first_payment"`
 }
 
 func clean(s string, max int) string {
@@ -224,15 +226,26 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 				body += "\nتماس کسب‌وکار: " + businessPhone
 			}
 			// Booking confirmation itself authorizes counterpart contact sharing,
-            // including zero-deposit appointments. Never use the provider login
-            // phone as the business contact, and never add bearer credentials.
-            counterpart:=clean(f.ProviderName,60)
-            if counterpart=="" { counterpart=clean(f.Business,60) }
-            if role=="provider" { counterpart=clean(name,40) }
-            body+="\n"+counterpart
-            if contact!="" {body+="\nتماس: "+contact} else if role=="customer" {body+="\nتماس مجموعه هنوز ثبت نشده است."}
-            linkRole:=role;if linkRole=="both" {linkRole="provider"}
-            body+="\nجزئیات خصوصی: "+s.Money.Origin+"/booking/?realm="+linkRole+"&id="+appointment
+			// including zero-deposit appointments. Never use the provider login
+			// phone as the business contact, and never add bearer credentials.
+			counterpart := clean(f.ProviderName, 60)
+			if counterpart == "" {
+				counterpart = clean(f.Business, 60)
+			}
+			if role == "provider" {
+				counterpart = clean(name, 40)
+			}
+			body += "\n" + counterpart
+			if contact != "" {
+				body += "\nتماس: " + contact
+			} else if role == "customer" {
+				body += "\nتماس مجموعه هنوز ثبت نشده است."
+			}
+			linkRole := role
+			if linkRole == "both" {
+				linkRole = "provider"
+			}
+			body += "\nجزئیات خصوصی: " + s.Money.Origin + "/booking/?realm=" + linkRole + "&id=" + appointment
 			key, _, e := s.Identity.ProtectContact(phone)
 			if e != nil {
 				return e
@@ -292,7 +305,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 	}
 	var result sms.Delivery
 	if state == "queued" {
-		if !s.Enabled {
+		if !s.Enabled || s.BookingOnly && kind != "confirmed" {
 			return nil
 		}
 		if !bytes.Equal(snapshot, currentPhone) || (kind == "confirmed" && current == "cancelled") || (kind == "payment" && current == "cancelled") {
@@ -312,6 +325,52 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
+		var template string
+		var tokens url.Values
+		if kind == "confirmed" {
+			var valid bool
+			var appointment, service string
+			var start time.Time
+			var other []byte
+			e = conn.QueryRow(ctx, `SELECT a.id,e.facts->>'service',a.starts_at,a.status IN ('confirmed','in_progress') AND a.starts_at=(e.facts->>'start')::timestamptz AND e.created_at>clock_timestamp()-interval '24 hours',
+			CASE WHEN $2='customer' THEN sc.phone_cipher ELSE COALESCE(cu.phone_cipher,c.phone_cipher) END
+			FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id LEFT JOIN customers cu ON cu.id=a.customer_id LEFT JOIN sms_contacts sc ON sc.provider_id=e.provider_id WHERE e.id=$1`, event, role).Scan(&appointment, &service, &start, &valid, &other)
+			if e != nil {
+				return e
+			}
+			if !valid {
+				_, e = conn.Exec(ctx, `UPDATE sms_notices SET state='suppressed',error_code='superseded_or_expired' WHERE id=$1`, id)
+				return e
+			}
+			linkRole := "provider"
+			if role == "customer" {
+				linkRole = "customer"
+			}
+			template = "booking" + linkRole
+			if e = s.Transport.ApprovedTemplate(ctx, template); e != nil {
+				return e
+			}
+			contact := "ثبت‌نشده"
+			if len(other) > 0 {
+				contact, e = s.Identity.ReadContact(other)
+				if e != nil {
+					return e
+				}
+			}
+			ref := appointment
+			if len(ref) > 8 {
+				ref = ref[len(ref)-8:]
+			}
+			words := strings.Fields(clean(service, 80))
+			if len(words) > 10 {
+				words = words[:10]
+			}
+			label := strings.Join(words, " ")
+			if label == "" {
+				label = "خدمت"
+			}
+			tokens = url.Values{"token": {contact}, "token2": {ref}, "token3": {s.Money.Origin + "/booking/?realm=" + linkRole + "&id=" + url.QueryEscape(appointment)}, "token10": {label}, "token20": {date(start)}}
+		}
 		if e = postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 			if s.Transport.Control != nil {
 				if e := s.Transport.Control.Authorize(ctx, tx, "transactional", id, provider, segments); e != nil {
@@ -323,7 +382,14 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		}); e != nil {
 			return e
 		}
-		result, e = s.Transport.Send(ctx, id, p, text)
+		if template != "" {
+			result, e = s.Transport.BookingLookup(ctx, p, template, tokens)
+		} else {
+			result, e = s.Transport.Send(ctx, id, p, text)
+		}
+		if e != nil {
+			return e
+		}
 	} else {
 		if submitted != nil && (external == 0 && time.Since(*submitted) > 11*time.Hour || external > 0 && time.Since(*submitted) > 47*time.Hour) {
 			_, e = s.Money.DB.Exec(ctx, `UPDATE sms_notices SET state='review',error_code='inquiry_window' WHERE id=$1`, id)
@@ -391,9 +457,11 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 				}
 				x()
 			}
-			if s.Transport.Key == "" {continue} // render durable notices without vendor credentials
+			if s.Transport.Key == "" {
+				continue
+			} // render durable notices without vendor credentials
 			ids = nil
-			rows, e = s.Money.DB.Query(claims, `SELECT id FROM sms_notices WHERE state IN ('queued','submitting','accepted') AND next_at<=clock_timestamp() ORDER BY CASE WHEN state='queued' THEN 1 ELSE 0 END,next_at,id LIMIT 20`)
+			rows, e = s.Money.DB.Query(claims, `SELECT n.id FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE n.state IN ('queued','submitting','accepted') AND (NOT $1 OR n.state<>'queued' OR e.kind='confirmed') AND n.next_at<=clock_timestamp() ORDER BY CASE WHEN n.state='queued' THEN 1 ELSE 0 END,n.next_at,n.id LIMIT 20`, s.BookingOnly)
 			if e != nil {
 				continue
 			}

@@ -300,3 +300,56 @@ func TestRescheduleBatchSuppressesOldUnsentConfirmation(t *testing.T) {
 		t.Fatal(suppressed, accepted, calls, e)
 	}
 }
+
+func TestBookingTemplateDeliveries(t *testing.T) {
+	s, booking, owner := fixture(t)
+	ctx := context.Background()
+	s.Enabled, s.BookingOnly = true, true
+	s.Money.Origin = "https://vaghty.com"
+	_, public, err := s.Identity.ProtectContact("09123456003")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Money.DB.Exec(ctx, "INSERT INTO sms_contacts(provider_id,phone_cipher) VALUES($1,$2)", owner, public); err != nil {
+		t.Fatal(err)
+	}
+	var event int64
+	if err = s.Money.DB.QueryRow(ctx, "SELECT id FROM sms_notification_events WHERE appointment_id=$1 AND kind='confirmed'", booking).Scan(&event); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Expand(ctx, event); err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	if err = s.Money.DB.QueryRow(ctx, "SELECT array_agg(id) FROM sms_notices WHERE event_id=$1", event).Scan(&ids); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]int{}
+	s.Transport = sms.Transport{HTTP: &http.Client{Transport: mockHTTP(func(r *http.Request) (*http.Response, error) {
+		response := `{"return":{"status":200},"entries":[{"name":"bookingcustomer","approvalstatus":"Approved"},{"name":"bookingprovider","approvalstatus":"Approved"}]}`
+		if strings.HasSuffix(r.URL.Path, "/lookup.json") {
+			if err := r.ParseForm(); err != nil {
+				t.Fatal(err)
+			}
+			role := strings.TrimPrefix(r.Form.Get("template"), "booking")
+			contact, receptor := "+989123456003", "09123456002"
+			if role == "provider" {
+				contact, receptor = "+989123456002", "09123456001"
+			}
+			if r.Form.Get("token") != contact || r.Form.Get("receptor") != receptor || r.Form.Get("token2") == "" || r.Form.Get("token3") != s.Money.Origin+"/booking/?realm="+role+"&id="+booking || r.Form.Get("token10") != "کوتاهی" || !strings.Contains(r.Form.Get("token20"), "ساعت") || r.Form.Has("sender") {
+				t.Fatal("incorrect booking template fields", role)
+			}
+			seen[role]++
+			response = fmt.Sprintf(`{"return":{"status":200},"entries":[{"messageid":%d,"status":1,"receptor":%q}]}`, 100+len(seen), receptor)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
+	})}}
+	for i := 0; i < 2; i++ {
+		if err = s.Batch(ctx, ids); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if seen["provider"] != 1 || seen["customer"] != 1 {
+		t.Fatal(seen)
+	}
+}

@@ -17,6 +17,40 @@ func (s *Store) Batch(ctx context.Context, ids []int64) error {
 	if !s.Enabled || len(ids) == 0 {
 		return nil
 	}
+	// Lookup submissions have individual vendor IDs and cannot use sendarray.
+	rowsByRoute, err := s.Money.DB.Query(ctx, `SELECT n.id,e.kind FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE n.id=ANY($1) AND n.state='queued' ORDER BY n.id`, ids)
+	if err != nil {
+		return err
+	}
+	var regular, confirmations []int64
+	for rowsByRoute.Next() {
+		var id int64
+		var kind string
+		if err := rowsByRoute.Scan(&id, &kind); err != nil {
+			rowsByRoute.Close()
+			return err
+		}
+		if kind == "confirmed" {
+			confirmations = append(confirmations, id)
+		} else {
+			regular = append(regular, id)
+		}
+	}
+	rowsByRoute.Close()
+	if err := rowsByRoute.Err(); err != nil {
+		return err
+	}
+	for _, id := range confirmations {
+		if err := s.Process(ctx, id); err != nil {
+			if _, dbErr := s.Money.DB.Exec(ctx, `UPDATE sms_notices SET next_at=clock_timestamp()+interval '1 minute' WHERE id=$1 AND state='queued'`, id); dbErr != nil {
+				return dbErr
+			}
+		}
+	}
+	ids = regular
+	if len(ids) == 0 {
+		return nil
+	}
 	ctx, x := context.WithTimeout(ctx, 25*time.Second)
 	defer x()
 	release, e := s.Money.AcquireWorker(ctx)
@@ -166,7 +200,7 @@ func (s *Store) Recover(ctx context.Context, ids []int64) error {
 		return e
 	}
 	defer release()
-	rows, e := s.Money.DB.Query(ctx, `SELECT n.id,COALESCE(n.external_id,0),e.provider_id,COALESCE(n.submitted_at,n.created_at) FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE n.id=ANY($1) AND n.state IN ('submitting','accepted')`, ids)
+	rows, e := s.Money.DB.Query(ctx, `SELECT n.id,COALESCE(n.external_id,0),e.provider_id,e.kind,COALESCE(n.submitted_at,n.created_at) FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE n.id=ANY($1) AND n.state IN ('submitting','accepted')`, ids)
 	if e != nil {
 		return e
 	}
@@ -175,12 +209,16 @@ func (s *Store) Recover(ctx context.Context, ids []int64) error {
 	expired := []int64{}
 	for rows.Next() {
 		var local, external, owner int64
+		var kind string
 		var first time.Time
-		if e = rows.Scan(&local, &external, &owner, &first); e != nil {
+		if e = rows.Scan(&local, &external, &owner, &kind, &first); e != nil {
 			rows.Close()
 			return e
 		}
-		if external == 0 && time.Since(first) > 11*time.Hour || external > 0 && time.Since(first) > 47*time.Hour {
+		if kind == "confirmed" && external == 0 && time.Since(first) < time.Minute {
+			continue
+		}
+		if external == 0 && (kind == "confirmed" || time.Since(first) > 11*time.Hour) || external > 0 && time.Since(first) > 47*time.Hour {
 			expired = append(expired, local)
 			continue
 		}

@@ -52,6 +52,8 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 			return nil, errors.New("SMS account alias must use letters, digits, dash or underscore")
 		}
 	}
+	allNotices := os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1"
+ bookingOnly := !allNotices && os.Getenv("BOOKING_SMS_ENABLED") == "1"
 	smsControl := &sms.Control{DB: db, Transactionals: os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1"}
 	var sender identity.Sender
 	testMode := false
@@ -173,10 +175,10 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	if !simulated && os.Getenv("KAVENEGAR_API_KEY") != "" {
 		campaigns.Sender = campaign.Kavenegar{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_CAMPAIGN_SENDER"), Control: smsControl, AccountAlias: smsAccount}
 	}
-	if os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1" && (testMode || simulated || os.Getenv("KAVENEGAR_API_KEY") == "") {
+	if (allNotices || bookingOnly) && (testMode || simulated || os.Getenv("KAVENEGAR_API_KEY") == "") {
 		return nil, errors.New("transactional SMS requires real SMS and a Kavenegar API key")
 	}
-	auth.Notices = &notify.Store{Money: finance, Identity: service, Enabled: os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1", Transport: sms.Transport{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_TRANSACTIONAL_SENDER"), Purpose: "transactional", Control: smsControl, AccountAlias: smsAccount}}
+	auth.Notices = &notify.Store{Money: finance, Identity: service, Enabled: allNotices || bookingOnly, BookingOnly: bookingOnly, Transport: sms.Transport{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_TRANSACTIONAL_SENDER"), Purpose: "transactional", Control: smsControl, AccountAlias: smsAccount}}
  if value:=os.Getenv("FCM_PUSH_ENABLED");value!=""&&value!="0"&&value!="1" {return nil,errors.New("FCM_PUSH_ENABLED must be 0 or 1")} else if value=="1" {
   raw,e:=os.ReadFile(os.Getenv("FCM_SERVICE_ACCOUNT_FILE"));if e!=nil{return nil,errors.New("FCM service account file is required")}
   sender,e:=push.NewFCM(raw,nil);if e!=nil{return nil,errors.New("FCM service account configuration is invalid")}

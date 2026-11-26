@@ -51,6 +51,13 @@
 /* Neutral first paint: private navigation is mounted only after identity resolves. */
 .session-loading,.session-error{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;background:var(--background)}
 .session-loading>img,.session-error>img{width:52px;height:52px}
+.session-skeleton{display:grid;gap:.65rem;width:min(15rem,75vw)}
+.session-skeleton i{height:.65rem;border-radius:1rem;background:currentColor;opacity:.09}
+.session-skeleton i:last-child{width:65%}
+@media(prefers-reduced-motion:no-preference){
+  .session-loading>img{animation:vaghty-breathe 1.4s ease-in-out infinite alternate}
+  @keyframes vaghty-breathe{from{transform:scale(.94);opacity:.7}to{transform:scale(1);opacity:1}}
+}
 .session-error .request-state{max-width:420px}
 .provider-sidebar a{position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .provider-sidebar a:active{background:var(--accent)}
@@ -92,11 +99,3 @@ html{scroll-padding-block:96px 100px}body{overflow-wrap:break-word}button,a{touc
 .booking-progress{grid-template-columns:repeat(3,minmax(0,1fr))}.booking-reviewed{margin-block:16px;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--card)}.booking-reviewed summary,.install-help summary{min-height:44px;cursor:pointer;font-weight:650;font-size:14px}.install-help{border-top:1px solid var(--border);padding-top:16px}.install-help p{font-size:14px;color:var(--muted-foreground);margin-block:12px}.app-dialog [data-slot=button]{flex-shrink:0}
 
 .inbox-placeholder{display:block;width:44px;height:44px}
-
-.session-skeleton{display:grid;gap:.65rem;width:min(15rem,75vw)}
-.session-skeleton i{height:.65rem;border-radius:1rem;background:currentColor;opacity:.09}
-.session-skeleton i:last-child{width:65%}
-@media(prefers-reduced-motion:no-preference){
-  .session-loading>img{animation:vaghty-breathe 1.4s ease-in-out infinite alternate}
-  @keyframes vaghty-breathe{from{transform:scale(.94);opacity:.7}to{transform:scale(1);opacity:1}}
-}

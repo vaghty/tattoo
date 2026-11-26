@@ -161,6 +161,28 @@ for (const [persona, label, href] of [
   }
 });
 
+test('homepage stays visible when the session request stalls or fails', async ({ page }) => {
+  await exported(page);
+  await anonymous(page);
+  let finish!: () => void;
+  const stalled = new Promise<void>(resolve => { finish = resolve; });
+  await page.route('**/v1/provider/profile', async route => {
+    await stalled;
+    await route.abort('timedout');
+  }, { times: 1 });
+
+  await page.goto('/', { waitUntil: 'commit' });
+  const heading = page.locator('.mkt-hero h1');
+  await expect(heading).toBeVisible();
+  finish();
+
+  const retry = page.locator('.mkt-hero').getByRole('button', { name: 'تلاش دوباره', exact: true });
+  await expect(retry).toBeVisible();
+  await expect(heading).toBeVisible();
+  await retry.click();
+  await expect(page.locator('.mkt-hero [data-marketing-primary]').first()).toHaveAttribute('href', /^\/login\//);
+});
+
 test('marketing keeps login hidden while checking identity and does not infer logout from a server error', async ({ page }) => {
   await exported(page);
   let release!: () => void; const pending = new Promise<void>(resolve => { release = resolve; });

@@ -36,5 +36,11 @@ export function LoadingLayer({ pending, children, blocking = false, position = '
 }
 
 export function SessionLoading() {
-  return <main id="main" className="session-loading"><img src="/logo.svg" alt="" width={52} height={52}/><h1 className="sr-only">وقتی</h1><span className="sr-only" role="status">در حال آماده‌سازی…</span><div className="session-skeleton" aria-hidden="true"><i/><i/><i/></div><noscript>برای ورود به دفترت، جاوااسکریپت را فعال کن. <a href="/landing/">دربارهٔ وقتی</a></noscript></main>;
+  return <main id="main" className="session-loading">
+    <img src="/logo.svg" alt="" width={52} height={52}/>
+    <h1 className="sr-only">وقتی</h1>
+    <span className="sr-only" role="status">در حال آماده‌سازی…</span>
+    <div className="session-skeleton" aria-hidden="true"><i/><i/><i/></div>
+    <noscript>برای ورود به دفترت، جاوااسکریپت را فعال کن. <a href="/landing/">دربارهٔ وقتی</a></noscript>
+  </main>;
 }

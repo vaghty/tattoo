@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/shop"
@@ -141,14 +142,22 @@ func serveSiteShell(w http.ResponseWriter, r *http.Request, file string, site pu
 	writeDynamicHTML(w, r, body)
 }
 
+var htmlGzipWriters = sync.Pool{New: func() any {
+	writer, _ := gzip.NewWriterLevel(io.Discard, gzip.BestSpeed)
+	return writer
+}}
+
 func writeDynamicHTML(w http.ResponseWriter, r *http.Request, body []byte) {
 	// Precompressed sidecars contain generic metadata. Compress the transformed
 	// representation instead, with no ETag/Last-Modified or shared response cache.
 	if acceptsGzip(r.Header.Get("Accept-Encoding")) {
 		var compressed bytes.Buffer
-		writer, _ := gzip.NewWriterLevel(&compressed, gzip.BestSpeed)
+		writer := htmlGzipWriters.Get().(*gzip.Writer)
+		writer.Reset(&compressed)
 		_, _ = writer.Write(body)
 		_ = writer.Close()
+		writer.Reset(io.Discard)
+		htmlGzipWriters.Put(writer)
 		body = compressed.Bytes()
 		w.Header().Set("Content-Encoding", "gzip")
 	}

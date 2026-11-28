@@ -3,6 +3,7 @@ module vaghty.com/barbers
 go 1.26.9
 
 require (
+	github.com/gorilla/websocket v1.5.3
 	github.com/jackc/pgx/v5 v5.9.2
 	github.com/redis/go-redis/v9 v9.7.3
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.0

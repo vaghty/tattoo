@@ -175,6 +175,10 @@ operations requiring review, not automatic balance repair.
 
 When an outgoing operation is `submitting` or `pending`, retain its original ID
 and reserved principal. Never retry its create request because of a timeout.
+The queued refund expires after 24 hours if it has yet to be authorized for submission.
+The wallet returns its reservation and shows that the submission deadline expired.
+After authorization, an overdue refund appears as needing review and keeps its
+reservation and original inquiry reference.
 An audited `reconcile` reopens only inquiry for a reviewed outgoing request or
 a payment that already has a token. It never resends a payout/refund or a paid
 KYC check. If a KYC or tokenless payment is `review`, investigate the original request; do not

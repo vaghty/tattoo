@@ -142,13 +142,17 @@ func (s *Store) pendingWork(ctx context.Context) ([]pendingOperation, error) {
  ) payments
  UNION ALL
  SELECT 'outgoing',id,1 FROM (
-  SELECT id FROM money_outgoing WHERE (state IN ('submitting','pending') OR (state='created' AND $1)) AND next_attempt_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '15 seconds' ORDER BY updated_at,id LIMIT 1
+  SELECT id FROM money_outgoing
+  WHERE (state IN ('submitting','pending') OR (state='created' AND ($1 OR (
+    kind='refund' AND created_at<=clock_timestamp()-make_interval(secs=>$2::int)
+  )))) AND next_attempt_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '15 seconds'
+  ORDER BY updated_at,id LIMIT 1
  ) outgoing
  UNION ALL
  SELECT 'kyc',id,2 FROM (
   SELECT provider_id::text AS id FROM money_kyc WHERE state='pending' AND next_attempt_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '15 seconds' ORDER BY updated_at,provider_id LIMIT 1
  ) kyc
- ) work ORDER BY priority`, allowCreated)
+ ) work ORDER BY priority`, allowCreated, refundLifetimeSeconds)
 	if err != nil {
 		return nil, err
 	}

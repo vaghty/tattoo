@@ -5,7 +5,7 @@ RUN corepack enable
 COPY admin/package.json admin/yarn.lock admin/.yarnrc.yml ./
 RUN yarn install --immutable
 COPY admin/ ./
-COPY web/lib/appearance.ts web/lib/browser-appearance.ts /web/lib/
+COPY web/lib/appearance.ts web/lib/browser-appearance.ts web/lib/browser-request.ts /web/lib/
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN yarn test && yarn lint && yarn build && yarn typecheck
 

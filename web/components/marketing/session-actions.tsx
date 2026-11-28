@@ -1,14 +1,13 @@
 "use client";
 
-import { createContext, lazy, Suspense, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, RefreshCw } from 'lucide-react';
 import { useSession } from '@/components/auth/session-provider';
 import { MarketingButton } from './action';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { Loading } from '@/components/ui/loading';
 import type { AuthProfile } from '@/lib/api/contract';
-import { publicProfileURL } from '@/lib/public-site';
-import { customerEntry, errorEntry, guestEntry, pendingEntry, providerEntry, startURL, type MarketingEntry } from '@/lib/marketing-entry';
+import { customerEntry, errorEntry, guestEntry, pendingEntry, startURL, type MarketingEntry } from '@/lib/marketing-entry';
 
 type MarketingState = { entry: MarketingEntry; profile: AuthProfile | null; publicHref: string; workspaceError: boolean; retry: () => void };
 const Context = createContext<MarketingState | null>(null);
@@ -16,6 +15,16 @@ const ProfileMenu = lazy(() => import('@/components/auth/profile-menu').then(mod
 
 export function MarketingSession({ children }: { children: ReactNode }) {
   const provider = useSession('provider'), customer = useSession('customer');
+  const [providerView, setProviderView] = useState<typeof import('@/lib/provider-marketing-entry') | null>(null);
+  const [viewFailed, setViewFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (provider.status !== 'authenticated' || providerView) return;
+    let active = true;
+    import('@/lib/provider-marketing-entry').then(view => { if (active) setProviderView(view); })
+      .catch(() => { if (active) setViewFailed(true); });
+    return () => { active = false; };
+  }, [provider.status, providerView, attempt]);
   useEffect(() => { void provider.session.ensure(); }, [provider.session]);
   useEffect(() => { if (provider.status === 'anonymous') void customer.session.ensure(); }, [provider.status, customer.session]);
   useEffect(() => {
@@ -26,10 +35,14 @@ export function MarketingSession({ children }: { children: ReactNode }) {
   let retry = () => { void provider.session.ensure(true); };
   if (provider.status === 'error' && !provider.suspended) entry = errorEntry;
   else if (provider.status === 'authenticated' && !provider.suspended && provider.profile) {
-    entry = providerEntry(provider.workspace); profile = provider.profile;
+    entry = providerView ? providerView.providerEntry(provider.workspace) : viewFailed ? errorEntry : pendingEntry;
+    profile = provider.profile;
     workspaceError = Boolean(provider.error);
-    retry = () => { void provider.session.workspace(true); };
-    if (!provider.error && provider.workspace?.published && provider.workspace.username) publicHref = publicProfileURL(provider.workspace.username);
+    retry = () => {
+      if (viewFailed) { setViewFailed(false); setAttempt(value => value + 1); }
+      void provider.session.workspace(true);
+    };
+    if (providerView && !provider.error && provider.workspace?.published && provider.workspace.username) publicHref = providerView.publicProfileURL(provider.workspace.username);
   } else if (provider.status === 'anonymous' && !provider.suspended) {
     retry = () => { void customer.session.ensure(true); };
     if (customer.status === 'error' && !customer.suspended) entry = errorEntry;

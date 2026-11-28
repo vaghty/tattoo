@@ -108,3 +108,30 @@ test("early startup response is consumed without a second access request", async
     setCurrentSession(null);
   }
 });
+
+test("admin requests support caller cancellation without modern AbortSignal helpers", async t => {
+  t.mock.method(AbortSignal, "any", () => assert.fail("requires AbortSignal.any"));
+  t.mock.method(AbortSignal, "timeout", () => assert.fail("requires AbortSignal.timeout"));
+  const abort = new AbortController();
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    assert.equal(options.redirect, "error");
+    return Response.json({ ok: !options.signal.aborted });
+  });
+  assert.deepEqual(await api("/bookings", { signal: abort.signal }), { ok: true });
+  abort.abort();
+  await assert.rejects(api("/bookings", { signal: abort.signal }), ApiError);
+});
+
+test("changing staff permissions discards an in-flight result for the previous role", async t => {
+  setCurrentSession({ ...p, role: "admin", permissions: ["staff.read"] });
+  let release;
+  t.mock.method(globalThis, "fetch", () => new Promise(resolve => { release = resolve; }));
+  try {
+    const old = api("/staff");
+    setCurrentSession({ ...p, role: "agent", permissions: [] });
+    release(Response.json({ items: [] }));
+    await assert.rejects(old, { code: "admin.session_changed" });
+  } finally {
+    setCurrentSession(null);
+  }
+});

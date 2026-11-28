@@ -1,4 +1,5 @@
 "use client";
+import { commandKey } from "@/lib/api";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
@@ -31,7 +32,7 @@ export function BusinessEditor({record, onSaved}: {record: Entity; onSaved: () =
     setError(undefined);
     setRequest("");
     const body = JSON.stringify({field,value,version:snapshot.version,reason:reason.trim()});
-    if (retry.current?.body !== body) retry.current = {body,key:crypto.randomUUID()};
+    if (retry.current?.body !== body) retry.current = {body,key:commandKey()};
     try {
       const response = await api<{id:string;version:number;request_id:string}>(`/businesses/${encodeURIComponent(record.id)}/profile`, {
         method:"PATCH", headers:{"Idempotency-Key":retry.current.key}, body,

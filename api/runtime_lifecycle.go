@@ -68,11 +68,15 @@ func boundedCall(ctx context.Context, call func() error) error {
 // Both signal and listener failure stop claims and drain already admitted work.
 // HTTP and workers drain concurrently; the final cleanup shares one deadline.
 func serveRuntime(ctx context.Context, server runtimeServer, runtime *workerRuntime, closeResources func(), budgets shutdownBudgets) error {
-	result := make(chan error, 1)
-	go func() { result <- server.ListenAndServe() }()
+	var listenerResult <-chan error
+	if server != nil {
+		result := make(chan error, 1)
+		listenerResult = result
+		go func() { result <- server.ListenAndServe() }()
+	}
 	var listenError error
 	select {
-	case err := <-result:
+	case err := <-listenerResult:
 		if !errors.Is(err, http.ErrServerClosed) {
 			listenError = err
 		}
@@ -81,17 +85,21 @@ func serveRuntime(ctx context.Context, server runtimeServer, runtime *workerRunt
 	runtime.draining.Store(true)
 	runtime.stopClaims()
 	httpDone := make(chan error, 1)
-	go func() {
-		shutdown, cancel := context.WithTimeout(context.Background(), budgets.http)
-		err := boundedCall(shutdown, func() error { return server.Shutdown(shutdown) })
-		cancel()
-		if err != nil {
-			cleanup, cancelCleanup := context.WithTimeout(context.Background(), budgets.cleanup)
-			err = errors.Join(err, boundedCall(cleanup, server.Close))
-			cancelCleanup()
-		}
-		httpDone <- err
-	}()
+	if server == nil {
+		close(httpDone)
+	} else {
+		go func() {
+			shutdown, cancel := context.WithTimeout(context.Background(), budgets.http)
+			err := boundedCall(shutdown, func() error { return server.Shutdown(shutdown) })
+			cancel()
+			if err != nil {
+				cleanup, cancelCleanup := context.WithTimeout(context.Background(), budgets.cleanup)
+				err = errors.Join(err, boundedCall(cleanup, server.Close))
+				cancelCleanup()
+			}
+			httpDone <- err
+		}()
+	}
 	drain, cancelDrain := context.WithTimeout(context.Background(), budgets.workers)
 	workerError := waitWorkers(drain, runtime.done)
 	cancelDrain()

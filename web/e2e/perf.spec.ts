@@ -135,11 +135,10 @@ test.describe('server-rendered first paint', () => {
     await expect(page.locator('.hero h1')).toBeVisible();
     await expect(page.locator('.mkt-header .mkt-brand')).toBeVisible();
   });
-  // Root is deliberately neutral until identity resolves; the public landing stays crawlable.
-  test('root renders a neutral loading screen without JavaScript', async ({ page }) => {
+  test('root renders its public content without JavaScript', async ({ page }) => {
     await anonymousFixture(page);
     await page.goto('/');
-    await expect(page.locator('.session-loading')).toBeVisible();
+    await expect(page.locator('.hero h1')).toBeVisible();
     await expect(page.locator('.provider-sidebar')).toHaveCount(0);
   });
 });
@@ -164,4 +163,16 @@ test('offscreen mobile demo loads on approach, not before', async ({ page }) => 
   const declared = new Set(declaredScripts('/landing/'));
   expect(discovered.length, `demo chunk should load on approach; requests=${JSON.stringify(scripts)}`).toBeGreaterThan(0);
   for (const chunk of discovered) expect(declared.has(chunk), `demo chunk must not be declared for first paint: ${chunk}`).toBe(false);
+});
+
+test('data saver keeps the interactive demo on demand', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } }));
+  await anonymousFixture(page);
+  await page.goto('/landing/');
+  const demo = page.locator('#demo');
+  await demo.scrollIntoViewIfNeeded();
+  const activate = demo.getByRole('button', { name: 'امتحان رزرو نمونه' });
+  await expect(activate).toBeVisible();
+  await activate.click();
+  await expect(demo.locator('.post-grid')).toBeVisible();
 });

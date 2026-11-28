@@ -30,7 +30,7 @@ import (
 var duration, _ = otel.Meter("vaghty.http").Float64Histogram("http.server.request.duration", metric.WithUnit("s"), metric.WithExplicitBucketBoundaries(.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30))
 
 // Setup is optional. A collector outage never gates database readiness or HTTP.
-func Setup(ctx context.Context) (func(context.Context) error, error) {
+func Setup(ctx context.Context, service string) (func(context.Context) error, error) {
 	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
 		return func(context.Context) error { return nil }, nil
 	}
@@ -42,7 +42,7 @@ func Setup(ctx context.Context) (func(context.Context) error, error) {
 		}
 		ratio = n
 	}
-	res, err := resource.New(ctx, resource.WithFromEnv(), resource.WithAttributes(attribute.String("service.name", "vaghty-api")))
+	res, err := resource.New(ctx, resource.WithFromEnv(), resource.WithAttributes(attribute.String("service.name", service)))
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +64,7 @@ func Setup(ctx context.Context) (func(context.Context) error, error) {
 		return nil, err
 	}
 	lp := sdklog.NewLoggerProvider(sdklog.WithResource(res), sdklog.WithProcessor(sdklog.NewBatchProcessor(logs, sdklog.WithMaxQueueSize(512), sdklog.WithExportMaxBatchSize(128), sdklog.WithExportInterval(5*time.Second), sdklog.WithExportTimeout(2*time.Second))))
-	slog.SetDefault(slog.New(fanout{slog.NewJSONHandler(os.Stdout, nil), otelslog.NewHandler("vaghty-api", otelslog.WithLoggerProvider(lp))}))
+	slog.SetDefault(slog.New(fanout{slog.NewJSONHandler(os.Stdout, nil), otelslog.NewHandler(service, otelslog.WithLoggerProvider(lp))}))
 	otel.SetTracerProvider(tp)
 	otel.SetMeterProvider(mp)
 	otel.SetTextMapPropagator(propagation.TraceContext{})

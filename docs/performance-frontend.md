@@ -151,3 +151,13 @@ raw-script ceilings, unused-primitive checks and lazy push guards remain enforce
 Thinking Orbs is removed entirely; no replacement canvas or animation package is
 added. Skeletons announce a polite status; busy is applied to retained content,
 not to the status node itself, to avoid suppressing announcements.
+
+### Mobile entry availability from Iran
+
+Run `node web/scripts/check-mobile-entry.mjs https://vaghty.com` on an Iranian connection with the web package dependencies and Playwright Chromium installed. Set `CHROMIUM_PATH` to use a system Chromium. Each invocation starts a fresh anonymous browser, connects directly, checks both session responses and waits up to 30 seconds for the primary sign-in link. It prints one JSON sample with the negotiated navigation protocol, time to first byte, completed static bytes and pending script count. Exit status 1 signals an unsuccessful sample.
+
+For a 99% mobile entry target, sample every five minutes over a rolling 30 days on each monitored carrier. Count a sample as successful only when `usable` is true. Record missing probes separately and report coverage. At full coverage, 8,640 samples allow at most 86 failures per carrier. Booking completion, payment and authenticated workspace availability need their own measurements.
+
+On 2026-11-28, the direct, proxy-free host check of the deployed homepage saw an HTTP/2 first byte in 1.00 s. At 30.07 s all ten startup scripts were pending and neither session read had started. Separate HTTP/2 requests for the ten scripts and three stylesheets all returned 200, transferring 151,144 and 19,203 bytes respectively. Disabling QUIC alone reproduced the stall. A diagnostic run restricted to HTTP/1.1 made the primary action usable in 10.43 s. Forcing QUIC failed before the document arrived. These samples cover one network path.
+
+On the local candidate, Chromium at 320 px, 4× CPU slowdown, 180 ms latency and 160 KiB/s downloaded 169,807 bytes of JavaScript and CSS with gzip and 154,396 bytes with Brotli. Both runs reached the sign-in action. This is a 9.1% transfer saving on the same build. The production carrier timings require a new sample after deployment.

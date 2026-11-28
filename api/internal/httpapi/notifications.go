@@ -4,11 +4,9 @@ import (
 	"crypto/hmac"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"sync"
-	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/shop"
 )
@@ -147,60 +145,7 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 			}
 			mu.Unlock()
 		}()
-		rc := http.NewResponseController(w)
-		w.Header().Set("Content-Type", "text/event-stream")
-		w.Header().Set("X-Accel-Buffering", "no")
-		write := func(message string) bool {
-			if e := rc.SetWriteDeadline(time.Now().Add(10 * time.Second)); e != nil {
-				return false
-			}
-			if _, e := fmt.Fprint(w, message); e != nil {
-				return false
-			}
-			if e := rc.Flush(); e != nil {
-				return false
-			}
-			return rc.SetWriteDeadline(time.Time{}) == nil
-		}
-		if !write("retry: 5000\n\n") {
-			return
-		}
-		last := ""
-		poll := time.NewTicker(3 * time.Second)
-		defer poll.Stop()
-		heartbeat := time.NewTicker(15 * time.Second)
-		defer heartbeat.Stop()
-		lifetime := time.NewTimer(10 * time.Minute)
-		defer lifetime.Stop()
-		for {
-			current, e := a.Service.Authenticate(r.Context(), realm, cookie(r, realm+"_session"))
-			if e != nil || current.Principal != session.Principal {
-				write("event: session-expired\ndata: {}\n\n")
-				return
-			}
-			revision, e := s.RealmNotificationRevision(r.Context(), realm, session.Principal)
-			if e != nil {
-				return
-			}
-			if revision != last {
-				payload, _ := json.Marshal(map[string]string{"revision": revision})
-				if !write("event: invalidate\ndata: " + string(payload) + "\n\n") {
-					return
-				}
-				last = revision
-			}
-			select {
-			case <-r.Context().Done():
-				return
-			case <-lifetime.C:
-				return
-			case <-poll.C:
-			case <-heartbeat.C:
-				if !write(": heartbeat\n\n") {
-					return
-				}
-			}
-		}
+		a.notificationStream(w, r, realm, session)
 	})
 	}
 }

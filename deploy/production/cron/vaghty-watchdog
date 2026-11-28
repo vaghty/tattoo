@@ -1,0 +1,3 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * * navid cd /home/navid/projects/barbers && sg docker -c 'bash deploy/production/watchdog.sh --repair' 2>&1 | logger -t vaghty-watchdog

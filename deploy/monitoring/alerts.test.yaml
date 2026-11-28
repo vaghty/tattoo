@@ -56,3 +56,17 @@ tests:
       - eval_time: 18m
         alertname: VaghtyApiLatencyHigh
         exp_alerts: []
+  - name: missing backup receipt alerts and recovers
+    interval: 1m
+    input_series:
+      - series: 'vaghty_backup_last_verified_timestamp_seconds'
+        values: '_ _ _ _ _ _ _ 420+0x8'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: VaghtyBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "Verified local backup is missing or older than 30 hours"}
+      - eval_time: 10m
+        alertname: VaghtyBackupStale
+        exp_alerts: []

@@ -416,9 +416,13 @@ func (s Store) Cancel(ctx context.Context, actor int64, key, id string, version 
 
 // Public catalog contains only published shop details; it never includes contact/session data.
 func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
+	return publicWorkspaceRow(s.DB.QueryRow(ctx, `SELECT id,version,document,username FROM businesses WHERE id=$1 AND published`, id))
+}
+
+func publicWorkspaceRow(row pgx.Row) (Workspace, error) {
 	w := empty()
 	var doc []byte
-	e := s.DB.QueryRow(ctx, `SELECT id,version,document,username FROM businesses WHERE id=$1 AND published`, id).Scan(&w.ID, &w.Version, &doc, &w.Username)
+	e := row.Scan(&w.ID, &w.Version, &doc, &w.Username)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return w, ErrMissing
 	}
@@ -429,7 +433,7 @@ func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
 		return w, e
 	}
 	w.Published = true
-	active := []Service{}
+	active := make([]Service, 0, len(w.Document.Services))
 	for _, v := range w.Document.Services {
 		if !v.Archived {
 			active = append(active, v)
@@ -446,22 +450,10 @@ func (s Store) Discover(ctx context.Context, neighborhood, cursor string) ([]Wor
 	}
 	defer rows.Close()
 	for rows.Next() {
-		w := empty()
-		var doc []byte
-		if e = rows.Scan(&w.ID, &w.Version, &doc, &w.Username); e != nil {
-			return nil, e
+		w, err := publicWorkspaceRow(rows)
+		if err != nil {
+			return nil, err
 		}
-		if e = json.Unmarshal(doc, &w.Document); e != nil {
-			return nil, e
-		}
-		w.Published = true
-		active := []Service{}
-		for _, v := range w.Document.Services {
-			if !v.Archived {
-				active = append(active, v)
-			}
-		}
-		w.Document.Services = active
 		items = append(items, w)
 	}
 	return items, rows.Err()

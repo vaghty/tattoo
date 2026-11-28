@@ -1,4 +1,5 @@
 "use client";
+import { siteOnline } from '@/lib/browser-request';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ export function BookingFunds({api,booking,onUpdate}:{api:MoneyAPI;booking:Custom
   return()=>{live=false;controller.abort()};
  },[api,booking,revision]);
  const [now,setNow]=useState(Date.now);const update=useRef(onUpdate),commandBusy=useRef(cmd.busy);update.current=onUpdate;commandBusy.current=cmd.busy;
- useEffect(()=>{if(booking.status!=='held')return;let readAt=Date.now();const timer=setInterval(()=>{const time=Date.now();setNow(time);if(time-readAt>=15000&&document.visibilityState!=='hidden'&&navigator.onLine!==false&&!commandBusy.current){readAt=time;update.current()}},1000);return()=>clearInterval(timer)},[booking.id,booking.status]);
+ useEffect(()=>{if(booking.status!=='held')return;let readAt=Date.now();const timer=setInterval(()=>{const time=Date.now();setNow(time);if(time-readAt>=15000&&document.visibilityState!=='hidden'&&siteOnline()&&!commandBusy.current){readAt=time;update.current()}},1000);return()=>clearInterval(timer)},[booking.id,booking.status]);
  const expired=booking.status==='held'&&!!booking.hold_expires_at&&now>=Date.parse(booking.hold_expires_at),seconds=booking.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;
  const pending=money?.pending_payment;
  const held=booking.status==='held',settlement=!!money?.settlement_requested&&!held,due=money?(held?Number(booking.quote.prepayment_rial)-Number(money.online_rial):Number(money.total_rial)-Number(money.online_rial)-Number(money.offline_rial)):0,contribution=money&&useWallet?Math.min(Number(money.available_rial),Math.max(0,due)):0,requestedTopup=Math.max(0,due-contribution)+(Number(extra)||0)*10,minimum=Number(money?.minimum_payment_rial??'1000'),topup=requestedTopup>0?Math.max(minimum,requestedTopup):0;

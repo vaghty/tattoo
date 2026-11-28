@@ -1,4 +1,5 @@
 "use client";
+import { commandKey } from "@/lib/api";
 import { useState } from "react";
 import { command } from "@/lib/api";
 import { useRemote } from "@/hooks/use-remote";
@@ -53,7 +54,7 @@ export function AgentCommerce() {
     const k =
       pending?.path === path && pending.body === raw
         ? pending.key
-        : crypto.randomUUID();
+        : commandKey();
     setPending({ path, body: raw, key: k });
     try {
       await command(path, body, k);

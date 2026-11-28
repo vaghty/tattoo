@@ -6,17 +6,16 @@ import {
   authProvider,
   dataProvider,
 } from "@/lib/providers";
-import { resources, titles, type Session } from "@/lib/types";
+import { sessionGeneration } from "@/lib/api";
+import { resources, titles } from "@/lib/types";
 export default function StaffWorkspace({
-  session,
   children,
 }: {
-  session: Session;
   children: React.ReactNode;
 }) {
   return (
     <Refine
-      key={`${session.id}:${session.expires_at}`}
+      key={sessionGeneration()}
       routerProvider={routerProvider}
       authProvider={authProvider}
       accessControlProvider={accessControlProvider}

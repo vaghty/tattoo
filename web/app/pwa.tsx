@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function PWA() {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    setReady(true);
+    try { sessionStorage.removeItem('vaghty-offline-resumed'); } catch { /* Storage can be disabled. */ }
     let registration: ServiceWorkerRegistration | undefined;
     let lastChecked = Date.now();
     const check = () => {
@@ -19,5 +22,7 @@ export default function PWA() {
     document.addEventListener('visibilitychange', check);
     return () => { document.removeEventListener('visibilitychange', check); };
   }, []);
-  return null;
+  return ready ? null : <aside id="startup-recovery" hidden suppressHydrationWarning role="status">
+    آماده‌سازی صفحه طول کشیده است. <a href="">بارگذاری دوباره</a>
+  </aside>;
 }

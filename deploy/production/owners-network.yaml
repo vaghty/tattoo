@@ -1,0 +1,6 @@
+# Apply with -p vaghty-owners so rollback preserves both legacy containers.
+networks:
+  monitoring:
+    external: true
+    internal: !reset null
+    name: vaghty-barbers_monitoring

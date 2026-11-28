@@ -25,12 +25,18 @@ const requestCount = `http_server_request_duration_seconds_count{service_name="v
 const latencyBuckets = `sum by(le)(rate(http_server_request_duration_seconds_bucket{service_name="vaghty-api"}[5m]))`
 
 var monitoringQueries = map[string]string{
-	"last_sample": `max(timestamp(go_goroutines{service_name="vaghty-api"}))`,
-	"rps":         "sum(rate(" + requestCount + "[5m]))",
-	"errors_pct":  `100 * (sum(rate(http_server_request_duration_seconds_count{service_name="vaghty-api",http_response_status_code=~"5.."}[5m])) or 0 * sum(rate(` + requestCount + `[5m]))) / sum(rate(` + requestCount + `[5m]))`,
-	"p50":         "histogram_quantile(0.50," + latencyBuckets + ")",
-	"p95":         "histogram_quantile(0.95," + latencyBuckets + ")",
-	"p99":         "histogram_quantile(0.99," + latencyBuckets + ")",
+	"last_sample":          `max(timestamp(go_goroutines{service_name="vaghty-api"}))`,
+	"rps":                  "sum(rate(" + requestCount + "[5m]))",
+	"errors_pct":           `100 * (sum(rate(http_server_request_duration_seconds_count{service_name="vaghty-api",http_response_status_code=~"5.."}[5m])) or 0 * sum(rate(` + requestCount + `[5m]))) / sum(rate(` + requestCount + `[5m]))`,
+	"p50":                  "histogram_quantile(0.50," + latencyBuckets + ")",
+	"p95":                  "histogram_quantile(0.95," + latencyBuckets + ")",
+	"p99":                  "histogram_quantile(0.99," + latencyBuckets + ")",
+	"api_a_last_sample":    `max(timestamp(go_goroutines{service_name="vaghty-api",service_instance_id="api-a"}))`,
+	"api_b_last_sample":    `max(timestamp(go_goroutines{service_name="vaghty-api",service_instance_id="api-b"}))`,
+	"worker_last_sample":   `max(timestamp(go_goroutines{service_name="vaghty-worker",service_instance_id="worker"}))`,
+	"host_cpu_busy_pct":    `100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",job="node"}[5m])))`,
+	"host_memory_free_pct": `100 * min(node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"})`,
+	"host_disk_free_pct":   `100 * min(node_filesystem_avail_bytes{job="node",mountpoint="/"} / node_filesystem_size_bytes{job="node",mountpoint="/"})`,
 }
 
 var prometheusClient = &http.Client{Transport: &http.Transport{Proxy: nil, MaxIdleConnsPerHost: 2, IdleConnTimeout: 30 * time.Second}, Timeout: time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
@@ -80,6 +86,8 @@ func (s *Service) Monitoring(ctx context.Context, p Principal, requestID string,
 	if err != nil || !enabled {
 		return out, err
 	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
 	for key, query := range monitoringQueries {
 		value, ok, err := monitoringSample(ctx, prometheusClient, "http://prometheus:9090/api/v1/query", query)
 		if err != nil {

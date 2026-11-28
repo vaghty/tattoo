@@ -1,5 +1,6 @@
 "use client";
 
+import { commandKey } from "@/lib/api";
 import { useRef, useState } from "react";
 import { useSession } from "@/components/providers";
 import { ErrorState, Loading } from "@/components/states";
@@ -298,7 +299,7 @@ function ControlForm({
     setError(null);
     if (!pending.current)
       pending.current = {
-        key: crypto.randomUUID(),
+        key: commandKey(),
         body: { ...control, reason },
       };
     try {

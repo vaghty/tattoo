@@ -153,3 +153,28 @@ test('browser Back and Forward follow checkout stages without losing the selecte
  await page.goForward();await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible();
  await page.goForward();await expect(page.getByRole('heading',{name:'جزئیات نوبت',exact:true})).toBeVisible();
 });
+
+test('a small phone recovers a dropped availability read without reloading services', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    for (const [object, property] of [
+      [AbortSignal, 'any'], [AbortSignal, 'timeout'], [AbortSignal.prototype, 'throwIfAborted'],
+      [window, 'structuredClone'], [Crypto.prototype, 'randomUUID'],
+    ] as const) Object.defineProperty(object, property, { configurable: true, value: undefined });
+    sessionStorage.setItem('booking-draft-v1:business-test', '{"ids":null}');
+  });
+  const calls = await setup(page);
+  await page.route('**/availability?*', route => route.abort('connectionreset'), { times: 1 });
+  await page.goto('/booking/?business=arad_barber');
+  await page.getByRole('checkbox').first().check();
+  await page.getByRole('button', { name: 'انتخاب زمان', exact: true }).click();
+  await expect(page.locator('.booking-recovery')).toBeVisible();
+  await page.locator('.booking-recovery button').click();
+  await page.getByRole('button', { name: /10:00/ }).click();
+  await page.getByRole('button', { name: 'دیدن جزئیات' }).click();
+  await verifyCustomer(page);
+  await page.getByRole('button', { name: 'پرداخت آزمایشی و ثبت نوبت' }).click();
+  await expect(page.getByRole('heading', { name: 'نوبتت ثبت شد' })).toBeVisible();
+  expect(calls.filter(path => path === '/v1/public/businesses/arad_barber')).toHaveLength(1);
+  expect(calls.filter(path => path === '/v1/customer/bookings')).toHaveLength(1);
+});

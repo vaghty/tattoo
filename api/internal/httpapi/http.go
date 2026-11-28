@@ -2,6 +2,7 @@
 package httpapi
 
 import (
+	"bufio"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -9,6 +10,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -113,6 +115,13 @@ func (w *responseStatus) Write(p []byte) (int, error) {
 		w.WriteHeader(200)
 	}
 	return w.ResponseWriter.Write(p)
+}
+func (w *responseStatus) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	conn, buffer, err := http.NewResponseController(w.ResponseWriter).Hijack()
+	if err == nil {
+		w.status = http.StatusSwitchingProtocols
+	}
+	return conn, buffer, err
 }
 func (w *responseStatus) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 

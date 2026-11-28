@@ -12,7 +12,9 @@ export function DeferredProductDemo({ children }: { children: ReactNode }) {
   useEffect(() => {
     const reveal = () => { if (window.location.hash === '#demo') setVisible(true); };
     reveal(); window.addEventListener('hashchange', reveal);
-    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const manual = connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType ?? '');
+    const observer = !manual && 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer?.disconnect(); }
     }, { rootMargin: '200px' }) : null;
     if (container.current) observer?.observe(container.current);

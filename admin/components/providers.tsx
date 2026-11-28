@@ -157,7 +157,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   else
     content = (
       <SessionContext.Provider value={session}>
-        <StaffWorkspace session={session}>
+        <StaffWorkspace>
           <div hidden={!visible || checking} inert={!visible || checking}>
             <Shell>{children}</Shell>
           </div>

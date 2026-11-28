@@ -1,4 +1,5 @@
 "use client";
+import { siteOnline } from '@/lib/browser-request';
 import Link from 'next/link';
 import { FinanceReauthenticate } from './reauthenticate';
 import { useEffect, useState } from 'react';
@@ -18,7 +19,7 @@ function WalletPanel({api,realm}:{api:MoneyAPI;realm:'provider'|'customer'}){
  useEffect(()=>{
   let live=true,reading=false;const controller=new AbortController();
   const read=async()=>{
-   if(document.visibilityState==='hidden'||navigator.onLine===false||reading)return;reading=true;
+   if(document.visibilityState==='hidden'||!siteOnline()||reading)return;reading=true;
    const tasks:Promise<unknown>[]=[api.call<MoneyWallet>(base+'/wallet',{fresh:true,signal:controller.signal}).then(v=>{if(live){setData(v);setError(null)}}).catch(e=>{if(live)setError(e)})];
    if(!provider)tasks.push(api.call<{items:BookingItem[]}>('/v1/customer/bookings',{fresh:true,signal:controller.signal}).then(v=>{if(live){setBookings(v.items);setBookingsError(null)}}).catch(e=>{if(live)setBookingsError(e)}));
    await Promise.allSettled(tasks);reading=false;
@@ -37,7 +38,21 @@ function WalletPanel({api,realm}:{api:MoneyAPI;realm:'provider'|'customer'}){
  {provider&&!data.payouts_enabled?<p className="money-help">برداشت در حال حاضر در دسترس نیست؛ موجودی و سوابق را می‌توانی ببینی.</p>:null}{(!data.payments_enabled||!data.refunds_enabled)&&!provider?<p className="money-help">افزایش اعتبار هنوز فعال نیست؛ موجودی و سوابق تو محفوظ است.</p>:null}{provider&&data.kyc.state!=='verified'?<p className="money-help">برای برداشت، ابتدا اطلاعات هویتی را تکمیل کن.</p>:null}</section>
  {provider?<KYCForm api={api} data={data} onSaved={()=>setRevision(v=>v+1)}/>:null}</div>
  <section className="money-card"><h2>تاریخچهٔ کیف پول</h2>{data.transactions.length?data.transactions.map(t=><div className="money-row" key={t.id}>{Number(t.amount_rial)>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<span><b>{entryTitle(t.kind)}</b><small>{new Date(t.created_at).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})}</small></span><strong dir="ltr">{toman(t.amount_rial)}</strong></div>):<p className="money-empty">اولین تراکنشت اینجا ثبت می‌شود.</p>}</section>
- <section className="money-card"><h2>پرداخت‌ها و درخواست‌ها</h2>{data.payments.map(p=><Link className="money-row" href={paymentLink(p.id,realm)} key={p.id}><span><b>{p.purpose==='sms'?'خرید اعتبار پیامک':'افزایش اعتبار'}</b><small>{toman(p.amount_rial)}</small></span><Status value={p.state}/></Link>)}{data.outgoing.map(o=><div className="money-row" key={o.id}><span><b>{o.kind==='refund'?'بازگشت وجه':'برداشت درآمد'}</b><small>{toman(o.amount_rial)}</small>{['settled','partial','failed'].includes(o.state)&&o.settled_rial!==undefined?<small>واریزشده: {toman(o.settled_rial)} · برگشت به کیف پول: {toman(o.returned_rial??'0')}</small>:null}</span><Status value={o.state}/>{o.state==='created'?<Button variant="outline" disabled={cmd.busy||cmd.unknown} onClick={()=>void cmd.run(base+'/wallet/outgoing/'+encodeURIComponent(o.id)+'/cancel',{}).then(v=>{if(v)setRevision(n=>n+1)})}>لغو درخواست در صف</Button>:null}</div>)}{!data.payments.length&&!data.outgoing.length?<p className="money-empty">درخواستی ثبت نشده است.</p>:null}</section></>}
+ <section className="money-card">
+  <h2>پرداخت‌ها و درخواست‌ها</h2>
+  {data.payments.map(p=><Link className="money-row" href={paymentLink(p.id,realm)} key={p.id}><span><b>{p.purpose==='sms'?'خرید اعتبار پیامک':'افزایش اعتبار'}</b><small>{toman(p.amount_rial)}</small></span><Status value={p.state}/></Link>)}
+  {data.outgoing.map(o=><div className="money-row" key={o.id}>
+   <span>
+    <b>{o.kind==='refund'?'بازگشت وجه':'برداشت درآمد'}</b>
+    <small>{toman(o.amount_rial)}</small>
+    {o.review_required?<small>مبلغ تا دریافت نتیجه از درگاه در رزرو می‌ماند.</small>:null}
+    {['settled','partial','failed'].includes(o.state)&&o.settled_rial!==undefined?<small>واریزشده: {toman(o.settled_rial)} · برگشت به کیف پول: {toman(o.returned_rial??'0')}</small>:null}
+   </span>
+   <Status value={o.expired?'expired':o.review_required?'review_required':o.state}/>
+   {o.state==='created'?<Button variant="outline" disabled={cmd.busy||cmd.unknown} onClick={()=>void cmd.run(base+'/wallet/outgoing/'+encodeURIComponent(o.id)+'/cancel',{}).then(v=>{if(v)setRevision(n=>n+1)})}>لغو درخواست در صف</Button>:null}
+  </div>)}
+  {!data.payments.length&&!data.outgoing.length?<p className="money-empty">درخواستی ثبت نشده است.</p>:null}
+ </section></>}
  </div>
 }
 function entryTitle(kind:string){return ({'sms.purchase':'خرید اعتبار پیامک','wallet.topup':'افزایش اعتبار','booking.payment':'پرداخت نوبت','booking.released':'بازگشت وجه نوبت','service.completed':'درآمد خدمت','payout.reserved':'رزرو مبلغ برداشت','payout.released':'بازگشت برداشت ناموفق','refund.reserved':'رزرو بازگشت وجه','refund.released':'بازگشت درخواست ناموفق'} as Record<string,string>)[kind]??'تراکنش کیف پول'}

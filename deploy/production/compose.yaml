@@ -1,0 +1,313 @@
+name: vaghty-barbers
+
+x-logging: &logging
+  driver: local
+  options: {max-size: "10m", max-file: "3"}
+
+x-runtime: &runtime
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+  stop_grace_period: 40s
+  logging: *logging
+
+x-app-environment: &app-environment
+  DATABASE_URL: postgres://vaghty:${POSTGRES_PASSWORD:?Set existing database credential}@postgres:5432/vaghty?sslmode=disable
+  REDIS_URL: redis://redis:6379/0
+  APP_ENV: production
+  APP_ORIGIN: ${APP_ORIGIN:?Set existing public origin}
+  TENANT_SITES_ENABLED: ${TENANT_SITES_ENABLED:-0}
+  TENANT_BASE_DOMAIN: ${TENANT_BASE_DOMAIN:-}
+  AUTH_KEY_B64: ${AUTH_KEY_B64:?Set existing application key}
+  FINANCE_KEY_B64: ${FINANCE_KEY_B64:-}
+  PAYMENTS_ENABLED: ${PAYMENTS_ENABLED:-}
+  REFUNDS_ENABLED: ${REFUNDS_ENABLED:-}
+  PAYOUTS_ENABLED: ${PAYOUTS_ENABLED:-}
+  KYC_ENABLED: ${KYC_ENABLED:-}
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-none}
+  PAYMENT_MIN_AMOUNT_RIAL: ${PAYMENT_MIN_AMOUNT_RIAL:-1000}
+  VANDAR_API_KEY: ${VANDAR_API_KEY:-}
+  VANDAR_ACCESS_TOKEN: ${VANDAR_ACCESS_TOKEN:-}
+  VANDAR_REFRESH_TOKEN: ${VANDAR_REFRESH_TOKEN:-}
+  VANDAR_BUSINESS: ${VANDAR_BUSINESS:-}
+  VANDAR_REFUND_AMOUNT_UNIT: ${VANDAR_REFUND_AMOUNT_UNIT:-}
+  SMS_PROVIDER: kavenegar
+  KAVENEGAR_ACCOUNT_ALIAS: ${KAVENEGAR_ACCOUNT_ALIAS:-primary}
+  KAVENEGAR_API_KEY: ${KAVENEGAR_API_KEY:?Set existing SMS credential}
+  KAVENEGAR_OTP_TEMPLATE: ${KAVENEGAR_OTP_TEMPLATE:?Set existing OTP template}
+  KAVENEGAR_TRANSACTIONAL_SENDER: ${KAVENEGAR_TRANSACTIONAL_SENDER:-}
+  KAVENEGAR_CAMPAIGN_SENDER: ${KAVENEGAR_CAMPAIGN_SENDER:-}
+  TRANSACTIONAL_SMS_ENABLED: ${TRANSACTIONAL_SMS_ENABLED:-0}
+  BOOKING_SMS_ENABLED: ${BOOKING_SMS_ENABLED:-1}
+  SMS_CALLBACK_ENABLED: ${SMS_CALLBACK_ENABLED:-0}
+  SMS_CREDITS_ENABLED: ${SMS_CREDITS_ENABLED:-0}
+  CAMPAIGNS_ENABLED: ${CAMPAIGNS_ENABLED:-}
+  TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:-}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${PRODUCTION_OTEL_ENDPOINT:-}
+  OTEL_EXPORTER_OTLP_INSECURE: "true"
+  OTEL_TRACES_SAMPLER_ARG: "0.05"
+  GOMAXPROCS: "2"
+
+x-app: &app
+  <<: *runtime
+  image: sha256:${PRODUCTION_APP_IMAGE_ID:?Set verified local app image ID without its sha256 prefix}
+  pull_policy: never
+  networks: [runtime]
+
+x-api: &api
+  <<: *app
+  profiles: [candidate]
+  command: ["/app/server", "serve"]
+  mem_limit: 512m
+  cpus: 0.75
+  pids_limit: 128
+  networks: [runtime, monitoring]
+  environment: &api-environment
+    <<: *app-environment
+    APP_WORKERS_ENABLED: "0"
+    DB_POOL_MAX_CONNS: ${PRODUCTION_API_DB_POOL_MAX_CONNS:-8}
+    HTTP_MAX_REQUESTS: ${HTTP_MAX_REQUESTS:-64}
+    HTTP_MAX_STREAMS: ${HTTP_MAX_STREAMS:-128}
+    GOMEMLIMIT: 384MiB
+    ADMIN_ENABLED: ${ADMIN_ENABLED:-0}
+    ADMIN_ORIGIN: https://admin.vaghty.com
+    ADMIN_NETWORK_MODE: public
+    ADMIN_KEY_FILE: /run/vaghty-admin/key
+    ADMIN_DATABASE_URL_FILE: /run/vaghty-admin/database-url
+    ADMIN_BOOTSTRAP_FILE: /run/vaghty-admin/bootstrap.json
+    ADMIN_PROFILE_CORRECTIONS_ENABLED: ${ADMIN_PROFILE_CORRECTIONS_ENABLED:-false}
+    ADMIN_MONITORING_ENABLED: ${ADMIN_MONITORING_ENABLED:-false}
+  volumes:
+    - type: bind
+      source: ../../secrets/admin
+      target: /run/vaghty-admin
+      read_only: true
+      bind: {create_host_path: false}
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/ready"]
+    interval: 15s
+    timeout: 4s
+    retries: 3
+
+x-admin: &admin
+  <<: *runtime
+  profiles: [candidate]
+  image: sha256:${PRODUCTION_ADMIN_IMAGE_ID:?Set verified local admin image ID without its sha256 prefix}
+  pull_policy: never
+  networks: [admin-static]
+  tmpfs: ["/tmp:uid=101,gid=101,mode=1700,size=16m"]
+  mem_limit: 128m
+  cpus: 0.25
+  pids_limit: 64
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+    interval: 15s
+    timeout: 4s
+    retries: 3
+
+x-monitoring: &monitoring
+  <<: *runtime
+  profiles: [monitoring]
+  pull_policy: never
+  networks: [monitoring]
+  cpus: 0.5
+  pids_limit: 128
+  logging: {driver: local, options: {max-size: "5m", max-file: "2"}}
+
+services:
+  api-a:
+    <<: *api
+    ports: ["127.0.0.1:18080:8080"]
+    environment:
+      <<: *api-environment
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=production,service.instance.id=api-a,service.version=${PRODUCTION_RELEASE_SHA:-unknown}
+  api-b:
+    <<: *api
+    ports: ["127.0.0.1:18081:8080"]
+    environment:
+      <<: *api-environment
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=production,service.instance.id=api-b,service.version=${PRODUCTION_RELEASE_SHA:-unknown}
+  admin-a:
+    <<: *admin
+    ports: ["127.0.0.1:18180:8080"]
+  admin-b:
+    <<: *admin
+    ports: ["127.0.0.1:18181:8080"]
+  worker:
+    <<: *app
+    profiles: [handoff]
+    networks: [runtime, monitoring]
+    command: ["/app/server", "worker"]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 96
+    environment:
+      <<: *app-environment
+      ADMIN_ENABLED: "0"
+      APP_WORKERS_ENABLED: "1"
+      DB_POOL_MAX_CONNS: "6"
+      GOMEMLIMIT: 256MiB
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=production,service.instance.id=worker,service.version=${PRODUCTION_RELEASE_SHA:-unknown}
+  finance-maintenance:
+    <<: *app
+    profiles: [handoff]
+    command: ["/app/server", "money", "maintain"]
+    stop_grace_period: 55s
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+    environment:
+      <<: *app-environment
+      ADMIN_ENABLED: "0"
+      DB_POOL_MAX_CONNS: "3"
+      GOMEMLIMIT: 80MiB
+  migrate:
+    <<: *app
+    profiles: [schema-task]
+    command: ["/app/server", "migrate"]
+    restart: "no"
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    environment:
+      DATABASE_URL: postgres://vaghty:${POSTGRES_PASSWORD:?Set existing database credential}@postgres:5432/vaghty?sslmode=disable
+      DB_POOL_MAX_CONNS: "1"
+
+  # Candidate and handoff commands reuse the running dependencies on the
+  # external network. Start these definitions only during an approved recovery.
+  postgres:
+    profiles: [stateful-recovery]
+    image: focker.ir/postgres@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
+    pull_policy: never
+    entrypoint: ["/bin/sh", "-ec", 'test "$$(cat "$$PGDATA/PG_VERSION")" = 17 && exec docker-entrypoint.sh postgres']
+    environment:
+      POSTGRES_DB: vaghty
+      POSTGRES_USER: vaghty
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set existing database credential}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    networks: [runtime]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    shm_size: 128m
+    pids_limit: 256
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "vaghty", "-d", "vaghty"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    profiles: [stateful-recovery]
+    image: focker.ir/redis@sha256:c5d34a98396a4775e223c74e929162c35c5a2182901ba26b50ade939941ce14b
+    pull_policy: never
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    volumes: ["redis:/data"]
+    networks: [runtime]
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  alloy:
+    <<: *monitoring
+    user: "473:473"
+    image: focker.ir/grafana/alloy@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+    mem_limit: 256m
+    command: [run, --storage.path=/var/lib/alloy/data, /etc/alloy/config.alloy]
+    volumes:
+      - ../monitoring/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy:/var/lib/alloy/data
+  prometheus:
+    <<: *monitoring
+    image: focker.ir/prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    mem_limit: 384m
+    command: [--config.file=/etc/prometheus/prometheus.yaml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d, --storage.tsdb.retention.size=2GB, --web.enable-otlp-receiver]
+    volumes:
+      - ../monitoring/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ../monitoring/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - prometheus:/prometheus
+  loki:
+    <<: *monitoring
+    image: focker.ir/grafana/loki@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
+    mem_limit: 384m
+    command: [-config.file=/etc/loki/config.yaml]
+    volumes:
+      - ../monitoring/loki.yaml:/etc/loki/config.yaml:ro
+      - loki:/loki
+  tempo:
+    <<: *monitoring
+    image: focker.ir/grafana/tempo@sha256:1ce31d6d7ffab62189685e8c47881d4a561c5d38bd0dbd66e40ca83cef07923d
+    mem_limit: 384m
+    command: [-config.file=/etc/tempo/config.yaml]
+    volumes:
+      - ../monitoring/tempo.yaml:/etc/tempo/config.yaml:ro
+      - tempo:/var/tempo
+  grafana:
+    <<: *monitoring
+    networks: [monitoring, grafana-loopback]
+    image: focker.ir/grafana/grafana@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
+    user: "1000:1000"
+    mem_limit: 384m
+    ports: ["127.0.0.1:13000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: founder
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana-password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DATABASE_WAL: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+    secrets: [grafana-password]
+    volumes:
+      - grafana:/var/lib/grafana
+      - ../monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ../monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../monitoring/dashboard.json:/var/lib/grafana/dashboards/vaghty.json:ro
+  node-exporter:
+    <<: *monitoring
+    image: focker.ir/prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+    mem_limit: 64m
+    command: [--collector.textfile.directory=/var/lib/node_exporter/textfile, --path.rootfs=/host, --path.procfs=/host/proc, --path.sysfs=/host/sys, --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($|/)]
+    volumes:
+      - "/:/host:ro,rslave"
+      - type: bind
+        source: ../../.release/backup-metrics
+        target: /var/lib/node_exporter/textfile
+        read_only: true
+        bind: {create_host_path: false}
+
+networks:
+  runtime:
+    external: true
+    name: vaghty-barbers_default
+  admin-static: {}
+  grafana-loopback: {}
+  monitoring:
+    internal: true
+secrets:
+  grafana-password:
+    file: ../../secrets/grafana-password
+volumes:
+  postgres:
+    external: true
+    name: vaghty-barbers_postgres
+  redis:
+    external: true
+    name: c37842f30abe6c9b52bb40a9a3ae11d46db83392f1559d5180c7b80a892bd126
+  alloy: {external: true, name: vaghty-barbers_alloy}
+  prometheus: {external: true, name: vaghty-barbers_prometheus}
+  loki: {external: true, name: vaghty-barbers_loki}
+  tempo: {external: true, name: vaghty-barbers_tempo}
+  grafana: {external: true, name: vaghty-barbers_grafana}

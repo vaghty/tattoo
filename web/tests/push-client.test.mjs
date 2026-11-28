@@ -1,3 +1,4 @@
+import * as browserRequest from '../lib/browser-request.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -10,7 +11,7 @@ const clientCode=ts.transpileModule(clientSource,{compilerOptions:{module:ts.Mod
 function adapter(env={}){
  const values=new Map();let prompts=0;
  let sequence=0;const randomUUID=()=> `12345678-1234-1234-1234-${String(++sequence).padStart(12,'0')}`;
- const clientContext={exports:{},crypto:{randomUUID},URL,AbortController,AbortSignal,FormData,DOMException,fetch,setTimeout,clearTimeout};vm.runInNewContext(clientCode,clientContext);
+ const clientContext={exports:{},require:()=>({...browserRequest,commandKey:randomUUID}),crypto:{randomUUID},URL,AbortController,AbortSignal,FormData,DOMException,fetch,setTimeout,clearTimeout};vm.runInNewContext(clientCode,clientContext);
  const context={exports:{},require:()=>clientContext.exports,process:{env},localStorage:{getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)},crypto:{randomUUID},window:{Notification:{}},Notification:{requestPermission:async()=>{prompts++;return 'granted'}},setTimeout,clearTimeout};
  vm.runInNewContext(code,context);return {api:context.exports,client:clientContext.exports,values,prompts:()=>prompts};
 }

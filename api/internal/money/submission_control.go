@@ -15,6 +15,7 @@ import (
 )
 
 var ErrSubmissionFrozen = errors.New("money.submission_frozen")
+var errQueuedRefundExpired = errors.New(refundExpiredCode)
 
 // Keep rollback bounded even when the command deadline has already expired.
 func (s *Store) submissionTx(ctx context.Context, fn func(pgx.Tx) error) error {
@@ -144,12 +145,22 @@ func authorizeOutgoingTx(ctx context.Context, tx pgx.Tx, id string) error {
 	if frozen {
 		return ErrSubmissionFrozen
 	}
-	result, err := tx.Exec(ctx, `UPDATE money_outgoing SET state='submitting',updated_at=clock_timestamp() WHERE id=$1 AND state='created'`, id)
+	// Hold the row before evaluating the deadline so a lock wait cannot
+	// authorize a refund using a pre-deadline timestamp.
+	var lockedID string
+	if err := tx.QueryRow(ctx, `SELECT id FROM money_outgoing WHERE id=$1 AND state='created' FOR UPDATE`, id).Scan(&lockedID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrConflict
+		}
+		return ErrUnavailable
+	}
+	result, err := tx.Exec(ctx, `UPDATE money_outgoing SET state='submitting',updated_at=clock_timestamp()
+      WHERE id=$1 AND (kind<>'refund' OR created_at>clock_timestamp()-make_interval(secs=>$2::int))`, lockedID, refundLifetimeSeconds)
 	if err != nil {
 		return ErrUnavailable
 	}
 	if result.RowsAffected() != 1 {
-		return ErrConflict
+		return errQueuedRefundExpired
 	}
 	return nil
 }

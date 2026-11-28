@@ -2,7 +2,6 @@
 
 import { Activity, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, Grid3X3, ImageOff, Info, MapPin, Pause, Play, ListChecks, UserRound, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -35,7 +34,7 @@ function ProfileImage({ id, alt, eager = false, onReady }: { id: string; alt: st
 
 export function PublicBusiness() {
   const search = useSearchParams(), id = search.get('id') ?? '';
-  const api = useRef(createClient()), read = useRef<AbortController | null>(null), loadedPath = useRef('');
+  const [api] = useState(createClient), read = useRef<AbortController | null>(null), loadedPath = useRef('');
   const actions = useRef<HTMLDivElement>(null), sections = useRef<HTMLDivElement>(null);
   const [offerPrices,setOfferPrices]=useState<OfferPrices>({});
   const [shop, setShop] = useState<Workspace | null>(null), [feed, setFeed] = useState<MediaFeed | null>(null);
@@ -60,6 +59,9 @@ export function PublicBusiness() {
   const selectedPrice = chosenServices.reduce((sum, service) => sum + BigInt(service.price_rial), 0n);
   const currentWeekday = new Date(new Date().toLocaleString('en-US', {timeZone:'Asia/Tehran'})).getDay();
   const canBook = Boolean(shop?.username && services.length);
+  const bookingHref = canBook && shop?.username
+    ? publicBookingURL(shop.username, selectedServiceIds.length ? { services: selectedServiceIds.join(',') } : {})
+    : undefined;
   const viewerItems = selected?.kind === 'story' ? stories : posts;
   const selectedIndex = viewerItems.findIndex(item => item.id === selected?.id);
 
@@ -72,7 +74,7 @@ export function PublicBusiness() {
   async function loadMedia(workspace: Workspace, signal?: AbortSignal) {
     setMediaLoading(true); setMediaError(null);
     try {
-      const result = await api.current.request<MediaFeed>('/v1/public/content?id=' + encodeURIComponent(workspace.id), { signal });
+      const result = await api.request<MediaFeed>('/v1/public/content?id=' + encodeURIComponent(workspace.id), { signal });
       if (!signal?.aborted) setFeed(result);
     } catch (cause) { if (!signal?.aborted && cause instanceof Error && cause.name !== 'AbortError') setMediaError(cause); }
     finally { if (!signal?.aborted) setMediaLoading(false); }
@@ -82,7 +84,7 @@ export function PublicBusiness() {
     setLoading(true); setError(null); setShop(null); setFeed(null); setMediaError(null);
     try {
       const path = requestPath(); loadedPath.current = path;
-      const workspace = await api.current.request<Workspace>(path, { signal: controller.signal });
+      const workspace = await api.request<Workspace>(path, { signal: controller.signal });
       if (controller.signal.aborted) return;
       setShop(workspace); setLoading(false);
       setSelectedServiceIds([...new Set((search.get('services') ?? '').split(','))].filter(id => workspace.document.services.some(service => service.id === id && !service.archived)));
@@ -95,10 +97,10 @@ export function PublicBusiness() {
     finally { if (!controller.signal.aborted) setLoading(false); }
   }
   useEffect(() => { if (loadedPath.current !== requestPath()) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const client = api.current; return () => { read.current?.abort(); loadedPath.current = ''; client.dispose(); }; }, []);
+  useEffect(() => { return () => { read.current?.abort(); loadedPath.current = ''; api.dispose(); }; }, [api]);
   useEffect(() => { const update = () => {const next=tabFromHash();setTab(next);if(next==='calendar')setCalendarVisited(true);}; update(); window.addEventListener('hashchange', update); window.addEventListener('popstate', update); return () => {window.removeEventListener('hashchange', update); window.removeEventListener('popstate', update);}; }, []);
   useEffect(() => {
-    if (!actions.current) return;
+    if (!actions.current || typeof IntersectionObserver !== 'function') return;
     const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.top < 56), {rootMargin: '-56px 0px 0px 0px'});
     observer.observe(actions.current); return () => observer.disconnect();
   }, [shop]);
@@ -159,14 +161,14 @@ export function PublicBusiness() {
 
   return <div className="business-page">
     <header className="business-header"><div className="business-header-inner">
-      <Link href={siteReady?platformURL('/discover/'):'/discover/'} className="business-icon" aria-label="بازگشت به کسب‌وکارها"><ArrowRight size={22}/></Link>
+      <a href={siteReady?platformURL('/discover/'):'/discover/'} className="business-icon" aria-label="بازگشت به کسب‌وکارها"><ArrowRight size={22}/></a>
       <span className="business-handle"><bdi>{shop?.username ? '@' + shop.username : 'صفحهٔ کسب‌وکار'}</bdi><span>وقتی</span></span>
       <div className="business-header-actions"><ThemeToggle/><button className="business-icon" onClick={() => void share()} aria-label="اشتراک صفحه"><Share2 size={21}/></button></div>
     </div></header>
     <main id="main" className="business-main">
       {loading ? <><h1 className="sr-only">صفحهٔ کسب‌وکار</h1><Skeleton label="در حال خواندن صفحهٔ کسب‌وکار…" variant="profile"/></> : null}
       <RequestState error={error} retry={() => void load()}/>
-      {error && !shop ? <div className="business-empty"><h1>این صفحه در دسترس نیست</h1><p>لینک صفحه را بررسی کن یا کسب‌وکارهای دیگر را ببین.</p><Button asChild variant="outline"><Link href={platformURL('/discover/')}>دیدن کسب‌وکارها</Link></Button></div> : null}
+      {error && !shop ? <div className="business-empty"><h1>این صفحه در دسترس نیست</h1><p>لینک صفحه را بررسی کن یا کسب‌وکارهای دیگر را ببین.</p><Button asChild variant="outline"><a href={platformURL('/discover/')}>دیدن کسب‌وکارها</a></Button></div> : null}
       {shop ? <>
         <section className="business-identity" aria-label="معرفی کسب‌وکار">
           <div className="business-avatar-wrap"><button className={'business-avatar ' + (stories.length ? 'has-stories' : '')} disabled={!stories.length} aria-label={stories.length ? 'دیدن استوری‌های کسب‌وکار' : 'عکس کسب‌وکار'} onClick={event => openMedia(stories[0], event.currentTarget)}>
@@ -179,7 +181,7 @@ export function PublicBusiness() {
 
           </div>
           <div className="business-bio">{shop.document.bio ? <><p id="business-bio-text" className={!bioExpanded&&shop.document.bio.length>180?'business-bio-collapsed':undefined}>{shop.document.bio}</p>{shop.document.bio.length>180?<button className="business-bio-expand" aria-expanded={bioExpanded} aria-controls="business-bio-text" onClick={()=>setBioExpanded(value=>!value)}>{bioExpanded?'کمتر':'بیشتر بخوان'}</button>:null}</> : null}{shop.document.address ? <button className="business-address-link" onClick={() => changeTab('info', true)}><MapPin size={16}/><span>{shop.document.address}</span><ChevronLeft size={16}/></button> : null}</div>
-          <div className="business-actions" ref={actions}>{canBook ? <Button onClick={() => changeTab(selectedServiceIds.length ? 'calendar' : 'services', true)}>رزرو نوبت<ChevronLeft size={18}/></Button> : <span className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</span>}<Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18}/>وقت‌های آزاد</Button></div>
+          <div className="business-actions" ref={actions}>{canBook ? <Button asChild><a href={bookingHref}>رزرو نوبت<ChevronLeft size={18}/></a></Button> : <span className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</span>}<Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18}/>وقت‌های آزاد</Button></div>
         </section>
         {shop.username?<BusinessOffers username={shop.username} services={services} onPrices={setOfferPrices}/>:null}
         {stories.length ? <section className="business-stories" aria-label="استوری‌ها">{stories.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)}><span className="business-story-ring"><ProfileImage id={item.media_id} alt=""/></span><span>{item.caption || 'استوری ' + (index + 1).toLocaleString('fa-IR')}</span></button>)}</section> : null}
@@ -192,8 +194,8 @@ export function PublicBusiness() {
             {panel.id === 'info' ? <div className="business-details"><section className="business-location"><span className="business-detail-icon"><MapPin size={24}/></span><h2>اینجا پیدایمان کن</h2><p>{shop.document.address || 'نشانی هنوز ثبت نشده است.'}</p>{shop.document.neighborhood ? <small>{shop.document.neighborhood}</small> : null}{shop.document.address ? <Button variant="outline" onClick={() => void copyAddress()}><Copy size={16}/>کپی نشانی</Button> : null}{shop.document.address ? <a className="business-text-action" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(shop.document.address)} target="_blank" rel="noopener noreferrer">جست‌وجوی نشانی در نقشه<ChevronLeft size={16}/></a> : null}<div className="business-host"><UserRound size={20}/><div><span>ارائه‌دهنده</span><strong>{shop.document.owner_name || shop.document.name}</strong></div></div></section><section className="business-hours"><div className="business-section-heading"><h2>ساعت کاری معمول</h2><Clock size={20}/></div><dl>{weekdays.map(({ day, name }) => { const intervals = shop.document.week.find(item => item.day === day)?.intervals ?? []; return <div key={day} data-today={day===currentWeekday}><dt>{name}{day===currentWeekday ? ' · امروز' : ''}</dt><dd className={!intervals.length ? 'is-closed' : ''}>{intervals.length ? intervals.map(interval => <bdi key={interval.start}>{interval.start} – {interval.end}</bdi>) : 'تعطیل'}</dd></div>; })}</dl><p>برنامهٔ بعضی روزها ممکن است متفاوت باشد.</p><button className="business-text-action" onClick={() => changeTab('calendar')}>دیدن وقت‌های آزاد<ChevronLeft size={16}/></button></section></div> : null}
           </section></Activity>)}
         </div>
-        <footer className="business-footer"><Link href={platformURL('/landing/')} className="business-powered"><img src="/logo.svg" width={26} height={26} alt=""/>رزرو با وقتی</Link><nav aria-label="ناوبری مشتری"><Link href={platformURL('/discover/')}>کسب‌وکارها</Link><Link href={platformURL('/wallet/')}>نوبت‌های من</Link><Link href={platformURL('/offers/')}>پیشنهادهای من</Link><Link href={platformURL('/account/')}>حساب من</Link></nav></footer>
-        {sticky && canBook && tab !== 'calendar' && !(tab === 'services' && chosenServices.length) ? <div className="business-booking-bar"><div><strong>{shop.document.name}</strong><span>انتخاب خدمات و زمان دلخواهت</span></div><Button onClick={() => changeTab(selectedServiceIds.length ? 'calendar' : 'services', true)}>رزرو نوبت<ChevronLeft size={17}/></Button></div> : null}
+        <footer className="business-footer"><a href={platformURL('/landing/')} className="business-powered"><img src="/logo.svg" width={26} height={26} alt=""/>رزرو با وقتی</a><nav aria-label="ناوبری مشتری"><a href={platformURL('/discover/')}>کسب‌وکارها</a><a href={platformURL('/wallet/')}>نوبت‌های من</a><a href={platformURL('/offers/')}>پیشنهادهای من</a><a href={platformURL('/account/')}>حساب من</a></nav></footer>
+        {sticky && canBook && tab !== 'calendar' && !(tab === 'services' && chosenServices.length) ? <div className="business-booking-bar"><div><strong>{shop.document.name}</strong><span>انتخاب خدمات و زمان دلخواهت</span></div><Button asChild><a href={bookingHref}>رزرو نوبت<ChevronLeft size={17}/></a></Button></div> : null}
       </> : null}
     </main>
     {notice ? <p role="status" className="business-toast">{notice}</p> : null}

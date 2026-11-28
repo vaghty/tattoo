@@ -1,0 +1,10 @@
+ssl_certificate /etc/letsencrypt/live/vaghty.com/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/vaghty.com/privkey.pem;
+ssl_protocols TLSv1.2 TLSv1.3;
+server_tokens off;
+client_max_body_size 6m;
+add_header Strict-Transport-Security "max-age=86400" always;
+add_header X-Content-Type-Options nosniff always;
+add_header Referrer-Policy origin always;
+access_log /var/log/nginx/vaghty-access.log vaghty_json;
+error_log /var/log/nginx/vaghty-error.log warn;

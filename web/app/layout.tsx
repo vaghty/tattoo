@@ -25,8 +25,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head><link rel="preload" href="/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/><script dangerouslySetInnerHTML={{__html:appearanceBootstrap}}/></head>
       <body>
         <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
-        <SessionProvider><ConnectionStatus/>{children}</SessionProvider>
         <PWA />
+        <script dangerouslySetInnerHTML={{__html:"setTimeout(function(){var n=document.getElementById('startup-recovery');if(n)n.hidden=false},12000)"}}/>
+        <SessionProvider><ConnectionStatus/>{children}</SessionProvider>
         <AppearanceRuntime/>
         <ViewportObserver/>
       </body>

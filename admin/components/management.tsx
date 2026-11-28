@@ -1,4 +1,5 @@
 "use client";
+import { commandKey } from "@/lib/api";
 import { useState } from "react";
 import { api, command } from "@/lib/api";
 import { useSession } from "./providers";
@@ -14,7 +15,7 @@ const pendingCommands = new Map<string, { body: string; key: string }>();
 async function saveCommand<T>(path: string, input: unknown): Promise<T> {
   const body = JSON.stringify(input);
   const old = pendingCommands.get(path);
-  const key = old?.body === body ? old.key : crypto.randomUUID();
+  const key = old?.body === body ? old.key : commandKey();
   pendingCommands.set(path, { body, key });
   const result = await command<T>(path, input, key);
   pendingCommands.delete(path);

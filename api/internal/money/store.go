@@ -51,13 +51,15 @@ type Entry struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 type Outgoing struct {
-	Settled   string    `json:"settled_rial"`
-	Returned  string    `json:"returned_rial"`
-	ID        string    `json:"id"`
-	Kind      string    `json:"kind"`
-	Amount    string    `json:"amount_rial"`
-	State     string    `json:"state"`
-	CreatedAt time.Time `json:"created_at"`
+	Settled        string    `json:"settled_rial"`
+	Returned       string    `json:"returned_rial"`
+	ID             string    `json:"id"`
+	Kind           string    `json:"kind"`
+	Amount         string    `json:"amount_rial"`
+	State          string    `json:"state"`
+	CreatedAt      time.Time `json:"created_at"`
+	Expired        bool      `json:"expired,omitempty"`
+	ReviewRequired bool      `json:"review_required,omitempty"`
 }
 type KYCStatus struct {
 	State string `json:"state"`
@@ -258,13 +260,16 @@ func (s *Store) Wallet(ctx context.Context, realm string, actor int64) (Wallet, 
 		if e = rows.Err(); e != nil {
 			return e
 		}
-		rows, e = tx.Query(ctx, `SELECT id,kind,amount::text,state,created_at,settled_rial::text,returned_rial::text FROM money_outgoing WHERE realm=$1 AND actor_id=$2 ORDER BY created_at DESC,id DESC LIMIT 100`, realm, actor)
+		rows, e = tx.Query(ctx, `SELECT id,kind,amount::text,state,created_at,settled_rial::text,returned_rial::text,
+      error_code='refund.expired',kind='refund' AND state IN ('submitting','pending')
+        AND created_at<=statement_timestamp()-make_interval(secs=>$3::int)
+      FROM money_outgoing WHERE realm=$1 AND actor_id=$2 ORDER BY created_at DESC,id DESC LIMIT 100`, realm, actor, refundLifetimeSeconds)
 		if e != nil {
 			return e
 		}
 		for rows.Next() {
 			var o Outgoing
-			if e = rows.Scan(&o.ID, &o.Kind, &o.Amount, &o.State, &o.CreatedAt, &o.Settled, &o.Returned); e != nil {
+			if e = rows.Scan(&o.ID, &o.Kind, &o.Amount, &o.State, &o.CreatedAt, &o.Settled, &o.Returned, &o.Expired, &o.ReviewRequired); e != nil {
 				rows.Close()
 				return e
 			}

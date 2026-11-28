@@ -42,15 +42,29 @@ func run() error {
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
-	if len(os.Args) > 1 && os.Args[1] != "migrate" && os.Args[1] != "money" && os.Args[1] != "sms" && os.Args[1] != "admin" {
+	role := ""
+	if len(os.Args) > 1 {
+		role = os.Args[1]
+	}
+	switch role {
+	case "", "serve", "worker", "migrate", "money", "sms", "admin":
+	default:
 		return errors.New("unknown command")
 	}
-	if len(os.Args) == 1 && redisURL == "" {
+	runtimeRole := role == "" || role == "serve" || role == "worker"
+	if runtimeRole && len(os.Args) > 2 {
+		return errors.New("runtime command takes no arguments")
+	}
+	if runtimeRole && redisURL == "" {
 		return errors.New("DATABASE_URL and REDIS_URL are required")
 	}
-	migrationOnly := len(os.Args) > 1 && os.Args[1] == "migrate"
-	if len(os.Args) == 1 {
-		shutdown, err := telemetry.Setup(ctx)
+	migrationOnly := role == "migrate"
+	if runtimeRole {
+		service := "vaghty-api"
+		if role == "worker" {
+			service = "vaghty-worker"
+		}
+		shutdown, err := telemetry.Setup(ctx, service)
 		if err != nil {
 			return err
 		}
@@ -74,19 +88,30 @@ func run() error {
 			db.Close()
 		}
 	}()
-	if len(os.Args) > 1 && os.Args[1] == "admin" {
+	switch role {
+	case "admin":
 		return adminOperator(ctx, db, os.Args[2:])
-	}
-	if len(os.Args) > 1 && os.Args[1] == "sms" {
+	case "sms":
 		return smsOperator(ctx, db, os.Args[2:])
-	}
-	if len(os.Args) > 1 && os.Args[1] == "money" {
+	case "money":
 		return moneyOperator(ctx, db, os.Args[2:])
-	}
-	if len(os.Args) > 1 {
+	case "migrate":
 		migrationCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		defer cancel()
 		return migrations.Apply(migrationCtx, db)
+	}
+	runWorkers, err := runtimeWorkers(role)
+	if err != nil {
+		return err
+	}
+	if role == "worker" {
+		// The dedicated worker claims jobs only on a compatible schema.
+		check, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := migrations.Check(check, db)
+		cancel()
+		if err != nil {
+			return err
+		}
 	}
 	options, err := redis.ParseURL(redisURL)
 	if err != nil {
@@ -125,8 +150,7 @@ func run() error {
 	if auth.Admin != nil {
 		auth.Admin.RuntimeStatus = func(ctx context.Context) any { return ready.check(ctx) }
 	}
-	switch env("APP_WORKERS_ENABLED", "1") {
-	case "1":
+	if runWorkers {
 		workers.start(&workers.health.money, auth.Money != nil && auth.Money.Gateway != nil, func(claims, attempts context.Context) { auth.Money.RunWorker(claims, attempts) })
 		workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
 		workers.start(&workers.health.notices, auth.Notices != nil, func(claims, attempts context.Context) { auth.Notices.RunWorker(claims, attempts) })
@@ -138,19 +162,21 @@ func run() error {
 			}
 			jobs.RunWorker(claims, attempts, db, handlers)
 		})
-	case "0":
-		// HTTP-only replicas share the primary instance's durable queues.
-	default:
-		return errors.New("APP_WORKERS_ENABLED must be 0 or 1")
 	}
-	server := &http.Server{
-		Addr:              env("ADDR", "0.0.0.0:8080"),
-		Handler:           withStreamLifecycle(workers.claims, routesWithBudget(ready.check, env("STATIC_DIR", "../web/out"), requestLimit, streamLimit, auth)),
-		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
-		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
-		MaxHeaderBytes: 1 << 20,
+	var server runtimeServer
+	if role == "worker" {
+		slog.Info("dedicated worker starting")
+	} else {
+		address := env("ADDR", "0.0.0.0:8080")
+		server = &http.Server{
+			Addr:              address,
+			Handler:           withStreamLifecycle(workers.claims, routesWithBudget(ready.check, env("STATIC_DIR", "../web/out"), requestLimit, streamLimit, auth)),
+			ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
+			WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
+			MaxHeaderBytes: 1 << 20,
+		}
+		slog.Info("server starting", "address", address)
 	}
-	slog.Info("server starting", "address", server.Addr)
 	// serveRuntime exclusively owns cleanup after work starts. On a drain or
 	// cleanup deadline it returns an error; main exits instead of waiting again
 	// in an unbounded deferred pool.Close while a callback still owns a session.
@@ -162,6 +188,24 @@ func run() error {
 		}
 		db.Close()
 	}, defaultShutdownBudgets)
+}
+
+func runtimeWorkers(role string) (bool, error) {
+	// Preserve the existing image's no-argument entry point during transition.
+	// The named server role always runs HTTP without workers.
+	fallback := "1"
+	if role == "serve" {
+		fallback = "0"
+	}
+	value := env("APP_WORKERS_ENABLED", fallback)
+	if value != "0" && value != "1" {
+		return false, errors.New("APP_WORKERS_ENABLED must be 0 or 1")
+	}
+	enabled := value == "1"
+	if (role == "serve" && enabled) || (role == "worker" && !enabled) {
+		return false, errors.New("APP_WORKERS_ENABLED conflicts with runtime role")
+	}
+	return enabled, nil
 }
 
 func routes(ready func(context.Context) error, directory string, auth ...*httpapi.Auth) http.Handler {
@@ -356,13 +400,9 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 			}
 			return
 		}
-		file, err := os.Open(directory + name)
-		if err == nil {
-			info, statErr := file.Stat()
-			file.Close()
-			if statErr == nil && info.IsDir() {
-				_, err = os.Stat(directory + name + "/index.html")
-			}
+		info, err := os.Stat(directory + name)
+		if err == nil && info.IsDir() {
+			_, err = os.Stat(directory + name + "/index.html")
 		}
 		if err != nil {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -384,7 +424,7 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 		}
 		if strings.HasPrefix(name, "/_next/static/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		} else if strings.HasPrefix(name, "/fonts/") || name == "/logo.svg" || name == "/icon-192.png" || name == "/icon-512.png" {
+		} else if strings.HasPrefix(name, "/fonts/") || strings.HasPrefix(name, "/images/landing/") || name == "/logo.svg" || name == "/icon-192.png" || name == "/icon-512.png" {
 			w.Header().Set("Cache-Control", "public, max-age=86400, must-revalidate")
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")

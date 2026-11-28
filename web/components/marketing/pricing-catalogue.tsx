@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createClient } from '@/lib/api/client';
 import type { PublicPlans } from '@/lib/api/contract';
 import { money } from '@/lib/money-format';
 import { LoadingPanel } from '@/components/ui/loading';
-import { RequestState } from '@/components/ui/request-state';
+const RequestState = lazy(() => import('@/components/ui/request-state').then(module => ({ default: module.RequestState })));
 
 export function PricingCatalogue() {
   const [api] = useState(createClient);
@@ -37,7 +37,7 @@ export function PricingCatalogue() {
 
   return <section className="mkt-catalogue" aria-labelledby="basic-terms-title" aria-busy={loading}>
     <div className="mkt-catalogue-heading"><h2 id="basic-terms-title">مقایسهٔ طرح‌ها</h2></div>
-    {loading ? <LoadingPanel label="در حال دریافت تعرفه‌های اشتراک…" minHeight={240}/> : error ? <RequestState error={error} retry={() => setAttempt(value => value + 1)}/> : catalogue ? <div className="mkt-pricing-grid">
+    {loading ? <LoadingPanel label="در حال دریافت تعرفه‌های اشتراک…" minHeight={240}/> : error ? <Suspense fallback={<p role="alert">{error.message}</p>}><RequestState error={error} retry={() => setAttempt(value => value + 1)}/></Suspense> : catalogue ? <div className="mkt-pricing-grid">
       {catalogue.terms.map(term => <article className="mkt-plan mkt-term" key={term.id}>
         <h3>{term.plan === 'basic' ? 'پایه' : 'پرو'}</h3>
         <p className="mkt-term-price">{term.plan === 'basic' ? 'رایگان' : <><bdi>{money(term.price_rial)}</bdi> در ماه</>}</p>

@@ -7,17 +7,17 @@ export function money(raw: string) {
     absolute = amount < 0n ? -amount : amount;
   return `${sign}${number(absolute / 10n)}${absolute % 10n ? `٫${number(absolute % 10n)}` : ""} تومان`;
 }
+const dateOptions: Intl.DateTimeFormatOptions = {
+  timeZone: "Asia/Tehran", year: "numeric", month: "long", day: "numeric",
+  hour: "2-digit", minute: "2-digit",
+};
+const minuteFormat = new Intl.DateTimeFormat("fa-IR-u-ca-persian", dateOptions);
+const secondFormat = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { ...dateOptions, second: "2-digit" });
+
 export function date(raw: string | null | undefined, precise = false) {
-  if (!raw || Number.isNaN(Date.parse(raw))) return "—";
-  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-    timeZone: "Asia/Tehran",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    ...(precise ? { second: "2-digit" } : {}),
-  }).format(new Date(raw));
+  const instant = raw ? Date.parse(raw) : NaN;
+  if (!Number.isFinite(instant)) return "—";
+  return (precise ? secondFormat : minuteFormat).format(instant);
 }
 export function gregorianDate(jalali: string): string | null {
   const value = latinDigits(jalali).trim();

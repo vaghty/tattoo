@@ -20,9 +20,11 @@ export async function loadAvailabilityWindow<T>(dates: string[], load: (date: st
   const results: T[] = new Array(dates.length); let next = 0, failed = false;
   await Promise.all(Array.from({ length: Math.min(3, dates.length) }, async () => {
     while (!failed && next < dates.length) {
-      signal.throwIfAborted(); const index = next++;
+      if (signal.aborted) throw new DOMException('Request cancelled', 'AbortError');
+      const index = next++;
       try { results[index] = await load(dates[index]); } catch (error) { failed = true; throw error; }
     }
   }));
-  signal.throwIfAborted(); return results;
+  if (signal.aborted) throw new DOMException('Request cancelled', 'AbortError');
+  return results;
 }

@@ -1,3 +1,5 @@
+import { copyJSON, requestDeadline, siteOnline } from '../browser-request.ts';
+export { commandKey } from '../browser-request.ts';
 import type { APIError } from "./contract";
 
 export type Realm = "customer" | "provider";
@@ -56,11 +58,12 @@ export function createClient(fetcher: typeof fetch = fetch) {
     if ((options.method ?? 'GET') !== 'GET' || options.signal) return perform<T>(path, options);
     const key = JSON.stringify([path, options.csrf ?? '', options.timeoutMs ?? 15000, readGeneration]);
     const existing = reads.get(key);
-    if (existing) return existing.then(value => structuredClone(value) as T);
+    if (existing) return existing.then(value => copyJSON(value) as T);
     const pending = perform<T>(path, options);
     reads.set(key, pending);
     void pending.finally(() => { if (reads.get(key) === pending) reads.delete(key); }).catch(() => {});
-    return pending.then(value => structuredClone(value));
+    // Duplicate callers copy the private result before the first consumer resumes.
+    return pending.then(value => value);
   }
 
   async function perform<T>(path: string, options: Options = {}): Promise<T> {
@@ -73,15 +76,15 @@ export function createClient(fetcher: typeof fetch = fetch) {
     const mutation = method !== "GET";
     // No command has left the browser yet: this is a known failure, not an
     // uncertain server commit. Never queue private writes for an automatic replay.
-    if (mutation && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (mutation && !siteOnline()) {
       throw new RequestError(0, { code: 'network.offline', message: 'آفلاین هستی؛ تغییرات ارسال نشد. پس از اتصال دوباره ذخیره کن.', request_id: '' });
     }
     if (mutation) invalidateReads();
     const ownReadGeneration = readGeneration;
-    const controller = new AbortController();
+    const deadline = requestDeadline(options.timeoutMs ?? 15_000, options.signal);
+    const { controller } = deadline;
+    const { signal } = controller;
     active.add(controller);
-    const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
-    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 15_000);
     const headers: Record<string, string> = { Accept: "application/json" };
     const multipart = typeof FormData !== "undefined" && options.body instanceof FormData;
     if (options.body !== undefined && !multipart) headers["Content-Type"] = "application/json";
@@ -93,10 +96,14 @@ export function createClient(fetcher: typeof fetch = fetch) {
       if (ownGeneration !== generation) throw new DOMException("Session changed", "AbortError");
       let body: unknown;
       if (response.status !== 204) {
-        if (!response.headers.get("Content-Type")?.includes("application/json")) throw new Error("Invalid API response");
-        body = await response.json();
+        if (response.headers.get("Content-Type")?.includes("application/json")) {
+          try { body = await response.json(); }
+          catch (error) { if (response.ok || signal.aborted) throw error; }
+        } else if (response.ok) {
+          throw new RequestError(response.status, { code: "request.invalid_response", message: "پاسخ وقتی قابل خواندن نبود. دوباره تلاش کن.", request_id: "" }, null, mutation);
+        }
       }
-      if (ownGeneration !== generation) throw new DOMException("Session changed", "AbortError");
+      if (signal.aborted || ownGeneration !== generation) throw new DOMException("Request discarded", "AbortError");
       if (!response.ok) {
         const value = body as Partial<APIError> | undefined;
         const retry = response.headers.get("Retry-After");
@@ -112,10 +119,11 @@ export function createClient(fetcher: typeof fetch = fetch) {
     } catch (error) {
       if (ownGeneration !== generation || options.signal?.aborted || (!mutation && ownReadGeneration !== readGeneration)) throw new DOMException("Request discarded", "AbortError");
       if (error instanceof RequestError) throw error;
-      throw new RequestError(0, { code: "network.unavailable", message: mutation ? "نتیجهٔ درخواست مشخص نیست. پیش از تلاش دوباره وضعیت را بررسی کنید." : "ارتباط برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.", request_id: "" }, null, mutation);
+      const timedOut = signal.aborted;
+      throw new RequestError(0, { code: timedOut ? "network.timeout" : "network.unavailable", message: mutation ? "نتیجهٔ درخواست مشخص نیست. پیش از تلاش دوباره وضعیت را بررسی کنید." : timedOut ? "پاسخ وقتی دیر رسید. دوباره تلاش کن." : "پاسخی از وقتی دریافت نشد. دوباره تلاش کن.", request_id: "" }, null, mutation);
     } finally {
       if (mutation) invalidateReads();
-      clearTimeout(timer);
+      deadline.close();
       active.delete(controller);
     }
   }
@@ -138,6 +146,3 @@ export function createClient(fetcher: typeof fetch = fetch) {
   }
   return { request, authenticated, dispose };
 }
-
-// Generate once per user intent, preserve alongside that exact request on retry.
-export const commandKey = () => crypto.randomUUID();

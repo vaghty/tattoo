@@ -188,9 +188,6 @@ func (s Store) Availability(ctx context.Context, username, date string, ids []st
 	if e != nil {
 		return out, e
 	}
-	if e := s.expireBusinessHolds(ctx, w.ID); e != nil {
-		return out, e
-	}
 	_, duration, _, _, e := selectServices(w, ids)
 	if e != nil {
 		return out, e
@@ -207,7 +204,7 @@ func (s Store) Availability(ctx context.Context, username, date string, ids []st
 	if date < now.In(Tehran).Format("2006-01-02") || d.After(now.AddDate(0, 0, 180)) {
 		return out, ErrInvalid
 	}
-	rows, e := s.DB.Query(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND status IN ('held','confirmed','in_progress','completed') AND starts_at<$3 AND ends_at>$2`, w.ID, d, d.AddDate(0, 0, 1))
+	rows, e := s.DB.Query(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND status IN ('held','confirmed','in_progress','completed') AND starts_at<$3 AND ends_at>$2 AND (status<>'held' OR hold_expires_at IS NULL OR hold_expires_at>$4)`, w.ID, d, d.AddDate(0, 0, 1), now)
 	if e != nil {
 		return out, e
 	}

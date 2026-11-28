@@ -5,11 +5,15 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.add('/offline.html')).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('vaghty-offline-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(Promise.all([
+    caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('vaghty-offline-') && key !== CACHE).map(key => caches.delete(key)))),
+    self.registration.navigationPreload?.enable().catch(() => {}),
+  ]).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
-  if (event.request.mode !== 'navigate' || new URL(event.request.url).pathname.startsWith('/v1/')) return;
-  event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html')));
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || event.request.mode !== 'navigate' || url.origin !== self.location.origin || url.pathname.startsWith('/v1/')) return;
+  event.respondWith(Promise.resolve(event.preloadResponse).then(response => response || fetch(event.request)).catch(() => caches.match('/offline.html')));
 });
 
 // One worker owns offline fallback and push. Firebase getToken receives this
@@ -26,7 +30,8 @@ function notificationPath(value) {
   const params = new URLSearchParams();
   if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) params.set('date', date);
   if (appointment && /^apt_[a-zA-Z0-9_-]{1,100}$/.test(appointment)) params.set('appointment', appointment);
-  return url.pathname + (params.size ? '?' + params.toString() : '');
+  const query = params.toString();
+  return url.pathname + (query ? '?' + query : '');
 }
 self.addEventListener('push', event => {
   event.waitUntil((async () => {

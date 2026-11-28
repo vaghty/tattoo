@@ -3,11 +3,11 @@ import { AmountInput } from '@/components/ui/amount-input';
 import { useLeaveGuard } from './use-leave-guard';
 import { LoadingPanel } from "@/components/ui/loading";
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Plus, Clock3, Settings2 } from 'lucide-react';
-import { ProviderGate, today, dateLabel, timeLabel, money, type ProviderContext } from './shell';
+import { today, dateLabel, timeLabel, money, type ProviderContext } from './shell';
 import type { Appointment, CalendarRange, ManualBooking, Workspace } from '@/lib/api/contract';
 import { DatePicker } from '@/components/ui/date-picker';
 import { TimePicker } from '@/components/ui/time-picker';
@@ -27,10 +27,7 @@ import { DurationPicker } from '@/components/calendar/duration-picker';
 import './calendar-workspace.css';
 
 type Editor = 'select' | 'book' | 'close' | 'open' | 'detail' | 'move' | 'cancel' | 'progress';
-export function CalendarScreen({ guest }: { dashboard?: boolean; guest?: React.ReactNode }) {
- return <ProviderGate title="تقویم نوبت‌ها" guest={guest} active="/provider/calendar/">{ctx => <Suspense fallback={<LoadingPanel label="در حال خواندن تقویم…"/>}><Calendar ctx={ctx}/></Suspense>}</ProviderGate>;
-}
-function Calendar({ ctx }: { ctx: ProviderContext }) {
+export function Calendar({ ctx }: { ctx: ProviderContext }) {
  const [date, setDate] = useState(today), [revision, setRevision] = useState(0), [editor, setEditor] = useState<Editor | null>(null);
  const [selectedState, setSelectedState] = useState<'free' | 'closed'>('free');
  const [selection, setSelection] = useState<Selection>({ date: today(), start: '', end: '' });

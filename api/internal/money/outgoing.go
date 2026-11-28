@@ -13,6 +13,10 @@ import (
 	"vaghty.com/barbers/internal/postgres"
 )
 
+// Refunds may expire locally until authorization for the external submission.
+const refundLifetimeSeconds = 24 * 60 * 60
+const refundExpiredCode = "refund.expired"
+
 func NationalCode(s string) bool {
 	if len(s) != 10 {
 		return false
@@ -285,10 +289,13 @@ func (s *Store) processKYC(ctx context.Context, actor int64) error {
 	return e
 }
 func (s *Store) processOutgoing(ctx context.Context, id string) error {
-	var kind, realm, state, payment, external string
+	var kind, realm, state, payment string
 	var actor, n int64
 	var raw []byte
-	e := s.DB.QueryRow(ctx, `SELECT kind,realm,state,actor_id,amount,COALESCE(payment_id,''),COALESCE(external_id,''),protected_destination FROM money_outgoing WHERE id=$1`, id).Scan(&kind, &realm, &state, &actor, &n, &payment, &external, &raw)
+	var queuedRefundExpired bool
+	e := s.DB.QueryRow(ctx, `SELECT kind,realm,state,actor_id,amount,COALESCE(payment_id,''),protected_destination,
+      kind='refund' AND state='created' AND created_at<=clock_timestamp()-make_interval(secs=>$2::int)
+      FROM money_outgoing WHERE id=$1`, id, refundLifetimeSeconds).Scan(&kind, &realm, &state, &actor, &n, &payment, &raw, &queuedRefundExpired)
 	if e != nil {
 		return e
 	}
@@ -297,6 +304,9 @@ func (s *Store) processOutgoing(ctx context.Context, id string) error {
 	}
 	var result ExternalResult
 	if state == "created" {
+		if queuedRefundExpired {
+			return s.expireQueuedRefund(ctx, realm, actor, id)
+		}
 		// Validate local data before the durable unknown-outcome boundary. Once
 		// authorization commits, recovery only inquires using this original ID.
 		var in Identity
@@ -311,6 +321,9 @@ func (s *Store) processOutgoing(ctx context.Context, id string) error {
 			}
 		}
 		if e = s.authorizeOutgoing(ctx, id); e != nil {
+			if errors.Is(e, errQueuedRefundExpired) {
+				return s.expireQueuedRefund(ctx, realm, actor, id)
+			}
 			return e
 		}
 		if kind == "payout" {
@@ -404,32 +417,54 @@ func (s *Store) Fresh(ctx context.Context, session string) error {
 // decides the race with authorization; submitted/unknown transfers stay held.
 func (s *Store) CancelOutgoing(ctx context.Context, realm string, actor int64, key, id string) (postgres.Result, error) {
 	return s.Command(ctx, realm, actor, key, "outgoing.cancel:"+id, map[string]string{"id": id}, func(tx pgx.Tx) (any, error) {
-		if e := LockWallet(ctx, tx, realm, actor); e != nil {
-			return nil, e
+		released, err := releaseQueuedOutgoing(ctx, tx, realm, actor, id, "cancelled.locally")
+		if err != nil {
+			return nil, err
 		}
-		var state, kind, payment string
-		var n int64
-		e := tx.QueryRow(ctx, `SELECT state,kind,COALESCE(payment_id,''),amount FROM money_outgoing WHERE id=$1 AND realm=$2 AND actor_id=$3 FOR UPDATE`, id, realm, actor).Scan(&state, &kind, &payment, &n)
-		if e == pgx.ErrNoRows {
-			return nil, ErrMissing
-		}
-		if e != nil {
-			return nil, e
-		}
-		if state != "created" {
+		if !released {
 			return nil, ErrConflict
 		}
-		destination := Account(realm, actor)
-		if kind == "refund" {
-			destination = SpendingAccount(realm, actor)
-			if _, e = tx.Exec(ctx, `UPDATE money_lots SET available=available+$2 WHERE payment_id=$1`, payment, n); e != nil {
-				return nil, e
-			}
-		}
-		if e = Transfer(ctx, tx, "release:"+id, "outgoing:"+id, destination, n, kind+".released", id); e != nil {
-			return nil, e
-		}
-		_, e = tx.Exec(ctx, `UPDATE money_outgoing SET state='failed',returned_rial=amount,error_code='cancelled.locally',updated_at=clock_timestamp() WHERE id=$1`, id)
-		return map[string]string{"id": id, "state": "failed"}, e
+		return map[string]string{"id": id, "state": "failed"}, nil
 	})
+}
+
+func (s *Store) expireQueuedRefund(ctx context.Context, realm string, actor int64, id string) error {
+	return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+		_, err := releaseQueuedOutgoing(ctx, tx, realm, actor, id, refundExpiredCode)
+		return err
+	})
+}
+
+func releaseQueuedOutgoing(ctx context.Context, tx pgx.Tx, realm string, actor int64, id, reason string) (bool, error) {
+	if err := LockWallet(ctx, tx, realm, actor); err != nil {
+		return false, err
+	}
+	var state, kind, payment string
+	var amount int64
+	var pastDeadline bool
+	err := tx.QueryRow(ctx, `SELECT state,kind,COALESCE(payment_id,''),amount,
+      created_at<=clock_timestamp()-make_interval(secs=>$4::int)
+      FROM money_outgoing WHERE id=$1 AND realm=$2 AND actor_id=$3 FOR UPDATE`, id, realm, actor, refundLifetimeSeconds).
+		Scan(&state, &kind, &payment, &amount, &pastDeadline)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrMissing
+	}
+	if err != nil {
+		return false, err
+	}
+	if state != "created" || (reason == refundExpiredCode && (kind != "refund" || !pastDeadline)) {
+		return false, nil
+	}
+	destination := Account(realm, actor)
+	if kind == "refund" {
+		destination = SpendingAccount(realm, actor)
+		if _, err = tx.Exec(ctx, `UPDATE money_lots SET available=available+$2 WHERE payment_id=$1`, payment, amount); err != nil {
+			return false, err
+		}
+	}
+	if err = Transfer(ctx, tx, "release:"+id, "outgoing:"+id, destination, amount, kind+".released", id); err != nil {
+		return false, err
+	}
+	_, err = tx.Exec(ctx, `UPDATE money_outgoing SET state='failed',returned_rial=amount,error_code=$2,updated_at=clock_timestamp() WHERE id=$1`, id, reason)
+	return err == nil, err
 }

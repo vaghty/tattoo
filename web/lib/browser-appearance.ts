@@ -50,11 +50,13 @@ export function mountAppearance() {
     applyAppearance(value, false);
   };
   applyAppearance(preference(), false);
-  media.addEventListener('change', systemChanged);
+  if (media.addEventListener) media.addEventListener('change', systemChanged);
+  else media.addListener(systemChanged);
   window.addEventListener('storage', storageChanged);
   document.addEventListener('visibilitychange', returned);
   return () => {
-    media.removeEventListener('change', systemChanged);
+    if (media.removeEventListener) media.removeEventListener('change', systemChanged);
+    else media.removeListener(systemChanged);
     window.removeEventListener('storage', storageChanged);
     document.removeEventListener('visibilitychange', returned);
     clearTimeout(transition); document.documentElement.removeAttribute('data-theme-transition');

@@ -3773,8 +3773,11 @@
             "providerSession": []
           }
         ],
-        "description": "Authenticated SSE invalidation hints; fetch authorized inbox/home after each invalidate event. Session rechecked every 3 seconds. Heartbeat 15 seconds, reconnect after 10 minutes, at most 6 streams per provider. session-expired event requires reauthentication.",
+        "description": "Authenticated SSE or same-origin WebSocket invalidation hints; fetch authorized inbox/home after each invalidate event. Session rechecked every 3 seconds. Heartbeat 15 seconds, reconnect after 10 minutes, at most 6 streams per provider. session-expired event requires reauthentication.",
         "responses": {
+          "101": {
+            "description": "WebSocket upgrade. Server JSON messages carry an event of invalidate, heartbeat, or session-expired. Invalidation includes a revision. No client commands."
+          },
           "200": {
             "description": "SSE events: invalidate with JSON revision; session-expired with empty object. No private resource data.",
             "content": {
@@ -7497,8 +7500,11 @@
             "customerSession": []
           }
         ],
-        "description": "Authenticated SSE invalidation hints; fetch authorized inbox/home after each invalidate event. Session rechecked every 3 seconds. Heartbeat 15 seconds, reconnect after 10 minutes, at most 6 streams per provider. session-expired event requires reauthentication.",
+        "description": "Authenticated SSE or same-origin WebSocket invalidation hints; fetch authorized inbox/home after each invalidate event. Session rechecked every 3 seconds. Heartbeat 15 seconds, reconnect after 10 minutes, at most 6 streams per provider. session-expired event requires reauthentication.",
         "responses": {
+          "101": {
+            "description": "WebSocket upgrade. Server JSON messages carry an event of invalidate, heartbeat, or session-expired. Invalidation includes a revision. No client commands."
+          },
           "200": {
             "description": "SSE events: invalidate with JSON revision; session-expired with empty object. No private resource data.",
             "content": {
@@ -9964,6 +9970,14 @@
           "returned_rial": {
             "type": "string",
             "pattern": "^[0-9]+$"
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "The queued refund expired before authorization and funds were returned to the wallet."
+          },
+          "review_required": {
+            "type": "boolean",
+            "description": "The refund is overdue for reconciliation and its reservation remains in place."
           }
         },
         "required": [

@@ -31,3 +31,18 @@ groups:
         for: 5m
         labels: {severity: warning}
         annotations: {summary: "API p95 request duration above one second"}
+      - alert: VaghtyBackupStale
+        expr: absent(vaghty_backup_last_verified_timestamp_seconds) or time() - vaghty_backup_last_verified_timestamp_seconds > 30 * 3600
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Verified local backup is missing or older than 30 hours"}
+      - alert: VaghtyResourceCollectionStale
+        expr: absent(vaghty_collection_timestamp_seconds) or time() - vaghty_collection_timestamp_seconds > 180 or vaghty_collection_up == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Host resource collection is stale or incomplete"}
+      - alert: VaghtyJobQueueNeedsReview
+        expr: vaghty_jobs_dead > 0 or vaghty_jobs_oldest_ready_seconds > 600
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "A durable job is dead or a ready job is delayed"}

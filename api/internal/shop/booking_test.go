@@ -202,6 +202,21 @@ func TestCustomerHoldExpiryAndManualCollision(t *testing.T) {
 	if _, err = s.DB.Exec(ctx, `UPDATE appointments SET hold_expires_at=now()-interval '1 minute' WHERE id=$1`, id); err != nil {
 		t.Fatal(err)
 	}
+	available, err := s.Availability(ctx, w.Username, in.Date, in.ServiceIDs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, slot := range available.Slots {
+		if slot.Start == in.Start {
+			found = true
+		}
+	}
+	var status string
+	err = s.DB.QueryRow(ctx, `SELECT status FROM appointments WHERE id=$1`, id).Scan(&status)
+	if err != nil || !found || status != "held" {
+		t.Fatalf("availability should release expired capacity without mutating its row: found=%v status=%s err=%v", found, status, err)
+	}
 	rangeAfter, err := s.Schedule(ctx, 0, w.Username, in.Date, in.Date)
 	if err != nil {
 		t.Fatal(err)

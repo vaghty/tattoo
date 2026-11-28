@@ -18,6 +18,49 @@ type lifecycleServer struct {
 	close    func() error
 }
 
+func TestRuntimeWorkerRoles(t *testing.T) {
+	for _, tc := range []struct {
+		role, setting string
+		workers, fail bool
+	}{
+		{"", "", true, false},
+		{"", "0", false, false},
+		{"serve", "", false, false},
+		{"serve", "1", false, true},
+		{"worker", "", true, false},
+		{"worker", "0", false, true},
+	} {
+		t.Run(tc.role+"/"+tc.setting, func(t *testing.T) {
+			t.Setenv("APP_WORKERS_ENABLED", tc.setting)
+			workers, err := runtimeWorkers(tc.role)
+			if workers != tc.workers || (err != nil) != tc.fail {
+				t.Fatalf("unexpected worker mode: enabled=%t, error=%v", workers, err)
+			}
+		})
+	}
+}
+
+func TestWorkerOnlyRuntimeDrainsWithoutListener(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	runtime := newWorkerRuntime(ctx)
+	workerStopped := make(chan struct{})
+	runtime.start(&runtime.health.jobs, true, func(claims, _ context.Context) {
+		<-claims.Done()
+		close(workerStopped)
+	})
+	cancel()
+	err := serveRuntime(ctx, nil, runtime, func() {
+		select {
+		case <-workerStopped:
+		default:
+			t.Error("resources closed before worker drained")
+		}
+	}, defaultShutdownBudgets)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestWorkerDrainDeadlineCancelsAttemptBeforeResourceClose(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	runtime := newWorkerRuntime(ctx)

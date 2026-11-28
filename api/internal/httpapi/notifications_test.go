@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http"
 	"net/http/httptest"
@@ -114,6 +115,21 @@ func TestNotificationStreamFanoutReadAndRevocation(t *testing.T) {
 		return events
 	}
 	// Body closures must precede Server.Close, including fatal paths.
+	socketURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/v1/provider/notifications/stream"
+	headers := http.Header{"Origin": {"https://app.test"}, "Cookie": {"provider_session=" + first.Access}}
+	ws, _, err := websocket.DefaultDialer.Dial(socketURL, headers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	expectSocket := func(want string) {
+		t.Helper()
+		var message struct{ Event string }
+		_ = ws.SetReadDeadline(time.Now().Add(8 * time.Second))
+		if err := ws.ReadJSON(&message); err != nil || message.Event != want {
+			t.Fatalf("socket event %q, wanted %q: %v", message.Event, want, err)
+		}
+	}
 	events1 := open(first)
 	events2 := open(second)
 	defer server.CloseClientConnections()
@@ -128,21 +144,25 @@ func TestNotificationStreamFanoutReadAndRevocation(t *testing.T) {
 			t.Fatalf("timed out waiting for %s", want)
 		}
 	}
+	expectSocket("invalidate")
 	expect(events1, "invalidate")
 	expect(events2, "invalidate")
 	if _, e = store.MockNotification(ctx, first.Principal, identity.NewID("key")); e != nil {
 		t.Fatal(e)
 	}
+	expectSocket("invalidate")
 	expect(events1, "invalidate")
 	expect(events2, "invalidate")
 	if _, e = store.ReadNotifications(ctx, first.Principal, nil, true); e != nil {
 		t.Fatal(e)
 	}
+	expectSocket("invalidate")
 	expect(events1, "invalidate")
 	expect(events2, "invalidate")
 	if _, e = db.Exec(ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id=$1`, first.ID); e != nil {
 		t.Fatal(e)
 	}
+	expectSocket("session-expired")
 	expect(events1, "session-expired")
 	// A revoked session also cannot write or register devices on a new request.
 	req, _ := http.NewRequest("POST", server.URL+"/v1/provider/notifications/read", strings.NewReader(`{"all":true}`))

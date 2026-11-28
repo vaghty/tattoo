@@ -1,0 +1,12 @@
+# Start with -p vaghty-observe to retain historical containers and stores.
+networks:
+  monitoring:
+    external: true
+    internal: !reset null
+    name: vaghty-barbers_monitoring
+volumes:
+  alloy: !override {}
+  prometheus: !override {}
+  loki: !override {}
+  tempo: !override {}
+  grafana: !override {}

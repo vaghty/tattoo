@@ -91,13 +91,8 @@ func (s Store) PublicUsername(ctx context.Context, input string) (Workspace, err
 	if err != nil {
 		return empty(), ErrMissing
 	}
-	var id string
-	err = s.DB.QueryRow(ctx, `SELECT b.id FROM business_usernames u JOIN businesses b ON b.id=u.business_id WHERE u.username=$1 AND b.published`, username).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return empty(), ErrMissing
-	}
-	if err != nil {
-		return empty(), err
-	}
-	return s.Public(ctx, id)
+	return publicWorkspaceRow(s.DB.QueryRow(ctx, `
+		SELECT b.id,b.version,b.document,b.username
+		FROM business_usernames u JOIN businesses b ON b.id=u.business_id
+		WHERE u.username=$1 AND b.published`, username))
 }

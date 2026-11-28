@@ -1,4 +1,5 @@
 "use client";
+import { commandKey } from "@/lib/api";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCreate, useUpdate, useInvalidate } from "@refinedev/core";
@@ -100,7 +101,7 @@ function CreateCase({
         return;
       }
       pending.current = {
-        key: crypto.randomUUID(),
+        key: commandKey(),
         body: {
           title,
           category,
@@ -270,7 +271,7 @@ export function CaseActions({
     setSuccess("");
     if (!pending.current)
       pending.current = {
-        key: crypto.randomUUID(),
+        key: commandKey(),
         body: {
           action,
           reason,
@@ -390,7 +391,7 @@ export function RevokeButton({ record }: { record: Entity }) {
     setBusy(true);
     setError(null);
     if (!pending.current) {
-      pending.current = { key: crypto.randomUUID(), reason };
+      pending.current = { key: commandKey(), reason };
       setLocked(true);
     }
     try {

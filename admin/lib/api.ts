@@ -1,3 +1,5 @@
+import { requestDeadline } from "../../web/lib/browser-request.ts";
+export { commandKey } from "../../web/lib/browser-request.ts";
 import type { Session } from "./types";
 export class ApiError extends Error {
   statusCode: number;
@@ -46,16 +48,30 @@ export function checkSession(): Promise<Session> {
 export function currentSession() {
   return session;
 }
+export function sessionGeneration() {
+  return generation;
+}
 export function setCurrentSession(value: Session | null) {
-  if (value?.id !== session?.id || value?.expires_at !== session?.expires_at)
+  if (
+    value?.id !== session?.id ||
+    value?.expires_at !== session?.expires_at ||
+    value?.csrf_token !== session?.csrf_token ||
+    value?.role !== session?.role ||
+    value?.purpose !== session?.purpose ||
+    JSON.stringify(value?.permissions) !== JSON.stringify(session?.permissions)
+  ) {
     generation++;
+    if (typeof window !== "undefined") delete window.__vaghtySessionBootstrap;
+  }
   session = value;
 }
 export async function api<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes(".."))
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("..") ||
+      path.includes("\\") || path.includes("#") ||
+      !new URL("/v1/admin" + path, "https://admin.invalid").pathname.startsWith("/v1/admin/"))
     throw new ApiError("مسیر درخواست معتبر نیست.");
   const epoch = generation;
   const headers = new Headers(options.headers);
@@ -63,6 +79,8 @@ export async function api<T>(
   if (session && options.method && options.method !== "GET")
     headers.set("X-CSRF-Token", session.csrf_token);
   let response: Response;
+  let body;
+  const deadline = requestDeadline(path === "/session" ? 5000 : 12000, options.signal);
   try {
     const preload =
       path === "/session" && typeof window !== "undefined"
@@ -74,7 +92,6 @@ export async function api<T>(
         ? await preload.result
         : undefined;
     if (early?.failed) throw new Error("session inquiry timed out");
-    const timeout = AbortSignal.timeout(path === "/session" ? 5000 : 12000);
     response =
       early?.response ||
       (await fetch(`/v1/admin${path}`, {
@@ -82,18 +99,20 @@ export async function api<T>(
         headers,
         credentials: "same-origin",
         cache: "no-store",
-        signal: options.signal
-          ? AbortSignal.any([options.signal, timeout])
-          : timeout,
+        redirect: "error",
+        signal: deadline.controller.signal,
       }));
+    body = await response.json().catch(() => null);
+    if (deadline.controller.signal.aborted) throw new Error("request aborted");
   } catch {
     throw new ApiError(
       options.method && options.method !== "GET"
         ? "نتیجهٔ درخواست مشخص نیست. برای بررسی، همان درخواست را دوباره بفرستید."
         : "ارتباط برقرار نشد. اتصال شبکه را بررسی کنید.",
     );
+  } finally {
+    deadline.close();
   }
-  const body = await response.json().catch(() => null);
   if (epoch !== generation)
     throw new ApiError("نشست تغییر کرده است.", 401, "admin.session_changed");
   if (!response.ok) {

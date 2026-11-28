@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOnline, reachabilityEvent } from '@/lib/browser-request';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { authClient } from '@/lib/api/auth';
 import { RequestError, type Options, type Realm } from '@/lib/api/client';
@@ -38,9 +39,13 @@ function createSession(realm: Realm) {
     const read = new AbortController(); profileRead = read;
     const work = (async () => {
       try {
-        const load = () => transport.call<AuthProfile>(`/v1/${realm}/profile`, { signal: read.signal });
-        const profile = await load().catch(error => {
+        const load = () => transport.call<AuthProfile>(`/v1/${realm}/profile`, { signal: read.signal, timeoutMs: 25000 });
+        const profile = await load().catch(async error => {
           if (ownEpoch === epoch && !read.signal.aborted && error instanceof Error && error.name === 'AbortError') return load();
+          if (error instanceof RequestError && error.code === 'network.unavailable' && siteOnline() && !document.hidden) {
+            await new Promise(resolve => setTimeout(resolve, 350));
+            if (ownEpoch === epoch && !read.signal.aborted && !document.hidden) return load();
+          }
           throw error;
         });
         if (epoch !== ownEpoch || read.signal.aborted) return;
@@ -158,13 +163,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (channel) channel.onmessage = changed;
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('focus', focus);
+    const reachability = () => { if (siteOnline()) online(); };
+    window.addEventListener(reachabilityEvent, reachability);
     window.addEventListener('online', online);
     window.addEventListener('barbers-session', changed);
     window.addEventListener('barbers-provider-revalidate', revalidate);
     return () => {
       channel?.close(); Object.values(sessions).forEach(session => session.reset());
       document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('focus', focus); window.removeEventListener('online', online);
+      window.removeEventListener('focus', focus); window.removeEventListener(reachabilityEvent, reachability); window.removeEventListener('online', online);
       window.removeEventListener('barbers-session', changed);
       window.removeEventListener('barbers-provider-revalidate', revalidate);
     };

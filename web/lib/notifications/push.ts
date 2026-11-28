@@ -19,7 +19,7 @@ const config = {
 export function installationID() {
   const key='barbers-notification-installation';
   let value=localStorage.getItem(key);
-  if(!value || !/^[0-9a-f-]{36}$/.test(value)){value=crypto.randomUUID();localStorage.setItem(key,value)}
+  if(!value || !/^[0-9a-f-]{36}$/.test(value)){value=commandKey();localStorage.setItem(key,value)}
   return value;
 }
 export async function worker() {

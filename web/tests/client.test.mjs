@@ -76,3 +76,24 @@ test('known offline commands never send or become an uncertain commit', async ()
   if(descriptor)Object.defineProperty(globalThis,'navigator',descriptor);else delete globalThis.navigator;
  }
 });
+
+test('older browsers can cancel reads and receive independent JSON responses', async t => {
+  t.mock.method(AbortSignal, 'any', () => assert.fail('requires AbortSignal.any'));
+  const previous = globalThis.structuredClone;
+  globalThis.structuredClone = undefined;
+  try {
+    const client = createClient(async (_path, { signal }) => {
+      if (signal.aborted) throw new DOMException('cancelled', 'AbortError');
+      return response(200, { items: [] });
+    });
+    const first = client.request('/v1/customer/profile').then(result => result.items.push(1));
+    const other = client.request('/v1/customer/profile');
+    await first;
+    assert.deepEqual(await other, { items: [] });
+    const abort = new AbortController();
+    abort.abort();
+    await assert.rejects(client.request('/v1/customer/profile', { signal: abort.signal }), { name: 'AbortError' });
+  } finally {
+    globalThis.structuredClone = previous;
+  }
+});

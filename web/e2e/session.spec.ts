@@ -22,9 +22,9 @@ test('anonymous entry never paints protected navigation while identity is pendin
   await page.route('**/v1/**', async route => { await pending; await route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'وارد شوید' } }); });
   await page.goto('/');
   await expect(page.locator('.provider-sidebar')).toHaveCount(0);
-  await expect(page.locator('.session-loading')).toBeVisible();
-  await expect(page.locator('.loading-status')).toBeVisible();
-  await page.screenshot({ path: info.outputPath('neutral-loading.png') });
+  await expect(page.locator('.hero h1')).toBeVisible();
+  await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('public-home-pending.png') });
   release();
   await expect(page.locator('.hero')).toBeVisible();
   await expect(page.locator('.provider-shell')).toHaveCount(0);

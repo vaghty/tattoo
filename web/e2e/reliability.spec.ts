@@ -17,19 +17,24 @@ test('loading is accessible, reduced-motion aware and never loads a canvas engin
  await page.setViewportSize({width:320,height:760});
  let release!:()=>void;const wait=new Promise<void>(r=>{release=r});
  await page.route('**/v1/**',async route=>{await wait;await route.fulfill({status:401,json:{code:'auth.session_expired',message:'وارد شوید'}})});
- await page.goto('/');
- await expect(page.locator('.session-loading .loading-status')).toBeVisible();
+ await page.goto('/login/');
+ await expect(page.locator('.session-loading [role=status]')).toBeVisible();
  await expect(page.locator('.session-loading canvas')).toHaveCount(0);
- expect(await page.locator('.session-loading .loading-spinner').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+ expect(await page.locator('.session-loading > img').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
- release();await expect(page.locator('.hero')).toBeVisible();
+ release();await expect(page.getByRole('button',{name:'دریافت کد ورود',exact:true})).toBeVisible();
 });
 test('offline state is visible and reconnect restores the screen',async({page,context})=>{
  await fixture(page);await page.goto('/provider/clients/');
  await expect(page.getByRole('button',{name:'افزودن مشتری'})).toBeVisible();
+ // Loopback can remain reachable when Chromium's external network is offline.
+ await page.route('**/logo.svg', route => route.abort('internetdisconnected'));
  await context.setOffline(true);
- await expect(page.locator('.connection-banner')).toContainText('اتصال اینترنت قطع است');
+ await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+ await expect(page.locator('.connection-banner')).toContainText('ارتباط با وقتی برقرار نشد');
+ await page.unroute('**/logo.svg');
  await context.setOffline(false);
+ await page.evaluate(() => window.dispatchEvent(new Event('online')));
  await expect(page.locator('.connection-banner')).toHaveCount(0);
  await expect(page.getByRole('button',{name:'افزودن مشتری'})).toBeVisible();
 });
@@ -47,9 +52,9 @@ test('client read failure has recovery and does not pretend the list is empty',a
  await page.route('**/v1/provider/clients?*',route=>route.fulfill({status:503,json:{code:'test.unavailable',message:'فهرست در دسترس نیست',request_id:'req_test'}}));
  await page.goto('/provider/clients/');
  await expect(page.locator('.request-state[role=alert]')).toContainText('فهرست در دسترس نیست');
- await expect(page.getByRole('heading',{name:'اولین مشتری را ثبت کن'})).toHaveCount(0);
+ await expect(page.locator('.empty-workspace')).toHaveCount(0);
  await page.unroute('**/v1/provider/clients?*');await page.getByRole('button',{name:'تلاش دوباره',exact:true}).click();
- await expect(page.getByRole('heading',{name:'اولین مشتری را ثبت کن'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'مشتری فعالی در فهرست نیست'})).toBeVisible();
 });
 
 test('profile menu opens on the first click and closes with Escape',async({page})=>{
@@ -59,4 +64,27 @@ test('profile menu opens on the first click and closes with Escape',async({page}
  await expect(trigger).toHaveAttribute('aria-expanded','true');
  await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
  await expect(page.getByRole('navigation',{name:'حساب کاربری'})).toHaveCount(0);
+});
+
+test('a reachable site works when the phone reports offline', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }));
+  await fixture(page);
+  const proof = page.waitForResponse(r => r.url().endsWith('/logo.svg') && r.request().method() === 'HEAD');
+  await page.goto('/provider/clients/');
+  expect((await proof).ok()).toBe(true);
+  await expect(page.locator('.connection-banner')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'افزودن مشتری' })).toBeVisible();
+});
+
+test('startup recovery works when the app scripts fail to arrive', async ({page}) => {
+  await page.clock.install();
+  await page.route('**/_next/static/chunks/**/*.js', route => route.abort());
+  await page.goto('/landing/');
+  await expect(page.locator('.hero h1')).toBeVisible();
+  await page.clock.fastForward(13000);
+  const retry = page.locator('#startup-recovery a');
+  await expect(retry).toBeVisible();
+  await page.unroute('**/_next/static/chunks/**/*.js');
+  await Promise.all([page.waitForNavigation(), retry.click()]);
+  await expect(page.locator('#startup-recovery')).toHaveCount(0);
 });

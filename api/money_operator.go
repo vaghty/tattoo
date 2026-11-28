@@ -13,6 +13,9 @@ import (
 )
 
 func moneyOperator(ctx context.Context, db *pgxpool.Pool, args []string) error {
+	if len(args) == 1 && args[0] == "maintain" {
+		return financeMaintenance(ctx, db)
+	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	if e := money.ValidateWorkerPool(db); e != nil {
@@ -102,5 +105,5 @@ func moneyOperator(ctx context.Context, db *pgxpool.Pool, args []string) error {
 		defer cancel()
 		return a.Money.Reconcile(c, args[1], args[2], args[3], args[4])
 	}
-	return errors.New("usage: money preflight | statement-import | statement-refresh | simulator-control ID STATE | attach-token ID OPERATOR REASON | report | submission-status | submission-freeze|submission-resume EXPECTED_VERSION REQUEST_ID OPERATOR_LABEL REASON | reconcile payment|outgoing|kyc ID OPERATOR REASON | credentials-reset OPERATOR REASON")
+	return errors.New("usage: money preflight | statement-import | statement-refresh | maintain | simulator-control ID STATE | attach-token ID OPERATOR REASON | report | submission-status | submission-freeze|submission-resume EXPECTED_VERSION REQUEST_ID OPERATOR_LABEL REASON | reconcile payment|outgoing|kyc ID OPERATOR REASON | credentials-reset OPERATOR REASON")
 }

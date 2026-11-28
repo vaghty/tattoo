@@ -1,4 +1,5 @@
 "use client";
+import { siteOnline } from '@/lib/browser-request';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -31,17 +32,17 @@ function PaymentPanel({api,realm,id,launch}:{api:MoneyAPI;realm:string;id:string
  useEffect(()=>{
   let live=true,reading=false,terminal=false,failures=0;
   let timer:ReturnType<typeof setTimeout>|null=null,controller:AbortController|null=null;
-  const available=()=>document.visibilityState!=='hidden'&&navigator.onLine!==false;
+  const available=()=>document.visibilityState!=='hidden'&&siteOnline();
   const clear=()=>{if(timer!==null){clearTimeout(timer);timer=null}};
   const offline=()=>new Error('آفلاین هستی؛ برای بررسی تازهٔ پرداخت دوباره متصل شو.');
-  const pause=()=>{clear();controller?.abort();if(live&&navigator.onLine===false){setPayment(null);setError(offline())}};
+  const pause=()=>{clear();controller?.abort();if(live&&!siteOnline()){setPayment(null);setError(offline())}};
   const schedule=(delay:number)=>{clear();if(live&&!terminal&&available())timer=setTimeout(()=>void read(),delay)};
   let currentState='';
   const paymentStateDelay=()=>failures?Math.min(4000*2**Math.min(failures,3),30000):['created','requesting'].includes(currentState)?1000:4000;
   async function read(){
    clear();if(!live||terminal||reading)return;
    if(!id){setError(new Error('شناسهٔ پرداخت مشخص نیست. از کیف پول یا جزئیات نوبت ادامه بده.'));terminal=true;return}
-   if(!available()){if(navigator.onLine===false)setError(offline());return}
+   if(!available()){if(!siteOnline())setError(offline());return}
    reading=true;const current=new AbortController();controller=current;
    try{
     const payment=await api.call<MoneyPayment>('/v1/'+realm+'/payments/'+encodeURIComponent(id),{fresh:true,signal:current.signal});

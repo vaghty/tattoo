@@ -78,3 +78,37 @@ func TestStaticGzipAndCaching(t *testing.T) {
 		t.Fatal("HEAD body")
 	}
 }
+
+func TestStaticEncodingNegotiation(t *testing.T) {
+	dir := t.TempDir()
+	for extension, data := range map[string]string{"": "original", ".gz": "gzip variant", ".br": "brotli variant"} {
+		if err := os.WriteFile(filepath.Join(dir, "bundle.js"+extension), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handler := routes(func(context.Context) error { return nil }, dir)
+	for _, tc := range []struct{ accept, want, body string }{
+		{"gzip, br", "br", "brotli variant"},
+		{"br;q=0.6, GZIP;q=0.8", "gzip", "gzip variant"},
+		{"br;q=0, gzip;q=0", "", "original"},
+		{"identity;q=1,br;q=0.5", "", "original"},
+		{"br;q=0, *;q=1", "gzip", "gzip variant"},
+		{"br;q=invalid", "", "original"},
+	} {
+		r := httptest.NewRequest("GET", "/bundle.js", nil)
+		r.Header.Set("Accept-Encoding", tc.accept)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != 200 || w.Header().Get("Content-Encoding") != tc.want || w.Body.String() != tc.body || !strings.Contains(w.Header().Get("Vary"), "Accept-Encoding") {
+			t.Errorf("%q: %d %v %q", tc.accept, w.Code, w.Header(), w.Body.String())
+		}
+	}
+	r := httptest.NewRequest("GET", "/bundle.js", nil)
+	r.Header.Set("Accept-Encoding", "br")
+	r.Header.Set("Range", "bytes=0-2")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	if w.Code != 206 || w.Body.String() != "ori" || w.Header().Get("Content-Encoding") != "" {
+		t.Fatalf("range: %d %v %q", w.Code, w.Header(), w.Body.String())
+	}
+}

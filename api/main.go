@@ -38,18 +38,22 @@ func main() {
 func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	args := os.Args[1:]
+	if len(args) == 1 && args[0] == "serve" {
+		args = nil
+	}
 	databaseURL, redisURL := os.Getenv("DATABASE_URL"), os.Getenv("REDIS_URL")
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
-	if len(os.Args) > 1 && os.Args[1] != "migrate" && os.Args[1] != "money" && os.Args[1] != "sms" && os.Args[1] != "admin" {
+	if len(args) > 0 && args[0] != "migrate" && args[0] != "money" && args[0] != "sms" && args[0] != "admin" && args[0] != "media" {
 		return errors.New("unknown command")
 	}
-	if len(os.Args) == 1 && redisURL == "" {
+	if len(args) == 0 && redisURL == "" {
 		return errors.New("DATABASE_URL and REDIS_URL are required")
 	}
-	migrationOnly := len(os.Args) > 1 && os.Args[1] == "migrate"
-	if len(os.Args) == 1 {
+	migrationOnly := len(args) > 0 && args[0] == "migrate"
+	if len(args) == 0 {
 		shutdown, err := telemetry.Setup(ctx)
 		if err != nil {
 			return err
@@ -74,16 +78,19 @@ func run() error {
 			db.Close()
 		}
 	}()
-	if len(os.Args) > 1 && os.Args[1] == "admin" {
-		return adminOperator(ctx, db, os.Args[2:])
+	if len(args) > 0 && args[0] == "admin" {
+		return adminOperator(ctx, db, args[1:])
 	}
-	if len(os.Args) > 1 && os.Args[1] == "sms" {
-		return smsOperator(ctx, db, os.Args[2:])
+	if len(args) > 0 && args[0] == "sms" {
+		return smsOperator(ctx, db, args[1:])
 	}
-	if len(os.Args) > 1 && os.Args[1] == "money" {
-		return moneyOperator(ctx, db, os.Args[2:])
+	if len(args) > 0 && args[0] == "media" {
+		return mediaOperator(ctx, db, args[1:])
 	}
-	if len(os.Args) > 1 {
+	if len(args) > 0 && args[0] == "money" {
+		return moneyOperator(ctx, db, args[1:])
+	}
+	if len(args) > 0 {
 		migrationCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		defer cancel()
 		return migrations.Apply(migrationCtx, db)

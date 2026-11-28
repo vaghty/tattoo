@@ -6,10 +6,15 @@ services:
   minio:
     image: *image
     pull_policy: never
-    command: [server, --address, ":9000", /data]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        IFS= read -r MINIO_ROOT_USER </run/media/root-user
+        IFS= read -r MINIO_ROOT_PASSWORD </run/media/root-password
+        test -n "$${MINIO_ROOT_USER}" && test -n "$${MINIO_ROOT_PASSWORD}"
+        export MINIO_ROOT_USER MINIO_ROOT_PASSWORD
+        exec silo server --address :9000 /data
     environment:
-      MINIO_ROOT_USER_FILE: /run/media/root-user
-      MINIO_ROOT_PASSWORD_FILE: /run/media/root-password
       MINIO_BROWSER: "off"
       MINIO_UPDATE: "off"
       GOMAXPROCS: "2"

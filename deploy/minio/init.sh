@@ -24,7 +24,7 @@ apply_policy() {
   info="$(mcli admin user info storage "$user")"
   case "$info" in
     *"PolicyName: $name"*) ;;
-    *) mcli admin policy attach storage "$name" --user "$user" ;;
+    *) mcli admin policy attach storage "$name" --user "$user" >/dev/null ;;
   esac
 }
 

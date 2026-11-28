@@ -99,7 +99,11 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	if environment == "production" && mockPayments {
 		return nil, errors.New("mock payments are disabled in production")
 	}
-	auth := &httpapi.Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, MockPayments: mockPayments, NotificationMock: environment != "production"}, Media: &media.Store{DB: db}, Origin: origin, Secure: u.Scheme == "https"}
+	objects, objectWrites, err := media.ObjectsFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	auth := &httpapi.Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, MockPayments: mockPayments, NotificationMock: environment != "production"}, Media: &media.Store{DB: db, Objects: objects, WriteObjects: objectWrites}, Origin: origin, Secure: u.Scheme == "https"}
 	if enabled := os.Getenv("TENANT_SITES_ENABLED"); enabled != "" && enabled != "0" && enabled != "1" {
 		return nil, errors.New("TENANT_SITES_ENABLED must be 0 or 1")
 	} else if enabled == "1" {

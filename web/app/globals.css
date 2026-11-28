@@ -110,3 +110,4 @@ html{scroll-padding-block:96px 100px}body{overflow-wrap:break-word}button,a{touc
   text-align: center;
 }
 #startup-recovery a { text-decoration: underline; }
+.portfolio-video{display:grid;place-items:center;width:100%;height:100%;background:var(--muted);color:var(--foreground)}

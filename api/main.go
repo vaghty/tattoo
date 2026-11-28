@@ -47,7 +47,7 @@ func run() error {
 		role = os.Args[1]
 	}
 	switch role {
-	case "", "serve", "worker", "migrate", "money", "sms", "admin":
+	case "", "serve", "worker", "migrate", "money", "sms", "admin", "media":
 	default:
 		return errors.New("unknown command")
 	}
@@ -91,6 +91,8 @@ func run() error {
 	switch role {
 	case "admin":
 		return adminOperator(ctx, db, os.Args[2:])
+	case "media":
+		return mediaOperator(ctx, db, os.Args[2:])
 	case "sms":
 		return smsOperator(ctx, db, os.Args[2:])
 	case "money":

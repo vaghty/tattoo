@@ -53,3 +53,7 @@
 }
 
 @media(prefers-reduced-motion:reduce){.business-viewer *{animation:none!important;transition:none!important}}
+
+.business-video-thumbnail{display:flex;width:100%;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--foreground);background:var(--muted);font-size:12px}
+.business-story-ring .business-video-thumbnail{border-radius:50%}
+.business-viewer-video{display:block;width:100%;max-height:65dvh;background:#000}

@@ -21,6 +21,7 @@ export function ProfileEditor({ api, feed, edit, onClose, onSaved }: {
 }) {
  const field=useRef<HTMLTextAreaElement>(null),fileField=useRef<HTMLInputElement>(null);
  const editor=edit.kind,item=edit.item;
+ const allowVideo=editor!=='avatar' && feed.video_uploads;
  const [caption,setCaption]=useState(item?.caption??''),[file,setFile]=useState<File|null>(null),[asset,setAsset]=useState<MediaAsset|null>(null),[uploading,setUploading]=useState(false),[uploadUnknown,setUploadUnknown]=useState(false),[error,setError]=useState<Error|null>(null),[deleting,setDeleting]=useState(false);
  const uploadKey=useRef(''),uploadLock=useRef(false),cmd=useCommand(api);
  const dirty=Boolean(file||caption!==(item?.caption??''));
@@ -39,7 +40,7 @@ export function ProfileEditor({ api, feed, edit, onClose, onSaved }: {
     try{const result=await api.call<MediaAsset>('/v1/provider/media',{method:'POST',body:form,key:uploadKey.current,timeoutMs:30000});setAsset(result);mediaID=result.id;setUploadUnknown(false)}
     catch(e){setUploadUnknown((e instanceof Error&&e.name==='AbortError')||(e instanceof RequestError&&(e.outcomeUnknown||e.code==='command.in_flight')));throw e}
    }
-   if(!mediaID)throw new Error('یک تصویر JPEG یا PNG انتخاب کن.');
+   if(!mediaID)throw new Error(allowVideo ? 'یک عکس یا ویدیوی MP4 انتخاب کن.' : 'یک تصویر JPEG یا PNG انتخاب کن.');
    const success=editor==='avatar'?await cmd.run('/v1/provider/avatar',{method:'POST',body:{media_id:mediaID},version:feed.version}):item?await cmd.run(`/v1/provider/content/${item.id}`,{method:'PATCH',body:{caption,archived:item.archived},version:item.version}):await cmd.run('/v1/provider/content',{method:'POST',body:{media_id:mediaID,kind:editor,caption}});
    if(success)onSaved();
   }catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ بارگذاری روشن نیست؛ همان درخواست را بررسی کن.'):e)}finally{uploadLock.current=false;setUploading(false)}
@@ -50,5 +51,43 @@ export function ProfileEditor({ api, feed, edit, onClose, onSaved }: {
   else if(item)ok=await cmd.run(`/v1/provider/content/${item.id}`,{method:kind==='delete'?'DELETE':'PATCH',version:item.version,...(kind==='archive'?{body:{caption:item.caption,archived:!item.archived}}:{})});
   if(ok)onSaved();
  }
- return <Dialog open onOpenChange={open=>{if(!open&&!locked){if(dirty)void submit();else onClose()}}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{editor==='avatar'?'عکس پروفایل':item?'ویرایش محتوا':editor==='story'?'استوری تازه':'نمونه‌کار تازه'}</DialogTitle><DialogDescription>فقط JPEG یا PNG، تا ۵ مگابایت. عکس‌ها برای صفحهٔ خودت ذخیره می‌شوند.</DialogDescription><div className={error||cmd.error?"autosave-toast autosave-error":undefined}><RequestState error={error??cmd.error}/></div><form onSubmit={e=>{e.preventDefault();void submit()}}><fieldset disabled={locked}>{item||asset?<img className="media-preview" src={`/v1/provider/media/${item?.media_id??asset?.id}`} alt="تصویر انتخاب‌شده"/>:<label>انتخاب عکس<input ref={fileField} type="file" accept="image/jpeg,image/png" onChange={e=>{const chosen=e.target.files?.[0]??null;if(chosen&&chosen.size>5*1024*1024){setError(new Error('حجم عکس باید کمتر از ۵ مگابایت باشد.'));e.target.value='';setFile(null);return}setFile(chosen);setError(null);uploadKey.current='';if(chosen&&editor==='avatar')void submit(chosen)}}/></label>}{editor!=='avatar'?<label>توضیح<textarea ref={field} onBlur={()=>{if(dirty&&(file||item||asset))void submit()}} maxLength={1000} rows={3} value={caption} onChange={e=>setCaption(e.target.value)} placeholder="دربارهٔ این نمونه‌کار بنویس…"/></label>:null}</fieldset>{cmd.unknown||uploadUnknown?<Button type="submit" disabled={uploading||cmd.busy}>بررسی نتیجهٔ همان درخواست</Button>:null}{item&&!locked?<div className="action-row"><Button type="button" variant="outline" onClick={()=>void action('archive')}><Archive size={16}/>{item.archived?'بازگرداندن از بایگانی':'بایگانی'}</Button><Button type="button" variant="outline" onClick={()=>setDeleting(true)}><Trash2 size={16}/>حذف</Button></div>:null}{deleting&&!locked?<div className="delete-confirm"><p>این محتوا از صفحه حذف شود؟</p><Button type="button" onClick={()=>void action('delete')}>تأیید حذف محتوا</Button></div>:null}{editor==='avatar'&&avatar&&!locked?<Button type="button" variant="outline" onClick={()=>void action('clear-avatar')}>حذف عکس پروفایل</Button>:null}{cmd.error&&!cmd.unknown?<Button type="button" variant="outline" onClick={()=>onClose(true)}>خواندن نسخهٔ تازه</Button>:null}</form></DialogContent></Dialog>;
+ const mediaID=item?.media_id??asset?.id;
+ const mediaURL=mediaID ? `/v1/provider/media/${encodeURIComponent(mediaID)}` : undefined;
+ const isVideo=(item?.mime??asset?.mime)==='video/mp4';
+ return <Dialog open onOpenChange={open=>{
+  if (!open && !locked) {
+   if (dirty) void submit();
+   else onClose();
+  }
+ }}>
+  <DialogContent className="workspace-dialog">
+   <DialogTitle className="dialog-title">{editor==='avatar'?'عکس پروفایل':item?'ویرایش محتوا':editor==='story'?'استوری تازه':'نمونه‌کار تازه'}</DialogTitle>
+   <DialogDescription>{allowVideo ? 'عکس JPEG یا PNG، یا ویدیوی MP4 با کدک H.264 تا ۶۰ ثانیه. حداکثر حجم ۵ مگابایت.' : 'عکس JPEG یا PNG تا ۵ مگابایت.'}</DialogDescription>
+   <div className={error||cmd.error?"autosave-toast autosave-error":undefined}><RequestState error={error??cmd.error}/></div>
+   <form onSubmit={event=>{event.preventDefault();void submit()}}>
+    <fieldset disabled={locked}>
+     {mediaURL ? (isVideo
+      ? <video className="media-preview" src={mediaURL} aria-label="ویدیوی انتخاب‌شده" playsInline controls preload="metadata"/>
+      : <img className="media-preview" src={mediaURL} alt="تصویر انتخاب‌شده"/>)
+     : <label>{allowVideo?'انتخاب عکس یا ویدیو':'انتخاب عکس'}<input ref={fileField} type="file" accept={allowVideo?'image/jpeg,image/png,video/mp4':'image/jpeg,image/png'} onChange={event=>{
+      const chosen=event.target.files?.[0]??null;
+      if(chosen&&chosen.size>5*1024*1024){
+       setError(new Error('حداکثر حجم فایل ۵ مگابایت است.'));
+       event.target.value='';setFile(null);return;
+      }
+      setFile(chosen);setError(null);uploadKey.current='';
+      if(chosen&&editor==='avatar')void submit(chosen);
+     }}/></label>}
+     {editor!=='avatar'?<label>توضیح<textarea ref={field} maxLength={1000} rows={3} value={caption} onChange={event=>setCaption(event.target.value)} placeholder="دربارهٔ این محتوا بنویس…"/></label>:null}
+    </fieldset>
+    {cmd.unknown||uploadUnknown
+     ? <Button type="submit" disabled={uploading||cmd.busy}>بررسی نتیجهٔ همان درخواست</Button>
+     : editor!=='avatar' && dirty ? <Button type="submit" disabled={locked||(!file&&!mediaID)}>ذخیره</Button> : null}
+    {item&&!locked?<div className="action-row"><Button type="button" variant="outline" onClick={()=>void action('archive')}><Archive size={16}/>{item.archived?'بازگرداندن از بایگانی':'بایگانی'}</Button><Button type="button" variant="outline" onClick={()=>setDeleting(true)}><Trash2 size={16}/>حذف</Button></div>:null}
+    {deleting&&!locked?<div className="delete-confirm"><p>این محتوا از صفحه حذف شود؟</p><Button type="button" onClick={()=>void action('delete')}>تأیید حذف محتوا</Button></div>:null}
+    {editor==='avatar'&&avatar&&!locked?<Button type="button" variant="outline" onClick={()=>void action('clear-avatar')}>حذف عکس پروفایل</Button>:null}
+    {cmd.error&&!cmd.unknown?<Button type="button" variant="outline" onClick={()=>onClose(true)}>خواندن نسخهٔ تازه</Button>:null}
+   </form>
+  </DialogContent>
+ </Dialog>;
 }

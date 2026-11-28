@@ -45,7 +45,7 @@ type providerOwnershipFixture struct {
 	tomorrow string
 }
 
-func newProviderOwnershipFixture(t *testing.T) *providerOwnershipFixture {
+func newProviderOwnershipFixture(t *testing.T, objectStore ...*media.Objects) *providerOwnershipFixture {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -69,7 +69,11 @@ func newProviderOwnershipFixture(t *testing.T) *providerOwnershipFixture {
 	service.UseTestCode("123456")
 	finance := &money.Store{DB: db, Gateway: f.gateway, Origin: securityOrigin, Key: bytes.Repeat([]byte{98}, 32), PaymentsEnabled: true, RefundsEnabled: true, PayoutsEnabled: true, KYCEnabled: true, SMSEnabled: true}
 	mux := http.NewServeMux()
-	Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, RealPayments: true}, Media: &media.Store{DB: db}, Money: finance, Campaign: &campaign.Store{Money: finance, Identity: service, Sender: f.campaign, Enabled: true}, Origin: securityOrigin, Secure: true}.Register(mux)
+	mediaStore := &media.Store{DB: db}
+	if len(objectStore) > 0 {
+		mediaStore.Objects, mediaStore.WriteObjects = objectStore[0], true
+	}
+	Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, RealPayments: true}, Media: mediaStore, Money: finance, Campaign: &campaign.Store{Money: finance, Identity: service, Sender: f.campaign, Enabled: true}, Origin: securityOrigin, Secure: true}.Register(mux)
 	f.handler = Middleware(mux)
 	var now time.Time
 	if err := db.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {

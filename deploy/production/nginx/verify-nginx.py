@@ -27,17 +27,21 @@ def free_port():
 
 def verify(work, stack, candidates=False, failure_drill=False):
     requests = []
+    upgrades = {}
+    fixture_request_id = "req_" + "a" * 32
 
     class Upstream(BaseHTTPRequestHandler):
         def handle_request(self):
             path = self.path.split("?", 1)[0]
             requests.append((self.server.role, self.command, path, self.headers["X-Forwarded-For"]))
+            upgrades[path] = (self.headers.get("Upgrade"), self.headers.get("Connection"))
             status = 200
             if path in ("/v1/fixture-write", "/v1/payments/return"):
                 status = 503
             if path == "/v1/fixture-failover" and sum(row[2] == path for row in requests) == 1:
                 status = 503
             self.send_response(status)
+            self.send_header("X-Request-ID", fixture_request_id if path == "/v1/ready" else "invalid-fixture-id")
             self.end_headers()
 
         do_GET = do_POST = handle_request
@@ -95,11 +99,12 @@ def verify(work, stack, candidates=False, failure_drill=False):
 
     stack.callback(stop_nginx)
 
-    def status(host, path, method="GET"):
+    def status(host, path, method="GET", upgrade=False):
+        upgrade_headers = ["-H", "Connection: Upgrade", "-H", "Upgrade: websocket"] if upgrade else []
         result = subprocess.run([
             "curl", "--noproxy", "*", "--silent", "--show-error", "--max-time", "5",
             "--cacert", str(cert), "--resolve", f"{host}:{https_port}:127.0.0.1",
-            "-H", "X-Forwarded-For: 203.0.113.1", "-X", method, "-o", "/dev/null",
+            "-H", "X-Forwarded-For: 203.0.113.1", *upgrade_headers, "-X", method, "-o", "/dev/null",
             "-w", "%{http_code}", f"https://{host}:{https_port}{path}",
         ], check=True, capture_output=True, text=True, timeout=6)
         return int(result.stdout)
@@ -169,10 +174,20 @@ def verify(work, stack, candidates=False, failure_drill=False):
     assert status("vaghty.com", "/v1/fixture-failover") == 200
     assert sum(row[2] == "/v1/fixture-failover" for row in requests) == 2
     assert all(row[3] == "127.0.0.1" for row in requests)
+    for realm in ("customer", "provider"):
+        stream = f"/v1/{realm}/notifications/stream"
+        assert status("vaghty.com", stream, upgrade=True) == 200
+        assert upgrades[stream] == ("websocket", "upgrade")
+        assert status("vaghty.com", stream) == 200
+        assert upgrades[stream] == (None, None)
+    assert status("vaghty.com", "/v1/provider/profile", upgrade=True) == 200
+    assert upgrades["/v1/provider/profile"] == (None, None)
     log_text = (work / "vaghty-access.log").read_text()
-    assert "fixture-private" not in log_text and "203.0.113.1" not in log_text
-    assert any(json.loads(line)["route"] == "payment_return" for line in log_text.splitlines())
-    print("PASS TLS/SNI, route isolation, write and callback no-retry, read failover, forwarding, access log privacy")
+    assert all(value not in log_text for value in ("fixture-private", "203.0.113.1", "invalid-fixture-id"))
+    entries = [json.loads(line) for line in log_text.splitlines()]
+    assert any(row["route"] == "payment_return" for row in entries)
+    assert any(row["api_request_id"] == fixture_request_id for row in entries)
+    print("PASS TLS/SNI, route isolation, write and callback no-retry, read failover, WebSocket forwarding, access log privacy")
 
 
 if __name__ == "__main__":

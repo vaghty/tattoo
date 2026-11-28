@@ -9,17 +9,27 @@ enabled=/etc/nginx/sites-enabled/vaghty
 legacy=/etc/nginx/sites-available/vaghty
 root=/etc/nginx/vaghty-releases
 original=a1a442324292d34f985e94e7fbb89177bf0f0d5f6a0cba7f75e74743b061b799
-[[ "$(sha256sum "$legacy" | cut -d' ' -f1)" == "$original" ]] || { echo 'Legacy site changed; review before switching.' >&2; exit 1; }
 previous="$(readlink -e "$enabled")"
 [[ "$previous" == "$legacy" || "$previous" == "$root"/pool.*/site.conf ]] || exit 1
 probe() { curl -fsS --noproxy '*' --max-time 5 -o /dev/null "$@"; }
-probe -H 'Host: vaghty.com' http://127.0.0.1:8080/v1/ready
-probe -H 'Host: admin.vaghty.com' http://127.0.0.1:8081/
+mode="${1:-}"
+case "$mode" in
+  promote|rollback)
+    [[ "$(sha256sum "$legacy" | cut -d' ' -f1)" == "$original" ]] || { echo 'Legacy site changed; review before switching.' >&2; exit 1; }
+    probe -H 'Host: vaghty.com' http://127.0.0.1:8080/v1/ready
+    probe -H 'Host: admin.vaghty.com' http://127.0.0.1:8081/
+    ;;
+  refresh) [[ "$previous" != "$legacy" ]] || { echo 'Refresh requires an active replica pool.' >&2; exit 1; } ;;
+  *) echo 'Usage: switch-pools.sh promote|refresh|rollback' >&2; exit 2 ;;
+esac
 nginx -t
 install -d -m 0755 "$root"
-case "${1:-}" in
-  promote)
-    [[ "$previous" == "$legacy" ]] || { echo 'Pools already selected.' >&2; exit 1; }
+case "$mode" in
+  promote|refresh)
+    if [[ "$mode" == promote && "$previous" != "$legacy" ]]; then
+      echo 'Pools already selected. Use refresh to update their configuration.' >&2
+      exit 1
+    fi
     release="$(mktemp -d "$root/pool.XXXXXX")"
     bash render-upstreams.sh > "$release/upstreams.inc"
     install -m 0644 proxy.inc public-api.inc tls.inc "$release/"
@@ -28,7 +38,6 @@ case "${1:-}" in
     target="$release/site.conf"
     ;;
   rollback) target="$legacy" ;;
-  *) echo 'Usage: switch-pools.sh promote|rollback' >&2; exit 2 ;;
 esac
 switch_to() {
   local tmp

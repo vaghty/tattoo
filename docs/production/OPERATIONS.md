@@ -155,7 +155,7 @@ docker compose -f deploy/production/compose.yaml exec -T api-a wget -qO- http://
 ~~~
 Restart **only one stateless replica at a time** with a healthy peer and valid Nginx failover. Avoid relying on Docker healthcheck for self-healing. For Postgres, worker or finance: assess in-flight transactions, claimed jobs, leases, merchant state and backup before intervention; schedule fencing/ownership handoff. No unbounded restart loop, duplicated workers or generic "restart all".
 
-**Nginx:** after every change, save previous include, run sudo nginx -t, then sudo systemctl reload nginx. Existing valid Nginx config remains active if test fails; use the stored revert command/procedure. Certbot/cloud TLS renewal must have an expiry alert and periodic verified dry-run (do not flood ACME).
+To update the active Nginx replica pool, run `sudo bash deploy/production/nginx/switch-pools.sh refresh` from the verified release checkout. The script checks all four upstreams, tests the new configuration, reloads Nginx and checks the hostnames over local HTTPS. It restores the previous pool configuration if the switch fails. Certbot/cloud TLS renewal must have an expiry alert and periodic verified dry-run (do not flood ACME).
 
 ## 6. Incident response and severity
 

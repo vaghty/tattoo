@@ -46,6 +46,7 @@ for (const route of routes) {
   // noModule polyfill is never fetched by module-capable browsers), plus
   // every stylesheet. Deduplicate because a browser fetches each URL once.
   const scripts = [...new Set(assetsOf(html, "script", (tag) => /\ssrc="\/_next\/static\/chunks\//.test(tag) && !/\bnoModule\b/i.test(tag) && !/polyfills-[^/]*\.js"/.test(tag)))];
+  assert(scripts.length > 0 && scripts.length <= 2 && scripts.every(url => /\/entry-[a-f0-9]{24}\.js$/.test(url)), `${route}: expected at most two bundled startup scripts`);
   for (const asset of scripts) eagerAssets.add(asset);
   const styles = [...new Set(assetsOf(html, "link", (tag) => /\srel="stylesheet"/.test(tag) && /\shref="\/_next\/static\/css\//.test(tag)))];
   const measured = {

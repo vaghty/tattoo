@@ -20,7 +20,16 @@ for family in app admin; do
 done
 printf 'PRODUCTION_RELEASE_SHA=%s\nPRODUCTION_OTEL_ENDPOINT=http://alloy:4318\nADMIN_MONITORING_ENABLED=true\n' "$sha" >> "$temp"
 mv -T -- "$temp" "$output"
-compose=(docker compose --env-file .env --env-file "$output" -f deploy/production/compose.yaml)
+compose=(docker compose --env-file .env)
+media_runtime=.release/media-runtime/runtime.env
+if [[ -f "$media_runtime" ]]; then
+  # Read the active object store settings first so the new image pair wins.
+  compose+=(--env-file "$media_runtime")
+fi
+compose+=(--env-file "$output" -f deploy/production/compose.yaml)
+if [[ -f "$media_runtime" ]]; then
+  compose+=(-f deploy/minio/api-overlay.yaml)
+fi
 # The original binary starts HTTP via its default command with workers disabled.
 if [[ "$sha" == 352f02e3e037fc2f7c6ef056d4963e5d8eea57d6 ]]; then
   compose+=(-f .release/evidence/candidate/legacy-command.yaml)

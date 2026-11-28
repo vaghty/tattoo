@@ -5,7 +5,7 @@
   "packageManager": "yarn@4.18.0",
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build --webpack && node scripts/compress-export.mjs",
+    "build": "next build --webpack && node scripts/prepare-export.mjs",
     "typecheck": "tsc --noEmit",
     "verify": "node ../scripts/contracts.mjs --check && node scripts/verify-export.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",

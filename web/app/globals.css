@@ -99,3 +99,5 @@ html{scroll-padding-block:96px 100px}body{overflow-wrap:break-word}button,a{touc
 .booking-progress{grid-template-columns:repeat(3,minmax(0,1fr))}.booking-reviewed{margin-block:16px;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--card)}.booking-reviewed summary,.install-help summary{min-height:44px;cursor:pointer;font-weight:650;font-size:14px}.install-help{border-top:1px solid var(--border);padding-top:16px}.install-help p{font-size:14px;color:var(--muted-foreground);margin-block:12px}.app-dialog [data-slot=button]{flex-shrink:0}
 
 .inbox-placeholder{display:block;width:44px;height:44px}
+
+.portfolio-video{display:grid;place-items:center;width:100%;height:100%;background:var(--muted);color:var(--foreground)}

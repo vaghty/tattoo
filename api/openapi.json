@@ -2431,7 +2431,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": "Upload one JPEG or PNG, or an MP4 clip when enabled in the feed. The file limit is 5 MiB."
       }
     },
     "/v1/provider/content": {
@@ -2794,6 +2795,12 @@
                   "type": "string",
                   "format": "binary"
                 }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -2806,6 +2813,32 @@
                 }
               }
             }
+          },
+          "206": {
+            "description": "Single byte range",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Byte range out of bounds"
           }
         },
         "parameters": [
@@ -2813,6 +2846,13 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -2838,6 +2878,12 @@
                   "type": "string",
                   "format": "binary"
                 }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -2850,6 +2896,32 @@
                 }
               }
             }
+          },
+          "206": {
+            "description": "Single byte range",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Byte range out of bounds"
           }
         },
         "parameters": [
@@ -2857,6 +2929,13 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -8986,6 +9065,14 @@
           },
           "url": {
             "type": "string"
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "video/mp4"
+            ]
           }
         },
         "required": [
@@ -9033,6 +9120,14 @@
                 "type": "null"
               }
             ]
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "video/mp4"
+            ]
           }
         },
         "required": [
@@ -9061,6 +9156,9 @@
             "items": {
               "$ref": "#/components/schemas/MediaItem"
             }
+          },
+          "video_uploads": {
+            "type": "boolean"
           }
         },
         "required": [

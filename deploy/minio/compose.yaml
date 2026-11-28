@@ -1,0 +1,65 @@
+name: vaghty-media
+
+x-image: &image ${MEDIA_MINIO_IMAGE:-docker.io/pgsty/silo@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329}
+
+services:
+  minio:
+    image: *image
+    pull_policy: never
+    command: [server, --address, ":9000", /data]
+    environment:
+      MINIO_ROOT_USER_FILE: /run/media/root-user
+      MINIO_ROOT_PASSWORD_FILE: /run/media/root-password
+      MINIO_BROWSER: "off"
+      MINIO_UPDATE: "off"
+      GOMAXPROCS: "2"
+      GOMEMLIMIT: 340MiB
+    volumes:
+      - media:/data
+      - ${MEDIA_SECRETS_DIR:-../../secrets/media}/root-user:/run/media/root-user:ro
+      - ${MEDIA_SECRETS_DIR:-../../secrets/media}/root-password:/run/media/root-password:ro
+    networks: [media]
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    cpus: 0.75
+    mem_limit: 512m
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, silo, healthcheck, ready]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+  init:
+    profiles: [setup]
+    image: *image
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/opt/media/init.sh"]
+    environment:
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-vaghty-media}
+      MC_CONFIG_DIR: /tmp/mc
+    volumes:
+      - ./init.sh:/opt/media/init.sh:ro
+      - ${MEDIA_SECRETS_DIR:-../../secrets/media}/root-user:/run/media/root-user:ro
+      - ${MEDIA_SECRETS_DIR:-../../secrets/media}/root-password:/run/media/root-password:ro
+      - ${MEDIA_SECRETS_DIR:-../../secrets/media}/app:/run/media/app:ro
+      - ${MEDIA_SECRETS_DIR:-../../secrets/media}/maintenance:/run/media/maintenance:ro
+    networks: [media]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    depends_on:
+      minio: {condition: service_healthy}
+
+networks:
+  media:
+    name: ${MEDIA_NETWORK_NAME:-vaghty-media}
+    internal: true
+
+volumes:
+  media: {}

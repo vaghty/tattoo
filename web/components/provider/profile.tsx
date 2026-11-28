@@ -2,7 +2,7 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Camera, Scissors, Wallet, MessageSquare, Plus, CircleUserRound, Settings, Clock3, Grid3X3, ImagePlus, Share2, ChartNoAxesCombined, Gift } from 'lucide-react';
+import { Play, Camera, Scissors, Wallet, MessageSquare, Plus, CircleUserRound, Settings, Clock3, Grid3X3, ImagePlus, Share2, ChartNoAxesCombined, Gift } from 'lucide-react';
 import { ProviderGate, type ProviderContext } from './shell';
 import type { MediaFeed, MediaItem } from '@/lib/api/contract';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,7 @@ function Profile({ctx}:{ctx:ProviderContext}){
   <RequestState error={error} retry={()=>void load(true)}/>{notice?<p role="status" className="autosave-toast">{notice}</p>:null}
   <div className="portfolio-toolbar"><div className="portfolio-tabs" role="group" aria-label="نوع محتوا"><button aria-pressed={tab==='post'} onClick={()=>setTab('post')}><Grid3X3 size={18}/>نمونه‌کارها</button><button aria-pressed={tab==='story'} onClick={()=>setTab('story')}><CircleUserRound size={18}/>استوری‌ها</button></div><Button variant="outline" disabled={!feed} onClick={()=>start(tab)}><Plus size={18}/>{tab==='post'?'نمونه‌کار تازه':'استوری تازه'}</Button></div>
   {loading&&!feed?<Skeleton label="در حال خواندن محتوا…" variant="grid"/>:null}
-  <div className="portfolio-grid">{feed?.items.filter(i=>i.kind===tab).map(i=><button key={i.id} className="portfolio-item" onClick={()=>start(i.kind,i)} aria-label={`ویرایش ${i.kind==='post'?'نمونه‌کار':'استوری'} ${i.caption||'بدون توضیح'}`}><img src={`/v1/provider/media/${i.media_id}`} alt={i.caption||'تصویر آرایشگاه'} loading="lazy" decoding="async"/>{i.archived?<span>بایگانی</span>:i.expires_at&&Date.parse(i.expires_at)<Date.now()?<span>پایان‌یافته</span>:null}</button>)}</div>
+  <div className="portfolio-grid">{feed?.items.filter(i=>i.kind===tab).map(i=><button key={i.id} className="portfolio-item" onClick={()=>start(i.kind,i)} aria-label={`ویرایش ${i.kind==='post'?'نمونه‌کار':'استوری'} ${i.caption||'بدون توضیح'}`}>{i.mime==='video/mp4'?<div className="portfolio-video"><Play size={24}/><span className="sr-only">ویدیو</span></div>:<img src={`/v1/provider/media/${i.media_id}`} alt={i.caption||'تصویر آرایشگاه'} loading="lazy" decoding="async"/>}{i.archived?<span>بایگانی</span>:i.expires_at&&Date.parse(i.expires_at)<Date.now()?<span>پایان‌یافته</span>:null}</button>)}</div>
   {!loading&&!error&&feed&&!feed.items.some(i=>i.kind===tab)?<div className="empty-workspace"><ImagePlus size={36}/><h2>{tab==='post'?'نمونه‌کارت را نشان بده':'یک لحظه از روزت'}</h2><p>{tab==='post'?'یک عکس روشن و توضیح کوتاه برای معرفی کارت کافی است.':'استوری پس از ۲۴ ساعت از صفحهٔ عمومی کنار می‌رود.'}</p></div>:null}
   {editor&&feed?<ProfileEditor key={editor.kind+':'+(editor.item?.id??'new')} api={ctx.api} feed={feed} edit={editor} onClose={refresh=>{setEditor(null);if(refresh)void load(true)}} onSaved={()=>{setEditor(null);setNotice('تغییرات ذخیره شد.');void load()}}/>:null}
  </>;

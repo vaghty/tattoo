@@ -15,13 +15,15 @@ RUN yarn test && yarn build && yarn verify
 
 FROM ${REGISTRY_PREFIX}golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade AS api
 WORKDIR /api
+ARG GOPROXY=https://proxy.golang.org
+ENV GOPROXY=$GOPROXY
 COPY api/go.mod api/go.sum ./
 RUN go mod download
 COPY api/ ./
 RUN go test ./... && go vet ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server .
 
 FROM ${REGISTRY_PREFIX}alpine:3.23@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0
-RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 app
+RUN apk add --no-cache ca-certificates tzdata ffmpeg && adduser -D -u 10001 app
 WORKDIR /app
 ARG RELEASE_ID=local
 LABEL org.opencontainers.image.revision=$RELEASE_ID

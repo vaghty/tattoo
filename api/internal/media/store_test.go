@@ -78,7 +78,7 @@ func TestOwnershipPublicationExpiryAndRecovery(t *testing.T) {
 	if e != nil || recovered != asset {
 		t.Fatal("recovery", e)
 	}
-	if _, _, e = s.Image(ctx, other, asset.ID); !errors.Is(e, ErrMissing) {
+	if _, e = s.File(ctx, other, asset.ID); !errors.Is(e, ErrMissing) {
 		t.Fatal("cross tenant image", e)
 	}
 	if _, e = s.Create(ctx, other, "cross-create", Create{MediaID: asset.ID, Kind: "post"}); !errors.Is(e, ErrMissing) {
@@ -90,7 +90,7 @@ func TestOwnershipPublicationExpiryAndRecovery(t *testing.T) {
 	}
 	var post Content
 	json.Unmarshal(result.Body, &post)
-	if _, _, e = s.Image(ctx, 0, asset.ID); !errors.Is(e, ErrMissing) {
+	if _, e = s.File(ctx, 0, asset.ID); !errors.Is(e, ErrMissing) {
 		t.Fatal("draft image", e)
 	}
 	if _, e = s.Feed(ctx, 0, biz); !errors.Is(e, ErrMissing) {
@@ -99,7 +99,7 @@ func TestOwnershipPublicationExpiryAndRecovery(t *testing.T) {
 	if _, e = db.Exec(ctx, `UPDATE businesses SET published=true WHERE id=$1`, biz); e != nil {
 		t.Fatal(e)
 	}
-	if _, _, e = s.Image(ctx, 0, asset.ID); e != nil {
+	if _, e = s.File(ctx, 0, asset.ID); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = s.Edit(ctx, a, "stale-edit", post.ID, 2, Edit{}, false); !errors.Is(e, ErrStale) {
@@ -111,7 +111,7 @@ func TestOwnershipPublicationExpiryAndRecovery(t *testing.T) {
 	if _, e = s.Edit(ctx, a, "archive-post", post.ID, 1, Edit{Archived: true}, false); e != nil {
 		t.Fatal(e)
 	}
-	if _, _, e = s.Image(ctx, 0, asset.ID); !errors.Is(e, ErrMissing) {
+	if _, e = s.File(ctx, 0, asset.ID); !errors.Is(e, ErrMissing) {
 		t.Fatal("archived", e)
 	}
 	result, e = s.Create(ctx, a, "create-story", Create{MediaID: asset.ID, Kind: "story"})
@@ -130,7 +130,7 @@ func TestOwnershipPublicationExpiryAndRecovery(t *testing.T) {
 	if e != nil || len(feed.Items) != 0 {
 		t.Fatal("expired feed", e)
 	}
-	if _, _, e = s.Image(ctx, 0, asset.ID); !errors.Is(e, ErrMissing) {
+	if _, e = s.File(ctx, 0, asset.ID); !errors.Is(e, ErrMissing) {
 		t.Fatal("expired image", e)
 	}
 	if _, e = s.Avatar(ctx, other, "foreign-avatar", asset.ID, 1); !errors.Is(e, ErrMissing) {
@@ -139,7 +139,7 @@ func TestOwnershipPublicationExpiryAndRecovery(t *testing.T) {
 	if _, e = s.Avatar(ctx, a, "set-avatar", asset.ID, 1); e != nil {
 		t.Fatal(e)
 	}
-	if _, _, e = s.Image(ctx, 0, asset.ID); e != nil {
+	if _, e = s.File(ctx, 0, asset.ID); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = s.Avatar(ctx, a, "clear-avatar", "", 2); e != nil {
@@ -158,10 +158,15 @@ func TestOwnershipPublicationExpiryAndRecovery(t *testing.T) {
 }
 
 func TestDecodeCapacity(t *testing.T) {
-	decodeSlots <- struct{}{}
-	decodeSlots <- struct{}{}
-	defer func() { <-decodeSlots; <-decodeSlots }()
-	if _, e := (Store{}).Upload(context.Background(), 1, "valid-key", fixtureImage()); e == nil {
+	for range cap(decodeSlots) {
+		release, ok := AdmitUpload()
+		if !ok {
+			t.Fatal("available upload slot rejected")
+		}
+		t.Cleanup(release)
+	}
+	if release, ok := AdmitUpload(); ok {
+		release()
 		t.Fatal("unbounded decode concurrency")
 	}
 }

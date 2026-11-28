@@ -1,0 +1,48 @@
+# Append after deploy/production/compose.yaml for API rollouts.
+x-media: &media
+  MEDIA_S3_ENDPOINT: http://minio:9000
+  MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-vaghty-media}
+  MEDIA_S3_CREDENTIALS_FILE: /run/vaghty-media/app
+  MEDIA_OBJECT_WRITES: ${MEDIA_OBJECT_WRITES:-0}
+x-media-mount: &media-mount
+  type: bind
+  source: ${MEDIA_SECRETS_DIR:-../../secrets/media}/app
+  target: /run/vaghty-media/app
+  read_only: true
+  bind: {create_host_path: false}
+
+services:
+  api-a:
+    environment: *media
+    volumes: [*media-mount]
+    networks: [runtime, monitoring, media]
+  api-b:
+    environment: *media
+    volumes: [*media-mount]
+    networks: [runtime, monitoring, media]
+  media-task:
+    profiles: [media-task]
+    image: sha256:${PRODUCTION_APP_IMAGE_ID:?Set the verified application image ID}
+    pull_policy: never
+    entrypoint: ["/app/server", "media"]
+    networks: [runtime, media]
+    environment:
+      <<: *media
+      DATABASE_URL: postgres://vaghty:${POSTGRES_PASSWORD:?Set existing database credential}@postgres:5432/vaghty?sslmode=disable
+      DB_POOL_MAX_CONNS: "2"
+      GOMAXPROCS: "1"
+    volumes:
+      - <<: *media-mount
+        source: ${MEDIA_SECRETS_DIR:-../../secrets/media}/${MEDIA_TASK_CREDENTIALS:-app}
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.5
+    mem_limit: 192m
+    pids_limit: 64
+
+networks:
+  media:
+    external: true
+    name: ${MEDIA_NETWORK_NAME:-vaghty-media}

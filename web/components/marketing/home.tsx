@@ -19,7 +19,7 @@ export function MarketingHome() {
   return <MarketingFrame><main id="main">
     <section className="mkt-shell mkt-hero hero">
       <div className="mkt-hero-copy"><MarketingHeroCopy/></div>
-      <div className="mkt-hero-preview"><ProductPoster eager/><div className="mkt-open-note"><Clock3 size={19} aria-hidden="true"/><p>رزرو، حتی وقتی مشغولی.<span>فقط در زمان‌هایی که خودت باز کرده‌ای.</span></p></div></div>
+      <div className="mkt-hero-preview"><ProductPoster eager/></div>
     </section>
 
     <section className="mkt-control" id="features"><div className="mkt-shell">

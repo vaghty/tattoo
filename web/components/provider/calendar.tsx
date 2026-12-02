@@ -6,7 +6,7 @@ import { LoadingPanel } from "@/components/ui/loading";
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Plus, Clock3, Settings2 } from 'lucide-react';
+import { Plus, Clock3, History, Settings2 } from 'lucide-react';
 import { today, dateLabel, timeLabel, money, type ProviderContext } from './shell';
 import type { Appointment, CalendarRange, ManualBooking, Workspace } from '@/lib/api/contract';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -92,7 +92,14 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
  useLeaveGuard(frozen||edited);
  const titles: Record<Editor, string> = { select: 'زمان انتخاب‌شده', book: 'نوبت دستی تازه', close: 'بستن زمان برای رزرو', open: 'بازکردن زمان برای رزرو', detail: 'جزئیات نوبت', move: 'جابجایی نوبت', cancel: 'لغو نوبت', progress: appointment?.status === 'confirmed' ? 'شروع خدمت' : 'پایان خدمت و ثبت دریافت' };
  return <div className="calendar-workspace">
-  <div className="calendar-workspace-heading"><div><h2>تقویم نوبت‌ها</h2><div className={'calendar-connection ' + (live ? 'is-live' : '')}><i/>{live ? 'به‌روز و متصل' : 'به‌روزرسانی هر ۳۰ ثانیه'}<span> · تهران</span></div></div><div className="calendar-workspace-actions"><Link href="/provider/hours/" className="calendar-hours-link" aria-label="ویرایش ساعت کاری" title="ویرایش ساعت کاری"><Settings2 size={18}/><span>ساعت کاری</span></Link><Button disabled={!ready || dragCommand.busy || dragCommand.unknown} onClick={() => begin({ date, start: '', end: '' }, 'book')}><Plus size={18}/>نوبت دستی</Button></div></div>
+  <div className="calendar-workspace-heading">
+    <div><h1>تقویم نوبت‌ها</h1><div className={'calendar-connection ' + (live ? 'is-live' : '')}><i/>{live ? 'به‌روز و متصل' : 'به‌روزرسانی هر ۳۰ ثانیه'}<span> · تهران</span></div></div>
+    <div className="calendar-workspace-actions">
+      <Link href="/provider/calendar/history/" className="calendar-hours-link" aria-label="تاریخچهٔ نوبت‌ها" title="تاریخچهٔ نوبت‌ها"><History size={18} aria-hidden="true"/><span>تاریخچه</span></Link>
+      <Link href="/provider/hours/" className="calendar-hours-link" aria-label="ویرایش ساعت کاری" title="ویرایش ساعت کاری"><Settings2 size={18} aria-hidden="true"/><span>ساعت کاری</span></Link>
+      <Button disabled={!ready || dragCommand.busy || dragCommand.unknown} onClick={() => begin({ date, start: '', end: '' }, 'book')}><Plus size={18}/>نوبت دستی</Button>
+    </div>
+  </div>
   {!ready ? <div className="setup-nudge"><Clock3/><p>برای نوبت‌گذاری، یک خدمت و ساعت کاری ذخیره کن.</p><Link href="/provider/setup/">تکمیل پروفایل</Link></div> : null}
   {saved ? <p role="status" className="saved-banner">{saved}</p> : null}
   {!editor ? <RequestState error={error}/> : null}

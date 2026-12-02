@@ -47,6 +47,11 @@
       "css_gz": 22000,
       "html_gz": 2956
     },
+    "/provider/calendar/history/": {
+      "js_gz": 185000,
+      "css_gz": 22000,
+      "html_gz": 2956
+    },
     "/provider/clients/": {
       "js_gz": 175719,
       "css_gz": 15920,

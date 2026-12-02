@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 const root = resolve(import.meta.dirname, "../out");
 const budgets = JSON.parse(readFileSync(resolve(import.meta.dirname, "../perf-budgets.json"), "utf8"));
 // Add a route only when its complete feature is implemented.
-const routes = ["/provider/subscription/", "/offers/", "/provider/offers/", "/pricing/", "/help/", "/privacy/", "/terms/", "/provider/reports/", "/wallet/", "/payment/", "/provider/money/", "/provider/campaigns/", "/unsubscribe/", "/", "/landing/", "/booking/", "/login/", "/account/", "/provider/account/", "/provider/", "/provider/setup/", "/provider/calendar/", "/provider/clients/", "/provider/services/", "/provider/hours/", "/provider/profile/", "/business/", "/discover/"];
+const routes = ["/provider/subscription/", "/offers/", "/provider/offers/", "/pricing/", "/help/", "/privacy/", "/terms/", "/provider/reports/", "/wallet/", "/payment/", "/provider/money/", "/provider/campaigns/", "/unsubscribe/", "/", "/landing/", "/booking/", "/login/", "/account/", "/provider/account/", "/provider/", "/provider/setup/", "/provider/calendar/", "/provider/calendar/history/", "/provider/clients/", "/provider/services/", "/provider/hours/", "/provider/profile/", "/business/", "/discover/"];
 assert.deepEqual(
   [...routes].sort(),
   Object.keys(budgets.routes).sort(),

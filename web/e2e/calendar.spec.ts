@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { addDays } from '../components/calendar/model';
-import { today } from '../lib/format';
+import { dateLabel, today } from '../lib/format';
 const date = addDays(today(), 1);
 test.beforeEach(async ({ page }) => {
  // These businesses are API fixtures, not rows in the real server database.
@@ -97,9 +97,32 @@ test('drag selection and unknown booking preserve the exact request', async ({ p
 });
 test('public profile shows anonymous calendar and passes time into booking', async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 }); await fixture(page); await page.goto('/business/@arad_barber');
- await expect(page.locator('.schedule')).toHaveCount(0); await page.getByRole('tab', { name: 'تقویم', exact: true }).click(); await expect(page.getByRole('heading', { name: 'کدام وقت برایت بهتر است؟' })).toBeVisible(); await expect(page.locator('.schedule-appointment')).toHaveCount(0); await expect(page.locator('.schedule')).not.toContainText('علی رضایی');
- await freeSelection(page); await expect(page).toHaveURL(/\/booking\/\?business=arad_barber&date=.+&start=09:00/);
- await page.getByRole('checkbox').first().check(); await page.getByRole('button', { name: 'انتخاب زمان', exact: true }).click(); await expect(page.locator('.booking-footer strong').first()).toHaveText('09:00');
+ await expect(page.locator('.public-availability')).toHaveCount(0);
+ await page.getByRole('tab', { name: 'وقت‌های آزاد', exact: true }).click();
+ await expect(page.getByRole('heading', { name: 'کدام وقت برایت بهتر است؟' })).toBeVisible();
+ const availability = page.locator('.public-availability');
+ await availability.getByRole('checkbox', { name: /کوتاهی مو/ }).check();
+ await availability.getByRole('button', { name: dateLabel(date), exact: true }).click();
+ await expect(availability).not.toContainText('علی رضایی');
+ const slot = availability.getByRole('button', { name: '09:00', exact: true });
+ await slot.click();
+ let finishCheck!: () => void;
+ const pendingCheck = new Promise<void>(resolve => { finishCheck = resolve; });
+ await page.route(url => url.pathname.endsWith('/availability') && url.searchParams.get('date') === date, async route => {
+  await pendingCheck;
+  await route.fallback();
+ }, { times: 1 });
+ try {
+  await availability.getByRole('button', { name: 'ادامه رزرو' }).click();
+  await expect(slot).toBeDisabled();
+ } finally {
+  finishCheck();
+ }
+ await expect(page).toHaveURL(/\/booking\/\?/);
+ expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ business: 'arad_barber', services: 'svc1', date, start: '09:00' });
+ await expect(page.getByRole('checkbox').first()).toBeChecked();
+ await page.getByRole('button', { name: 'انتخاب زمان', exact: true }).click();
+ await expect(page.locator('.booking-footer strong').first()).toHaveText('09:00');
 });
 
 test('accurate hover preview, duration choice, and reopening a closed range', async ({ page }, info) => {

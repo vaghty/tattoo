@@ -12,7 +12,7 @@ export function AppearanceSettings() {
     <legend>ظاهر برنامه</legend>
     <p id={id}>انتخاب این مرورگر در همهٔ صفحه‌های وقتی حفظ می‌شود.</p>
     <div className="appearance-options">{appearances.map(([value, label, Icon]) => <label key={value} className="appearance-option" data-selected={preference === value}>
-      <input className="sr-only" type="radio" name={'appearance-' + id} value={value} checked={preference === value} onChange={() => setAppearance(value)}/>
+      <input type="radio" name={'appearance-' + id} value={value} checked={preference === value} onChange={() => setAppearance(value)}/>
       <Icon size={19} aria-hidden="true"/><span>{label}</span>
     </label>)}</div>
   </fieldset>;

@@ -3,7 +3,7 @@
 import { Activity, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Copy, Grid3X3, ImageOff, Info, MapPin, Pause, Play, ListChecks, UserRound, Share2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Copy, Grid3X3, ImageOff, Info, MapPin, Pause, Play, ListChecks, Plus, Scissors, UserRound, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { RequestState } from '@/components/ui/request-state';
@@ -102,7 +102,7 @@ export function PublicBusiness() {
   useEffect(() => { const update = () => {const next=tabFromHash();setTab(next);if(next==='calendar')setCalendarVisited(true);}; update(); window.addEventListener('hashchange', update); window.addEventListener('popstate', update); return () => {window.removeEventListener('hashchange', update); window.removeEventListener('popstate', update);}; }, []);
   useEffect(() => {
     if (!actions.current || typeof IntersectionObserver !== 'function') return;
-    const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.top < 56), {rootMargin: '-56px 0px 0px 0px'});
+    const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 64)), {rootMargin: '-64px 0px 0px 0px'});
     observer.observe(actions.current); return () => observer.disconnect();
   }, [shop]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 5000); return () => clearTimeout(timer); }, [notice]);
@@ -162,36 +162,116 @@ export function PublicBusiness() {
 
   return <div className="business-page">
     <header className="business-header"><div className="business-header-inner">
-      <a href={siteReady?platformURL('/discover/'):'/discover/'} className="business-icon" aria-label="بازگشت به کسب‌وکارها"><ArrowRight size={22}/></a>
-      <span className="business-handle"><bdi>{shop?.username ? '@' + shop.username : 'صفحهٔ کسب‌وکار'}</bdi><span>وقتی</span></span>
-      <div className="business-header-actions"><ThemeToggle/><button className="business-icon" onClick={() => void share()} aria-label="اشتراک صفحه"><Share2 size={21}/></button></div>
+      <a href={siteReady ? platformURL('/discover/') : '/discover/'} className="business-back" aria-label="بازگشت به کسب‌وکارها">
+        <ArrowRight size={20} aria-hidden="true"/><span>کسب‌وکارها</span>
+      </a>
+      <span className="business-handle"><bdi>{shop?.username ? '@' + shop.username : 'صفحهٔ کسب‌وکار'}</bdi></span>
+      <div className="business-header-actions">
+        <ThemeToggle/>
+        <button className="business-icon" onClick={() => void share()} aria-label="اشتراک صفحه"><Share2 size={19} aria-hidden="true"/></button>
+      </div>
     </div></header>
     <main id="main" className="business-main">
       {loading ? <><h1 className="sr-only">صفحهٔ کسب‌وکار</h1><Skeleton label="در حال خواندن صفحهٔ کسب‌وکار…" variant="profile"/></> : null}
       <RequestState error={error} retry={() => void load()}/>
       {error && !shop ? <div className="business-empty"><h1>این صفحه در دسترس نیست</h1><p>لینک صفحه را بررسی کن یا کسب‌وکارهای دیگر را ببین.</p><Button asChild variant="outline"><a href={platformURL('/discover/')}>دیدن کسب‌وکارها</a></Button></div> : null}
       {shop ? <>
-        <section className="business-identity" aria-label="معرفی کسب‌وکار">
-          <div className="business-avatar-wrap"><button className={'business-avatar ' + (stories.length ? 'has-stories' : '')} disabled={!stories.length} aria-label={stories.length ? 'دیدن استوری‌های کسب‌وکار' : 'عکس کسب‌وکار'} onClick={event => openMedia(stories[0], event.currentTarget)}>
-            {feed?.avatar_media_id ? <ProfileImage key={feed.avatar_media_id} id={feed.avatar_media_id} alt={shop.document.name} eager/> : <span className="business-initial">{shop.document.name.slice(0, 1)}</span>}
-          </button>{stories.length ? <span className="business-story-caption">استوری تازه</span> : null}</div>
-          <div className="business-heading">{shop.document.neighborhood ? <p><MapPin size={14}/>{shop.document.neighborhood}</p> : null}<h1>{shop.document.name}</h1>{shop.document.owner_name ? <span>{shop.document.owner_name}</span> : null}</div>
-          <div className="business-counts">
-            <button onClick={() => changeTab('posts', true)}><strong>{feed ? posts.length.toLocaleString('fa-IR') : '—'}</strong><span>نمونه‌کار</span></button>
-            <button onClick={() => changeTab('services', true)}><strong>{services.length.toLocaleString('fa-IR')}</strong><span>خدمت</span></button>
-
+        <section className="business-identity" aria-labelledby="business-name">
+          <div className="business-identity-main">
+            <div className="business-nameplate">
+              <div className="business-avatar-wrap">
+                <button className="business-avatar" data-has-stories={stories.length > 0} disabled={!stories.length}
+                  aria-label={stories.length ? 'دیدن استوری‌های کسب‌وکار' : 'عکس کسب‌وکار'}
+                  onClick={event => openMedia(stories[0], event.currentTarget)}>
+                  {feed?.avatar_media_id ? <ProfileImage key={feed.avatar_media_id} id={feed.avatar_media_id} alt={shop.document.name} eager/> :
+                    <span className="business-initial" aria-hidden="true">{shop.document.name.slice(0, 1)}</span>}
+                </button>
+              </div>
+              <div className="business-heading">
+                <h1 id="business-name">{shop.document.name}</h1>
+                {shop.document.owner_name ? <span>{shop.document.owner_name}</span> : null}
+                {shop.document.neighborhood ? <p><MapPin size={14} aria-hidden="true"/>{shop.document.neighborhood}</p> : null}
+              </div>
+            </div>
+            {shop.document.bio || shop.document.address ? <div className="business-bio">
+              {shop.document.bio ? <>
+                <p id="business-bio-text" className={!bioExpanded && shop.document.bio.length > 180 ? 'business-bio-collapsed' : undefined}>{shop.document.bio}</p>
+                {shop.document.bio.length > 180 ? <button className="business-bio-expand" aria-expanded={bioExpanded} aria-controls="business-bio-text" onClick={() => setBioExpanded(value => !value)}>{bioExpanded ? 'کمتر' : 'بیشتر بخوان'}</button> : null}
+              </> : null}
+              {shop.document.address ? <button className="business-address-link" onClick={() => changeTab('info', true)}>
+                <MapPin size={16} aria-hidden="true"/><span>{shop.document.address}</span><ChevronLeft size={16} aria-hidden="true"/>
+              </button> : null}
+            </div> : null}
           </div>
-          <div className="business-bio">{shop.document.bio ? <><p id="business-bio-text" className={!bioExpanded&&shop.document.bio.length>180?'business-bio-collapsed':undefined}>{shop.document.bio}</p>{shop.document.bio.length>180?<button className="business-bio-expand" aria-expanded={bioExpanded} aria-controls="business-bio-text" onClick={()=>setBioExpanded(value=>!value)}>{bioExpanded?'کمتر':'بیشتر بخوان'}</button>:null}</> : null}{shop.document.address ? <button className="business-address-link" onClick={() => changeTab('info', true)}><MapPin size={16}/><span>{shop.document.address}</span><ChevronLeft size={16}/></button> : null}</div>
-          <div className="business-actions" ref={actions}>{canBook ? <Button asChild><a href={bookingHref}>رزرو نوبت<ChevronLeft size={18}/></a></Button> : <span className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</span>}<Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18}/>وقت‌های آزاد</Button></div>
+          <div className="business-booking-panel">
+            <div className="business-counts">
+              <button onClick={() => changeTab('posts', true)}>
+                <Grid3X3 size={17} aria-hidden="true"/><strong>{feed ? posts.length.toLocaleString('fa-IR') : '—'}</strong><span>نمونه‌کار</span>
+              </button>
+              <button onClick={() => changeTab('services', true)}>
+                <Scissors size={17} aria-hidden="true"/><strong>{services.length.toLocaleString('fa-IR')}</strong><span>خدمت</span>
+              </button>
+            </div>
+            <div className="business-actions" ref={actions}>
+              {canBook ? <>
+                <Button asChild><a href={bookingHref}>رزرو نوبت<ChevronLeft size={18} aria-hidden="true"/></a></Button>
+                <Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18} aria-hidden="true"/>وقت‌های آزاد</Button>
+              </> : <p className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</p>}
+            </div>
+          </div>
         </section>
         {shop.username?<BusinessOffers username={shop.username} services={services} onPrices={setOfferPrices}/>:null}
         {stories.length ? <section className="business-stories" aria-label="استوری‌ها">{stories.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)}><span className="business-story-ring">{item.mime === 'video/mp4' ? <span className="business-video-thumbnail"><Play size={22}/><span className="sr-only">ویدیو</span></span> : <ProfileImage id={item.media_id} alt=""/>}</span><span>{item.caption || 'استوری ' + (index + 1).toLocaleString('fa-IR')}</span></button>)}</section> : null}
         <div className="business-sections" ref={sections}>
           <div className="business-tabs" role="tablist" aria-label="بخش‌های صفحه">{tabs.map(({ id, label, Icon }, index) => <button key={id} id={'business-tab-' + id} role="tab" aria-selected={tab === id} aria-controls={'business-panel-' + id} tabIndex={tab === id ? 0 : -1} onClick={() => changeTab(id)} onKeyDown={event => tabKey(event, index)}><Icon size={20}/><span>{label}</span></button>)}</div>
-          {tabs.map(panel => panel.id==='calendar'&&!calendarVisited ? null : <Activity key={panel.id} mode={tab===panel.id?'visible':'hidden'}><section className={'business-panel business-panel-' + panel.id} id={'business-panel-' + panel.id} role="tabpanel" aria-labelledby={'business-tab-' + panel.id} tabIndex={0}>
+          {tabs.map(panel => <Activity key={panel.id} mode={tab === panel.id ? 'visible' : 'hidden'}><section className={'business-panel business-panel-' + panel.id} id={'business-panel-' + panel.id} role="tabpanel" aria-labelledby={'business-tab-' + panel.id} tabIndex={0}>
             {panel.id === 'posts' ? mediaError ? <div className="business-panel-inset"><RequestState error={mediaError} retry={() => void loadMedia(shop)}/></div> : mediaLoading && !feed ? <Skeleton variant="grid" label="در حال خواندن نمونه‌کارها…"/> : posts.length ? <div className="business-gallery">{posts.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)} aria-label={item.caption || 'دیدن نمونه‌کار ' + (index + 1).toLocaleString('fa-IR')}>{item.mime === 'video/mp4' ? <span className="business-video-thumbnail"><Play size={26}/><span>ویدیو</span></span> : <ProfileImage id={item.media_id} alt={item.caption || 'نمونه‌کار کسب‌وکار'} eager={index < 3}/>}<span className="business-post-caption"><Grid3X3 size={16}/><span>{item.caption || 'دیدن نمونه‌کار'}</span></span></button>)}</div> : <div className="business-empty"><Grid3X3 size={34}/><h2>هنوز نمونه‌کاری منتشر نشده</h2><p>تا آن موقع، خدمات و زمان‌های آزاد را ببین.</p><Button variant="outline" onClick={() => changeTab('services')}>دیدن خدمات</Button></div> : null}
-            {panel.id === 'services' ? <div className="business-panel-inset"><div className="business-section-heading"><div><h2>خدمات</h2><p>خدمتت را انتخاب کن؛ بعد زمان مناسب را پیدا کن.</p></div><span>{services.length.toLocaleString('fa-IR')} خدمت</span></div><div className="business-services">{services.map(service => <article key={service.id}><div className="business-service-copy"><h3>{service.name}</h3><p><Clock size={14}/>{service.duration_minutes.toLocaleString('fa-IR')} دقیقه{service.deposit_percent ? <span>بیعانه {service.deposit_percent.toLocaleString('fa-IR')}٪</span> : null}</p><strong className="offer-inline-price">{offerPrices[service.id]?<><del>{money(service.price_rial)}</del>{money(offerPrices[service.id].final_rial)}<small>پیشنهاد ویژه برای شما</small></>:money(service.price_rial)}</strong></div>{canBook ? <button className="business-service-select" aria-pressed={selectedServiceIds.includes(service.id)} onClick={() => setSelectedServiceIds(ids => ids.includes(service.id) ? ids.filter(id => id !== service.id) : [...ids, service.id])} aria-label={'انتخاب ' + service.name}>{selectedServiceIds.includes(service.id) ? 'انتخاب شد' : 'انتخاب'}<ChevronLeft size={16}/></button> : null}</article>)}</div>{chosenServices.length ? <div className="business-selection-summary"><p>{chosenServices.length.toLocaleString('fa-IR')} خدمت · {selectedDuration.toLocaleString('fa-IR')} دقیقه<strong>{money(selectedPrice.toString())}</strong><small>مبلغ نهایی و پیشنهادها در مرحلهٔ بررسی رزرو</small></p><Button onClick={() => changeTab('calendar', true)}>مشاهده وقت‌های آزاد<ChevronLeft size={18}/></Button></div> : null}{!services.length ? <div className="business-empty"><ListChecks size={34}/><h2>خدمات هنوز منتشر نشده‌اند</h2><p>بعد از ثبت خدمات، قیمت و زمان هرکدام را اینجا می‌بینی.</p></div> : null}</div> : null}
-            {panel.id === 'calendar' ? <div className="business-panel-inset"><div className="business-section-heading"><div><h2>کدام وقت برایت بهتر است؟</h2><p>خدمات، روز و ساعت مناسب را انتخاب کن.</p></div><span><Clock size={14}/>به وقت تهران</span></div>{canBook ? <PublicAvailability username={shop.username} services={services} selectedServiceIds={selectedServiceIds} onSelectServices={setSelectedServiceIds} onContinue={({serviceIds,date,start}) => window.location.assign(publicBookingURL(shop.username, {services:serviceIds.join(','),date,start}))}/> : <div className="business-empty"><CalendarDays size={34}/><h2>رزرو هنوز آماده نیست</h2><p>بعد از انتشار خدمات، زمان‌های قابل رزرو اینجا دیده می‌شوند.</p></div>}<p className="business-calendar-note">زمان نهایی با توجه به مدت خدمات انتخابی و ظرفیت همان لحظه بررسی می‌شود.</p></div> : null}
+            {panel.id === 'services' ? <div className="business-panel-inset">
+              {services.length ? <>
+                <div className="business-section-heading">
+                  <div><h2>خدمات</h2><p>خدمتت را انتخاب کن و وقت‌های آزاد را ببین.</p></div>
+                </div>
+                <div className="business-services">
+                  {services.map(service => {
+                    const active = selectedServiceIds.includes(service.id);
+                    const offer = offerPrices[service.id];
+                    return <article key={service.id} data-selected={active}>
+                      <span className="business-service-icon"><Scissors size={20} aria-hidden="true"/></span>
+                      <div className="business-service-copy">
+                        <h3>{service.name}</h3>
+                        <p><Clock size={14} aria-hidden="true"/>{service.duration_minutes.toLocaleString('fa-IR')} دقیقه
+                          {service.deposit_percent ? <span>بیعانه {service.deposit_percent.toLocaleString('fa-IR')}٪</span> : null}
+                        </p>
+                        <strong className="offer-inline-price">{offer ? <>
+                          <del>{money(service.price_rial)}</del>{money(offer.final_rial)}<small>پیشنهاد ویژه برای شما</small>
+                        </> : money(service.price_rial)}</strong>
+                      </div>
+                      {canBook ? <button className="business-service-select" aria-pressed={active} aria-label={'انتخاب ' + service.name}
+                        onClick={() => setSelectedServiceIds(ids => active ? ids.filter(id => id !== service.id) : [...ids, service.id])}>
+                        {active ? <Check size={17} aria-hidden="true"/> : <Plus size={17} aria-hidden="true"/>}
+                        <span>{active ? 'انتخاب شد' : 'انتخاب'}</span>
+                      </button> : null}
+                    </article>;
+                  })}
+                </div>
+                {chosenServices.length ? <div className="business-selection-summary">
+                  <p>{chosenServices.length.toLocaleString('fa-IR')} خدمت · {selectedDuration.toLocaleString('fa-IR')} دقیقه
+                    <strong>{money(selectedPrice.toString())}</strong>
+                    <small>مبلغ نهایی پس از بررسی پیشنهادها مشخص می‌شود.</small>
+                  </p>
+                  <Button onClick={() => changeTab('calendar', true)}>مشاهده وقت‌های آزاد<ChevronLeft size={18} aria-hidden="true"/></Button>
+                </div> : null}
+              </> : <div className="business-empty"><ListChecks size={34} aria-hidden="true"/><h2>خدمات هنوز منتشر نشده‌اند</h2><p>بعد از ثبت خدمات، قیمت و زمان هرکدام را اینجا می‌بینی.</p></div>}
+            </div> : null}
+            {panel.id === 'calendar' && calendarVisited ? <div className="business-panel-inset">
+              <div className="business-section-heading">
+                <div><h2>کدام وقت برایت بهتر است؟</h2><p>خدمات، روز و ساعت مناسب را انتخاب کن.</p></div>
+                <span><Clock size={14} aria-hidden="true"/>به وقت تهران</span>
+              </div>
+              {canBook ? <PublicAvailability username={shop.username} services={services} selectedServiceIds={selectedServiceIds}
+                onSelectServices={setSelectedServiceIds} onContinue={({serviceIds, date, start}) => window.location.assign(publicBookingURL(shop.username, { services: serviceIds.join(','), date, start }))}/>
+                : <div className="business-empty"><CalendarDays size={34} aria-hidden="true"/><h2>رزرو هنوز آماده نیست</h2><p>بعد از انتشار خدمات، زمان‌های قابل رزرو اینجا دیده می‌شوند.</p></div>}
+            </div> : null}
             {panel.id === 'info' ? <div className="business-details"><section className="business-location"><span className="business-detail-icon"><MapPin size={24}/></span><h2>اینجا پیدایمان کن</h2><p>{shop.document.address || 'نشانی هنوز ثبت نشده است.'}</p>{shop.document.neighborhood ? <small>{shop.document.neighborhood}</small> : null}{shop.document.address ? <Button variant="outline" onClick={() => void copyAddress()}><Copy size={16}/>کپی نشانی</Button> : null}{shop.document.address ? <a className="business-text-action" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(shop.document.address)} target="_blank" rel="noopener noreferrer">جست‌وجوی نشانی در نقشه<ChevronLeft size={16}/></a> : null}<div className="business-host"><UserRound size={20}/><div><span>ارائه‌دهنده</span><strong>{shop.document.owner_name || shop.document.name}</strong></div></div></section><section className="business-hours"><div className="business-section-heading"><h2>ساعت کاری معمول</h2><Clock size={20}/></div><dl>{weekdays.map(({ day, name }) => { const intervals = shop.document.week.find(item => item.day === day)?.intervals ?? []; return <div key={day} data-today={day===currentWeekday}><dt>{name}{day===currentWeekday ? ' · امروز' : ''}</dt><dd className={!intervals.length ? 'is-closed' : ''}>{intervals.length ? intervals.map(interval => <bdi key={interval.start}>{interval.start} – {interval.end}</bdi>) : 'تعطیل'}</dd></div>; })}</dl><p>برنامهٔ بعضی روزها ممکن است متفاوت باشد.</p><button className="business-text-action" onClick={() => changeTab('calendar')}>دیدن وقت‌های آزاد<ChevronLeft size={16}/></button></section></div> : null}
           </section></Activity>)}
         </div>

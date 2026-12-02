@@ -1,28 +1,27 @@
-/* Relaunch foundation: one semantic palette for every public and provider route.
-   Brand primitives stay fixed; dark materials adapt for readable controls. */
+/* Shared materials for the Persian public and provider interfaces. */
 :root:root {
   color-scheme: light;
-  --brand-plum: #6D3B72;
-  --brand-ivory: #FFF9F5;
-  --brand-ink: #2D2530;
+  --brand-terracotta: #a4422b;
+  --brand-ivory: #f7f3ec;
+  --brand-ink: #251f1a;
   --brand-sage: #477E75;
-  --background: #FFF9F5;
-  --foreground: #2D2530;
-  --card: #fff;
+  --background: var(--brand-ivory);
+  --foreground: var(--brand-ink);
+  --card: #fffdf9;
   --card-foreground: var(--foreground);
-  --primary: #6D3B72;
-  --primary-foreground: #FFF9F5;
-  --primary-hover: #58305c;
-  --secondary: #f2e9ef;
-  --secondary-foreground: #49364d;
-  --muted: #f6f0f3;
-  --muted-foreground: #716275;
-  --accent: #eee1ef;
-  --accent-foreground: #6D3B72;
+  --primary: var(--brand-terracotta);
+  --primary-foreground: #f7f3ec;
+  --primary-hover: #87351f;
+  --secondary: #ede5d9;
+  --secondary-foreground: #463b32;
+  --muted: #f1ebe2;
+  --muted-foreground: #645a50;
+  --accent: #f3e3d8;
+  --accent-foreground: #a4422b;
   --support: #477E75;
   --support-foreground: #fff;
-  --border: #dfd3df;
-  --input: #968297;
+  --border: #e0d7ca;
+  --input: #948679;
   --ring: var(--primary);
   --green: var(--success-ink);
   --success-bg: #e6f1ed;
@@ -38,19 +37,24 @@
   --info-ink: #284f91;
   --info-border: #a6bde3;
   --info-line: #426fc0;
-  --inverse: #2D2530;
-  --inverse-ink: #FFF9F5;
-  --selection-bg: #e5cbe8;
-  --selection-ink: #2D2530;
-  --scrim: #211925b3;
+  --inverse: #251f1a;
+  --inverse-ink: #f7f3ec;
+  --selection-bg: #efcdbb;
+  --selection-ink: #251f1a;
+  --scrim: #231c16b3;
   --header-surface: color-mix(in srgb, var(--card) 95%, transparent);
   --footer-surface: color-mix(in srgb, var(--background) 96%, transparent);
   --media-label-surface: color-mix(in srgb, var(--card) 94%, transparent);
-  --shadow-raised: 0 1px 2px #2d253005, 0 4px 16px -10px #2d25301c;
-  --shadow-overlay: 0 8px 32px -8px #2d253029, 0 24px 64px -20px #2d25302e;
+  --shadow-raised: 0 1px 2px #32211705, 0 4px 16px -10px #32211722;
+  --shadow-overlay: 0 8px 32px -8px #32211729, 0 24px 64px -20px #3221172e;
+  --feature: #26211c;
+  --feature-ink: #fff6ec;
+  --feature-muted: #d7c4b5;
+  --feature-line: #625247;
+  --feature-accent: #f3a88a;
   --radius-control: 12px;
-  --radius-surface: 18px;
-  --radius-overlay: 24px;
+  --radius-surface: 20px;
+  --radius-overlay: 26px;
   --motion-press: 80ms;
   --motion-fast: 160ms;
   --motion-base: 240ms;
@@ -64,22 +68,22 @@
 
 :root[data-theme=dark] {
   color-scheme: dark;
-  --background: #1c171e;
-  --foreground: #FFF9F5;
-  --card: #29212c;
-  --primary: #dcb1df;
-  --primary-foreground: #2D2530;
-  --primary-hover: #edc8f0;
-  --secondary: #382d3b;
-  --secondary-foreground: #f2e5f3;
-  --muted: #312735;
-  --muted-foreground: #c6b8c9;
-  --accent: #412e46;
-  --accent-foreground: #edc8f0;
+  --background: #1b1917;
+  --foreground: #f7efe5;
+  --card: #262320;
+  --primary: #f3a88a;
+  --primary-foreground: #2b1913;
+  --primary-hover: #ffc1a8;
+  --secondary: #352d26;
+  --secondary-foreground: #f2e4d8;
+  --muted: #2e2924;
+  --muted-foreground: #cbbeb1;
+  --accent: #493026;
+  --accent-foreground: #ffc1a8;
   --support: #acd1c8;
   --support-foreground: #19392f;
-  --border: #514156;
-  --input: #8c7a91;
+  --border: #484039;
+  --input: #928171;
   --success-bg: #1c342e;
   --success-ink: #b4d8cd;
   --success-border: #628f82;
@@ -93,11 +97,11 @@
   --info-ink: #b4d0ff;
   --info-border: #47648b;
   --info-line: #8db6f2;
-  --inverse: #FFF9F5;
-  --inverse-ink: #2D2530;
-  --selection-bg: #5a3a60;
-  --selection-ink: #FFF9F5;
-  --scrim: #110d14c7;
+  --inverse: #f7efe5;
+  --inverse-ink: #2b1913;
+  --selection-bg: #6b4334;
+  --selection-ink: #f7efe5;
+  --scrim: #100d0ac7;
   --shadow-raised: 0 2px 12px -8px #0009;
   --shadow-overlay: 0 12px 48px #0005;
 }
@@ -140,10 +144,14 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
 
 /* One set of materials, in both browser and installed app contexts. */
 .app-shell { padding-inline: max(16px, env(safe-area-inset-left)); }
-.app-shell .app-header { padding-top: max(12px, env(safe-area-inset-top)); gap: 12px; }
-.app-header-actions { display: flex; align-items: center; gap: 8px; }
-.app-header h1 { font-size: 17px; }
-.app-shell .auth-panel { border-radius: var(--radius-overlay); box-shadow: var(--shadow-raised); padding: clamp(22px, 5vw, 36px); }
+.app-shell .app-header { padding-block: max(14px, env(safe-area-inset-top)) 14px; gap: 12px; }
+.app-header-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.app-header-identity .brand { flex: none; }
+.app-header-identity h1 { border-inline-start: 1px solid var(--border); padding-inline-start: 12px; }
+.app-header h1 { font-size: clamp(16px, 2.4vw, 21px); font-weight: 800; }
+.app-shell .auth-panel { border-radius: var(--radius-overlay); box-shadow: var(--shadow-raised); padding: clamp(20px, 5vw, 36px); }
+.app-shell .app-main { padding-block: clamp(20px, 4vw, 40px) calc(104px + env(safe-area-inset-bottom)); }
+.app-main :is(input, select, textarea) { border-radius: var(--radius-control); }
 .auth-intro { font-size: 16px; line-height: 2; }
 .auth-panel input[autocomplete=one-time-code] { font-size: 24px; letter-spacing: .25em; text-align: center; }
 .auth-panel .test-notice { font-size: 14px; }
@@ -151,21 +159,44 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
 .theme-toggle:hover { background: var(--muted); color: var(--foreground); }
 .theme-icon { display: grid; place-items: center; width: 19px; height: 19px; }
 /* Only color materials move during a theme switch; geometry and focus stay put. */
-:root[data-theme-transition],:root[data-theme-transition] :where(body,.app-shell,.app-header,.provider-header,.provider-sidebar,.provider-content,.page-heading,.client-surface,.client-topbar,.business-page,.business-header,.business-tabs,.business-service-chips button,.booking-footer,.customer-nav,.profile-popover,.app-dialog:not(.sheet-dragging),.marketing,.mkt-header,.money-card,.booking-service,.booking-details,.dh-next,.dh-agenda,.dh-money,.dh-capacity,.dh-reach,.editor-sheet,.social-profile,.appearance-option,.theme-toggle,input,select,textarea) {
+:root[data-theme-transition],:root[data-theme-transition] :where(body,.app-shell,.app-header,.provider-header,.provider-sidebar,.provider-content,.page-heading,.client-surface,.client-topbar,.business-page,.business-header,.business-tabs,.business-service-chips button,.booking-footer,.customer-nav,.profile-popover,.app-dialog:not(.sheet-dragging),.marketing,.mkt-header,.money-card,.booking-service,.booking-details,.editor-sheet,.social-profile,.appearance-option,.theme-toggle,input,select,textarea) {
   transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
 }
 :root[data-theme-transition] .theme-icon { animation: theme-icon-in 120ms var(--ease-out); }
 @keyframes theme-icon-in { from { opacity: .5; transform: scale(.8); } to { opacity: 1; transform: none; } }
 
-/* Active destination has a stable shape; feedback never delays navigation. */
-.customer-nav { padding-bottom: max(6px, env(safe-area-inset-bottom)); box-shadow: 0 -2px 16px -12px var(--scrim); }
-.customer-nav a { position: relative; gap: 5px; min-width: 0; width: min(140px, 25%); border-radius: 12px; }
-.customer-nav a::before { content: ''; width: 46px; height: 30px; position: absolute; top: 3px; border-radius: 12px; background: var(--accent); transform: scale(.85); opacity: 0; transition: opacity var(--motion-fast), transform var(--motion-fast) var(--ease-out); }
-.customer-nav a[aria-current=page]::before { opacity: 1; transform: none; }
-.customer-nav a svg,.customer-nav a span { position: relative; }
+.customer-nav {
+  padding-block-end: max(6px, env(safe-area-inset-bottom));
+  box-shadow: 0 -6px 26px -23px var(--scrim);
+}
+
+.customer-nav a {
+  min-width: 0;
+  gap: 3px;
+  border-radius: 12px;
+  transition: color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.customer-nav a:hover { color: var(--foreground); background: var(--muted); }
 .customer-nav a:active { background: var(--muted); }
+.customer-nav-icon { display: grid; place-items: center; width: 44px; height: 28px; border-radius: 999px; }
+.customer-nav [aria-current='page'] .customer-nav-icon { background: var(--accent); color: var(--accent-foreground); }
 .profile-popover { background: var(--card); box-shadow: var(--shadow-overlay); border-radius: var(--radius-surface); }
 .profile-popover a { min-height: 48px; }
+
+@media (min-width: 761px) {
+  .customer-nav {
+    inset: auto 0 20px;
+    width: fit-content;
+    margin: auto;
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-overlay);
+  }
+  .customer-nav a { width: 132px; }
+}
 
 /* Radix still owns dismissal, focus, background inertness and scroll locking. */
 .app-dialog-overlay { background: var(--scrim); backdrop-filter: blur(3px); }
@@ -185,7 +216,7 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
 @media (max-width: 640px) {
   .app-shell .app-header { width: 100%; }
   .app-shell .app-main { width: 100%; }
-  .app-header h1 { font-size: 15px; max-width: 15ch; }
+  .app-header h1 { font-size: 15px; }
   .app-header .brand { font-size: 27px; }
   .app-header .brand img { width: 36px; height: 36px; }
   .customer-nav { gap: 0; padding-inline: max(6px, env(safe-area-inset-left)); }
@@ -197,15 +228,14 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
   .app-dialog h2 { font-size: 20px; }
   .app-dialog>p { font-size: 14px; }
   .app-dialog-close { top: 36px; inset-inline-end: 12px; }
-  body[data-keyboard-open] .customer-nav,body[data-keyboard-open] .provider-workspace .provider-sidebar { visibility: hidden; pointer-events: none; }
-  body[data-keyboard-open] .provider-shell.provider-workspace .provider-layout { padding-bottom: 0; }
+  body[data-keyboard-open] .customer-nav { visibility: hidden; pointer-events: none; }
   body[data-keyboard-open] .booking-footer { position: static; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; }
   [data-slot=button]:active:not(:disabled) { transform: none; }
-  .customer-nav a::before,.app-dialog.sheet-settling { transition: none; }
+  .app-dialog.sheet-settling { transition: none; }
   .app-dialog,.app-dialog-overlay { animation: none !important; }
   :root[data-theme-transition],:root[data-theme-transition] * { transition: none !important; }
   .theme-icon { animation: none !important; }

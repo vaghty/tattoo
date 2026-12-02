@@ -69,15 +69,23 @@ test('theme persists, search survives history and the media viewer restores focu
 test('provider tabs restore their own scroll and offline chrome fits the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 }); await fixture(page);
   await page.goto('/provider/services/'); await settled(page);
+  const nav = page.getByRole('navigation', { name: 'ناوبری اصلی کسب‌وکار' });
+  await expect(nav.getByRole('link', { name: 'خدمات', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'مشتری‌ها', exact: true })).toHaveCount(0);
   const area = page.locator('.provider-content');
   await area.evaluate(el => { const space=document.createElement('div');space.style.height='1600px';el.append(space);el.scrollTop=500; });
   await expect.poll(() => area.evaluate(el => el.scrollTop)).toBe(500);
-  await page.getByRole('link', { name: 'مشتری‌ها', exact: true }).click(); await settled(page);
-  await page.goBack(); await settled(page);
+  await page.getByRole('button', { name: 'حساب آراد رحیمی' }).click();
+  await page.getByRole('navigation', { name: 'حساب کاربری' }).getByRole('link', { name: 'مشتری‌ها', exact: true }).click();
+  await expect(page).toHaveURL(/\/provider\/clients\/$/);
+  await settled(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/provider\/services\/$/);
+  await settled(page);
   // More rows arriving later must not erase the saved position.
   await page.locator('.provider-content').evaluate(el => { const space=document.createElement('div');space.style.height='1600px';el.append(space); });
   await expect.poll(() => page.locator('.provider-content').evaluate(el => el.scrollTop)).toBe(500);
-  await page.evaluate(() => { Object.defineProperty(navigator,'onLine',{ configurable:true,value:false });dispatchEvent(new Event('offline')); });
+  await offline(page);
   await expect(page.locator('.connection-banner')).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight+1)).toBe(true);
 });
@@ -122,7 +130,7 @@ test('small-height sheets retain a keyboard focus trap and guarded drag dismissa
 });
 test('offline banner is explicit and appearance has accessible contrast', async ({ page }) => {
   await fixture(page); await page.goto('/discover/'); await settled(page);
-  await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }); window.dispatchEvent(new Event('offline')); });
+  await offline(page);
   await expect(page.locator('.connection-banner')).toContainText('برای ذخیره به اینترنت نیاز داری');
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
@@ -141,6 +149,14 @@ test('offline banner is explicit and appearance has accessible contrast', async 
     expect(ratio(palette[4], palette[5])).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+async function offline(page: import('@playwright/test').Page) {
+  await page.route('**/logo.svg', route => route.request().method() === 'HEAD' ? route.abort() : route.fallback());
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    window.dispatchEvent(new Event('offline'));
+  });
+}
 
 for (const colorScheme of ['light', 'dark'] as const) test(`offline document ${colorScheme} is branded and honest`, async ({ page }, info) => {
   await fixture(page); await page.emulateMedia({ colorScheme }); await page.setViewportSize({ width: 320, height: 640 });
@@ -169,6 +185,6 @@ for (const colorScheme of ['light', 'dark'] as const) test(`entry and recovery s
   await page.screenshot({path:info.outputPath('404-'+colorScheme+'.png'),fullPage:true});
   await page.route('**/v1/public/businesses/arad', route => route.fulfill({status:503,json:{code:'fixture.unavailable',message:'صفحه موقتاً در دسترس نیست'}}));
   await page.goto('/business/@arad'); await expect(page.locator('.request-state')).toBeVisible(); await settled(page);
-  await expect(page.getByRole('link',{name:'دیدن آرایشگاه‌ها',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'دیدن کسب‌وکارها',exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath('profile-error-'+colorScheme+'.png'),fullPage:true});
 });

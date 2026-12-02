@@ -92,7 +92,7 @@ function EntryHelper() {
 export function MarketingHeroCopy() {
   const { entry, publicHref } = useMarketing();
   return <>
-    <p className="mkt-category"><span className="mkt-pole" aria-hidden="true"/>نوبت‌دهی آنلاین برای آرایشگرها</p>
+    <p className="mkt-category">نوبت‌دهی آنلاین برای آرایشگرها</p>
     <h1>{entry.headline[0]}<br/>{entry.headline[1]}</h1>
     <p className="mkt-lead">{entry.lead}</p>
     <div className="mkt-actions"><StartLink/>{publicHref ? <a className="mkt-text-link" href={publicHref}>دیدن صفحهٔ من<ArrowLeft size={18} aria-hidden="true"/></a> : <a className="mkt-text-link" href="#demo">دیدن رزرو نمونه<ArrowLeft size={18} aria-hidden="true"/></a>}</div>

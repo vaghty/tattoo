@@ -4,7 +4,7 @@ import { LoadingPanel } from "@/components/ui/loading";
 import "@/components/ui/setup-controls.css";
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Plus, Scissors, Clock3, Store, ArrowLeft, AtSign } from 'lucide-react';
+import { Check, Pencil, Plus, Scissors, Clock3, Store, ArrowLeft, AtSign } from 'lucide-react';
 import { ProviderGate, weekdays, money, type ProviderContext } from './shell';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -38,7 +38,7 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const editor=useRef<HTMLFieldSetElement>(null), blurTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const lastField=useRef<HTMLElement|null>(null);
  const autoSave=useRef(()=>{});
- autoSave.current=()=>{if(dirty&&!lock.current&&!pending&&!latest)void save()};
+ autoSave.current=()=>{if(!globalThis.document.hidden&&dirty&&!lock.current&&!pending&&!latest)void save()};
  useEffect(()=>()=>{if(blurTimer.current)clearTimeout(blurTimer.current)},[]);
  useEffect(()=>{if(!saved)return;const timer=setTimeout(()=>setSaved(''),4000);return()=>clearTimeout(timer)},[saved]);
  function focusProblem(){requestAnimationFrame(()=>{const empty=Array.from(editor.current?.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('[data-required="true"]')||[]).find(field=>!field.value.trim());((error instanceof RequestError?lastField.current:null)||empty||lastField.current||editor.current?.querySelector<HTMLElement>('input,textarea,button'))?.focus()})}
@@ -50,6 +50,11 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const checks=[Boolean(draft.name.trim()&&draft.owner_name.trim()&&draft.address.trim()&&draft.neighborhood.trim()),draft.services.some(s=>!s.archived),draft.week.some(d=>d.intervals.length),Boolean(workspace.username)];
  const scheduleError=draft.week.map(day=>intervalError(day.intervals)).find(Boolean)||draft.exceptions.map(day=>intervalError(day.intervals)).find(Boolean);
  const serviceFits=draft.services.some(service=>!service.archived&&draft.week.some(day=>day.intervals.some(interval=>minutesOf(interval.end)-minutesOf(interval.start)>=service.duration_minutes)));
+ const activeServiceCount = draft.services.filter(service => !service.archived).length;
+ function addService(name = '') {
+  setServiceIndex(-1);
+  setService({ ...newService(), name });
+ }
  async function save(next?:Section,publish=published,retry=false,document=draft){
   if(blurTimer.current)clearTimeout(blurTimer.current);
   if(!retry&&(pending||latest))return false;
@@ -68,17 +73,33 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const current=steps.findIndex(s=>s.id===step);
  return <div className="setup-workspace">
   {!initial?<><p className="page-intro">قدم‌به‌قدم دفتر نوبتت را آماده کنیم. فقط اطلاعات ضروری را می‌گیریم؛ تغییرات با خروج از فیلد خودکار ذخیره می‌شوند.</p><ol className="setup-steps">{steps.map((s,i)=><li key={s.id}><button type="button" aria-current={step===s.id?'step':undefined} disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(s.id)}><span>{i<4&&checks[i]?<Check size={16}/>:i+1}</span>{s.title}</button></li>)}</ol></>:null}
-  <div ref={heading} tabIndex={-1} className="setup-section-label">{!initial?`مرحلهٔ ${(current+1).toLocaleString('fa-IR')} از ۵ · `:''}{steps[current].title}</div>
+  <div ref={heading} tabIndex={-1} className={initial ? 'sr-only' : 'setup-section-label'}>{!initial?`مرحلهٔ ${(current+1).toLocaleString('fa-IR')} از ۵ · `:''}{steps[current].title}</div>
   <div className={error?"autosave-toast autosave-error":undefined}><RequestState error={error}/></div>
   {latest?<div className="conflict-panel"><h2>پیش‌نویس تو نگه داشته شده</h2><p>نسخهٔ ذخیره‌شده در صفحهٔ دیگر را پیش از جایگزین کردن مقایسه کن.</p><details><summary>نمایش نسخهٔ تازه</summary><pre>{JSON.stringify(latest.document,null,2)}</pre></details><div className="action-row"><Button variant="outline" onClick={()=>{setDraft(copyJSON(latest.document));setPublished(latest.published);setWorkspace(latest);setLatest(null);setError(null)}}>استفاده از نسخهٔ تازه</Button><Button onClick={()=>{setWorkspace(latest);setLatest(null);setError(null)}}>نگه داشتن پیش‌نویس برای ذخیره</Button></div></div>:null}
   {pending&&!busy?<div className="conflict-panel"><p>نتیجهٔ ذخیره هنوز روشن نیست. بررسی دوباره، همان درخواست را دنبال می‌کند.</p><Button onClick={()=>void save(undefined,published,true)}>بررسی نتیجهٔ ذخیره</Button></div>:null}
-  <fieldset ref={editor} onBlurCapture={event=>{if(step!=='details')return;lastField.current=event.target as HTMLElement;if(blurTimer.current)clearTimeout(blurTimer.current);blurTimer.current=setTimeout(()=>autoSave.current(),150)}} className="workspace-editor" disabled={busy||Boolean(pending)||Boolean(latest)}>
+  <fieldset ref={editor} onBlurCapture={event=>{
+   // Hiding the workspace can blur the field. Keep that draft local.
+   if(step!=='details'||globalThis.document.hidden)return;
+   lastField.current=event.target as HTMLElement;
+   if(blurTimer.current)clearTimeout(blurTimer.current);
+   blurTimer.current=setTimeout(()=>autoSave.current(),150);
+  }} className="workspace-editor" disabled={busy||Boolean(pending)||Boolean(latest)}>
    {step==='details'?<section className="editor-sheet"><div className="sheet-heading"><Store/><div><h2>از اسم آرایشگاه شروع کنیم</h2><p>این مشخصات در صفحهٔ عمومی تو دیده می‌شوند.</p></div></div><div className="field-grid"><label>نام و نام خانوادگی آرایشگر (ضروری)<input name="owner_name" data-required="true" value={draft.owner_name} maxLength={100} autoComplete="name" onChange={e=>change({owner_name:e.target.value})}/></label><label>نام آرایشگاه (ضروری)<input name="name" data-required="true" value={draft.name} maxLength={100} placeholder="مثلاً آرایشگاه آراد" onChange={e=>change({name:e.target.value})}/></label><label>شهر و محله (ضروری)<input name="neighborhood" data-required="true" value={draft.neighborhood} maxLength={100} placeholder="مثلاً تهران، یوسف‌آباد" onChange={e=>change({neighborhood:e.target.value})}/></label><label className="span-all">معرفی کوتاه (اختیاری)<textarea value={draft.bio??''} rows={3} maxLength={240} placeholder="سبک کار و تخصصت را کوتاه معرفی کن" onChange={e=>change({bio:e.target.value})}/></label><label className="span-all">آدرس دقیق (ضروری)<textarea name="address" data-required="true" value={draft.address} rows={3} maxLength={300} placeholder="خیابان، کوچه، پلاک و طبقه" onChange={e=>change({address:e.target.value})}/></label></div><p className="field-note">شمارهٔ تأییدشدهٔ حساب: <bdi dir="ltr">{ctx.profile.phone}</bdi> — شماره در صفحهٔ عمومی نمایش داده نمی‌شود.</p></section>:null}
-   {step==='services'?<section className="editor-sheet"><div className="sheet-heading"><Scissors/><div><h2>هر خدمت، قیمت و زمان روشن</h2><p>مدت واقعی کار را وارد کن تا وقت خالی تقویم دقیق باشد.</p></div></div>
-    {!draft.services.length?<div className="empty-workspace"><Scissors size={32}/><h3>اولین خدمتت را اضافه کن</h3><p>از یک عنوان آماده شروع کن؛ نام، قیمت و مدت را خودت تعیین می‌کنی.</p><div className="action-row">{['کوتاهی مو','اصلاح ریش','کوتاهی مو و ریش'].map(name=><Button key={name} variant="outline" onClick={()=>{setServiceIndex(-1);setService({...newService(),name})}}>{name}</Button>)}</div></div>:null}
-    <div className="service-editor-list">{draft.services.map((s,i)=><article key={s.id||i} className={s.archived?'archived':''}><div><h3>{s.name}{s.archived?<span className="quiet-badge">بایگانی</span>:null}</h3><p>{s.duration_minutes.toLocaleString('fa-IR')} دقیقه · {tomanPreview(s.price_rial)?.number??money(s.price_rial)} · بیعانه {s.deposit_percent.toLocaleString('fa-IR')}٪</p></div><button className="text-action" onClick={()=>{setServiceIndex(i);setService({...s})}}>ویرایش<span className="sr-only"> {s.name}</span></button></article>)}</div>
-    <Button variant="outline" onClick={()=>{setServiceIndex(-1);setService(newService())}} disabled={draft.services.length>=50}><Plus size={18}/>افزودن خدمت</Button>
-    <p className="field-note">بیعانه در جزئیات رزرو آنلاین مشتری نمایش داده می‌شود. نوبت دستی هیچ پرداخت یا پیامکی ایجاد نمی‌کند.</p>
+   {step==='services'?<section className="editor-sheet service-editor">
+    <div className="service-editor-heading">
+     <div className="sheet-heading"><Scissors aria-hidden="true"/><div><h2>هر خدمت، قیمت و زمان روشن</h2><p>{activeServiceCount.toLocaleString('fa-IR')} خدمت فعال{draft.services.length > activeServiceCount ? ` · ${(draft.services.length - activeServiceCount).toLocaleString('fa-IR')} بایگانی‌شده` : ''}</p></div></div>
+     <Button onClick={() => addService()} disabled={draft.services.length >= 50}><Plus aria-hidden="true"/>افزودن خدمت</Button>
+    </div>
+    {!draft.services.length?<div className="empty-workspace"><Scissors size={30} aria-hidden="true"/><h3>اولین خدمتت را اضافه کن</h3><p>از یک عنوان آماده شروع کن. قیمت و مدت را خودت تعیین می‌کنی.</p><div className="action-row">{['کوتاهی مو','اصلاح ریش','کوتاهی مو و ریش'].map(name=><Button key={name} variant="outline" onClick={() => addService(name)}>{name}</Button>)}</div></div>:null}
+    {draft.services.length ? <div className="service-editor-list">{draft.services.map((item, index) =>
+     <article key={item.id || index} className={item.archived ? 'archived' : undefined}>
+      <div className="service-editor-card-title"><h3>{item.name}</h3>{item.archived ? <span className="quiet-badge">بایگانی</span> : null}</div>
+      <strong>{money(item.price_rial)}</strong>
+      <span className="service-editor-meta"><Clock3 size={15} aria-hidden="true"/>{item.duration_minutes.toLocaleString('fa-IR')} دقیقه · {item.deposit_percent ? `بیعانه ${item.deposit_percent.toLocaleString('fa-IR')}٪` : 'بدون بیعانه'}</span>
+      <Button size="sm" variant="outline" onClick={() => { setServiceIndex(index); setService({ ...item }); }}><Pencil aria-hidden="true"/>ویرایش<span className="sr-only"> {item.name}</span></Button>
+     </article>
+    )}</div> : null}
+    <p className="field-note">بیعانه در جزئیات رزرو آنلاین نمایش داده می‌شود.</p>
    </section>:null}
    {step==='hours'?<section className="editor-sheet"><div className="sheet-heading"><Clock3/><div><h2>چه وقت‌هایی روی صندلی هستی؟</h2><p>برنامهٔ معمولت را یک بار بساز؛ هر روز را هر وقت خواستی تغییر بده.</p></div></div>
     <HoursFields draft={draft} change={change}/>

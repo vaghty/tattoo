@@ -4,10 +4,11 @@ import { extname, resolve } from 'node:path';
 
 async function exported(page: Page, tenantEnabled = false) {
   if (process.env.PLAYWRIGHT_EXPORT !== '1') return;
+  const origin = new URL(test.info().project.use.baseURL ?? 'http://127.0.0.1:3000').origin;
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith('/v1/')) return route.fallback();
-    if (url.origin !== 'http://127.0.0.1:3000') return route.abort();
+    if (url.origin !== origin) return route.abort();
     const suffix = url.pathname.endsWith('/') ? (route.request().headers().rsc ? 'index.txt' : 'index.html') : '';
     const file = resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out', '.' + decodeURIComponent(url.pathname) + suffix);
     if (!file.startsWith(resolve(process.env.PLAYWRIGHT_EXPORT_DIR ?? 'out') + '/')) return route.abort();
@@ -55,7 +56,8 @@ test('anonymous interest preserves the plan through login without registering it
   await page.goto('/pricing/?plan=pro');
   for (const plan of ['pro', 'enterprise']) {
     const legacy = page.locator('#' + plan);
-    await legacy.locator('summary').click();
+    if (plan === 'pro') await expect(legacy).toHaveAttribute('open', '');
+    else await legacy.locator('summary').click();
     await expect(legacy.getByRole('link', { name: 'ورود برای مدیریت علاقه‌مندی' })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3D' + plan);
   }
   expect(writes).toEqual([]);
@@ -152,8 +154,14 @@ for (const [persona, label, href] of [
   for (const route of ['/landing/', '/pricing/', '/help/']) {
     fixture.calls.length = 0;
     await page.goto(route);
-    await expect(page.locator('[data-marketing-primary]').first()).toHaveText(label);
-    await expect(page.locator('[data-marketing-primary]').first()).toHaveAttribute('href', href);
+    if (route === '/pricing/') {
+      const workspace = page.locator('.mkt-header .mkt-workspace-link');
+      await expect(workspace).toHaveText(persona === 'customer' ? 'نوبت‌های من' : 'دفتر من');
+      await expect(workspace).toHaveAttribute('href', persona === 'customer' ? '/wallet/' : '/');
+    } else {
+      await expect(page.locator('[data-marketing-primary]').first()).toHaveText(label);
+      await expect(page.locator('[data-marketing-primary]').first()).toHaveAttribute('href', href);
+    }
     await expect(page.locator('.mkt-header a[href^="/login/"]')).toHaveCount(0);
     if (persona !== 'customer') await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);
     expect(fixture.calls.filter(path => path === '/v1/provider/profile')).toHaveLength(1);

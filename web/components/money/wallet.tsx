@@ -3,7 +3,7 @@ import { siteOnline } from '@/lib/browser-request';
 import Link from 'next/link';
 import { FinanceReauthenticate } from './reauthenticate';
 import { useEffect, useState } from 'react';
-import { Wallet, ArrowUpRight, ArrowDownLeft, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Wallet, ArrowUpRight, ArrowDownLeft, CalendarDays, ChevronLeft, ShieldCheck, RefreshCw } from 'lucide-react';
 import { ProviderGate } from '@/components/provider/shell';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -27,9 +27,24 @@ function WalletPanel({api,realm}:{api:MoneyAPI;realm:'provider'|'customer'}){
   return()=>{live=false;controller.abort();clearInterval(t);window.removeEventListener('focus',read)}
  },[api,base,provider,revision]);
  async function submit(){try{const value=rial(amount);if(action==='topup'&&Number(value)<Number(data?.minimum_payment_rial??'1000'))throw new Error('حداقل پرداخت درگاه '+toman(data?.minimum_payment_rial??'1000')+' است.');setNotice('');const path=action==='topup'?'/payments':action==='refund'?'/wallet/refunds':action==='sms'?'/wallet/sms':'/wallet/withdrawals';const out=await cmd.run<MoneyPayment|{id:string}>(base+path,action==='topup'?{amount_rial:value,quantity:0}:action==='sms'?{quantity:Number(digits(amount))}:{amount_rial:value});if(!out)return;if(action==='topup'){window.location.assign(paymentLink(out.id,realm,true));return}setNotice('درخواست ثبت شد؛ وضعیت نهایی در همین صفحه نمایش داده می‌شود.');setRevision(v=>v+1)}catch(e){cmd.setError(e as Error)}}
- return <div className="money-page"><div className="money-heading"><div><p className="money-eyebrow">حساب‌وکتاب روشن</p><h2>{provider?'دریافت‌ها و برداشت‌ها':'اعتبارت همیشه همراه توست'}</h2><p>{provider?'موجودی، مبالغ در انتظار و وضعیت برداشت‌ها را ببین.':'نوبت‌ها، موجودی و پرداخت‌هایت را یک‌جا ببین.'}</p></div><Button variant="outline" aria-label="به‌روزرسانی موجودی" onClick={()=>setRevision(v=>v+1)}><RefreshCw size={17}/></Button></div>
+ return <div className="money-page" data-realm={realm}>
+ {provider ? <div className="money-heading">
+  <div><h2>دریافت‌ها و برداشت‌ها</h2><p>موجودی، مبالغ در انتظار و وضعیت برداشت‌ها را ببین.</p></div>
+  <Button variant="outline" aria-label="به‌روزرسانی موجودی" onClick={() => setRevision(value => value + 1)}><RefreshCw size={17} aria-hidden="true"/></Button>
+ </div> : null}
  <RequestState error={error} retry={()=>setRevision(v=>v+1)}/><RequestState error={cmd.error}/>{provider?<FinanceReauthenticate api={api} error={cmd.error} onReady={()=>cmd.setError(null)}/>:null}{notice?<p className="money-notice" role="status">{notice}</p>:null}
- {!provider?<section className="money-card booking-list" id="bookings"><h2>نوبت‌های من</h2><RequestState error={bookingsError} retry={()=>setRevision(v=>v+1)}/>{!bookings&&!bookingsError?<Skeleton label="در حال خواندن نوبت‌ها…"/>:bookings?.length?<>{bookings.map(booking=><Link className="money-row" key={booking.id} href={'/booking/?id='+encodeURIComponent(booking.id)}><span><b>{booking.service_name}</b><small>{new Date(booking.starts_at).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',dateStyle:'medium',timeStyle:'short'})}</small></span><Status value={booking.status}/></Link>)}</>:!bookingsError?<div className="money-empty"><p>هنوز نوبتی ثبت نکرده‌ای.</p><Button asChild variant="outline"><Link href="/discover/">پیداکردن آرایشگاه</Link></Button></div>:null}</section>:null}
+ {!provider ? <section className="money-card booking-list" id="bookings" aria-labelledby="customer-bookings-title">
+   <div className="wallet-bookings-heading">
+    <h2 id="customer-bookings-title"><CalendarDays size={19} aria-hidden="true"/>نوبت‌های من</h2>
+    <Button variant="outline" size="icon" aria-label="به‌روزرسانی نوبت‌ها و موجودی" onClick={() => setRevision(value => value + 1)}><RefreshCw size={17} aria-hidden="true"/></Button>
+   </div>
+   <RequestState error={bookingsError} retry={() => setRevision(value => value + 1)}/>
+   {!bookings && !bookingsError ? <Skeleton label="در حال خواندن نوبت‌ها…"/> :
+    bookings?.length ? bookings.map(booking => <Link className="money-row wallet-booking-row" key={booking.id} href={'/booking/?id=' + encodeURIComponent(booking.id)}>
+     <span><b>{booking.service_name}</b><small><time dateTime={booking.starts_at}>{new Date(booking.starts_at).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium', timeStyle: 'short' })}</time></small></span>
+     <Status value={booking.status}/><ChevronLeft size={17} aria-hidden="true"/>
+    </Link>) : !bookingsError ? <div className="money-empty"><p>هنوز نوبتی ثبت نکرده‌ای.</p><Button asChild variant="outline"><Link href="/discover/">پیداکردن آرایشگاه</Link></Button></div> : null}
+  </section> : null}
  {!data?!error?<Skeleton label="در حال خواندن کیف پول…"/>:null:<><section className="money-balance"><div><Wallet size={25}/><span>{provider?'درآمد قابل برداشت':'موجودی قابل استفاده'}</span><strong>{toman(data.available_rial)}</strong></div><div><span>نزد نوبت‌ها</span><b>{toman(data.held_rial)}</b><small>{provider?'پس از پایان خدمت آزاد می‌شود':'تا انجام یا لغو نوبت نگهداری می‌شود'}</small></div></section>
  {provider?<section className="money-card"><h2>اعتبار خریداری‌شده</h2><strong>{toman(data.spending_rial??'0')}</strong><p className="money-help">برای خرید اعتبار پیامک؛ مبلغ استفاده‌نشده به منبع پرداخت برمی‌گردد و جزو درآمد قابل برداشت نیست.</p></section>:null}
  <div className="money-columns"><section className="money-card"><h2>{provider?'برداشت درآمد':'مدیریت اعتبار'}</h2>{<div className="money-tabs">{provider?<><button aria-pressed={action==='withdraw'} disabled={cmd.busy||cmd.unknown} onClick={()=>setAction('withdraw')}>برداشت درآمد</button><button aria-pressed={action==='sms'} disabled={cmd.busy||cmd.unknown} onClick={()=>setAction('sms')}>خرید پیامک از اعتبار</button></>:null}<button aria-pressed={action==='topup'} disabled={cmd.busy||cmd.unknown} onClick={()=>setAction('topup')}>افزایش اعتبار</button><button aria-pressed={action==='refund'} disabled={cmd.busy||cmd.unknown} onClick={()=>setAction('refund')}>بازگشت اعتبار</button></div>}

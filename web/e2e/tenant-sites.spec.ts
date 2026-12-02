@@ -42,7 +42,7 @@ test('tenant root renders its business and starts a booking on the same host wit
   await page.setViewportSize({width:390,height:844});
   await page.goto(origin+'/');
   await expect(page.getByRole('heading',{name:'آرایشگاه آراد',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:'بازگشت به آرایشگاه‌ها'})).toHaveAttribute('href','https://vaghty.test/discover/');
+  await expect(page.getByRole('link',{name:'بازگشت به کسب‌وکارها'})).toHaveAttribute('href','https://vaghty.test/discover/');
   for(const path of ['landing','discover','wallet','account']) await expect(page.locator('.business-footer a[href="https://vaghty.test/'+path+'/"]')).toHaveCount(1);
   await page.locator('.business-actions').getByRole('link',{name:'رزرو نوبت'}).click();
   await expect(page).toHaveURL(origin+'/booking/?business=arad');

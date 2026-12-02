@@ -31,3 +31,67 @@
 .money-page .money-tabs button{flex:1;background:transparent;min-height:44px;font-size:14px}
 .money-page .money-tabs button[aria-pressed=true]{background:var(--card);color:var(--primary);box-shadow:var(--shadow-raised)}
 @media(max-width:640px){.money-page .money-balance{padding:24px}.money-page .money-balance strong{font-size:30px}.money-payment{padding:24px 20px}.money-page .money-actions{gap:8px}.money-page .money-actions>[data-slot=button]{flex:1}}
+
+.money-customer > .money-page[data-realm=customer] {
+  padding: 0;
+}
+
+.money-page[data-realm=customer] .money-card {
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.wallet-bookings-heading,
+.wallet-bookings-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wallet-bookings-heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.wallet-bookings-heading h2 {
+  font-weight: 800;
+}
+
+.wallet-bookings-heading h2 svg,
+.wallet-booking-row > svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.wallet-booking-row:hover b {
+  color: var(--primary);
+}
+
+.money-page[data-realm=customer] .money-balance {
+  border-color: var(--feature-line, #5e4a3f);
+  border-radius: var(--radius-overlay);
+  background: radial-gradient(ellipse at 0 100%, #543528 0, transparent 68%), var(--feature, #231a17);
+  color: var(--feature-ink, #fff7eb);
+}
+
+.money-page[data-realm=customer] .money-balance > div + div {
+  border-color: var(--feature-line, #5e4a3f);
+}
+
+.money-page[data-realm=customer] .money-balance small {
+  color: var(--feature-muted, #e6cfc1);
+}
+
+.money-page[data-realm=customer] .money-balance svg {
+  color: var(--feature-accent, #ffb195);
+}
+
+.money-page[data-realm=customer] .money-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 400px) {
+  .wallet-booking-row > svg {
+    display: none;
+  }
+}

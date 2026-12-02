@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { today } from '@/lib/format';
@@ -28,6 +28,9 @@ export function TimeStep({ duration, date, start, busy, error, slots, setDate, s
   const firstDay = today();
   const lastDay = addDays(firstDay, 60);
   const week = useMemo(() => bookingWeek(firstDay, date), [firstDay, date]);
+  const weekStart = week[0]?.date ?? date;
+  const previousWeek = addDays(weekStart, -7);
+  const nextWeek = addDays(weekStart, 7);
   function selectDate(value: string) {
     setDate(value);
     setStart('');
@@ -35,16 +38,29 @@ export function TimeStep({ duration, date, start, busy, error, slots, setDate, s
 
   return <>
     <p className="booking-lead">برای {duration.toLocaleString('fa-IR')} دقیقه خدمات، یک زمان آزاد انتخاب کن.</p>
-    <div className="booking-days">
-      {week.map(day => <button key={day.date} aria-pressed={day.date === date} onClick={() => selectDate(day.date)}>
-        <small>{day.weekday}</small><b>{day.number}</b><small>{day.month}</small>
-      </button>)}
-    </div>
-    <div className="booking-date">
-      <DatePicker label="انتخاب تاریخ دیگر" min={firstDay} max={lastDay} value={date} onChange={selectDate}/>
-    </div>
-    <h2 className="booking-date-title">{persianDate(date)}</h2>
-    {busy && <p role="status">در حال بررسی زمان‌های آزاد…</p>}
+    <section className="booking-date-panel" aria-labelledby="booking-day-title">
+      <div className="booking-date-heading">
+        <h2 id="booking-day-title"><CalendarDays size={18} aria-hidden="true"/>انتخاب روز</h2>
+        <div className="booking-week-actions">
+          <Button variant="outline" size="icon" disabled={previousWeek < firstDay} aria-label="هفتهٔ قبل" onClick={() => selectDate(previousWeek)}>
+            <ChevronRight aria-hidden="true"/>
+          </Button>
+          <Button variant="outline" size="icon" disabled={nextWeek > lastDay} aria-label="هفتهٔ بعد" onClick={() => selectDate(nextWeek)}>
+            <ChevronLeft aria-hidden="true"/>
+          </Button>
+        </div>
+      </div>
+      <div className="booking-days" role="group" aria-label="روزهای این هفته">
+        {week.map(day => <button key={day.date} aria-pressed={day.date === date} onClick={() => selectDate(day.date)}>
+          <small>{day.weekday}</small><b>{day.number}</b><small>{day.month}</small>
+        </button>)}
+      </div>
+      <div className="booking-date">
+        <DatePicker label="انتخاب تاریخ دیگر" min={firstDay} max={lastDay} value={date} onChange={selectDate}/>
+      </div>
+    </section>
+    <h2 className="booking-date-title"><Clock size={18} aria-hidden="true"/>{persianDate(date)}</h2>
+    {busy && <p className="booking-time-status" role="status">در حال بررسی زمان‌های آزاد…</p>}
     {!busy && !slots.length && !error && <div className="client-empty">
       <CalendarDays/><p>برای این روز زمان مناسبی پیدا نشد.</p>
       <Button variant="outline" disabled={date >= lastDay} onClick={() => selectDate(addDays(date, 1))}>دیدن روز بعد</Button>
@@ -57,7 +73,7 @@ export function TimeStep({ duration, date, start, busy, error, slots, setDate, s
       if (!rows.length) return null;
       return <div className="booking-slot-group" key={period.name}>
         <h3>{period.name}</h3>
-        <div className="booking-slots">{rows.map(slot =>
+        <div className="booking-slots" role="group" aria-label={period.name}>{rows.map(slot =>
           <button key={slot.start} aria-pressed={start === slot.start} onClick={() => setStart(slot.start)}>
             <bdi>{slot.start}</bdi><small>تا <bdi>{slot.end}</bdi></small>
           </button>

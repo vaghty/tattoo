@@ -74,10 +74,9 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	// The reviewed 98/57 baseline gains 13 operations and five mutations from
-	// booking details/calendar, both-realm notifications and subscription status. The delta
-	// below records those routes; the live-session tables exercise every route.
-	if len(routes) != 114 || mutations != 64 {
+	// Provider appointment history adds one owner-scoped, read-only operation.
+	// The live-session tables exercise every route in the inventory.
+	if len(routes) != 115 || mutations != 64 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -94,13 +93,14 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 	for _, route := range routes {
 		selected[route] = true
 	}
-	// All added registrations are reached by Auth.Register through
-	// RegisterNotifications and RegisterSubscription. Participant reads authenticate before domain
-	// reads; notification mutations also use the shared Origin/CSRF wrapper.
+	// Auth.Register mounts these protected reads and notification mutations.
+	// Participant reads authenticate before domain reads, and mutations also
+	// validate the shared Origin and CSRF requirements.
 	for _, reviewed := range []struct {
 		securityRoute
 		operationID string
 	}{
+		{securityRoute{"GET", "/v1/provider/appointments", "provider"}, "listProviderAppointments"},
 		{securityRoute{"GET", "/v1/provider/subscription", "provider"}, "getProviderSubscription"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/details", "customer"}, "getCustomerPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/provider/bookings/{id}/details", "provider"}, "getProviderPrivateBookingDetails"},

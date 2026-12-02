@@ -20,14 +20,14 @@ export function useScrollPosition(ref: RefObject<HTMLDivElement | null>, key: st
       observer.disconnect();
     }
     function persist() {
-      if (restoring || window.location.pathname !== path) return;
+      if (restoring || !element!.isConnected || !element!.clientHeight || window.location.pathname !== path) return;
       // A numeric position in this history entry survives browser back/reload.
       // It contains no account identifier, client data, draft or API response.
       try { window.history.replaceState({ ...window.history.state, vaghtyScroll: { path, top: element!.scrollTop } }, ''); }
       catch { /* In-memory restoration remains available if history writes are restricted. */ }
     }
     function save() {
-      if (restoring) return;
+      if (restoring || !element!.isConnected || !element!.clientHeight) return;
       positions.set(key, element!.scrollTop);
       if (!timer) timer = setTimeout(() => { timer = undefined; persist(); }, 500);
     }

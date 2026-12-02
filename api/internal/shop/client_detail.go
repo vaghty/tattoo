@@ -216,34 +216,48 @@ func (s Store) ClientAppointments(ctx context.Context, actor int64, id, cursor s
 	if err != nil {
 		return out, err
 	}
-	statement := `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.collected_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.client_id=$2 AND ` + recordedAppointment
+	statement := appointmentHistorySelect + ` AND a.business_id=$1 AND a.client_id=$2`
 	args := []any{business, id}
 	if cursor != "" {
 		statement += ` AND (a.starts_at,a.id)<($3,$4)`
 		args = append(args, after.Start, after.ID)
 	}
-	rows, err := tx.Query(ctx, statement+` ORDER BY a.starts_at DESC,a.id DESC LIMIT 51`, args...)
+	out, err = s.readAppointmentHistory(ctx, tx, scope, statement, args)
 	if err != nil {
 		return out, err
 	}
+	return out, tx.Commit(ctx)
+}
+
+const appointmentHistorySelect = `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.collected_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE ` + recordedAppointment
+
+type appointmentHistoryQuery interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}
+
+func (s Store) readAppointmentHistory(ctx context.Context, db appointmentHistoryQuery, scope, statement string, args []any) (ClientHistory, error) {
+	const pageSize = 50
+	out := ClientHistory{Items: []ClientHistoryItem{}}
+	rows, err := db.Query(ctx, statement+` ORDER BY a.starts_at DESC,a.id DESC LIMIT 51`, args...)
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
 	for rows.Next() {
 		var v ClientHistoryItem
 		if err = rows.Scan(&v.ID, &v.ClientID, &v.ClientName, &v.ServiceID, &v.ServiceName, &v.Price, &v.Start, &v.End, &v.Status, &v.Version, &v.Services, &v.PaymentMode, &v.Online, &v.Offline, &v.Collected, &v.CustomerBooking); err != nil {
-			rows.Close()
 			return out, err
 		}
 		out.Items = append(out.Items, v)
 	}
-	err = rows.Err()
-	rows.Close()
-	if err != nil {
+	if err = rows.Err(); err != nil {
 		return out, err
 	}
-	if len(out.Items) > 50 {
-		out.Items = out.Items[:50]
-		last := out.Items[49]
+	if len(out.Items) > pageSize {
+		out.Items = out.Items[:pageSize]
+		last := out.Items[pageSize-1]
 		b, _ := json.Marshal(historyCursor{Start: last.Start, ID: last.ID, Scope: scope})
 		out.Next = base64.RawURLEncoding.EncodeToString(b) + "." + s.Identity.SignBookingQuote(append([]byte("client-history-cursor-v1\x00"), b...))
 	}
-	return out, tx.Commit(ctx)
+	return out, nil
 }

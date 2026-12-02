@@ -5,7 +5,7 @@ import "./globals.css";
 import { SessionProvider } from '@/components/auth/session-provider';
 import { ViewportObserver } from '@/components/ui/viewport';
 import "./experience.css";
-import { AppearanceRuntime } from '@/components/ui/appearance-runtime';
+import { AppearanceRuntime } from '@/components/ui/appearance';
 import { appearanceBootstrap } from '@/lib/appearance';
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "وقتی", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: [{media:'(prefers-color-scheme: light)',color:'#FFF9F5'},{media:'(prefers-color-scheme: dark)',color:'#1c171e'}], viewportFit: "cover", interactiveWidget: 'resizes-content' };
+export const viewport: Viewport = { themeColor: [{media:'(prefers-color-scheme: light)',color:'#f7f3ec'},{media:'(prefers-color-scheme: dark)',color:'#1b1917'}], viewportFit: "cover", interactiveWidget: 'resizes-content' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

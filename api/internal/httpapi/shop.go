@@ -135,6 +135,23 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		out, e := s.Calendar(r.Context(), a.Principal, r.URL.Query().Get("date"))
 		send(w, r, out, e)
 	})
+	mount("GET", "appointments", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
+		q := r.URL.Query()
+		for _, key := range []string{"q", "status", "from", "to", "cursor"} {
+			if len(q[key]) > 1 {
+				Fail(w, r, 400, "shop.invalid", "برای هر فیلتر فقط یک مقدار وارد کن.")
+				return
+			}
+		}
+		out, e := s.AppointmentHistory(r.Context(), session.Principal, shop.AppointmentHistoryFilter{
+			Query: q.Get("q"), Status: q.Get("status"), From: q.Get("from"), To: q.Get("to"), Cursor: q.Get("cursor"),
+		})
+		if errors.Is(e, shop.ErrInvalid) {
+			Fail(w, r, 400, "shop.invalid", "فیلترهای نوبت را بررسی کن و دوباره تلاش کن.")
+			return
+		}
+		send(w, r, out, e)
+	})
 	mount("POST", "appointments", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
 		var in shop.Book
 		if !Decode(w, r, &in) {

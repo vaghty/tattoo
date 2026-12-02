@@ -1989,6 +1989,78 @@
       }
     },
     "/v1/provider/appointments": {
+      "get": {
+        "operationId": "listProviderAppointments",
+        "description": "All recorded appointments for the authenticated owner's business, ordered by scheduled start and ID newest first. Search matches customer name, service name or exact appointment ID. Date bounds are inclusive in Tehran. A signed 50-row cursor is bound to the owner and filters. Temporary checkout holds are excluded.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["confirmed", "in_progress", "completed", "cancelled"]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
       "post": {
         "operationId": "createManualAppointment",
         "responses": {

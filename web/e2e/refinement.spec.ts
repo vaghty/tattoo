@@ -71,7 +71,12 @@ for(const width of [320,768,1280,1920])test(`shared provider pages and navigatio
   await page.locator('.provider-content').evaluate(el=>{el.scrollTop=el.scrollHeight});
   await expect(page.locator('.provider-header')).toBeInViewport();
   await expect(page.locator('nav[aria-label="ناوبری اصلی کسب‌وکار"]')).toBeInViewport();
-  if(route==='services'||route==='hours'||route==='setup')await expect(page.locator('.save-bar')).toBeInViewport();
+  if(route==='hours'||route==='setup')await expect(page.locator('.save-bar')).toBeInViewport();
+  if(route==='services') {
+   // A saved catalogue keeps navigation visible without the old idle footer.
+   await expect(page.locator('.save-bar')).toHaveCount(0);
+   await expect(page.getByRole('heading',{name:'خدمات و قیمت‌ها',level:1})).toHaveCount(1);
+  }
   await page.locator('.provider-content').evaluate(el=>{el.scrollTop=0});
   if(width===320)await expect(page.locator('nav[aria-label="ناوبری اصلی کسب‌وکار"] a')).toHaveCount(4);
   await page.screenshot({path:info.outputPath(route+'-'+width+'.png'),fullPage:true,animations:'disabled'});

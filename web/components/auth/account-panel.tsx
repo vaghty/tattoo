@@ -1,6 +1,8 @@
 "use client";
 import "@/components/ui/setup-controls.css";
 import { Skeleton } from '@/components/ui/skeleton';
+import { ChevronLeft, CircleUserRound, ShieldCheck } from 'lucide-react';
+import '@/components/provider/management-experience.css';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -28,11 +30,11 @@ function AccountPlan({ api }: { api: SessionAPI }) {
    .catch(() => { if (!controller.signal.aborted) setFailed(true); });
   return () => controller.abort();
  }, [api]);
- return <section aria-label="طرح کسب‌وکار">
+ return <section className="provider-account-plan" aria-label="طرح کسب‌وکار">
   <h2>{plan?.plan === 'pro' ? 'طرح پرو' : plan?.plan === 'basic' ? 'طرح پایهٔ رایگان' : 'اشتراک کسب‌وکار'}</h2>
   {plan?.plan === 'pro' && plan.pro_until ? <p>پایان دسترسی پرو: <time dateTime={plan.pro_until}>{new Intl.DateTimeFormat('fa-IR', {dateStyle:'long',timeStyle:'short',timeZone:'Asia/Tehran'}).format(new Date(plan.pro_until))}</time> به وقت تهران</p> : null}
   {failed ? <p>وضعیت طرح دریافت نشد.</p> : null}
-  <Link href="/provider/subscription/">جزئیات اشتراک</Link>
+  <Link href="/provider/subscription/" className="provider-account-quicklink">جزئیات اشتراک<ChevronLeft size={17} aria-hidden="true"/></Link>
  </section>;
 }
 
@@ -78,23 +80,31 @@ export default function Account({realm}:{realm:Realm}) {
   }
  }
  useLeaveGuard(status==='authenticated'&&!suspended&&name!==(profile?.name??''));
- const content=<div className="auth-panel">{realm==='provider'?<Link className="auth-text-button" href="/provider/profile/">بازگشت به پروفایل آرایشگاه</Link>:null}
-  {status==='anonymous'&&realm==='customer'?<CustomerAuth onReady={()=>void session.ensure(true)}/>:null}
+ const isProvider = realm === 'provider';
+ const identityFields = profile ? <>
+   <p>{isProvider?<ShieldCheck size={17} aria-hidden="true"/>:null}شمارهٔ تأییدشده: <bdi dir="ltr">{profile.phone}</bdi></p>
+   <form onSubmit={e=>{e.preventDefault();void save()}}>
+     <label>نام و نام خانوادگی<input ref={nameInput} onBlur={()=>void save()} autoComplete="name" maxLength={100} value={name} onChange={e=>{setName(e.target.value);setSaved(false)}} disabled={busy}/></label>
+   </form>
+   {saved?<p role="status" className="autosave-toast">نام ذخیره شد.</p>:null}
+ </> : null;
+ const content=<div className={isProvider?"auth-panel provider-account-settings":"auth-panel"}>
+  {isProvider?<Link className="auth-text-button provider-account-quicklink" href="/provider/profile/">بازگشت به پروفایل آرایشگاه<ChevronLeft size={17} aria-hidden="true"/></Link>:null}
+  {status==='anonymous'&&!isProvider?<CustomerAuth onReady={()=>void session.ensure(true)}/>:null}
   {loading?<Skeleton label="در حال بررسی ورود…" variant="form"/>:null}
   <div className={error?"autosave-toast autosave-error":undefined}><RequestState error={error??sessionError} retry={()=>void load()}/></div>
   {profile&&status==='authenticated'&&!loading?<>
-   {realm==='provider'?<AccountPlan key={profile.id} api={session.api}/>:null}
-   {profile.test_mode?<p className="test-notice">محیط آزمایشی محلی — پیامک واقعی ارسال نشده است.</p>:null}
+   {profile.test_mode?<p className="test-notice">محیط آزمایشی محلی: پیامک واقعی ارسال نشده است.</p>:null}
    {sessionError?<Button onClick={()=>void load()}>بررسی اتصال</Button>:null}
-   <p>شمارهٔ تأییدشده: <bdi dir="ltr">{profile.phone}</bdi></p>
-   <form onSubmit={e=>{e.preventDefault();void save()}}>
-    <label>نام و نام خانوادگی<input ref={nameInput} onBlur={()=>void save()} autoComplete="name" maxLength={100} value={name} onChange={e=>{setName(e.target.value);setSaved(false)}} disabled={busy}/></label>
-
-   </form>
-   {saved?<p role="status" className="autosave-toast">نام ذخیره شد.</p>:null}
-   <Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>
+   {isProvider?<><section className="provider-account-identity" aria-label="اطلاعات خصوصی حساب">
+    <h2><CircleUserRound size={20} aria-hidden="true"/>اطلاعات حساب</h2>{identityFields}
+   </section><AccountPlan key={profile.id} api={session.api}/></>:identityFields}
+   {!isProvider?<Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>:null}
   </>:null}
- <AppearanceSettings/>
- <details className="install-help"><summary>افزودن وقتی به صفحهٔ اصلی گوشی</summary><p>در آیفون، از منوی اشتراک‌گذاری مرورگر «Add to Home Screen» را انتخاب کن. در اندروید، گزینهٔ نصب یا افزودن به صفحهٔ اصلی را در منوی مرورگر پیدا کن.</p><p>اگر این گزینه را نمی‌بینی، همچنان می‌توانی از وقتی در مرورگر استفاده کنی. برای دیدن و ثبت اطلاعات به اینترنت نیاز داری.</p></details></div>;
+  <AppearanceSettings/>
+  <details className="install-help"><summary>افزودن وقتی به صفحهٔ اصلی گوشی</summary><p>در آیفون، از منوی اشتراک‌گذاری مرورگر «Add to Home Screen» را انتخاب کن. در اندروید، گزینهٔ نصب یا افزودن به صفحهٔ اصلی را در منوی مرورگر پیدا کن.</p><p>اگر این گزینه را نمی‌بینی، همچنان می‌توانی از وقتی در مرورگر استفاده کنی. برای دیدن و ثبت اطلاعات به اینترنت نیاز داری.</p></details>
+  {isProvider&&profile&&status==='authenticated'&&!loading?<div className="provider-account-session"><Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button></div>:null}
+ </div>;
+
  return realm==='provider'?<ProviderGate title="حساب و تنظیمات" active="/provider/account/">{()=>content}</ProviderGate>:<CustomerShell title="حساب من">{content}</CustomerShell>;
 }

@@ -419,3 +419,24 @@
     justify-self: start;
   }
 }
+
+/* History is a secondary view of the calendar, not a marketing hero. */
+.appointment-history-heading {
+  gap: 12px;
+  padding: clamp(12px, 2vw, 18px);
+  color: var(--foreground);
+  border-color: var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+.appointment-history-emblem {
+  inline-size: 44px;
+  border-color: transparent;
+  border-radius: 50%;
+  color: var(--accent-foreground);
+  background: var(--accent);
+}
+.appointment-history-heading h1 { font-size: clamp(1.13rem, 3vw, 1.45rem); font-weight: 760; }
+.appointment-history-heading p { color: var(--muted-foreground); font-size: .79rem; }
+.appointment-history-heading .appointment-history-calendar { border-color: var(--border); }
+.appointment-history-heading .appointment-history-calendar:hover { background: var(--muted); }

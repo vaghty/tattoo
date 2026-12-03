@@ -2,36 +2,30 @@
 import { Activity, useEffect, useRef } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, ChartNoAxesCombined, Clock3, Gift, History, LayoutDashboard, MessageSquare, Scissors, Store, Users, Wallet } from 'lucide-react';
+import { CalendarDays, CircleUserRound, House, Scissors } from 'lucide-react';
 import type { AuthProfile, Workspace } from '@/lib/api/contract';
 import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionLoading } from '@/components/ui/loading';
-import { ProfileMenu } from '@/components/auth/profile-menu';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { useSession, type SessionAPI } from '@/components/auth/session-provider';
 import { today } from '@/lib/format';
 import { ProviderLive, useProviderLive } from './live';
 import { useScrollPosition } from './use-scroll-position';
 import dynamic from 'next/dynamic';
 import './workspace.css';
+import './workspace-navigation.css';
 const NotificationCenter = dynamic(() => import('./notification-center').then(m => m.NotificationCenter), { ssr: false, loading: () => <span className="inbox-placeholder" aria-hidden="true"/> });
+const WorkspaceMenu = dynamic(() => import('./workspace-menu').then(m => m.WorkspaceMenu), {
+  ssr: false,
+  loading: () => <span className="provider-menu-placeholder" aria-hidden="true"/>,
+});
 
 export type ProviderContext = { profile: AuthProfile; workspace: Workspace; setWorkspace: (w: Workspace) => void; api: SessionAPI };
 const links = [
-  ['/', 'امروز', LayoutDashboard],
+  ['/', 'امروز', House],
   ['/provider/calendar/', 'تقویم', CalendarDays],
   ['/provider/services/', 'خدمات', Scissors],
-  ['/provider/profile/', 'صفحهٔ من', Store],
-] as const;
-const management = [
-  ['/provider/calendar/history/', 'تاریخچهٔ نوبت‌ها', History],
-  ['/provider/clients/', 'مشتری‌ها', Users],
-  ['/provider/hours/', 'ساعت کاری', Clock3],
-  ['/provider/reports/', 'گزارش‌ها', ChartNoAxesCombined],
-  ['/provider/offers/', 'پیشنهادها و تخفیف‌ها', Gift],
-  ['/provider/money/', 'کیف پول', Wallet],
-  ['/provider/campaigns/', 'پیامک', MessageSquare],
+  ['/provider/profile/', 'صفحهٔ من', CircleUserRound],
 ] as const;
 
 function primarySection(active: string) {
@@ -44,18 +38,10 @@ function WorkspaceNavigation({ active }: { active: string }) {
   const section = primarySection(active);
   return <aside className="provider-sidebar">
     <nav aria-label="ناوبری اصلی کسب‌وکار">{links.map(([href, label, Icon]) =>
-      <Link key={href} href={href} aria-current={active === href ? 'page' : undefined} data-section={section === href && active !== href ? 'current' : undefined}>
-        <span className="provider-nav-icon"><Icon size={20} aria-hidden="true"/></span><span>{label}</span><NavigationPending/>
+      <Link key={href} href={href} aria-current={active === href ? 'page' : section === href ? 'location' : undefined}>
+        <span className="provider-nav-icon"><Icon size={23} aria-hidden="true"/></span><span>{label}</span><NavigationPending/>
       </Link>
     )}</nav>
-    <div className="provider-management">
-      <p>مدیریت کسب‌وکار</p>
-      <nav aria-label="مدیریت کسب‌وکار">{management.map(([href, label, Icon]) =>
-        <Link key={href} href={href} aria-current={active === href ? 'page' : undefined}>
-          <span className="provider-nav-icon"><Icon size={18} aria-hidden="true"/></span><span>{label}</span><NavigationPending/>
-        </Link>
-      )}</nav>
-    </div>
   </aside>;
 }
 function ShellInbox({ api }: { api: SessionAPI }) {
@@ -86,13 +72,18 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
   if (status === 'error') return <main id="main" className="session-error"><img src="/logo.svg" alt="وقتی" width={52} height={52}/><RequestState error={error} retry={() => void session.ensure(true)}/></main>;
   if (!profile) return <SessionLoading />;
   const pageHeading = active !== '/' && !calendar && !ownHeading;
+  const onProfile = active === '/provider/profile/';
   return <ProviderLive enabled={!suspended}><div className={"provider-shell provider-workspace" + (calendar ? " provider-shell-calendar" : "")}>
     <header className="provider-header">
-      <div className="provider-header-identity">
-        <Link href="/" className="brand" aria-label="وقتی، دفتر کسب‌وکار"><img src="/logo.svg" width={42} height={42} alt=""/><span>وقتی</span></Link>
-        {!suspended && workspace?.document.name ? <span className="provider-header-business">{workspace.document.name}</span> : null}
+      <div className="provider-header-identity" data-profile={onProfile || undefined}>
+        <Link href="/" className="brand" aria-label="وقتی، دفتر کسب‌وکار"><img src="/logo.svg" width={34} height={34} alt=""/>{!onProfile ? <span>وقتی</span> : null}</Link>
+        {!suspended && onProfile ? <span className="provider-header-handle">{workspace?.username ? <bdi dir="ltr">@{workspace.username}</bdi> : 'صفحهٔ من'}</span> : null}
+        {!suspended && !onProfile && workspace?.document.name ? <span className="provider-header-business">{workspace.document.name}</span> : null}
       </div>
-      <div className="provider-header-actions"><ThemeToggle/>{!suspended?<ShellInbox key={profile.id} api={session.api}/>:null}<ProfileMenu knownProfile={suspended ? null : profile} profileLoading={suspended}/></div>
+      <div className="provider-header-actions">{!suspended ? <>
+        <ShellInbox key={profile.id} api={session.api}/>
+        <WorkspaceMenu key={profile.id} active={active}/>
+      </> : null}</div>
     </header>
     <div className="provider-layout">
       <WorkspaceNavigation active={active}/>

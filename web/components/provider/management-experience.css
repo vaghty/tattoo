@@ -1,0 +1,44 @@
+.provider-workspace :is(.provider-directory-tools, .provider-report-filters) {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(.85rem, 2.5vw, 1.25rem);
+  margin-block-end: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--card);
+}
+.provider-workspace .provider-directory-tools .client-search { margin: 0; max-width: none; }
+.provider-workspace .provider-directory-actions { margin: 0; flex-wrap: wrap; }
+.provider-workspace .provider-directory-tools .client-tools-filters { border-block-start: 1px solid var(--border); padding-block-start: .45rem; }
+.provider-workspace .provider-directory-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.provider-workspace .provider-directory-list article { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: .7rem; }
+.provider-workspace .provider-directory-list .person-initial { border-radius: 50%; }
+.provider-workspace .provider-directory-list .client-row-actions { grid-column: 2; display: flex; flex-wrap: wrap; }
+.provider-workspace .provider-directory-list .client-row-actions [data-slot='button'] { min-block-size: 44px; }
+.provider-workspace .provider-report-filters :is(.report-intro, .report-presets, .report-range) { margin: 0; }
+.provider-workspace .provider-report-filters .report-presets [aria-pressed='true'] { background: var(--accent); color: var(--accent-foreground); }
+
+.provider-workspace .provider-account-settings {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.provider-account-settings :is(.provider-account-identity, .provider-account-plan, .install-help, .provider-account-session) {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  padding: clamp(.85rem, 2.5vw, 1.25rem);
+}
+.provider-account-settings :is(.provider-account-identity, .provider-account-plan) { display: grid; gap: .7rem; }
+.provider-account-identity h2,
+.provider-account-identity > p,
+.provider-account-quicklink { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.provider-account-quicklink { width: fit-content; min-block-size: 44px; }
+.provider-account-identity bdi { color: var(--foreground); }
+.provider-workspace .provider-account-settings .install-help { margin: 0; padding: clamp(.85rem, 2.5vw, 1.25rem); }

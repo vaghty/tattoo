@@ -54,7 +54,8 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await expect(dialog.getByRole('slider')).toHaveAttribute('aria-valuenow', '26');
   await page.screenshot({ path: info.outputPath('service-mobile.png') });
   await dialog.getByRole('button', { name: 'ادامه' }).click();
-  await page.getByRole('button', { name: 'ادامه' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('main').getByRole('button', { name: 'ادامه', exact: true }).click();
   await page.getByRole('button', { name: 'افزودن استراحت برنامهٔ معمول بازه 1', exact: true }).click();
   await expect(page.locator('.schedule-template .break-preview')).toContainText('13:30 – 14:30');
   await page.getByRole('button', { name: 'اعمال به ۶ روز انتخاب‌شده' }).click();

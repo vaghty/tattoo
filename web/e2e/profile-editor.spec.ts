@@ -73,6 +73,7 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
   await caption.fill('پیش‌نویس نگه‌داشته');
   await caption.blur();
   await expect(caption).toHaveValue('پیش‌نویس نگه‌داشته');
+  await dialog.getByRole('button', { name: 'ذخیره', exact: true }).click();
   const retry = dialog.getByRole('button', { name: 'بررسی نتیجهٔ همان درخواست', exact: true });
   await expect(retry).toBeVisible();
   await expect(file).toBeDisabled(); await expect(caption).toBeDisabled();

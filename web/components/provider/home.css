@@ -108,34 +108,14 @@
 }
 
 .dh-next {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: grid;
   align-content: start;
-  padding: clamp(16px, 2.5vw, 26px);
-  border: 1px solid var(--feature-line);
-  border-radius: calc(var(--dh-radius) + 4px);
-  background: var(--feature);
-  color: var(--feature-ink);
-}
-
-.dh-next::before {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: -180px;
-  inset-inline-end: -50px;
-  inline-size: 480px;
-  block-size: 480px;
-  border: 1px solid var(--feature-line);
-  border-radius: 50%;
-  box-shadow: 0 0 0 36px color-mix(in srgb, var(--feature-line) 42%, transparent), 0 0 0 72px color-mix(in srgb, var(--feature-line) 23%, transparent);
-  content: '';
-  pointer-events: none;
-}
-
-.dh-next :is(a, button):focus-visible {
-  outline-color: var(--feature-accent);
+  min-inline-size: 0;
+  padding: clamp(14px, 2.4vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--dh-radius);
+  background: var(--card);
+  color: var(--card-foreground);
 }
 
 .dh-next-top,
@@ -147,7 +127,8 @@
 
 .dh-next-top {
   align-items: center;
-  margin-block-start: -5px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .dh-next-tag,
@@ -161,10 +142,9 @@
 
 .dh-next-tag {
   padding: 6px 10px;
-  border: 1px solid var(--feature-line);
   border-radius: 999px;
-  background: var(--feature);
-  color: var(--feature-accent);
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
 
 .dh-next-top a {
@@ -172,21 +152,50 @@
   white-space: nowrap;
 }
 
+.dh-next-top a {
+  color: var(--primary);
+}
+
 .dh-next-top a:hover {
-  color: var(--feature-accent);
+  text-decoration: underline;
+  text-underline-offset: .25em;
 }
 
 .dh-next-main {
   align-items: center;
-  padding-block: clamp(16px, 1.7vw, 22px);
+  padding-block: clamp(10px, 1.5vw, 16px);
 }
 
 .dh-next-main > div:first-child {
   min-inline-size: 0;
 }
 
+.dh-next-identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 13px);
+}
+
+.dh-next-person {
+  min-inline-size: 0;
+}
+
+.dh-next-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: clamp(28px, 6vw, 48px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: clamp(.9rem, 2vw, 1.2rem);
+  font-weight: 800;
+}
+
 .dh-next-main h2 {
-  font-size: clamp(1.4rem, 3vw, 2.1rem);
+  font-size: clamp(1.15rem, 2.5vw, 1.65rem);
   font-weight: 800;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -201,7 +210,7 @@
 .dh-next-main small {
   display: block;
   margin-block-start: 4px;
-  color: var(--feature-muted);
+  color: var(--muted-foreground);
   font-size: .8125rem;
 }
 
@@ -209,61 +218,63 @@
   flex: none;
   min-inline-size: 105px;
   padding-inline-start: clamp(10px, 1.5vw, 24px);
-  border-inline-start: 1px solid var(--feature-line);
+  border-inline-start: 1px solid var(--border);
   text-align: end;
 }
 
 .dh-next-time > time {
-  color: var(--feature-accent);
+  color: var(--primary);
   font-size: clamp(1.9rem, 4vw, 3rem);
   font-weight: 750;
   line-height: 1.25;
 }
 
 .dh-next-action[data-slot="button"] {
-  border: 1px solid transparent;
-  background: var(--feature-accent);
-  color: var(--feature);
-}
-
-.dh-next-action[data-slot="button"]:hover {
-  background: color-mix(in srgb, var(--feature-accent) 88%, white);
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  color: var(--primary);
 }
 
 .dh-next-empty {
-  min-block-size: 116px;
-  padding-block-end: 0;
+  padding-block-end: 4px;
 }
 
 .dh-next-empty p {
-  color: var(--feature-muted);
+  color: var(--muted-foreground);
 }
 
 .dh-overview {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(8px, 1.4vw, 16px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: var(--dh-radius);
+  background: var(--card);
 }
 
 .dh-kpi {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 1.3vw, 16px);
+  gap: clamp(6px, 1.1vw, 12px);
   min-inline-size: 0;
-  min-block-size: 94px;
-  padding: clamp(12px, 1.8vw, 20px);
-  border: 1px solid var(--border);
-  border-radius: var(--dh-radius);
-  background: var(--card);
+  min-block-size: 65px;
+  padding: clamp(8px, 1.6vw, 15px);
   color: var(--muted-foreground);
-  box-shadow: var(--shadow-raised);
-  font-size: .8125rem;
+  font-size: .75rem;
+  overflow-wrap: anywhere;
+}
+
+.dh-kpi:nth-child(even) {
+  border-inline-start: 1px solid var(--border);
+}
+
+.dh-kpi:nth-child(n+3) {
+  border-block-start: 1px solid var(--border);
 }
 
 .dh-kpi strong {
   display: block;
   color: var(--foreground);
-  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
   font-variant-numeric: tabular-nums;
   font-weight: 780;
   line-height: 1.25;
@@ -303,7 +314,6 @@
   gap: inherit;
 }
 
-.dh-main-column,
 .dh-side-column {
   display: grid;
   align-content: start;
@@ -436,8 +446,12 @@
   line-height: 1.6;
 }
 
-.dh-appointment:hover h3 {
+.dh-appointment:is(:hover, :focus-visible) h3 {
   color: var(--primary);
+}
+
+.dh-appointment:focus-visible {
+  outline-offset: -2px;
 }
 
 .dh-appointment-info p {
@@ -738,22 +752,9 @@
     gap: 2px;
   }
 
-  .dh-overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dh-kpi {
-    min-block-size: 76px;
-  }
-
   .dh-kpi-icon {
-    inline-size: 35px;
-    block-size: 35px;
-  }
-
-  .dh-kpi-icon svg {
-    inline-size: 17px;
-    block-size: 17px;
+    inline-size: 30px;
+    block-size: 30px;
   }
 
   .dh-next-time {

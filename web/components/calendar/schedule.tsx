@@ -9,12 +9,16 @@ import { RequestState } from '@/components/ui/request-state';
 import { addDays, canSelect, clock, dateObject, minute, nextMonth, visibleDates, type CalendarView, type Selection } from './model';
 import './schedule.css';
 import { useAppointmentDrag } from './use-appointment-drag';
+import { Agenda } from './agenda';
 
 export const stateLabels = { free: 'آزاد', closed: 'بسته', locked: 'قفل موقت', booked: 'رزروشده' };
 const stateIcons = { free: Circle, closed: Moon, locked: LockKeyhole, booked: CalendarCheck };
 const dayNumber = new Intl.DateTimeFormat('fa-IR', { day: 'numeric', timeZone: 'UTC' });
 const weekday = new Intl.DateTimeFormat('fa-IR', { weekday: 'short', timeZone: 'UTC' });
 const monthLabel = new Intl.DateTimeFormat('fa-IR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const standardViews = ['day', 'week', 'month'] as const;
+const providerViews = ['day', 'agenda', 'week', 'month'] as const;
+const viewLabels = { day: 'روز', agenda: 'فهرست', week: 'هفته', month: 'ماه' };
 const localClock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
 type Props = {
  date: string; onDateChange: (date: string) => void;
@@ -27,7 +31,7 @@ type Props = {
 
 /** Presentation and selection are shared; callers own fetching and all mutations. */
 export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onAppointment, initialView = 'day', management = false, disabled = false, onReschedule }: Props) {
- const [view, setView] = useState<CalendarView>(initialView), [data, setData] = useState<CalendarRange | null>(null);
+ const [view, setView] = useState<CalendarView | 'agenda'>(initialView), [data, setData] = useState<CalendarRange | null>(null);
  const [error, setError] = useState<Error | null>(null), [loading, setLoading] = useState(true), [refresh, setRefresh] = useState(0);
  const [selection, setSelection] = useState<Selection | null>(null);
  const [hover, setHover] = useState<(Selection & { state: 'free' | 'closed' }) | null>(null);
@@ -35,7 +39,7 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
  const loadedRange = useRef(''), scrolledRange = useRef(''), readEpoch = useRef(0);
  const [now, setNow] = useState(() => new Date());
  const scroll = useRef<HTMLDivElement>(null), drag = useRef<{ date: string; anchor: number; moved: boolean; state: 'free' | 'closed' } | null>(null), suppressClick = useRef(false);
- const dates = useMemo(() => visibleDates(date, view), [date, view]);
+ const dates = useMemo(() => visibleDates(date, view === 'agenda' ? 'day' : view), [date, view]);
  const from = dates[0], to = dates[dates.length - 1];
  useEffect(() => {
   const controller = new AbortController(); readEpoch.current += 1; setLoading(true); if (loadedRange.current !== from + to) setData(null); setError(null); setSelection(null); setHover(null); hoverRef.current = null;
@@ -43,7 +47,14 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
   return () => { controller.abort(); readEpoch.current += 1; };
  }, [from, to, load, revision, refresh]);
  useEffect(() => { const update = () => { if (!document.hidden && !drag.current && !appointmentDrag.interacting.current) { setRefresh(n => n + 1); setNow(new Date()); } }; const timer = setInterval(update, 30000); document.addEventListener('visibilitychange', update); return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); }; }, []);
- useEffect(() => { if (scroll.current && data && !loading && loadedRange.current === from + to && view !== 'month' && scrolledRange.current !== from + to + view) { scrolledRange.current = from + to + view; const first = data.days.flatMap(d => d.spans.filter(s => s.state !== 'closed').map(s => minute(s.start))); scroll.current.scrollTop = Math.max(0, (first.length ? Math.min(...first) : 480) - 45); } }, [data, loading, view, from, to]);
+ useEffect(() => {
+  if (view === 'agenda' || view === 'month') { scrolledRange.current = ''; return; }
+  const key = from + to + view;
+  if (!scroll.current || !data || loading || loadedRange.current !== from + to || scrolledRange.current === key) return;
+  scrolledRange.current = key;
+  const first = data.days.flatMap(d => d.spans.filter(s => s.state !== 'closed').map(s => minute(s.start)));
+  scroll.current.scrollTop = Math.max(0, (first.length ? Math.min(...first) : 480) - 45);
+ }, [data, loading, view, from, to]);
  const byDate = useMemo(() => new Map(data?.days.map(d => [d.date, d]) ?? []), [data]);
  const appointmentDrag = useAppointmentDrag({ days: byDate, scroll, disabled, onClick: onAppointment, onDrop: onReschedule ? async (appointment, destination) => {
   const epoch = readEpoch.current;
@@ -83,11 +94,11 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
  }
  function finish() { const d = drag.current; drag.current = null; if (d?.moved && selection) { suppressClick.current = true; onSelect?.(selection, d.state); setSelection(null); highlight(null); } }
  return <section className={'schedule schedule-view-' + view} aria-label={management ? 'تقویم مدیریت نوبت‌ها' : 'تقویم زمان‌های آزاد'}>
-  <div className="schedule-toolbar"><div className="schedule-navigation"><button type="button" aria-label="بازهٔ قبلی" onClick={() => navigate(-1)}><ChevronRight size={18}/></button><button type="button" className="schedule-today" onClick={() => onDateChange(today())}>امروز</button><button type="button" aria-label="بازهٔ بعدی" onClick={() => navigate(1)}><ChevronLeft size={18}/></button><strong aria-live="polite">{monthLabel.format(dateObject(date))}</strong></div><div className="schedule-views" role="group" aria-label="نمای تقویم">{(['day', 'week', 'month'] as const).map(v => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'روز' : v === 'week' ? 'هفته' : 'ماه'}</button>)}</div></div>
+  <div className="schedule-toolbar"><div className="schedule-navigation"><button type="button" aria-label="بازهٔ قبلی" onClick={() => navigate(-1)}><ChevronRight size={18}/></button><button type="button" className="schedule-today" onClick={() => onDateChange(today())}>امروز</button><button type="button" aria-label="بازهٔ بعدی" onClick={() => navigate(1)}><ChevronLeft size={18}/></button><strong aria-live="polite">{monthLabel.format(dateObject(date))}</strong></div><div className="schedule-views" role="group" aria-label="نمای تقویم">{(management ? providerViews : standardViews).map(v => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{viewLabels[v]}</button>)}</div></div>
   <div className="schedule-subbar"><DatePicker label="انتخاب تاریخ تقویم" value={date} onChange={onDateChange}/><button type="button" className="schedule-refresh" aria-label="به‌روزرسانی تقویم" disabled={loading} onClick={() => setRefresh(n => n + 1)}><RefreshCw size={16}/></button><span>به وقت تهران</span></div>
-  <div className="schedule-legend">{(Object.keys(stateLabels) as Array<keyof typeof stateLabels>).map(state => { const Icon = stateIcons[state]; return <span key={state} className={'schedule-key ' + state}><Icon size={13}/>{stateLabels[state]}</span>; })}</div>
+  {view !== 'agenda' ? <div className="schedule-legend">{(Object.keys(stateLabels) as Array<keyof typeof stateLabels>).map(state => { const Icon = stateIcons[state]; return <span key={state} className={'schedule-key ' + state}><Icon size={13}/>{stateLabels[state]}</span>; })}</div> : null}
   <RequestState error={error} retry={() => setRefresh(n => n + 1)}/>
-  {loading && !data ? <div className="schedule-loading" role="status">در حال خواندن تقویم…<div/><div/><div/></div> : data ? view === 'month' ? <div className="schedule-month" role="group" aria-label="نمای ماه">{['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].map((d, i) => <b key={i} className="schedule-weekday">{d}</b>)}{dates.map(d => { const day = byDate.get(d); const free = day?.spans.filter(s => s.state === 'free').reduce((n, s) => n + minute(s.end) - minute(s.start), 0) ?? 0; return <button type="button" key={d} className={'schedule-month-day ' + (d === today() ? 'is-today ' : '') + (monthLabel.format(dateObject(d)) !== monthLabel.format(dateObject(date)) ? 'outside' : '')} onClick={() => { onDateChange(d); setView('day'); }} aria-label={`${dateLabel(d)}، ${free ? `${Math.floor(free / 60)} ساعت و ${free % 60} دقیقه آزاد` : 'بدون وقت آزاد'}`}><b>{dayNumber.format(dateObject(d))}</b><span className="schedule-month-bars">{(['free', 'booked', 'locked'] as const).map(state => day?.spans.some(s => s.state === state) ? <i key={state} className={state}/> : null)}</span><small>{free ? `${Math.floor(free / 60).toLocaleString('fa-IR')}:${String(free % 60).padStart(2, '0')} آزاد` : day?.spans.some(s => s.state === 'booked' || s.state === 'locked') ? 'تکمیل' : 'بسته'}</small></button>; })}</div> : <div className="schedule-scroll" ref={scroll} tabIndex={0} aria-label="جدول ساعت‌ها؛ برای دیدن همهٔ ساعت‌ها پیمایش کن"><div className="schedule-grid" style={{ '--days': dates.length } as CSSProperties}>
+  {loading && !data ? <div className="schedule-loading" role="status">در حال خواندن تقویم…<div/><div/><div/></div> : data ? view === 'agenda' ? <Agenda date={date} day={byDate.get(date)} disabled={disabled} onAppointment={onAppointment} onShowDay={() => setView('day')}/> : view === 'month' ? <div className="schedule-month" role="group" aria-label="نمای ماه">{['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].map((d, i) => <b key={i} className="schedule-weekday">{d}</b>)}{dates.map(d => { const day = byDate.get(d); const free = day?.spans.filter(s => s.state === 'free').reduce((n, s) => n + minute(s.end) - minute(s.start), 0) ?? 0; return <button type="button" key={d} className={'schedule-month-day ' + (d === today() ? 'is-today ' : '') + (monthLabel.format(dateObject(d)) !== monthLabel.format(dateObject(date)) ? 'outside' : '')} onClick={() => { onDateChange(d); setView('day'); }} aria-label={`${dateLabel(d)}، ${free ? `${Math.floor(free / 60)} ساعت و ${free % 60} دقیقه آزاد` : 'بدون وقت آزاد'}`}><b>{dayNumber.format(dateObject(d))}</b><span className="schedule-month-bars">{(['free', 'booked', 'locked'] as const).map(state => day?.spans.some(s => s.state === state) ? <i key={state} className={state}/> : null)}</span><small>{free ? `${Math.floor(free / 60).toLocaleString('fa-IR')}:${String(free % 60).padStart(2, '0')} آزاد` : day?.spans.some(s => s.state === 'booked' || s.state === 'locked') ? 'تکمیل' : 'بسته'}</small></button>; })}</div> : <div className="schedule-scroll" ref={scroll} tabIndex={0} aria-label="جدول ساعت‌ها؛ برای دیدن همهٔ ساعت‌ها پیمایش کن"><div className="schedule-grid" style={{ '--days': dates.length } as CSSProperties}>
    <div className="schedule-corner"/>{dates.map(d => <button type="button" key={d} className={'schedule-column-heading ' + (d === today() ? 'is-today' : '')} onClick={() => { onDateChange(d); setView('day'); }}><span>{weekday.format(dateObject(d))}</span><b>{dayNumber.format(dateObject(d))}</b></button>)}
    <div className="schedule-hours">{Array.from({ length: 24 }, (_, h) => <span key={h} style={{ top: h * 60 }}>{clock(h * 60)}</span>)}</div>
    {dates.map(d => { const day = byDate.get(d); return <div key={d} className="schedule-column" data-date={d} aria-label={dateLabel(d)}>
@@ -115,6 +126,6 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
    </div>; })}
   </div></div> : null}
   <p className="sr-only" role="status">{appointmentDrag.notice}</p>
-  <details className="schedule-guide"><summary>راهنمای تقویم</summary><p className="schedule-help">{view === 'month' ? 'برای دیدن ساعت‌ها، یک روز را انتخاب کن.' : management ? 'زمان آزاد یا بسته را انتخاب کن؛ مدت پیش‌فرض ۳۰ دقیقه است و قبل از ثبت قابل تغییر است.' : 'روی زمان آزاد بزن و خدمات دلخواهت را انتخاب کن.'} {management ? <span>برای جابه‌جایی، نوبت را روی زمان آزاد بکش؛ در موبایل دستگیرهٔ کنار نوبت را نگه دار. با زدن روی نوبت هم می‌توانی زمان را ویرایش کنی.</span> : null}<span>قفل موقت: در انتظار تأیید رزرو</span></p></details>
+  <details className="schedule-guide"><summary>راهنمای تقویم</summary><p className="schedule-help">{view === 'month' ? 'برای دیدن ساعت‌ها، یک روز را انتخاب کن.' : view === 'agenda' ? 'روی هر نوبت بزن تا جزئیات باز شود؛ برای انتخاب زمان آزاد به نمای روز برو.' : management ? 'زمان آزاد یا بسته را انتخاب کن؛ مدت پیش‌فرض ۳۰ دقیقه است و قبل از ثبت قابل تغییر است.' : 'روی زمان آزاد بزن و خدمات دلخواهت را انتخاب کن.'} {management && (view === 'day' || view === 'week') ? <span>برای جابه‌جایی، نوبت را روی زمان آزاد بکش؛ در موبایل دستگیرهٔ کنار نوبت را نگه دار. با زدن روی نوبت هم می‌توانی زمان را ویرایش کنی.</span> : null}<span>قفل موقت: در انتظار تأیید رزرو</span></p></details>
  </section>;
 }

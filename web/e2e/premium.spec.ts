@@ -75,8 +75,8 @@ test('provider tabs restore their own scroll and offline chrome fits the viewpor
   const area = page.locator('.provider-content');
   await area.evaluate(el => { const space=document.createElement('div');space.style.height='1600px';el.append(space);el.scrollTop=500; });
   await expect.poll(() => area.evaluate(el => el.scrollTop)).toBe(500);
-  await page.getByRole('button', { name: 'حساب آراد رحیمی' }).click();
-  await page.getByRole('navigation', { name: 'حساب کاربری' }).getByRole('link', { name: 'مشتری‌ها', exact: true }).click();
+  await page.getByRole('button', { name: 'تنظیمات و مدیریت' }).click();
+  await page.getByRole('navigation', { name: 'مدیریت کسب‌وکار' }).getByRole('link', { name: 'مشتری‌ها', exact: true }).click();
   await expect(page).toHaveURL(/\/provider\/clients\/$/);
   await settled(page);
   await page.goBack();

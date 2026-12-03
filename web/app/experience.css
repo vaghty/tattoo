@@ -159,7 +159,7 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
 .theme-toggle:hover { background: var(--muted); color: var(--foreground); }
 .theme-icon { display: grid; place-items: center; width: 19px; height: 19px; }
 /* Only color materials move during a theme switch; geometry and focus stay put. */
-:root[data-theme-transition],:root[data-theme-transition] :where(body,.app-shell,.app-header,.provider-header,.provider-sidebar,.provider-content,.page-heading,.client-surface,.client-topbar,.business-page,.business-header,.business-tabs,.business-service-chips button,.booking-footer,.customer-nav,.profile-popover,.app-dialog:not(.sheet-dragging),.marketing,.mkt-header,.money-card,.booking-service,.booking-details,.editor-sheet,.social-profile,.appearance-option,.theme-toggle,input,select,textarea) {
+:root[data-theme-transition],:root[data-theme-transition] :where(body,.app-shell,.app-header,.provider-header,.provider-sidebar,.provider-content,.page-heading,.client-surface,.client-topbar,.business-page,.business-header,.business-tabs,.business-service-chips button,.booking-footer,.customer-nav,.profile-popover,.app-dialog:not(.sheet-dragging),.marketing,.mkt-header,.money-card,.booking-service,.booking-details,.editor-sheet,.provider-profile-card,.appearance-option,.theme-toggle,input,select,textarea) {
   transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
 }
 :root[data-theme-transition] .theme-icon { animation: theme-icon-in 120ms var(--ease-out); }

@@ -11,6 +11,7 @@ import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ProviderGate, type ProviderContext } from './shell';
 import './client-reports.css';
+import './management-experience.css';
 
 const number = (value: number) => value.toLocaleString('fa-IR');
 export function ReportsScreen() { return <ProviderGate title="گزارش کسب‌وکار" active="/provider/reports/">{ctx => <Reports key={ctx.profile.id} ctx={ctx}/>}</ProviderGate>; }
@@ -30,8 +31,13 @@ function Reports({ ctx }: { ctx: ProviderContext }) {
   if (!ctx.workspace.id) return <div className="empty-workspace"><p>برای دیدن گزارش، اول دفترت را آماده کن.</p><Button asChild><Link href="/provider/setup/">تکمیل دفتر</Link></Button></div>;
   function preset(days: number) { const next = { from: addDays(today(), 1 - days), to: today() }; setDraft(next); setRange(next); }
   const days = Math.round((Date.parse(draft.to + 'T12:00:00Z') - Date.parse(draft.from + 'T12:00:00Z')) / 86400000) + 1;
-  return <div className="business-report"><p className="report-intro">نوبت‌ها، مراجعه‌ها و دریافتی ثبت‌شده را برای یک بازه مرور کن.</p><div className="report-presets" aria-label="بازه‌های آماده">{[7, 30, 90].map(value => <Button key={value} variant="outline" onClick={() => preset(value)}>{number(value)} روز اخیر</Button>)}</div>
-    <form className="report-range" onSubmit={event => { event.preventDefault(); if (days >= 1 && days <= 366) setRange({ ...draft }); }}><DatePicker label="از تاریخ" value={draft.from} max={draft.to} onChange={from => setDraft(old => ({ ...old, from }))}/><DatePicker label="تا تاریخ" value={draft.to} min={draft.from} onChange={to => setDraft(old => ({ ...old, to }))}/><Button type="submit" disabled={!Number.isFinite(days) || days < 1 || days > 366}>نمایش گزارش</Button></form>{days > 366 || days < 1 ? <p role="alert">بازه باید بین ۱ تا ۳۶۶ روز باشد.</p> : null}
+  const selectedPreset = [7, 30, 90].find(value => range.to === today() && range.from === addDays(range.to, 1 - value));
+  return <div className="business-report"><section className="provider-report-filters" aria-label="بازهٔ گزارش">
+    <p className="report-intro">نوبت‌ها، مراجعه‌ها و دریافتی ثبت‌شده را برای یک بازه مرور کن.</p>
+    <div className="report-presets" aria-label="بازه‌های آماده">{[7, 30, 90].map(value => <Button key={value} variant="outline" aria-pressed={selectedPreset === value} onClick={() => preset(value)}>{number(value)} روز اخیر</Button>)}</div>
+    <form className="report-range" onSubmit={event => { event.preventDefault(); if (days >= 1 && days <= 366) setRange({ ...draft }); }}><DatePicker label="از تاریخ" value={draft.from} max={draft.to} onChange={from => setDraft(old => ({ ...old, from }))}/><DatePicker label="تا تاریخ" value={draft.to} min={draft.from} onChange={to => setDraft(old => ({ ...old, to }))}/><Button type="submit" disabled={!Number.isFinite(days) || days < 1 || days > 366}>نمایش گزارش</Button></form>
+    {days > 366 || days < 1 ? <p role="alert">بازه باید بین ۱ تا ۳۶۶ روز باشد.</p> : null}
+  </section>
     <RequestState error={error} retry={() => void load()}/>{loading && !data ? <Skeleton label="در حال آماده‌کردن گزارش…"/> : null}
     {data ? <><div className="report-explanation"><h2>{dateLabel(data.from)} تا {dateLabel(data.to)}</h2><p>مبنای بازه، تاریخ شروع نوبت به وقت تهران است. وضعیت و مبالغ، آخرین اطلاعات ثبت‌شده تا ساعت {timeLabel(data.generated_at)} هستند؛ این گزارش جریان نقدی یا سود کسب‌وکار نیست.</p>{error ? <p role="status">اطلاعات نمایش‌داده‌شده تازه نشده است.</p> : null}<div className="report-presets"><Button variant="outline" disabled={loading} onClick={() => void load()}>تازه‌سازی گزارش</Button><Button variant="outline" disabled={loading} onClick={() => downloadReportCSV(data)}>دریافت CSV روزانه</Button></div><p className="field-note">فایل CSV فقط آمار روزانه و مبالغ به ریال دارد؛ نام، شماره و یادداشت مشتری‌ها در آن نیست.</p></div>
       <dl className="report-metrics"><Metric title="نوبت‌ها بدون لغوشده‌ها" value={number(data.summary.appointments)}/><Metric title="خدمت انجام‌شده" value={number(data.summary.completed)}/><Metric title="نوبت لغوشده" value={number(data.summary.cancelled)}/><Metric title="دریافتی خدمات انجام‌شده" value={money(data.summary.recorded_receipts_rial)}/><Metric title="دریافت آنلاین" value={money(data.summary.online_receipts_rial)}/><Metric title="دریافت حضوری ثبت‌شده" value={money(data.summary.offline_receipts_rial)}/><Metric title="ماندهٔ خدمات انجام‌شده" value={money(data.summary.completed_outstanding_rial)}/><Metric title="ارزش نوبت‌های لغونشده" value={money(data.summary.scheduled_value_rial)}/></dl>

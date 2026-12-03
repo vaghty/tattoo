@@ -1,37 +1,204 @@
 "use client";
-import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { Play, Camera, Scissors, Wallet, MessageSquare, Plus, CircleUserRound, Settings, Clock3, Grid3X3, ImagePlus, Share2, ChartNoAxesCombined, Gift, Users } from 'lucide-react';
-import { ProviderGate, type ProviderContext } from './shell';
-import type { MediaFeed, MediaItem } from '@/lib/api/contract';
-import { Button } from '@/components/ui/button';
-import { RequestState } from '@/components/ui/request-state';
-import dynamic from 'next/dynamic';
-import { LoadingPanel } from '@/components/ui/loading';
-import type { ProfileEdit } from './profile-editor';
-import { publicProfileURL } from '@/lib/public-site';
-const ShareKit = dynamic(() => import('./share-kit').then(m=>m.ShareKit), {ssr:false,loading:()=> <LoadingPanel label="در حال آماده‌کردن ابزار معرفی صفحه…"/>});
-const ProfileEditor = dynamic(() => import('./profile-editor').then(m => m.ProfileEditor), { ssr: false, loading: () => <LoadingPanel label="در حال باز کردن ویرایشگر…"/> });
-export function ProfileScreen(){return <ProviderGate title="صفحهٔ من" active="/provider/profile/">{ctx=><Profile ctx={ctx}/>}</ProviderGate>}
-function Profile({ctx}:{ctx:ProviderContext}){
- const [sharing,setSharing]=useState(false);
- const [feed,setFeed]=useState<MediaFeed|null>(null),[error,setError]=useState<Error|null>(null),[loading,setLoading]=useState(true),[tab,setTab]=useState<'post'|'story'>('post'),[editor,setEditor]=useState<ProfileEdit|null>(null),[notice,setNotice]=useState('');
- async function load(fresh=false){if(!ctx.workspace.id){setLoading(false);return}setLoading(true);setError(null);try{setFeed(await ctx.api.call<MediaFeed>('/v1/provider/content',{fresh}))}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{setLoading(false)}}
- useEffect(()=>{void load()},[]); // eslint-disable-line react-hooks/exhaustive-deps
- function start(kind:'post'|'story'|'avatar',item?:MediaItem){setEditor({kind,item:item??null});setError(null);setNotice('')}
- const avatar=feed?.avatar_media_id;
- if(!ctx.workspace.id)return <div className="empty-workspace"><CircleUserRound size={36}/><h2>اول آرایشگاهت را معرفی کن</h2><p>بعد عکس پروفایل، نمونه‌کار و استوری‌ها را اضافه کن.</p><Button asChild><Link href="/provider/setup/">تکمیل پروفایل</Link></Button></div>;
- return <>
-  <section className="social-profile"><div className="social-profile-top"><button className="social-avatar" onClick={()=>start('avatar')} aria-label="تغییر عکس پروفایل" disabled={!feed}>{avatar?<img src={`/v1/provider/media/${avatar}`} alt="عکس پروفایل آرایشگاه"/>:<span>{ctx.workspace.document.name.slice(0,1)||'و'}</span>}<Camera size={20}/></button><div className="social-identity"><h2>{ctx.workspace.document.name}</h2><p>{ctx.workspace.document.owner_name}</p><span className="profile-publish-status" data-published={ctx.workspace.published}>{ctx.workspace.published ? 'صفحه منتشر شده' : 'پیش‌نویس صفحه'}</span></div></div><div className="social-bio"><b>{ctx.workspace.document.neighborhood}</b><p>{ctx.workspace.document.address}</p></div><div className="profile-actions-real"><Button asChild variant="outline"><Link href="/provider/setup/">ویرایش صفحه</Link></Button><Button asChild variant="outline"><Link href="/provider/account/"><Settings size={17}/>حساب و تنظیمات</Link></Button>{ctx.workspace.published?<Button asChild variant="outline"><a href={publicProfileURL(ctx.workspace.username, ctx.workspace.public_url)}><Share2 size={17}/>صفحهٔ عمومی</a></Button>:null}</div>
-  <nav className="profile-management" aria-label="مدیریت صفحه"><Link href="/provider/services/"><Scissors/>خدمات و قیمت‌ها</Link><Link href="/provider/hours/"><Clock3/>ساعت کاری</Link><Link href="/provider/clients/"><Users/>مشتری‌ها</Link><Link href="/provider/reports/"><ChartNoAxesCombined/>گزارش کسب‌وکار</Link><Link href="/provider/money/"><Wallet/>کیف پول و برداشت</Link><Link href="/provider/offers/"><Gift/>پیشنهادها و تخفیف‌ها</Link><Link href="/provider/campaigns/"><MessageSquare/>پیامک به مشتریان</Link></nav></section>
 
-  {ctx.workspace.published?<><Button variant="outline" onClick={()=>setSharing(v=>!v)} aria-expanded={sharing}><Share2 size={17}/>لینک رزرو و ابزار معرفی صفحه</Button>{sharing?<ShareKit username={ctx.workspace.username} name={ctx.workspace.document.name} publicURL={ctx.workspace.public_url}/>:null}</>:null}
-  <RequestState error={error} retry={()=>void load(true)}/>{notice?<p role="status" className="autosave-toast">{notice}</p>:null}
-  <div className="portfolio-toolbar"><div className="portfolio-tabs" role="group" aria-label="نوع محتوا"><button aria-pressed={tab==='post'} onClick={()=>setTab('post')}><Grid3X3 size={18}/>نمونه‌کارها</button><button aria-pressed={tab==='story'} onClick={()=>setTab('story')}><CircleUserRound size={18}/>استوری‌ها</button></div><Button variant="outline" disabled={!feed} onClick={()=>start(tab)}><Plus size={18}/>{tab==='post'?'نمونه‌کار تازه':'استوری تازه'}</Button></div>
-  {loading&&!feed?<Skeleton label="در حال خواندن محتوا…" variant="grid"/>:null}
-  <div className="portfolio-grid">{feed?.items.filter(i=>i.kind===tab).map(i=><button key={i.id} className="portfolio-item" onClick={()=>start(i.kind,i)} aria-label={`ویرایش ${i.kind==='post'?'نمونه‌کار':'استوری'} ${i.caption||'بدون توضیح'}`}>{i.mime==='video/mp4'?<div className="portfolio-video"><Play size={24}/><span className="sr-only">ویدیو</span></div>:<img src={`/v1/provider/media/${i.media_id}`} alt={i.caption||'تصویر آرایشگاه'} loading="lazy" decoding="async"/>}{i.archived?<span>بایگانی</span>:i.expires_at&&Date.parse(i.expires_at)<Date.now()?<span>پایان‌یافته</span>:null}</button>)}</div>
-  {!loading&&!error&&feed&&!feed.items.some(i=>i.kind===tab)?<div className="empty-workspace"><ImagePlus size={36}/><h2>{tab==='post'?'نمونه‌کارت را نشان بده':'یک لحظه از روزت'}</h2><p>{tab==='post'?'یک عکس روشن و توضیح کوتاه برای معرفی کارت کافی است.':'استوری پس از ۲۴ ساعت از صفحهٔ عمومی کنار می‌رود.'}</p></div>:null}
-  {editor&&feed?<ProfileEditor key={editor.kind+':'+(editor.item?.id??'new')} api={ctx.api} feed={feed} edit={editor} onClose={refresh=>{setEditor(null);if(refresh)void load(true)}} onSaved={()=>{setEditor(null);setNotice('تغییرات ذخیره شد.');void load()}}/>:null}
- </>;
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { Camera, CircleUserRound, ExternalLink, Grid3X3, ImagePlus, MapPin, Pencil, Play, Plus, Share2, Store } from 'lucide-react';
+import type { MediaFeed, MediaItem } from '@/lib/api/contract';
+import { publicProfileURL } from '@/lib/public-site';
+import { Button } from '@/components/ui/button';
+import { LoadingPanel } from '@/components/ui/loading';
+import { RequestState } from '@/components/ui/request-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { ProfileEdit } from './profile-editor';
+import { ProviderGate, type ProviderContext } from './shell';
+import './provider-profile.css';
+
+const ShareKit = dynamic(() => import('./share-kit').then(module => module.ShareKit), {
+  ssr: false,
+  loading: () => <LoadingPanel label="در حال آماده‌کردن ابزار معرفی صفحه…"/>,
+});
+const ProfileEditor = dynamic(() => import('./profile-editor').then(module => module.ProfileEditor), {
+  ssr: false,
+  loading: () => <LoadingPanel label="در حال باز کردن ویرایشگر…"/>,
+});
+
+type ContentKind = 'post' | 'story';
+const contentTabs = [
+  { id: 'post', label: 'نمونه‌کارها', icon: Grid3X3 },
+  { id: 'story', label: 'استوری‌ها', icon: CircleUserRound },
+] as const;
+const mediaURL = (id: string) => '/v1/provider/media/' + encodeURIComponent(id);
+
+export function ProfileScreen() {
+  return <ProviderGate title="صفحهٔ من" active="/provider/profile/" ownHeading>
+    {ctx => <Profile key={ctx.workspace.id} ctx={ctx}/>}
+  </ProviderGate>;
+}
+
+function PortfolioItem({ item, onEdit }: { item: MediaItem; onEdit: (event: MouseEvent<HTMLButtonElement>) => void }) {
+  const [unavailable, setUnavailable] = useState(false);
+  const isVideo = item.mime === 'video/mp4';
+  const expired = item.expires_at && Date.parse(item.expires_at) < Date.now();
+  const badgeLabel = item.archived ? 'بایگانی' : expired ? 'پایان‌یافته' : '';
+  const statusID = useId();
+  return <button type="button" className="portfolio-item profile-media-item" onClick={onEdit}
+    aria-describedby={badgeLabel || isVideo ? statusID : undefined}
+    aria-label={`ویرایش ${item.kind === 'post' ? 'نمونه‌کار' : 'استوری'} ${item.caption || 'بدون توضیح'}`}>
+    {isVideo || unavailable
+      ? <div className="profile-media-fallback" aria-hidden="true">
+        {isVideo ? <Play size={24}/> : <ImagePlus size={24}/>}
+        <small>{isVideo ? 'ویدیو' : 'تصویر در دسترس نیست'}</small>
+      </div>
+      : <img src={mediaURL(item.media_id)} alt="" loading="lazy" decoding="async" onError={() => setUnavailable(true)}/>}
+    {badgeLabel ? <span className="profile-media-badge" aria-hidden="true">{badgeLabel}</span> : null}
+    {badgeLabel || isVideo ? <span className="sr-only" id={statusID}>{[isVideo ? 'ویدیو' : '', badgeLabel].filter(Boolean).join('، ')}</span> : null}
+  </button>;
+}
+
+function Profile({ ctx }: { ctx: ProviderContext }) {
+  const { api, workspace } = ctx;
+  const { document, id, published, username, public_url } = workspace;
+  const [sharing, setSharing] = useState(false);
+  const [feed, setFeed] = useState<MediaFeed | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [loading, setLoading] = useState(Boolean(id));
+  const [tab, setTab] = useState<ContentKind>('post');
+  const [editor, setEditor] = useState<ProfileEdit | null>(null);
+  const [notice, setNotice] = useState('');
+  const readVersion = useRef(0);
+  const editorTrigger = useRef<HTMLButtonElement | null>(null);
+  const newContent = useRef<HTMLButtonElement>(null);
+
+  const load = useCallback(async (fresh = false) => {
+    if (!id) return;
+    const version = ++readVersion.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api.call<MediaFeed>('/v1/provider/content', { fresh });
+      if (version === readVersion.current) setFeed(result);
+    } catch (reason) {
+      if (version === readVersion.current && !(reason instanceof Error && reason.name === 'AbortError')) {
+        setError(reason instanceof Error ? reason : new Error('دریافت محتوا ممکن نبود.'));
+      }
+    } finally {
+      if (version === readVersion.current) setLoading(false);
+    }
+  }, [api, id]);
+
+  useEffect(() => {
+    void load();
+    return () => { readVersion.current++; };
+  }, [load]);
+
+  function openEditor(trigger: HTMLButtonElement, kind: ProfileEdit['kind'], item: MediaItem | null = null) {
+    editorTrigger.current = trigger;
+    setEditor({ kind, item });
+    setNotice('');
+  }
+
+  function closeEditor(refresh = false) {
+    setEditor(null);
+    if (refresh) void load(true);
+  }
+
+  const avatar = feed?.avatar_media_id;
+  if (!id) {
+    return <section className="empty-workspace provider-profile-empty" aria-labelledby="provider-profile-title">
+      <CircleUserRound size={36} aria-hidden="true"/>
+      <h1 id="provider-profile-title">اول آرایشگاهت را معرفی کن</h1>
+      <p>بعد عکس پروفایل، نمونه‌کار و استوری‌ها را اضافه کن.</p>
+      <Button asChild><Link href="/provider/setup/">تکمیل پروفایل</Link></Button>
+    </section>;
+  }
+
+  const items = feed?.items.filter(item => item.kind === tab) ?? [];
+  const createLabel = tab === 'post' ? 'نمونه‌کار تازه' : 'استوری تازه';
+  return <div className="provider-profile-page">
+    <section className="provider-profile-card" aria-labelledby="provider-profile-title">
+      <div className="provider-profile-identity">
+        <button type="button" className="social-avatar provider-profile-avatar"
+          aria-label="تغییر عکس پروفایل" onClick={event => openEditor(event.currentTarget, 'avatar')} disabled={!feed}>
+          <span aria-hidden="true">{document.name.trim().slice(0, 1) || 'و'}</span>
+          {avatar ? <img key={avatar} src={mediaURL(avatar)} alt="" onError={event => { event.currentTarget.hidden = true; }}/> : null}
+          <Camera size={17} aria-hidden="true"/>
+        </button>
+        <div className="provider-profile-identity-copy">
+          <h1 id="provider-profile-title">{document.name}</h1>
+          {document.owner_name ? <p>{document.owner_name}</p> : null}
+          <span className="profile-publish-status" data-published={published}>{published ? 'صفحه منتشر شده' : 'پیش‌نویس صفحه'}</span>
+        </div>
+      </div>
+
+      {document.bio || document.neighborhood || document.address || published
+        ? <div className="provider-profile-details">
+          {document.bio ? <p className="provider-profile-bio">{document.bio}</p> : null}
+          {document.neighborhood || document.address ? <p className="provider-profile-location">
+            <MapPin size={16} aria-hidden="true"/>
+            <span>{[document.neighborhood, document.address].filter(Boolean).join('، ')}</span>
+          </p> : null}
+          {published ? <a className="provider-profile-public" href={publicProfileURL(username, public_url)}>
+            <ExternalLink size={16} aria-hidden="true"/><span>صفحهٔ عمومی</span>
+          </a> : null}
+        </div> : null}
+
+      <div className="provider-profile-actions">
+        <Button asChild variant="outline"><Link href="/provider/setup/"><Pencil size={16} aria-hidden="true"/>ویرایش صفحه</Link></Button>
+        {published ? <Button type="button" variant="outline" aria-expanded={sharing} aria-controls="provider-profile-share"
+          aria-label="لینک رزرو و ابزار معرفی صفحه" onClick={() => setSharing(value => !value)}>
+          <Share2 size={16} aria-hidden="true"/>اشتراک صفحه
+        </Button> : null}
+      </div>
+    </section>
+
+    {published ? <div hidden={!sharing} id="provider-profile-share" className="provider-profile-share">
+      {sharing ? <ShareKit username={username} name={document.name} publicURL={public_url}/> : null}
+    </div> : null}
+
+    <section className="provider-profile-portfolio" aria-label="ویترین محتوا">
+      <div className="provider-profile-toolbar">
+        <div className="provider-profile-tabs" role="group" aria-label="نوع محتوا">
+          {contentTabs.map(({ id: kind, label, icon: Icon }) =>
+            <button type="button" key={kind} aria-pressed={tab === kind} aria-controls="provider-profile-media"
+              onClick={() => { setTab(kind); setNotice(''); }}>
+              <Icon size={18} aria-hidden="true"/>{label}
+            </button>)}
+        </div>
+        <Button type="button" ref={newContent} variant="outline" disabled={!feed}
+          onClick={event => openEditor(event.currentTarget, tab)}>
+          <Plus size={17} aria-hidden="true"/>{createLabel}
+        </Button>
+      </div>
+
+      <RequestState error={error} retry={() => void load(true)}/>
+      {notice ? <p role="status" className="autosave-toast">{notice}</p> : null}
+
+      <div id="provider-profile-media" aria-busy={loading}>
+        {loading && !feed ? <Skeleton label="در حال خواندن محتوا…" variant="grid"/> : null}
+        {items.length > 0 ? <div className="portfolio-grid provider-profile-grid">
+          {items.map(item => <PortfolioItem key={item.id + ':' + item.media_id} item={item}
+            onEdit={event => openEditor(event.currentTarget, item.kind, item)}/>)}
+        </div> : null}
+        {!loading && !error && feed && items.length === 0
+          ? <div className="provider-profile-empty-content">
+            {tab === 'post' ? <ImagePlus size={32} aria-hidden="true"/> : <Store size={32} aria-hidden="true"/>}
+            <h2>{tab === 'post' ? 'نمونه‌کارت را نشان بده' : 'یک لحظه از روزت'}</h2>
+            <p>{tab === 'post' ? 'یک عکس روشن و توضیح کوتاه برای معرفی کارت کافی است.' : 'استوری پس از ۲۴ ساعت از صفحهٔ عمومی کنار می‌رود.'}</p>
+          </div> : null}
+      </div>
+    </section>
+
+    {editor && feed
+      ? <ProfileEditor key={editor.kind + ':' + (editor.item?.id ?? 'new')} api={api} feed={feed}
+        edit={editor} onClose={closeEditor} onSaved={() => {
+          closeEditor();
+          setNotice('تغییرات ذخیره شد.');
+          void load(true);
+        }} restoreFocus={() => {
+          const trigger = editorTrigger.current;
+          (trigger?.isConnected ? trigger : newContent.current)?.focus({ preventScroll: true });
+        }}/>
+      : null}
+  </div>;
 }

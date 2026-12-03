@@ -179,10 +179,15 @@ function Home({ ctx }: { ctx: ProviderContext }) {
         </div>
         {next ? <>
           <div className="dh-next-main">
-            <div>
-              <h2 id="next-heading">{next.client_name}</h2>
-              <p>{next.service_name}</p>
-              <small>{duration(Math.round((Date.parse(next.ends_at) - Date.parse(next.starts_at)) / 60000))}{next.payment_mode === 'mock' ? ' · پرداخت آزمایشی' : ''}</small>
+            <div className="dh-next-identity">
+              <span className="dh-next-avatar" aria-hidden="true">
+                {Array.from(next.client_name.trim())[0] || <CalendarCheck size={18}/>}
+              </span>
+              <div className="dh-next-person">
+                <h2 id="next-heading">{next.client_name}</h2>
+                <p>{next.service_name}</p>
+                <small>{duration(Math.round((Date.parse(next.ends_at) - Date.parse(next.starts_at)) / 60000))}{next.payment_mode === 'mock' ? ' · پرداخت آزمایشی' : ''}</small>
+              </div>
             </div>
             <div className="dh-next-time">
               <time dateTime={next.starts_at}>{timeLabel(next.starts_at)}</time>
@@ -190,7 +195,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
             </div>
           </div>
           <div className="dh-next-actions">
-            <Button asChild className="dh-next-action"><Link href={calendarHref(date, next.id)}>{next.status === 'in_progress' ? 'پایان خدمت و ثبت دریافت' : 'مشاهده و شروع خدمت'}<ArrowLeft aria-hidden="true"/></Link></Button>
+            <Button asChild variant="outline" className="dh-next-action"><Link href={calendarHref(date, next.id)}>{next.status === 'in_progress' ? 'پایان خدمت و ثبت دریافت' : 'مشاهده و شروع خدمت'}<ArrowLeft aria-hidden="true"/></Link></Button>
           </div>
         </> : <div className="dh-next-main dh-next-empty">
           <div>
@@ -200,24 +205,20 @@ function Home({ ctx }: { ctx: ProviderContext }) {
         </div>}
       </section>
 
-      <section className="dh-overview" aria-label="خلاصهٔ امروز">
-        {([
-          [data.summary.total, 'نوبت امروز', CalendarDays, 'total'],
-          [data.summary.remaining, 'باقی‌مانده', Clock3, 'remaining'],
-          [data.summary.completed, 'انجام شده', CalendarCheck, 'completed'],
-          [data.summary.cancelled, 'لغو شده', CalendarX, 'cancelled'],
-        ] as const).map(([value, label, Icon, tone]) => <div key={tone} className={`dh-kpi dh-kpi-${tone}`}>
-          <span className="dh-kpi-icon"><Icon size={20} aria-hidden="true"/></span>
-          <div><strong>{number(value)}</strong><span>{label}</span></div>
-        </div>)}
-      </section>
-
       <div className="dh-columns">
-        <div className="dh-main-column">
-          <TodayAgenda date={date} appointments={appointments} active={active}/>
-          <WeekPerformance week={data.week}/>
-        </div>
+        <TodayAgenda date={date} appointments={appointments} active={active}/>
         <div className="dh-side-column">
+          <section className="dh-overview" aria-label="خلاصهٔ امروز">
+            {([
+              [data.summary.total, 'نوبت امروز', CalendarDays, 'total'],
+              [data.summary.remaining, 'باقی‌مانده', Clock3, 'remaining'],
+              [data.summary.completed, 'انجام شده', CalendarCheck, 'completed'],
+              [data.summary.cancelled, 'لغو شده', CalendarX, 'cancelled'],
+            ] as const).map(([value, label, Icon, tone]) => <div key={tone} className={`dh-kpi dh-kpi-${tone}`}>
+              <span className="dh-kpi-icon"><Icon size={16} aria-hidden="true"/></span>
+              <div><strong>{number(value)}</strong><span>{label}</span></div>
+            </div>)}
+          </section>
           <section className="dh-panel dh-money" aria-labelledby="money-heading">
             <div className="dh-section-heading"><h2 id="money-heading"><Wallet size={19} aria-hidden="true"/>دریافتی ثبت‌شدهٔ امروز</h2></div>
             <p className="dh-money-amount"><bdi className="dh-money-value">{toman(data.stats.income_rial)}</bdi><span>تومان</span></p>
@@ -259,6 +260,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
             </div> : <Link className="dh-section-link" href={newWorkspaceHref}>تکمیل و انتشار صفحه<ArrowLeft size={16} aria-hidden="true"/></Link>}
             {shareStatus && <p role="status" className="dh-caption">{shareStatus}</p>}
           </section>
+          <WeekPerformance week={data.week}/>
         </div>
       </div>
     </>}

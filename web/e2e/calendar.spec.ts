@@ -195,6 +195,19 @@ test.describe('touch calendar',()=>{
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await expect(page.locator('.schedule-drag-preview')).toHaveCount(0);expect(writes).toHaveLength(0);
   await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(before);
+  // Chromium keeps fling momentum after touchEnd. Wait for the first gesture
+  // to settle before repositioning: otherwise the second touch may stop the
+  // fling instead of reaching the real drag handle.
+  await expect.poll(() => scroll.evaluate(async el => {
+   let previous = el.scrollTop;
+   for (let frame = 0; frame < 8; frame++) {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const current = el.scrollTop;
+    if (Math.abs(current - previous) > 0.5) return false;
+    previous = current;
+   }
+   return true;
+  })).toBe(true);
   await scroll.evaluate(el=>{el.scrollTop=600});
   await appointment.scrollIntoViewIfNeeded();
   const a=(await appointment.locator('.schedule-drag-handle').boundingBox())!,column=(await page.locator('.schedule-column').boundingBox())!;

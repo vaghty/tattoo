@@ -30,6 +30,11 @@ test('anonymous entry never paints protected navigation while identity is pendin
   await expect(page.locator('.provider-shell')).toHaveCount(0);
 });
 
+async function chooseManagement(page: import('@playwright/test').Page, label: string) {
+  await page.getByRole('button', { name: 'تنظیمات و مدیریت' }).click();
+  await page.getByRole('navigation', { name: 'مدیریت کسب‌وکار' }).getByRole('link', { name: label, exact: true }).click();
+}
+
 test('single-click navigation reuses session and workspace across provider routes', async ({ page }) => {
   const calls: string[] = [];
   await page.route('**/v1/**', route => {
@@ -42,14 +47,14 @@ test('single-click navigation reuses session and workspace across provider route
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/provider/services/');
-  await expect(page.getByRole('heading', { name: 'هر خدمت، قیمت و زمان روشن' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'خدمات و قیمت‌ها', exact: true })).toBeVisible();
   await page.evaluate(() => { (window as Window & { navigationSentinel?: boolean }).navigationSentinel = true; });
   await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
-  await page.locator('.profile-management').getByRole('link', { name: 'ساعت کاری', exact: true }).click();
+  await chooseManagement(page, 'ساعت کاری');
   await expect(page.locator('.weekly-editor')).toBeVisible();
   await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
-  await page.locator('.profile-management').getByRole('link', { name: 'خدمات و قیمت‌ها', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'هر خدمت، قیمت و زمان روشن' })).toBeVisible();
+  await chooseManagement(page, 'خدمات');
+  await expect(page.getByRole('heading', { name: 'خدمات و قیمت‌ها', exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { navigationSentinel?: boolean }).navigationSentinel)).toBe(true);
   expect(calls.filter(p => p === '/v1/provider/profile')).toHaveLength(1);
   expect(calls.filter(p => p === '/v1/provider/workspace')).toHaveLength(1);
@@ -114,7 +119,7 @@ test('saved workspace is shared across navigation without replaying stale cached
   await page.getByRole('button', { name: 'ادامه', exact: true }).click();
   await expect(page.locator('.autosave-toast')).toBeVisible();
   await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
-  await expect(page.locator('.social-identity')).toContainText('نام تازه');
+  await expect(page.getByRole('heading', { name: 'نام تازه', exact: true })).toBeVisible();
 });
 
 test('customer session broadcasts do not reset the provider; provider expiry clears it', async ({ page }) => {
@@ -123,7 +128,7 @@ test('customer session broadcasts do not reset the provider; provider expiry cle
   await expect(page.locator('.workspace-editor')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('barbers-session', { detail: { realm: 'customer' } })));
   await page.getByRole('link', { name: 'صفحهٔ من', exact: true }).click();
-  await page.locator('.profile-management').getByRole('link', { name: 'ساعت کاری', exact: true }).click();
+  await chooseManagement(page, 'ساعت کاری');
   await expect(page.locator('.weekly-editor')).toBeVisible();
   expect(fixture.calls.filter(path => path === '/v1/provider/profile')).toHaveLength(1);
   fixture.expire();

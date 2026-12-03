@@ -1,5 +1,13 @@
 import type { Appointment, CalendarDay, ShopDocument } from '../../lib/api/contract.ts';
 export type CalendarView = 'day' | 'week' | 'month';
+export const appointmentStatusLabels: Record<Appointment['status'], string> = {
+ confirmed: 'پیش رو',
+ in_progress: 'در حال انجام',
+ completed: 'انجام شده',
+ cancelled: 'لغو شده',
+ held: 'در انتظار تأیید',
+ pending: 'در انتظار پرداخت',
+};
 export type Selection = { date: string; start: string; end: string };
 export const minute = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
 export const clock = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;

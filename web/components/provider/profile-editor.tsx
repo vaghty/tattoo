@@ -15,9 +15,9 @@ export type ProfileEdit = { kind: 'post' | 'story' | 'avatar'; item: MediaItem |
 
 // Keep the upload and exact-command recovery state mounted until the dialog can
 // safely close. None of this editor is needed to read the provider's portfolio.
-export function ProfileEditor({ api, feed, edit, onClose, onSaved }: {
+export function ProfileEditor({ api, feed, edit, onClose, onSaved, restoreFocus }: {
  api: ProviderContext['api']; feed: MediaFeed; edit: ProfileEdit;
- onClose: (refresh?: boolean) => void; onSaved: () => void;
+ onClose: (refresh?: boolean) => void; onSaved: () => void; restoreFocus: () => void;
 }) {
  const field=useRef<HTMLTextAreaElement>(null),fileField=useRef<HTMLInputElement>(null);
  const editor=edit.kind,item=edit.item;
@@ -60,7 +60,10 @@ export function ProfileEditor({ api, feed, edit, onClose, onSaved }: {
    else onClose();
   }
  }}>
-  <DialogContent className="workspace-dialog">
+  <DialogContent className="workspace-dialog" onCloseAutoFocus={event => {
+   event.preventDefault();
+   restoreFocus();
+  }}>
    <DialogTitle className="dialog-title">{editor==='avatar'?'عکس پروفایل':item?'ویرایش محتوا':editor==='story'?'استوری تازه':'نمونه‌کار تازه'}</DialogTitle>
    <DialogDescription>{allowVideo ? 'عکس JPEG یا PNG، یا ویدیوی MP4 با کدک H.264 تا ۶۰ ثانیه. حداکثر حجم ۵ مگابایت.' : 'عکس JPEG یا PNG تا ۵ مگابایت.'}</DialogDescription>
    <div className={error||cmd.error?"autosave-toast autosave-error":undefined}><RequestState error={error??cmd.error}/></div>

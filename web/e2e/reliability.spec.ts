@@ -57,13 +57,14 @@ test('client read failure has recovery and does not pretend the list is empty',a
  await expect(page.getByRole('heading',{name:'مشتری فعالی در فهرست نیست'})).toBeVisible();
 });
 
-test('profile menu opens on the first click and closes with Escape',async({page})=>{
+test('workspace settings opens on the first click and closes with Escape',async({page})=>{
  await fixture(page);await page.goto('/provider/clients/');
- const trigger=page.locator('.profile-trigger');await trigger.click();
- await expect(page.getByRole('navigation',{name:'حساب کاربری'})).toBeVisible();
+ const trigger=page.getByRole('button',{name:'تنظیمات و مدیریت'});await trigger.click();
+ const settings=page.getByRole('dialog',{name:'تنظیمات و مدیریت'});
+ await expect(settings.getByRole('navigation',{name:'حساب و صفحه'})).toBeVisible();
  await expect(trigger).toHaveAttribute('aria-expanded','true');
  await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
- await expect(page.getByRole('navigation',{name:'حساب کاربری'})).toHaveCount(0);
+ await expect(settings).toHaveCount(0);
 });
 
 test('a reachable site works when the phone reports offline', async ({page}) => {

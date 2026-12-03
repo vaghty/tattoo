@@ -35,7 +35,7 @@ function ProfileImage({ id, alt, eager = false, onReady }: { id: string; alt: st
 export function PublicBusiness() {
   const search = useSearchParams(), id = search.get('id') ?? '';
   const [api] = useState(createClient), read = useRef<AbortController | null>(null), loadedPath = useRef('');
-  const actions = useRef<HTMLDivElement>(null), sections = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null), actions = useRef<HTMLDivElement>(null), sections = useRef<HTMLDivElement>(null);
   const [offerPrices,setOfferPrices]=useState<OfferPrices>({});
   const [shop, setShop] = useState<Workspace | null>(null), [feed, setFeed] = useState<MediaFeed | null>(null);
   const [error, setError] = useState<Error | null>(null), [mediaError, setMediaError] = useState<Error | null>(null);
@@ -101,9 +101,23 @@ export function PublicBusiness() {
   useEffect(() => { return () => { read.current?.abort(); loadedPath.current = ''; api.dispose(); }; }, [api]);
   useEffect(() => { const update = () => {const next=tabFromHash();setTab(next);if(next==='calendar')setCalendarVisited(true);}; update(); window.addEventListener('hashchange', update); window.addEventListener('popstate', update); return () => {window.removeEventListener('hashchange', update); window.removeEventListener('popstate', update);}; }, []);
   useEffect(() => {
-    if (!actions.current || typeof IntersectionObserver !== 'function') return;
-    const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 64)), {rootMargin: '-64px 0px 0px 0px'});
-    observer.observe(actions.current); return () => observer.disconnect();
+    const target = actions.current;
+    const topBar = header.current;
+    if (!target || !topBar || typeof IntersectionObserver !== 'function') return;
+    let observer: IntersectionObserver | undefined;
+    function observe() {
+      if (!target || !topBar) return;
+      observer?.disconnect();
+      const top = Math.ceil(topBar.getBoundingClientRect().height);
+      observer = new IntersectionObserver(([entry]) => {
+        setSticky(!entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? top));
+      }, { rootMargin: `-${top}px 0px 0px 0px` });
+      observer.observe(target);
+    }
+    observe();
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(observe) : undefined;
+    resize?.observe(topBar);
+    return () => { resize?.disconnect(); observer?.disconnect(); };
   }, [shop]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 5000); return () => clearTimeout(timer); }, [notice]);
   useEffect(() => { setPaused(false); setHolding(false); swipe.current=null; setImageAttempt(0); setMediaReady(false); remaining.current = 6000; }, [selected?.id]);
@@ -161,7 +175,7 @@ export function PublicBusiness() {
   }
 
   return <div className="business-page">
-    <header className="business-header"><div className="business-header-inner">
+    <header className="business-header" ref={header}><div className="business-header-inner">
       <a href={siteReady ? platformURL('/discover/') : '/discover/'} className="business-back" aria-label="بازگشت به کسب‌وکارها">
         <ArrowRight size={20} aria-hidden="true"/><span>کسب‌وکارها</span>
       </a>
@@ -204,7 +218,13 @@ export function PublicBusiness() {
             </div> : null}
           </div>
           <div className="business-booking-panel">
-            <div className="business-counts">
+            <div className="business-actions" ref={actions}>
+              {canBook ? <>
+                <Button asChild><a href={bookingHref}>رزرو نوبت<ChevronLeft size={18} aria-hidden="true"/></a></Button>
+                <Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18} aria-hidden="true"/>وقت‌های آزاد</Button>
+              </> : <p className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</p>}
+            </div>
+            <div className="business-counts" role="group" aria-label="خلاصهٔ صفحه">
               <button onClick={() => changeTab('posts', true)}>
                 <Grid3X3 size={17} aria-hidden="true"/><strong>{feed ? posts.length.toLocaleString('fa-IR') : '—'}</strong><span>نمونه‌کار</span>
               </button>
@@ -212,18 +232,12 @@ export function PublicBusiness() {
                 <Scissors size={17} aria-hidden="true"/><strong>{services.length.toLocaleString('fa-IR')}</strong><span>خدمت</span>
               </button>
             </div>
-            <div className="business-actions" ref={actions}>
-              {canBook ? <>
-                <Button asChild><a href={bookingHref}>رزرو نوبت<ChevronLeft size={18} aria-hidden="true"/></a></Button>
-                <Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18} aria-hidden="true"/>وقت‌های آزاد</Button>
-              </> : <p className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</p>}
-            </div>
           </div>
         </section>
         {shop.username?<BusinessOffers username={shop.username} services={services} onPrices={setOfferPrices}/>:null}
         {stories.length ? <section className="business-stories" aria-label="استوری‌ها">{stories.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)}><span className="business-story-ring">{item.mime === 'video/mp4' ? <span className="business-video-thumbnail"><Play size={22}/><span className="sr-only">ویدیو</span></span> : <ProfileImage id={item.media_id} alt=""/>}</span><span>{item.caption || 'استوری ' + (index + 1).toLocaleString('fa-IR')}</span></button>)}</section> : null}
         <div className="business-sections" ref={sections}>
-          <div className="business-tabs" role="tablist" aria-label="بخش‌های صفحه">{tabs.map(({ id, label, Icon }, index) => <button key={id} id={'business-tab-' + id} role="tab" aria-selected={tab === id} aria-controls={'business-panel-' + id} tabIndex={tab === id ? 0 : -1} onClick={() => changeTab(id)} onKeyDown={event => tabKey(event, index)}><Icon size={20}/><span>{label}</span></button>)}</div>
+          <div className="business-tabs" role="tablist" aria-label="بخش‌های صفحه">{tabs.map(({ id, label, Icon }, index) => <button key={id} id={'business-tab-' + id} role="tab" aria-selected={tab === id} aria-controls={'business-panel-' + id} tabIndex={tab === id ? 0 : -1} onClick={() => changeTab(id)} onKeyDown={event => tabKey(event, index)}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>)}</div>
           {tabs.map(panel => <Activity key={panel.id} mode={tab === panel.id ? 'visible' : 'hidden'}><section className={'business-panel business-panel-' + panel.id} id={'business-panel-' + panel.id} role="tabpanel" aria-labelledby={'business-tab-' + panel.id} tabIndex={0}>
             {panel.id === 'posts' ? mediaError ? <div className="business-panel-inset"><RequestState error={mediaError} retry={() => void loadMedia(shop)}/></div> : mediaLoading && !feed ? <Skeleton variant="grid" label="در حال خواندن نمونه‌کارها…"/> : posts.length ? <div className="business-gallery">{posts.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)} aria-label={item.caption || 'دیدن نمونه‌کار ' + (index + 1).toLocaleString('fa-IR')}>{item.mime === 'video/mp4' ? <span className="business-video-thumbnail"><Play size={26}/><span>ویدیو</span></span> : <ProfileImage id={item.media_id} alt={item.caption || 'نمونه‌کار کسب‌وکار'} eager={index < 3}/>}<span className="business-post-caption"><Grid3X3 size={16}/><span>{item.caption || 'دیدن نمونه‌کار'}</span></span></button>)}</div> : <div className="business-empty"><Grid3X3 size={34}/><h2>هنوز نمونه‌کاری منتشر نشده</h2><p>تا آن موقع، خدمات و زمان‌های آزاد را ببین.</p><Button variant="outline" onClick={() => changeTab('services')}>دیدن خدمات</Button></div> : null}
             {panel.id === 'services' ? <div className="business-panel-inset">

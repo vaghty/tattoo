@@ -1,0 +1,86 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { Appointment } from '../lib/api/contract';
+import { premiumFixture } from './helpers/premium-fixture';
+import { addDays } from '../components/calendar/model';
+import { dateLabel, today } from '../lib/format';
+
+const date = addDays(today(), 2);
+
+function appointment(id: string, name: string, start: string, end: string, status: Appointment['status']): Appointment {
+  return {
+    id, client_id: id, client_name: name, service_id: 'hair',
+    service_name: 'کوتاهی مو', price_rial: '3000000', version: 1,
+    starts_at: date + 'T' + start + ':00+03:30', ends_at: date + 'T' + end + ':00+03:30', status,
+  };
+}
+
+async function setupCalendar(page: Page) {
+  await premiumFixture(page);
+  await page.route('**/v1/provider/calendar/range?*', route => {
+    const url = new URL(route.request().url());
+    const from = url.searchParams.get('from')!;
+    const to = url.searchParams.get('to')!;
+    const days = [];
+    for (let day = from; day <= to; day = addDays(day, 1)) {
+      days.push({
+        date: day,
+        spans: [{ start: '08:00', end: '10:00', state: 'free' }],
+        appointments: day === date ? [
+          appointment('apt_latest', 'مهسا احمدی', '11:00', '11:30', 'pending'),
+          appointment('apt_cancelled', 'این نام لغو شده', '09:30', '10:00', 'cancelled'),
+          appointment('apt_earliest', 'علی رضایی', '10:00', '10:30', 'confirmed'),
+        ] : [],
+      });
+    }
+    return route.fulfill({ json: { days } });
+  });
+}
+
+for (const width of [320, 768]) {
+  test(`calendar agenda at ${width}px preserves date, accessible actions and the time grid`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light', reducedMotion: 'reduce' });
+    await setupCalendar(page);
+    await page.goto('/provider/calendar/?date=' + date);
+    const tools = page.locator('.calendar-workspace-actions');
+    await expect(tools.getByRole('link', { name: 'تاریخچهٔ نوبت‌ها' })).toHaveAttribute('href', '/provider/calendar/history/');
+    await expect(tools.getByRole('link', { name: 'ویرایش ساعت کاری' })).toHaveAttribute('href', '/provider/hours/');
+    await expect(tools.getByRole('button', { name: 'نوبت دستی' })).toBeEnabled();
+
+    const modes = page.getByRole('group', { name: 'نمای تقویم' });
+    await modes.getByRole('button', { name: 'فهرست' }).click();
+    await expect(modes.getByRole('button', { name: 'فهرست' })).toHaveAttribute('aria-pressed', 'true');
+    const agenda = page.getByRole('region', { name: 'برنامهٔ روز' });
+    await expect(agenda).toContainText(dateLabel(date));
+    const rows = agenda.getByRole('button');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText('علی رضایی');
+    await expect(rows.last()).toContainText('در انتظار پرداخت');
+    await expect(agenda).not.toContainText('این نام لغو شده');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await rows.first().focus();
+    await rows.first().press('Enter');
+    await expect(page.getByRole('dialog')).toContainText('علی رضایی');
+    await page.keyboard.press('Escape');
+    await expect(rows.first()).toBeFocused();
+    await page.getByRole('button', { name: 'بازهٔ بعدی' }).click();
+    await expect(agenda).toContainText(dateLabel(addDays(date, 1)));
+    await expect(agenda.getByText('برای این روز نوبتی ثبت نشده.')).toBeVisible();
+    await agenda.getByRole('button', { name: 'دیدن جدول ساعت‌ها' }).click();
+    await expect(modes.getByRole('button', { name: 'روز' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.schedule-column')).toHaveAttribute('data-date', addDays(date, 1));
+  });
+}
+
+test('calendar keeps an actionable retry when a day fails to load', async ({ page }) => {
+  await setupCalendar(page);
+  await page.route(url => url.pathname === '/v1/provider/calendar/range' && url.searchParams.get('from') === date && url.searchParams.get('to') === date, route =>
+    route.fulfill({ status: 503, json: { code: 'calendar.unavailable', message: 'خواندن روز ممکن نشد.', request_id: 'agenda-fixture' } }), { times: 1 });
+  await page.goto('/provider/calendar/?date=' + date);
+  const retry = page.getByRole('alert').filter({ hasText: 'خواندن روز ممکن نشد.' });
+  await expect(retry).toBeVisible();
+  await page.getByRole('button', { name: 'فهرست', exact: true }).click();
+  await retry.getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'برنامهٔ روز' })).toContainText('علی رضایی');
+  await expect(retry).toHaveCount(0);
+});

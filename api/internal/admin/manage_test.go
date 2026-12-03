@@ -95,11 +95,23 @@ func TestManagementEnrollmentPasswordAndAgentIsolation(t *testing.T) {
 	if e != nil || walletID <= 0 {
 		t.Fatal("agent wallet", walletID, e)
 	}
-	if _, e = s.CreateAgentReferral(ctx, ap, identity.NewID("cmd"), "test", "agent-test"); e != nil {
+	referralKey := identity.NewID("cmd")
+	res, e = s.CreateAgentReferral(ctx, ap, referralKey, "test", " AGENT-Test ")
+	if e != nil {
 		t.Fatal("agent referral", e)
 	}
+	const checkoutURL = "https://vaghty.com/pricing/?ref=agent-test"
+	var referral map[string]string
+	if e = json.Unmarshal(res.Body, &referral); e != nil || referral["code"] != "agent-test" || referral["url"] != checkoutURL {
+		t.Fatal("created referral does not point to Pro checkout", referral, e)
+	}
+	replay, err := s.CreateAgentReferral(ctx, ap, referralKey, "test", "agent-test")
+	var replayed map[string]string
+	if err != nil || replay.Status != res.Status || json.Unmarshal(replay.Body, &replayed) != nil || replayed["code"] != referral["code"] || replayed["url"] != referral["url"] {
+		t.Fatal("idempotent normalized referral replay changed the receipt", replayed, err)
+	}
 	links, e := s.AgentReferrals(ctx, ap, "test")
-	if e != nil || len(links) != 1 {
+	if e != nil || len(links) != 1 || links[0]["url"] != checkoutURL || links[0]["active"] != true {
 		t.Fatal(links, e)
 	}
 	summary, e := s.AgentOverview(ctx, ap, "test")
@@ -146,6 +158,9 @@ func TestManagementEnrollmentPasswordAndAgentIsolation(t *testing.T) {
 	}
 	if _, e = s.AgentOverview(ctx, ap, "test"); !errors.Is(e, ErrSession) {
 		t.Fatal("suspended agent", e)
+	}
+	if _, e = s.CreateAgentReferral(ctx, ap, referralKey, "test", "agent-test"); !errors.Is(e, ErrSession) {
+		t.Fatal("suspended agent retrieved an old referral response", e)
 	}
 }
 func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {

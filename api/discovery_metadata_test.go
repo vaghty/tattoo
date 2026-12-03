@@ -56,12 +56,12 @@ func TestDiscoveryMetadataRobotsAndTenantAreHostScoped(t *testing.T) {
 	site.TenantOrigin = ""
 	site.ProfileURL = "https://vaghty.test/business/@legacy_name"
 	w = get("/sitemap.xml", site, "GET")
-	if w.Code != 307 || w.Header().Get("Location") != "https://vaghty.test/sitemap.xml" {
-		t.Fatal("legacy canonical", w.Code, w.Header())
+	if w.Code != 404 {
+		t.Fatal("unbranded sitemap", w.Code, w.Header())
 	}
 	w = get("/robots.txt", site, "GET")
-	if !strings.Contains(w.Body.String(), "Sitemap: https://vaghty.test/sitemap.xml") {
-		t.Fatal("legacy robots", w.Body.String())
+	if w.Body.String() != "User-agent: *\nDisallow: /\n" {
+		t.Fatal("unbranded robots", w.Body.String())
 	}
 	site.Published = false
 	if w = get("/sitemap.xml", site, "GET"); w.Code != 404 {
@@ -148,6 +148,11 @@ func TestDiscoverySitemapPublishedProfilesAndTenantCanonicals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if body := allProfiles(mux); !strings.Contains(body, "/business/@"+username) {
+		t.Fatal("Basic must remain in apex XML after tenant feature enablement", body)
+	}
+	now := time.Now()
+	tenantProGrant(t, ctx, db, id, now.Add(-time.Hour), now.Add(time.Hour))
 	// Canonical tenant URLs belong in that host's own sitemap, never mixed in apex XML.
 	if body := allProfiles(mux); strings.Contains(body, "/business/@"+username) || strings.Contains(body, username+".vaghty.test") {
 		t.Fatal("cross-host sitemap", body)

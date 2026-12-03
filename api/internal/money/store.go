@@ -21,9 +21,13 @@ const MaxAmount int64 = 10000000000
 const SMSPrice int64 = 10000
 
 type Store struct {
-	DB                                                                      *pgxpool.Pool
-	Gateway                                                                 Gateway
-	ProviderPhone                                                           func(context.Context, int64) (string, error)
+	DB                *pgxpool.Pool
+	Gateway           Gateway
+	ProviderPhone     func(context.Context, int64) (string, error)
+	ReadBuyerPhone    func([]byte) (string, error)
+	MatchesStaffPhone func(string, []byte) bool
+	ProSalesEnabled   bool
+
 	Origin                                                                  string
 	Key                                                                     []byte
 	PaymentsEnabled, RefundsEnabled, PayoutsEnabled, KYCEnabled, SMSEnabled bool
@@ -34,14 +38,15 @@ type Store struct {
 	workerWake                                                              chan struct{}
 }
 type Payment struct {
-	Simulated bool      `json:"simulated"`
-	ID        string    `json:"id"`
-	Purpose   string    `json:"purpose"`
-	Amount    string    `json:"amount_rial"`
-	State     string    `json:"state"`
-	Redirect  string    `json:"redirect_url"`
-	BookingID string    `json:"booking_id"`
-	CreatedAt time.Time `json:"created_at"`
+	Simulated           bool      `json:"simulated"`
+	ID                  string    `json:"id"`
+	Purpose             string    `json:"purpose"`
+	Amount              string    `json:"amount_rial"`
+	State               string    `json:"state"`
+	Redirect            string    `json:"redirect_url"`
+	BookingID           string    `json:"booking_id"`
+	SubscriptionOrderID string    `json:"subscription_order_id,omitempty"`
+	CreatedAt           time.Time `json:"created_at"`
 }
 type Entry struct {
 	ID        string    `json:"id"`

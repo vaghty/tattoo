@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"vaghty.com/barbers/internal/httpapi"
 	"vaghty.com/barbers/internal/identity"
@@ -22,6 +23,45 @@ import (
 	"vaghty.com/barbers/internal/sms"
 	"vaghty.com/barbers/migrations"
 )
+
+func tenantProGrant(t *testing.T, ctx context.Context, db *pgxpool.Pool, businessID string, start, end time.Time) string {
+	t.Helper()
+	id := identity.NewID("grant")
+	_, err := db.Exec(ctx, `INSERT INTO subscription_grants(id,business_id,source_kind,source_reference,policy_version,state,starts_at,ends_at,anchor_at,reason,recorded_by)
+		VALUES($1,$2,'manual',$1,'admin-pro-grant-v1','active',$3,$4,$3,'Vaghty isolated tenant test','fixture:tenant')`, id, businessID, start, end)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func verifyTenantEntitlementRLS(t *testing.T, ctx context.Context, db *pgxpool.Pool, pro, basic string) {
+	t.Helper()
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	role := pgx.Identifier{identity.NewID("tenant_reader")}.Sanitize()
+	for _, query := range []string{
+		"CREATE ROLE " + role + " NOLOGIN",
+		"GRANT SELECT ON businesses,subscription_grants,subscription_orders TO " + role,
+		"SET LOCAL ROLE " + role,
+	} {
+		if _, err := tx.Exec(ctx, query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var showsPro, showsBasic bool
+	if err := tx.QueryRow(ctx, `SELECT vaghty_pro_site_eligible($1),vaghty_pro_site_eligible($2)`, pro, basic).Scan(&showsPro, &showsBasic); err != nil || !showsPro || showsBasic {
+		t.Fatalf("restricted role eligibility: pro %t basic %t: %v", showsPro, showsBasic, err)
+	}
+	var grants, businesses int
+	if err := tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM subscription_grants WHERE business_id=$1),
+		(SELECT count(*) FROM businesses WHERE id=$1)`, pro).Scan(&grants, &businesses); err != nil || grants != 0 || businesses != 0 {
+		t.Fatalf("boolean check leaked its RLS context: %d grants %d businesses %v", grants, businesses, err)
+	}
+}
 
 func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
@@ -76,6 +116,11 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 		return b
 	}
 	a, b := create(ownerA, 0), create(ownerB, 2)
+	now := time.Now()
+	grant := tenantProGrant(t, ctx, db, a.id, now.Add(-time.Hour), now.Add(time.Hour))
+	tenantProGrant(t, ctx, db, b.id, now.Add(-2*time.Hour), now.Add(-time.Hour))
+	tenantProGrant(t, ctx, db, b.id, now.Add(time.Hour), now.Add(2*time.Hour))
+	verifyTenantEntitlementRLS(t, ctx, db, a.id, b.id)
 	config, err := publicsite.New("https://vaghty.test", "vaghty.test")
 	if err != nil {
 		t.Fatal(err)
@@ -111,6 +156,8 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 		code       int
 	}{
 		{host, "/", 200}, {"vaghty.test", "/business/@" + a.name, 200},
+		{"vaghty.test", "/business/@" + b.name, 200}, {"api.vaghty.test", "/v1/ready", 200},
+		{"api.vaghty.test", "/", 404}, {b.name + ".vaghty.test", "/v1/public/businesses/" + b.name, 404},
 		{host, "/provider/", 404}, {host, "/v1/provider/profile", 404},
 		{host, "/v1/public/businesses/" + b.name, 404}, {host, "/v1/public/content?id=" + b.id, 404},
 		{host, "/v1/public/business?id=" + b.id, 404}, {host, "/booking/?business=" + b.name, 404},
@@ -130,6 +177,23 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	w = request("GET", "vaghty.test", "/booking/?business="+a.name+"&services=s&date=2026-10-18&start=10%3A00&return=https://evil.test", "", "", nil)
 	if w.Code != 307 || !strings.HasPrefix(w.Header().Get("Location"), "https://"+host+"/booking/?") || strings.Contains(w.Header().Get("Location"), "evil") {
 		t.Fatal("new journey redirect", w.Code, w.Header())
+	}
+	w = request("GET", "vaghty.test", "/booking/?business="+b.name+"&services=s", "", "", nil)
+	if w.Code != 200 || w.Header().Get("Location") != "" {
+		t.Fatal("Basic journey did not stay on apex", w.Code, w.Header())
+	}
+	for host, owner := range map[string]struct {
+		who  identity.Session
+		want string
+	}{
+		a.name: {ownerA, "https://" + host + "/"},
+		b.name: {ownerB, "https://vaghty.test/business/@" + b.name},
+	} {
+		w = request("GET", "vaghty.test", "/v1/provider/workspace", "", "", &owner.who)
+		var out shop.Workspace
+		if err = json.Unmarshal(w.Body.Bytes(), &out); w.Code != 200 || err != nil || out.PublicURL != owner.want {
+			t.Fatalf("wrong provider link %s: %d %s %v", host, w.Code, out.PublicURL, err)
+		}
 	}
 	for _, origin := range []string{"https://" + b.name + ".vaghty.test", "https://vaghty.test", ""} {
 		w = request("POST", host, "/v1/customer/auth/otp/request", origin, `{"phone":"09120000000"}`, nil)
@@ -162,6 +226,25 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	}
 	if w = request("GET", host, "/booking/?id="+a.booking, "", "", nil); w.Code != 200 {
 		t.Fatal("rename stranded old receipt", w.Code)
+	}
+	if _, err = db.Exec(ctx, `UPDATE subscription_grants SET state='revoked', reversal_reference=$2, reversal_reason='Tenant test revocation' WHERE id=$1`, grant, identity.NewID("fixture_revocation")); err != nil {
+		t.Fatal(err)
+	}
+	w = request("GET", host, "/", "", "", nil)
+	if w.Code != 307 || w.Header().Get("Location") != "https://vaghty.test/business/@"+newName {
+		t.Fatal("lost brand should link to apex", w.Code, w.Header())
+	}
+	w = request("GET", host, "/booking/?business="+a.name+"&offer=offer_fixture&return=https://evil.test", "", "", nil)
+	if w.Code != 307 || w.Header().Get("Location") != "https://vaghty.test/booking/?business="+newName+"&offer=offer_fixture" {
+		t.Fatal("lapsed tenant incorrectly redirected booking", w.Code, w.Header())
+	}
+	for _, path := range []string{"/v1/public/businesses/" + newName, "/sitemap.xml"} {
+		if w = request("GET", host, path, "", "", nil); w.Code != 404 {
+			t.Fatal("lapsed tenant kept public path", path, w.Code)
+		}
+	}
+	if w = request("GET", host, "/booking/?id="+a.booking, "", "", nil); w.Code != 200 {
+		t.Fatal("revocation stranded receipt", w.Code)
 	}
 	if _, err = db.Exec(ctx, `UPDATE businesses SET published=false WHERE id=$1`, a.id); err != nil {
 		t.Fatal(err)

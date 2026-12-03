@@ -18,10 +18,14 @@ var (
 )
 
 // Store reads historical subscription orders, grants and catalogue facts.
-type Store struct{ DB *pgxpool.Pool }
+type Store struct {
+	DB                 *pgxpool.Pool
+	CheckoutConfigured bool
+}
 
 type OrderSummary struct {
 	ID                 string        `json:"id"`
+	PaymentID          string        `json:"payment_id,omitempty"`
 	Plan               Plan          `json:"plan"`
 	PaidMonths         int           `json:"paid_months"`
 	PriceRial          Rial          `json:"price_rial"`
@@ -43,8 +47,8 @@ type GrantSummary struct {
 }
 
 type OwnerStatus struct {
-	Plan            Plan          `json:"plan"`
-	ProUntil        *time.Time    `json:"pro_until"`
+	Plan            Plan           `json:"plan"`
+	ProUntil        *time.Time     `json:"pro_until"`
 	ServerNow       time.Time      `json:"server_now"`
 	BusinessID      string         `json:"business_id"`
 	Status          string         `json:"status"`
@@ -119,6 +123,27 @@ func readControls(ctx context.Context, tx pgx.Tx) (bool, string, string, PolicyG
 	return enabled, catalogue, policyVersion, policy, nil
 }
 
+// ProSalesOpenTx checks private intake controls without returning any policy
+// or financial data. The caller also checks local gateway configuration.
+func ProSalesOpenTx(ctx context.Context, tx pgx.Tx) (bool, error) {
+	enabled, catalogue, version, policy, err := readControls(ctx, tx)
+	return proSaleAllowed(enabled, catalogue, version, policy), err
+}
+
+func (s Store) ProSalesOpen(ctx context.Context) (open bool, err error) {
+	err = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+		var e error
+		open, e = ProSalesOpenTx(ctx, tx)
+		return e
+	})
+	return
+}
+
+func proSaleAllowed(enabled bool, catalogue, version string, policy PolicyGates) bool {
+	return enabled && catalogue == ProCatalogueVersion && version == ProPolicyVersion &&
+		policy.AdmitPurchase(true) == nil && policy.Commission && policy.VisualRelease
+}
+
 // EffectiveAt evaluates access at statement time under the caller's reviewed
 // transaction/RLS context. No anonymous policy exposes raw grants. A future
 // public-intake adapter must establish its own explicit evaluator role/context.
@@ -148,12 +173,17 @@ func (s Store) Owner(ctx context.Context, providerID int64) (OwnerStatus, error)
 			return err
 		}
 		out.Status, out.AdmissionReason = "inactive", "sales_disabled"
-		var policy PolicyGates
-		_, _, out.PolicyVersion, policy, err = readControls(ctx, tx)
+		enabled, catalogue, version, policy, err := readControls(ctx, tx)
 		if err != nil {
 			return err
 		}
+		out.PolicyVersion = version
 		out.PolicyPending = policy.Pending()
+		out.SalesEnabled = s.CheckoutConfigured && proSaleAllowed(enabled, catalogue, version, policy)
+		out.CheckoutEnabled = out.SalesEnabled
+		if out.CheckoutEnabled {
+			out.AdmissionReason = "ready"
+		}
 		// Include only future extensions connected to access effective now.
 		// A disconnected future grant does not imply uninterrupted access.
 		err = tx.QueryRow(ctx, `WITH RECURSIVE at AS MATERIALIZED(SELECT statement_timestamp() AS now), reachable(ends_at) AS (
@@ -163,11 +193,17 @@ func (s Store) Owner(ctx context.Context, providerID int64) (OwnerStatus, error)
 		if err != nil {
 			return err
 		}
-		err = tx.QueryRow(ctx, `SELECT max(g.ends_at) FROM subscription_grants g
+		err = tx.QueryRow(ctx, `WITH RECURSIVE pro AS MATERIALIZED(
+ SELECT g.starts_at,g.ends_at FROM subscription_grants g
  LEFT JOIN subscription_orders o ON o.id=g.source_order_id AND o.business_id=g.business_id
- WHERE g.business_id=$1 AND g.state='active' AND g.starts_at<=$2 AND g.ends_at>$2
+ WHERE g.business_id=$1 AND g.state='active' AND g.ends_at>$2
  AND ((g.source_kind='manual' AND g.policy_version='admin-pro-grant-v1') OR
- (g.source_kind='paid' AND o.state='paid' AND o.offer_snapshot->>'plan'='pro'))`, out.BusinessID, out.ServerNow).Scan(&out.ProUntil)
+ (g.source_kind='paid' AND o.state='paid' AND o.offer_snapshot->>'plan'='pro'))),
+ reachable(ends_at) AS (
+  SELECT ends_at FROM pro WHERE starts_at<=$2
+  UNION SELECT p.ends_at FROM pro p JOIN reachable r ON p.starts_at<=r.ends_at AND p.ends_at>r.ends_at
+ )
+ SELECT max(ends_at) FROM reachable`, out.BusinessID, out.ServerNow).Scan(&out.ProUntil)
 		if err != nil {
 			return err
 		}
@@ -178,14 +214,14 @@ func (s Store) Owner(ctx context.Context, providerID int64) (OwnerStatus, error)
 		if out.Effective {
 			out.Status = "active"
 		}
-		rows, err := tx.Query(ctx, `SELECT id,offer_snapshot->>'plan',(offer_snapshot->>'paid_months')::integer,price_rial,granted_bonus_months,state,version,created_at FROM subscription_orders WHERE provider_id=$1 AND business_id=$2 ORDER BY created_at DESC,id DESC LIMIT 25`, providerID, out.BusinessID)
+		rows, err := tx.Query(ctx, `SELECT id,COALESCE(payment_id,''),offer_snapshot->>'plan',(offer_snapshot->>'paid_months')::integer,price_rial,granted_bonus_months,state,version,created_at FROM subscription_orders WHERE provider_id=$1 AND business_id=$2 ORDER BY created_at DESC,id DESC LIMIT 25`, providerID, out.BusinessID)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var order OrderSummary
 			var price int64
-			if err = rows.Scan(&order.ID, &order.Plan, &order.PaidMonths, &price, &order.GrantedBonusMonths, &order.State, &order.Version, &order.CreatedAt); err != nil {
+			if err = rows.Scan(&order.ID, &order.PaymentID, &order.Plan, &order.PaidMonths, &price, &order.GrantedBonusMonths, &order.State, &order.Version, &order.CreatedAt); err != nil {
 				rows.Close()
 				return err
 			}

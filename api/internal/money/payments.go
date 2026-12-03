@@ -106,7 +106,9 @@ func (s *Store) SchedulePaymentVerification(ctx context.Context, id string) erro
 func (s *Store) Payment(ctx context.Context, realm string, actor int64, id string) (Payment, error) {
 	var p Payment
 	var token string
-	e := s.DB.QueryRow(ctx, `SELECT id,purpose,amount::text,state,COALESCE(booking_id,''),COALESCE(token,''),created_at FROM money_payments WHERE id=$1 AND realm=$2 AND actor_id=$3`, id, realm, actor).Scan(&p.ID, &p.Purpose, &p.Amount, &p.State, &p.BookingID, &token, &p.CreatedAt)
+	e := s.DB.QueryRow(ctx, `SELECT p.id,p.purpose,p.amount::text,p.state,COALESCE(p.booking_id,''),COALESCE(p.token,''),p.created_at,COALESCE(o.id,'')
+ FROM money_payments p LEFT JOIN subscription_orders o ON p.purpose='subscription' AND o.payment_id=p.id AND o.provider_id=p.actor_id
+ WHERE p.id=$1 AND p.realm=$2 AND p.actor_id=$3`, id, realm, actor).Scan(&p.ID, &p.Purpose, &p.Amount, &p.State, &p.BookingID, &token, &p.CreatedAt, &p.SubscriptionOrderID)
 	if e == pgx.ErrNoRows {
 		return p, ErrMissing
 	}

@@ -33,6 +33,12 @@ func (a Auth) SiteBoundary(next http.Handler) http.Handler {
 				return
 			}
 		}
+		// Keep the existing API ingress distinct from a shop hostname. Mutations
+		// there still require the configured apex Origin in their own handlers.
+		if r.Host == a.Sites.APIHost() && strings.HasPrefix(r.URL.Path, "/v1/") && !strings.HasPrefix(r.URL.Path, "/v1/admin/") {
+			next.ServeHTTP(w, r)
+			return
+		}
 		handle, ok := a.Sites.Host(r.Host)
 		if !ok {
 			siteMissing(w, r)
@@ -40,12 +46,12 @@ func (a Auth) SiteBoundary(next http.Handler) http.Handler {
 		}
 		site := a.Sites.Site(r.Host, "", "", false)
 		if handle != "" {
-			id, canonical, published, err := a.Shop.ResolveSite(r.Context(), handle)
+			id, canonical, published, eligible, err := a.Shop.ResolveBrandedSite(r.Context(), handle)
 			if err != nil {
 				siteError(w, r, err)
 				return
 			}
-			site = a.Sites.Site(r.Host, id, canonical, published)
+			site = a.Sites.BrandedSite(r.Host, id, canonical, published, eligible)
 		}
 		request := r
 		r = r.WithContext(publicsite.With(r.Context(), site))
@@ -57,6 +63,22 @@ func (a Auth) SiteBoundary(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})).ServeHTTP(w, r)
 	})
+}
+
+// exposeWorkspaceURL never lets an availability problem make the normal apex
+// profile unusable. The server attaches only a verified canonical URL.
+func (a Auth) exposeWorkspaceURL(r *http.Request, workspace *shop.Workspace) {
+	if a.Sites == nil || !workspace.Published || workspace.ID == "" || workspace.Username == "" {
+		return
+	}
+	site := publicsite.From(r.Context())
+	var eligible bool
+	if site.Tenant && site.BusinessID == workspace.ID {
+		eligible = site.TenantOrigin != ""
+	} else {
+		eligible, _ = a.Shop.ProSiteEligible(r.Context(), workspace.ID)
+	}
+	workspace.PublicURL = a.Sites.ProfileURL(workspace.Username, eligible)
 }
 
 func siteMissing(w http.ResponseWriter, r *http.Request) {
@@ -72,6 +94,13 @@ func siteError(w http.ResponseWriter, r *http.Request, err error) {
 
 func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publicsite.Site) bool {
 	p := r.URL.Path
+	branded := site.TenantOrigin != ""
+	// Public intake belongs to a currently entitled branded site. Keep customer
+	// authentication and owned receipt/payment operations available separately.
+	if !branded && strings.HasPrefix(p, "/v1/public/") {
+		siteMissing(w, r)
+		return false
+	}
 	// Validate all host-selected references, including legacy ID based public reads.
 	if strings.HasPrefix(p, "/v1/public/businesses/") {
 		handle := strings.Split(strings.TrimPrefix(p, "/v1/public/businesses/"), "/")[0]
@@ -119,13 +148,24 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 			return true
 		}
 		if p == "/v1/customer/offers" {
-			return true
-		} // handler pins discovery to this site
+			if !branded {
+				siteMissing(w, r)
+			}
+			return branded // handler pins discovery to this site
+		}
 		if strings.HasPrefix(p, "/v1/customer/businesses/") && strings.HasSuffix(p, "/quote") {
+			if !branded {
+				siteMissing(w, r)
+				return false
+			}
 			name := strings.TrimSuffix(strings.TrimPrefix(p, "/v1/customer/businesses/"), "/quote")
 			return a.siteUsername(w, r, site, name)
 		}
 		if strings.HasPrefix(p, "/v1/customer/offers/") && strings.HasSuffix(p, "/view") {
+			if !branded {
+				siteMissing(w, r)
+				return false
+			}
 			id := strings.TrimSuffix(strings.TrimPrefix(p, "/v1/customer/offers/"), "/view")
 			var exists bool
 			if err := a.Shop.DB.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM offers WHERE id=$1 AND business_id=$2)`, id, site.BusinessID).Scan(&exists); err != nil {
@@ -139,7 +179,7 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 		}
 		if p == "/v1/customer/bookings" && r.Method == "POST" {
 			return true
-		} // body checked after Decode
+		} // the handler checks body tenancy, then admission of new orders in the transaction
 		var found bool
 		if strings.HasPrefix(p, "/v1/customer/bookings/") {
 			id := strings.Split(strings.TrimPrefix(p, "/v1/customer/bookings/"), "/")[0]
@@ -165,7 +205,8 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 	if strings.HasPrefix(p, "/business/@") {
 		return a.siteUsername(w, r, site, strings.TrimSuffix(strings.TrimPrefix(p, "/business/@"), "/"))
 	}
-	if p == "/" || p == "/business/" || p == "/booking/" || p == "/payment/" {
+	switch strings.TrimSuffix(p, "/") {
+	case "", "/business", "/booking", "/payment":
 		if values := r.URL.Query()["business"]; len(values) > 0 {
 			if len(values) != 1 {
 				siteMissing(w, r)

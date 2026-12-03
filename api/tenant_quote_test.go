@@ -90,6 +90,9 @@ func TestTenantCheckoutRejectsMixedUsernameAndQuote(t *testing.T) {
 		return w
 	}
 	a, b := create(ownerA), create(ownerB)
+	now := time.Now()
+	tenantProGrant(t, ctx, db, a.ID, now.Add(-time.Hour), now.Add(time.Hour))
+	grantB := tenantProGrant(t, ctx, db, b.ID, now.Add(-time.Hour), now.Add(time.Hour))
 	sites, e := publicsite.New("https://audit.test", "audit.test")
 	if e != nil {
 		t.Fatal(e)
@@ -143,5 +146,37 @@ func TestTenantCheckoutRejectsMixedUsernameAndQuote(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("foreign booking count%d", count)
+	}
+
+	// Verified active branding admits new bookings; after revocation existing
+	// receipt recovery still works, but new intake uses the apex.
+	host, endpoint := b.Username+".audit.test", "/v1/customer/bookings"
+	created := request(host, endpoint, shop.CheckoutInput{Username: b.Username, Quote: selection, QuoteToken: quote.Token}, true)
+	if created.Code != http.StatusOK {
+		t.Fatalf("active brand failed to book: %d %s", created.Code, created.Body)
+	}
+	if _, e = db.Exec(ctx, `UPDATE subscription_grants SET state='revoked', reversal_reference=$2, reversal_reason='Tenant test revocation' WHERE id=$1`, grantB, identity.NewID("fixture_revocation")); e != nil {
+		t.Fatal(e)
+	}
+	recovered := request(host, endpoint, shop.CheckoutInput{Username: b.Username, Quote: selection, QuoteToken: quote.Token}, true)
+	if recovered.Code != http.StatusOK || recovered.Body.String() != created.Body.String() {
+		t.Fatal("revocation blocked existing booking replay", recovered.Code, recovered.Body)
+	}
+	selection.Start = "11:00"
+	apexQuote := request("audit.test", "/v1/public/businesses/"+b.Username+"/quote", selection, false)
+	if apexQuote.Code != http.StatusOK {
+		t.Fatalf("Basic apex quote not available: %d %s", apexQuote.Code, apexQuote.Body)
+	}
+	if e = json.Unmarshal(apexQuote.Body.Bytes(), &quote); e != nil {
+		t.Fatal(e)
+	}
+	next := shop.CheckoutInput{Username: b.Username, Quote: selection, QuoteToken: quote.Token}
+	lapsed := request(host, endpoint, next, true)
+	if lapsed.Code != http.StatusNotFound {
+		t.Fatalf("inactive branding did not deny fresh booking: %d %s", lapsed.Code, lapsed.Body)
+	}
+	apex := request("audit.test", endpoint, next, true)
+	if apex.Code != http.StatusOK {
+		t.Fatalf("fresh Basic booking unavailable at apex: %d %s", apex.Code, apex.Body)
 	}
 }

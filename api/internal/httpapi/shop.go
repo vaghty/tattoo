@@ -49,6 +49,19 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		}
 		JSON(w, result.Status, json.RawMessage(result.Body))
 	}
+	workspaceCommand := func(w http.ResponseWriter, r *http.Request, result postgres.Result, e error) {
+		if e != nil || a.Sites == nil {
+			command(w, r, result, e)
+			return
+		}
+		var out shop.Workspace
+		if err := json.Unmarshal(result.Body, &out); err != nil {
+			command(w, r, result, nil)
+			return
+		}
+		a.exposeWorkspaceURL(r, &out)
+		JSON(w, result.Status, out)
+	}
 	mount("PATCH", "workspace/username", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		version, ok := Version(w, r)
 		if !ok {
@@ -61,10 +74,13 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 			return
 		}
 		out, e := s.RenameUsername(r.Context(), session.Principal, r.Header.Get("Idempotency-Key"), version, in.Username)
-		command(w, r, out, e)
+		workspaceCommand(w, r, out, e)
 	})
-	mount("GET", "workspace", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
-		out, e := s.Get(r.Context(), a.Principal)
+	mount("GET", "workspace", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
+		out, e := s.Get(r.Context(), session.Principal)
+		if e == nil {
+			a.exposeWorkspaceURL(r, &out)
+		}
 		send(w, r, out, e)
 	})
 	mount("POST", "workspace", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
@@ -77,7 +93,7 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 			return
 		}
 		out, e := s.Save(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), v, in)
-		command(w, r, out, e)
+		workspaceCommand(w, r, out, e)
 	})
 	mount("GET", "clients", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
 		q := r.URL.Query()
@@ -207,6 +223,9 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 	})))
 	mux.HandleFunc("GET /v1/public/business", func(w http.ResponseWriter, r *http.Request) {
 		out, e := s.Public(r.Context(), r.URL.Query().Get("id"))
+		if e == nil {
+			a.exposeWorkspaceURL(r, &out)
+		}
 		send(w, r, out, e)
 	})
 	mux.HandleFunc("GET /v1/public/businesses", func(w http.ResponseWriter, r *http.Request) {

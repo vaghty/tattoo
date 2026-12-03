@@ -25,3 +25,14 @@ test('provider resource returns preserve fixed realm and one opaque ID only',()=
   for(const value of ['/payment/?realm=customer&id=pay_owned','/payment/?realm=provider&id=a&id=b','/payment/?realm=provider&realm=customer&id=pay_owned','/payment/?realm=provider&id=https://evil.test','/booking/?id=apt_owned'])assert.equal(safeNext(value,'provider'),'/');
  }finally{delete globalThis.window}
 });
+
+test('checkout preserves single normalized invite and known offer through login and setup',()=>{
+ globalThis.window={location:{origin:'https://vaghty.test'}};
+ try {
+  assert.equal(safeNext('/provider/subscription/?offer=pro-24m-v1&ref=Partner-ID&activated=1&redirect=https://untrusted.test','provider'),'/provider/subscription/?offer=pro-24m-v1&ref=partner-id');
+  assert.equal(safeNext('/provider/subscription/?offer=basic-free&ref=a&ref=partner-id','provider'),'/provider/subscription/');
+  assert.equal(safeNext('/provider/setup/?ref=partner-id&return=pro&phone=not-included','provider'),'/provider/setup/?ref=partner-id&return=pro');
+  assert.equal(safeNext('/provider/setup/?ref=partner-id&return=pro&return=pro','provider'),'/provider/setup/');
+  assert.equal(safeNext('/provider/subscription/?ref=partner-id','customer'),'/account/');
+ } finally { delete globalThis.window; }
+});

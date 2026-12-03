@@ -115,6 +115,9 @@ test('initial offline payment offers recovery without starting a read', async ({
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
   const f = await fixture(page);
+  // A true origin outage must also fail the reachability probe. navigator.onLine
+  // alone is an unreliable mobile hint and the app intentionally overrides it.
+  await page.route('**/logo.svg', route => route.request().method() === 'HEAD' ? route.abort() : route.fallback());
   await open(page, false);
   await expect(page.locator('.money-payment').getByRole('alert')).toContainText('آفلاین هستی');
   await page.screenshot({path:info.outputPath('payment-initial-offline-390.png'),fullPage:true,animations:'disabled'});

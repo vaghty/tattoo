@@ -7,18 +7,19 @@ import { absolutePublicURL, publicProfileURL } from '@/lib/public-site';
 import { bookingQR, printableBookingCard, shareCaptions } from '@/lib/share-kit';
 import './share-kit.css';
 
-export function ShareKit({username,name}:{username:string;name:string}) {
+export function ShareKit({username,name,publicURL}:{username:string;name:string;publicURL?:string}) {
   const [url,setURL]=useState(''),[notice,setNotice]=useState(''),[error,setError]=useState<Error|null>(null);
   const [qr,setQR]=useState<Awaited<ReturnType<typeof bookingQR>>|null>(null),[busy,setBusy]=useState(false);
   const generation=useRef(0);
-  useEffect(()=>{generation.current++;setURL(absolutePublicURL(publicProfileURL(username)));setQR(null);setBusy(false);setError(null);setNotice('');return()=>{generation.current++}},[username]);
+  useEffect(()=>{generation.current++;setURL(absolutePublicURL(publicProfileURL(username, publicURL)));setQR(null);setBusy(false);setError(null);setNotice('');return()=>{generation.current++}},[username,publicURL]);
+  const hasBrandedSite = Boolean(url && new URL(url).pathname === '/');
   const captions=shareCaptions(name,url);
   async function copy(value:string){setError(null);try{await navigator.clipboard.writeText(value);setNotice('کپی شد؛ حالا هر جا خواستی به اشتراک بگذار.')}catch{setError(new Error('کپی خودکار انجام نشد. متن را از کادر انتخاب و کپی کن.'))}}
   async function share(){if(!navigator.share){await copy(url);return}setError(null);try{await navigator.share({title:name,text:'خدمات و رزرو نوبت',url})}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(new Error('اشتراک‌گذاری انجام نشد. می‌توانی لینک را کپی کنی.'))}}
   async function prepare(){if(busy||!url)return;const own=generation.current;setBusy(true);setError(null);try{const next=await bookingQR(url);if(own===generation.current)setQR(next)}catch(e){if(own===generation.current&&e instanceof Error)setError(e)}finally{if(own===generation.current)setBusy(false)}}
   function download(){if(!qr)return;const blob=new Blob([printableBookingCard(name,url,qr)],{type:'image/svg+xml;charset=utf-8'});const address=URL.createObjectURL(blob);const link=document.createElement('a');link.href=address;link.download=`${username}-booking-card.svg`;link.click();setTimeout(()=>URL.revokeObjectURL(address),1000)}
   return <section className="share-kit" aria-labelledby="share-kit-title">
-    <div className="share-kit-heading"><span><Check size={22}/></span><div><h2 id="share-kit-title">صفحه‌ات آمادهٔ نوبت گرفتن است</h2><p>لینک را در بیوی اینستاگرام بگذار یا برای مشتری‌هایت بفرست.</p></div></div>
+    <div className="share-kit-heading"><span><Check size={22}/></span><div><h2 id="share-kit-title">{hasBrandedSite ? 'سایت اختصاصی پرو آماده است' : 'صفحه‌ات آمادهٔ نوبت گرفتن است'}</h2><p>لینک را در بیوی اینستاگرام بگذار یا برای مشتری‌هایت بفرست.</p></div></div>
     <label className="share-kit-url">آدرس صفحهٔ رزرو<input dir="ltr" readOnly value={url} onFocus={e=>e.target.select()} aria-label="آدرس صفحهٔ رزرو"/></label>
     <div className="action-row"><Button disabled={!url} onClick={()=>void copy(url)}><Copy size={17}/>کپی لینک رزرو</Button><Button variant="outline" disabled={!url} onClick={()=>void share()}><Share2 size={17}/>اشتراک‌گذاری</Button>{url?<Button asChild variant="outline"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={17}/>دیدن صفحه مثل مشتری</a></Button>:null}</div>
     <RequestState error={error}/>{notice?<p role="status" className="share-kit-notice">{notice}</p>:null}

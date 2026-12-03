@@ -2,19 +2,37 @@ package admin
 
 import (
 	"context"
-	"github.com/jackc/pgx/v5"
+	"crypto/hmac"
+	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
+
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/postgres"
 )
 
 var referralPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{3,39}$`)
 
+// Sales links land on the apex pricing page, not the legacy signup claim.
+// The buyer's checkout records attribution only after validating the code.
+func agentCheckoutURL(code string) string {
+	return "https://vaghty.com/pricing/?ref=" + url.QueryEscape(code)
+}
+
+// MatchesPhoneKey compares an authenticated buyer's phone with a staff phone
+// key without exposing the staff phone or reusing the staff key outside admin.
+func (s *Service) MatchesPhoneKey(phone string, key []byte) bool {
+	canonical, err := identity.Phone(phone)
+	return err == nil && hmac.Equal(s.keyed("phone", canonical), key)
+}
+
 func (s *Service) AgentReferrals(ctx context.Context, p Principal, request string) (out []map[string]any, err error) {
 	out = []map[string]any{}
 	err = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
-		id, e := s.authorizeAgentSelfRead(ctx, tx, p, PermissionAgentOverviewRead)
+		id, e := s.authorizeAgentSelfRead(ctx, tx, p, PermissionAgentLinksRead)
 		if e != nil {
 			return e
 		}
@@ -29,7 +47,7 @@ func (s *Service) AgentReferrals(ctx context.Context, p Principal, request strin
 			if e = rows.Scan(&code, &active); e != nil {
 				return e
 			}
-			out = append(out, map[string]any{"code": code, "active": active, "url": "https://vaghty.com/login/?ref=" + code})
+			out = append(out, map[string]any{"code": code, "active": active, "url": agentCheckoutURL(code)})
 		}
 		return rows.Err()
 	})
@@ -40,16 +58,20 @@ func (s *Service) CreateAgentReferral(ctx context.Context, p Principal, key, req
 	if code != "" && !referralPattern.MatchString(code) {
 		return postgres.Result{}, ErrInvalid
 	}
-	return postgres.Execute(ctx, s.DB, postgres.Command{Realm: "admin", ActorID: p.ID, Operation: "agent.referral.create", Key: key, Body: []byte(code)}, func(tx pgx.Tx) (postgres.Result, error) {
-		id, e := s.authorizeAgentSelfRead(ctx, tx, p, PermissionAgentOverviewRead)
-		if e != nil {
-			return postgres.Result{}, e
-		}
-		if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, id); e != nil {
+	cmd := postgres.Command{
+		Realm: "admin", ActorID: p.ID, Operation: "agent.referral.create", Key: key, Body: []byte(code),
+		Authorize: func(tx pgx.Tx) error {
+			_, err := s.authorizeAgentSelfRead(ctx, tx, p, PermissionAgentLinksRead)
+			return err
+		},
+	}
+	return postgres.Execute(ctx, s.DB, cmd, func(tx pgx.Tx) (postgres.Result, error) {
+		id := p.ID
+		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, id); e != nil {
 			return postgres.Result{}, e
 		}
 		var count int
-		if e = tx.QueryRow(ctx, `SELECT count(*) FROM marketing_referral_codes WHERE staff_id=$1`, id).Scan(&count); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT count(*) FROM marketing_referral_codes WHERE staff_id=$1`, id).Scan(&count); e != nil {
 			return postgres.Result{}, e
 		}
 		if count >= 20 {
@@ -58,13 +80,13 @@ func (s *Service) CreateAgentReferral(ctx context.Context, p Principal, key, req
 		if code == "" {
 			code = strings.ToLower(identity.NewID("ref"))
 		}
-		if _, e = tx.Exec(ctx, `INSERT INTO marketing_referral_codes(code,staff_id) VALUES($1,$2)`, code, id); e != nil {
+		if _, e := tx.Exec(ctx, `INSERT INTO marketing_referral_codes(code,staff_id) VALUES($1,$2)`, code, id); e != nil {
 			return postgres.Result{}, conflictError(e)
 		}
-		if e = audit(ctx, tx, p, "agent.referral.create", code, "Create business registration referral", request); e != nil {
+		if e := audit(ctx, tx, p, "agent.referral.create", code, "Create Pro checkout referral", request); e != nil {
 			return postgres.Result{}, e
 		}
-		return result(map[string]string{"code": code, "url": "https://vaghty.com/login/?ref=" + code})
+		return result(map[string]string{"code": code, "url": agentCheckoutURL(code)})
 	})
 }
 
@@ -114,8 +136,12 @@ func (s *Service) AgentFinanceActor(ctx context.Context, p Principal, fresh bool
 		if e = tx.QueryRow(ctx, `INSERT INTO providers(phone_key,phone_cipher,name,public_id,account_kind) VALUES($1,$2,$3,$4,'agent_wallet') RETURNING id`, s.keyed("agent-wallet", p.ID), protected, name, identity.NewID("pro")).Scan(&actor); e != nil {
 			return e
 		}
-		_, e = tx.Exec(ctx, `UPDATE marketing_agents SET wallet_provider_id=$2 WHERE staff_id=$1`, p.ID, actor)
-		return e
+		if _, e = tx.Exec(ctx, `UPDATE marketing_agents SET wallet_provider_id=$2 WHERE staff_id=$1`, p.ID, actor); e != nil {
+			return e
+		}
+		// A legacy agent may already be owed verified internal commissions.
+		// Post them atomically with creation of the dedicated wallet.
+		return money.PostPendingProCommissions(ctx, tx, p.ID, actor)
 	})
 	return
 }

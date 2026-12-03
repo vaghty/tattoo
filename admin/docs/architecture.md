@@ -107,6 +107,21 @@ record. Provisioning does not start an app, send a message or mint a session.
 TOTP recovery, access restoration, powerful role changes and two-person approvals
 remain blocked pending approved procedures; do not repair them through raw SQL.
 
+## Pro sales referrals
+
+The marketing dashboard shares an apex checkout link under
+`https://vaghty.com/pricing/?ref=CODE` and a separately copyable code. The agent
+only sees their own links and dedicated wallet activity. Already-distributed
+signup links still retain their historical purpose; assigned businesses and
+signup attribution do not establish eligibility for a new Pro commission.
+
+The checkout service, not the admin UI, validates the referral and records it
+against the order. The first qualifying subscription payment for a provider
+account can produce a 90% commission after verified capture. Renewals and
+complimentary grants do not produce commission, and capture never requests a
+bank transfer. Existing wallet identity, fresh step-up, KYC, and gateway
+payout controls still apply to bank withdrawals.
+
 ## Deployment and rollback
 
 The Dockerfile packages only the static admin UI using pinned Node/Nginx images.

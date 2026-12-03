@@ -47,6 +47,9 @@ func (a Auth) RegisterBooking(mux *http.ServeMux) {
 	}
 	public("GET", "", func(w http.ResponseWriter, r *http.Request) {
 		out, e := s.PublicUsername(r.Context(), r.PathValue("username"))
+		if e == nil {
+			a.exposeWorkspaceURL(r, &out)
+		}
 		send(w, r, out, e)
 	})
 	public("GET", "/availability", func(w http.ResponseWriter, r *http.Request) {

@@ -333,20 +333,28 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 		}
 		name := path.Clean("/" + r.URL.Path)
 		site := publicsite.From(r.Context())
-		if site.ApexOrigin != "" && !site.Tenant && name == "/booking" && r.URL.Query().Get("id") == "" && r.URL.Query().Get("business") != "" {
-			profile, err := auth[0].Shop.PublicUsername(r.Context(), r.URL.Query().Get("business"))
-			if err == nil {
-				if origin := auth[0].Sites.TenantOrigin(profile.Username); origin != "" {
-					query := url.Values{"business": []string{profile.Username}}
-					for _, key := range []string{"services", "date", "start"} {
-						if values := r.URL.Query()[key]; len(values) == 1 && len(values[0]) <= 512 {
-							query.Set(key, values[0])
-						}
-					}
+		if site.ApexOrigin != "" && name == "/booking" && r.URL.Query().Get("id") == "" {
+			var origin, username string
+			switch {
+			case site.Tenant && site.TenantOrigin == "":
+				// A lapse does not strand bookmarked links or existing receipts.
+				// New intake continues on the free public path, if still published.
+				if !site.Published {
 					w.Header().Set("Cache-Control", "no-store")
-					http.Redirect(w, r, origin+"/booking/?"+query.Encode(), http.StatusTemporaryRedirect)
+					http.NotFound(w, r)
 					return
 				}
+				origin, username = site.ApexOrigin, site.Username
+			case !site.Tenant && r.URL.Query().Get("business") != "":
+				_, canonical, _, eligible, err := auth[0].Shop.ResolveBrandedSite(r.Context(), r.URL.Query().Get("business"))
+				if err == nil && eligible {
+					origin, username = auth[0].Sites.TenantOrigin(canonical), canonical
+				}
+			}
+			if origin != "" {
+				w.Header().Set("Cache-Control", "no-store")
+				http.Redirect(w, r, origin+"/booking/?"+publicBookingQuery(username, r.URL.Query()), http.StatusTemporaryRedirect)
+				return
 			}
 		}
 		for _, part := range strings.Split(name, "/") {
@@ -376,14 +384,17 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 			}
 			canonical := "/business/@" + profile.Username
 			if auth[0].Sites != nil {
-				urls := auth[0].Sites.Site(r.Host, profile.ID, profile.Username, profile.Published)
+				eligible := site.TenantOrigin != ""
+				if !site.Tenant {
+					// Vanity-link lookup is fail-closed. The known public profile
+					// remains available on the apex if the entitlement lookup fails.
+					eligible, _ = auth[0].Shop.ProSiteEligible(r.Context(), profile.ID)
+				}
+				urls := auth[0].Sites.BrandedSite(r.Host, profile.ID, profile.Username, profile.Published, eligible)
 				urls.Tenant = site.Tenant
 				site = urls
 				if site.Tenant {
-					canonical = site.ApexOrigin + "/business/@" + profile.Username
-					if site.TenantOrigin != "" {
-						canonical = site.TenantOrigin + "/"
-					}
+					canonical = site.ProfileURL
 				}
 			}
 			current := r.URL.Path
@@ -445,6 +456,18 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 		handler = auth[0].SiteBoundary(handler)
 	}
 	return httpapi.Middleware(httpapi.Budget(handler, requests, streams))
+}
+
+// Only preserve booking parameters the destination understands; no caller
+// may influence the selected host, identity, or return destination.
+func publicBookingQuery(username string, source url.Values) string {
+	query := url.Values{"business": []string{username}}
+	for _, key := range []string{"services", "date", "start", "offer"} {
+		if values := source[key]; len(values) == 1 && len(values[0]) <= 512 {
+			query.Set(key, values[0])
+		}
+	}
+	return query.Encode()
 }
 
 func respond(w http.ResponseWriter, status int, message string) {

@@ -57,6 +57,8 @@ type Document struct {
 	Exceptions   []Exception `json:"exceptions"`
 }
 type Workspace struct {
+	// PublicURL is set at the HTTP boundary from the current site entitlement.
+	PublicURL string   `json:"public_url,omitempty"`
 	Username  string   `json:"username"`
 	ID        string   `json:"id"`
 	Version   int64    `json:"version"`

@@ -92,7 +92,7 @@ func (s *Store) Cancel(ctx context.Context, actor int64, key, campaign string) (
 		}
 		// Row locks serialize cancellation against batch authorization. Only queued
 		// reservations are released; submitted messages remain under inquiry.
-		rows, e := tx.Query(ctx, `SELECT id,segments FROM sms_recipients WHERE campaign_id=$1 AND state='queued' ORDER BY id FOR UPDATE`, campaign)
+		rows, e := tx.Query(ctx, `SELECT r.id,r.segments-COALESCE(p.segments,0) FROM sms_recipients r LEFT JOIN sms_pro_allocations p ON p.recipient_id=r.id WHERE r.campaign_id=$1 AND r.state='queued' ORDER BY r.id FOR UPDATE OF r`, campaign)
 		if e != nil {
 			return nil, e
 		}
@@ -113,6 +113,9 @@ func (s *Store) Cancel(ctx context.Context, actor int64, key, campaign string) (
 			return nil, e
 		}
 		for i, id := range ids {
+			if segs[i] == 0 {
+				continue
+			}
 			if _, e = tx.Exec(ctx, `INSERT INTO sms_credit_entries(id,provider_id,available_delta,reserved_delta,kind,reference) VALUES($1,$2,$3,-$3::bigint,'rejected',$4) ON CONFLICT DO NOTHING`, "dispatch:"+strconv.FormatInt(id, 10), actor, segs[i], campaign); e != nil {
 				return nil, e
 			}

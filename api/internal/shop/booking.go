@@ -427,6 +427,17 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		if !errors.Is(e, pgx.ErrNoRows) {
 			return postgres.Result{}, e
 		}
+		// Preserve already-created receipts when branding expires, but never
+		// admit a new tenant booking from a stale browser or quote.
+		if in.ExpectedBusinessID != "" {
+			eligible, err := proSiteEligible(ctx, tx, w.ID)
+			if err != nil {
+				return postgres.Result{}, err
+			}
+			if !eligible {
+				return postgres.Result{}, ErrMissing
+			}
+		}
 		if accepted.CustomerKey != "" && accepted.CustomerKey != s.Identity.SignBookingQuote([]byte(fmt.Sprintf("offers.customer:%d", customer))) {
 			return postgres.Result{}, ErrQuote
 		}

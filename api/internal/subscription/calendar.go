@@ -39,13 +39,31 @@ func ResolveApprovedTerm(policy PolicyGates, verifiedAt time.Time, paidMonths, b
 // An expired term starts afresh at the verified processing instant, including
 // the exact prior expiry boundary. It never uses a vendor-supplied backdate.
 func (PersianTermResolver) Resolve(verifiedAt time.Time, paidMonths, bonusMonths int, current *Term) (Term, error) {
-	if verifiedAt.IsZero() || (bonusMonths != 0 && bonusMonths != paidMonths) {
+	if bonusMonths != 0 && bonusMonths != paidMonths {
 		return Term{}, ErrTerm
 	}
 	if _, err := FindOffer(Basic, paidMonths); err != nil {
 		return Term{}, ErrTerm
 	}
-	months := paidMonths + bonusMonths
+	return resolvePersianTerm(verifiedAt, paidMonths+bonusMonths, current)
+}
+
+// ResolveProTerm applies the same Jalali arithmetic without admitting retired
+// Basic offers or silently converting a complimentary grant into paid tenure.
+func ResolveProTerm(policy PolicyGates, verifiedAt time.Time, months int, current *Term) (Term, error) {
+	if !policy.MonthActivation || !policy.Refund {
+		return Term{}, ErrPolicyPending
+	}
+	if !allowedProMonths(months) {
+		return Term{}, ErrTerm
+	}
+	return resolvePersianTerm(verifiedAt, months, current)
+}
+
+func resolvePersianTerm(verifiedAt time.Time, months int, current *Term) (Term, error) {
+	if verifiedAt.IsZero() {
+		return Term{}, ErrTerm
+	}
 	if months < 1 || months > MaxMonthsPerPurchase {
 		return Term{}, ErrTerm
 	}

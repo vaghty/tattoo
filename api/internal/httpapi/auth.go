@@ -23,7 +23,7 @@ type Auth struct {
 	Admin        *Admin
 	SMSCallbacks bool
 	Notices      *notify.Store
-	Push *push.Store
+	Push         *push.Store
 	Money        *money.Store
 	Campaign     *campaign.Store
 	ReadCache    *readcache.Cache
@@ -42,7 +42,7 @@ func (a Auth) Register(mux *http.ServeMux) {
 	}
 	a.RegisterMoney(mux)
 	a.RegisterShop(mux)
-	RegisterPlans(mux)
+	RegisterPlans(mux, a.Money)
 	a.RegisterSubscription(mux)
 	a.RegisterPlanInterest(mux)
 	a.RegisterClientReports(mux)

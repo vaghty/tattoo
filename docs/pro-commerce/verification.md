@@ -1,0 +1,10 @@
+# Verification record
+
+Verification uses isolated data and services; no real customer, live bank charge, live SMS or production rollout was used.
+
+- **Go 1.26.9 / PostgreSQL 17 / Redis:** applied migrations 001–055 in an isolated database, checked closed-by-default sales, and exercised real database transitions. The authenticated HTTP test opens the fixture catalogue, checks the exact admission contract, places a 24-month order from a valid invite, denies another account access, closes admission, recovers the original idempotent command, settles through the isolated simulator, and verifies the linked receipt, one account-first commission, 100 current-month credits and the branded URL replacing the Basic apex URL. Historical orders and closed-admission recovery are exercised in `internal/money`.
+- **Monthly SMS:** real PostgreSQL and Go race checks cover Jalali rollover, separate paid and complimentary allocations, concurrent reservations, cancellation and expiry. Six Chromium campaign fixture tests include the 320px split balance display.
+- **Tenant sites:** real PostgreSQL race tests cover eligibility and scoped grants, candidate hosts and booking scope. Three Chromium tenant scenarios and isolated Nginx checks cover the rollout template, host precedence and recovery after lapse. Live DNS and certificate renewal were not exercised.
+- **Admin:** build, lint, typecheck, 19-route export verifier, 10 unit tests, Go race package and four Chromium management scenarios passed. The broad admin Chromium suite passed 21/22; the one monitoring-placeholder expectation failure reproduces on the unchanged upstream baseline.
+- **Web:** static export, typecheck and 29-route asset budgets passed. Browser fixture checks exercise the checkout and receipt at mobile and tablet widths, Vandar-shaped handoff, invite persistence through login/setup, optional code, retry and historical payment behavior. These are fixture results, not PSP certification.
+- **Release:** see [the operator checklist](release.md) for the actual merchant, campaign vendor and wildcard TLS acceptance required before admitting new money.

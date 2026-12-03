@@ -1,0 +1,40 @@
+.pro-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.pro-plan-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--border);
+  border-radius: 1.375rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-raised);
+}
+.pro-plan-featured {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+  background: radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 68%), var(--card);
+}
+.pro-plan-top { display: flex; align-items: center; gap: .7rem; }
+.pro-plan-top h3 { margin: 0; font-size: 1.25rem; font-weight: 850; line-height: 1.6; }
+.pro-plan-tag { margin-inline-start: auto; font-size: .73rem; color: var(--muted-foreground); }
+.pro-plan-icon {
+  display: grid; place-items: center; inline-size: 2.6rem; block-size: 2.6rem; flex: 0 0 auto;
+  border-radius: .85rem; background: var(--accent); color: var(--accent-foreground);
+}
+.pro-plan-featured .pro-plan-icon { background: var(--primary); color: var(--primary-foreground); }
+.pro-plan-card .pro-plan-price { margin: 0; font-weight: 850; font-size: clamp(1.05rem, 3vw, 1.45rem); line-height: 1.7; color: var(--foreground); }
+.pro-plan-price span { font-size: .8rem; color: var(--muted-foreground); font-weight: 550; }
+.pro-plan-benefits { display: grid; align-content: start; gap: .65rem; margin: 0; padding: 0; list-style: none; flex: 1; }
+.pro-plan-benefits li { display: flex; align-items: flex-start; gap: .55rem; min-width: 0; font-size: .875rem; line-height: 1.75; }
+.pro-plan-benefits svg { width: 1rem; height: 1rem; margin-block-start: .23rem; flex: 0 0 auto; color: var(--primary); }
+.pro-plan-benefits bdi { display: inline-block; font-size: .83em; overflow-wrap: anywhere; }
+.pro-plan-note { margin: 0; font-size: .78rem; color: var(--muted-foreground); }
+.pro-plan-action { margin-block-start: .25rem; }
+.pro-plan-action a { min-block-size: 44px; }
+@media (max-width: 540px) { .pro-comparison { grid-template-columns: 1fr; } }

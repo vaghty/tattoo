@@ -4,28 +4,43 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"testing"
+
+	"vaghty.com/barbers/internal/subscription"
 )
 
-func TestPublicPlansShowTwoLaunchTermsWithSalesClosed(t *testing.T) {
+func TestPublicPlansShowAllProTermsWithSalesClosedWithoutGateway(t *testing.T) {
 	mux := http.NewServeMux()
 	RegisterPlans(mux)
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/public/plans", nil))
-	var got map[string]any
+	var got struct {
+		Version      string `json:"catalogue_version"`
+		SalesEnabled bool   `json:"sales_enabled"`
+		Terms        []struct {
+			ID     string            `json:"id"`
+			Plan   subscription.Plan `json:"plan"`
+			Months int               `json:"paid_months"`
+			Price  string            `json:"price_rial"`
+		} `json:"terms"`
+	}
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]any{
-		"catalogue_version": "basic-pro-2026-11-21-v1",
-		"sales_enabled":     false,
-		"terms": []any{
-			map[string]any{"id": "basic-free", "plan": "basic", "paid_months": float64(0), "price_rial": "0"},
-			map[string]any{"id": "pro-monthly-v1", "plan": "pro", "paid_months": float64(1), "price_rial": "9900000"},
-		},
+	expected := subscription.ProCatalogue()
+	if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" || got.SalesEnabled ||
+		got.Version != subscription.ProCatalogueVersion || len(got.Terms) != 7 {
+		t.Fatalf("unexpected public plans: %d %s", w.Code, w.Body.String())
 	}
-	if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" || !reflect.DeepEqual(got, want) {
-		t.Fatalf("unexpected public plans: status=%d body=%s", w.Code, w.Body.String())
+	for i, term := range got.Terms {
+		offer := expected[i]
+		if term.ID != offer.ID || term.Plan != offer.Plan || term.Months != offer.PaidMonths || term.Price != offer.PriceRial.String() {
+			t.Fatalf("unexpected term: %+v", term)
+		}
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/public/plans/referral?code=broken!&code=duplicate", nil))
+	if w.Code != http.StatusOK || w.Body.String() != "{\"valid\":false}\n" {
+		t.Fatalf("invalid referral: %d %s", w.Code, w.Body.String())
 	}
 }

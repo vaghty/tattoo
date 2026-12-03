@@ -53,7 +53,7 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		}
 	}
 	allNotices := os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1"
- bookingOnly := !allNotices && os.Getenv("BOOKING_SMS_ENABLED") == "1"
+	bookingOnly := !allNotices && os.Getenv("BOOKING_SMS_ENABLED") == "1"
 	smsControl := &sms.Control{DB: db, Transactionals: os.Getenv("TRANSACTIONAL_SMS_ENABLED") == "1"}
 	var sender identity.Sender
 	testMode := false
@@ -112,12 +112,20 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 			return nil, err
 		}
 	}
-	finance := &money.Store{DB: db, Origin: origin}
+	finance := &money.Store{DB: db, Origin: origin, ReadBuyerPhone: service.ReadContact}
 	finance.ProviderPhone = func(ctx context.Context, actor int64) (string, error) {
 		p, e := service.Profile(ctx, identity.Session{Realm: "provider", Principal: actor})
 		return p.Phone, e
 	}
 	finance.PaymentsEnabled = os.Getenv("PAYMENTS_ENABLED") == "1"
+	if enabled := os.Getenv("PRO_SUBSCRIPTION_SALES_ENABLED"); enabled != "" && enabled != "0" && enabled != "1" {
+		return nil, errors.New("PRO_SUBSCRIPTION_SALES_ENABLED must be 0 or 1")
+	} else {
+		finance.ProSalesEnabled = enabled == "1"
+	}
+	if finance.ProSalesEnabled && (!finance.PaymentsEnabled || (paymentProvider != "vandar" && !simulated)) {
+		return nil, errors.New("Pro subscription sales require a configured payment gateway")
+	}
 	finance.RefundsEnabled = os.Getenv("REFUNDS_ENABLED") == "1"
 	finance.PayoutsEnabled = os.Getenv("PAYOUTS_ENABLED") == "1"
 	finance.KYCEnabled = os.Getenv("KYC_ENABLED") == "1"
@@ -183,11 +191,19 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		return nil, errors.New("transactional SMS requires real SMS and a Kavenegar API key")
 	}
 	auth.Notices = &notify.Store{Money: finance, Identity: service, Enabled: allNotices || bookingOnly, BookingOnly: bookingOnly, Transport: sms.Transport{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_TRANSACTIONAL_SENDER"), Purpose: "transactional", Control: smsControl, AccountAlias: smsAccount}}
- if value:=os.Getenv("FCM_PUSH_ENABLED");value!=""&&value!="0"&&value!="1" {return nil,errors.New("FCM_PUSH_ENABLED must be 0 or 1")} else if value=="1" {
-  raw,e:=os.ReadFile(os.Getenv("FCM_SERVICE_ACCOUNT_FILE"));if e!=nil{return nil,errors.New("FCM service account file is required")}
-  sender,e:=push.NewFCM(raw,nil);if e!=nil{return nil,errors.New("FCM service account configuration is invalid")}
-  auth.Push=&push.Store{DB:db,Sender:sender}
- }
+	if value := os.Getenv("FCM_PUSH_ENABLED"); value != "" && value != "0" && value != "1" {
+		return nil, errors.New("FCM_PUSH_ENABLED must be 0 or 1")
+	} else if value == "1" {
+		raw, e := os.ReadFile(os.Getenv("FCM_SERVICE_ACCOUNT_FILE"))
+		if e != nil {
+			return nil, errors.New("FCM service account file is required")
+		}
+		sender, e := push.NewFCM(raw, nil)
+		if e != nil {
+			return nil, errors.New("FCM service account configuration is invalid")
+		}
+		auth.Push = &push.Store{DB: db, Sender: sender}
+	}
 	auth.SMSCallbacks = os.Getenv("SMS_CALLBACK_ENABLED") == "1"
 	auth.Money = finance
 	auth.Campaign = campaigns
@@ -200,6 +216,9 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	}
 	if err = configureAdmin(auth, db, key, sender); err != nil {
 		return nil, err
+	}
+	if auth.Admin != nil {
+		finance.MatchesStaffPhone = auth.Admin.Service.MatchesPhoneKey
 	}
 	return auth, nil
 }

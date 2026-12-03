@@ -30,6 +30,12 @@ func New(origin, domain string) (*Config, error) {
 	return &Config{Origin: origin, Domain: domain}, nil
 }
 
+// APIHost is the sole reserved sibling accepted by the public API ingress.
+func (c *Config) APIHost() string {
+	u, _ := url.Parse(c.Origin)
+	return "api." + u.Host
+}
+
 func (c *Config) TenantOrigin(username string) string {
 	if c == nil || !ValidUsername(username) {
 		return ""
@@ -75,16 +81,36 @@ func With(ctx context.Context, site Site) context.Context {
 }
 func From(ctx context.Context) Site { site, _ := ctx.Value(siteKey{}).(Site); return site }
 
+// Site records an identity, which can remain available for receipt recovery
+// even after branding is lost. No username alone implies an active branded site.
 func (c *Config) Site(host, businessID, username string, published bool) Site {
 	u, _ := url.Parse(c.Origin)
 	s := Site{ApexOrigin: c.Origin, TenantBaseDomain: c.Domain, RequestOrigin: u.Scheme + "://" + host, BusinessID: businessID, Username: username, Tenant: businessID != "", Published: published}
-	if username != "" {
-		s.TenantOrigin = c.TenantOrigin(username)
-		s.ProfileURL = c.Origin + "/business/@" + url.PathEscape(username)
-		if s.TenantOrigin != "" {
-			s.ProfileURL = s.TenantOrigin + "/"
-		}
-		s.BookingURL = s.RequestOrigin + "/booking/?business=" + url.QueryEscape(username)
+	if username != "" && published {
+		s.ProfileURL = c.ProfileURL(username, false)
+		s.BookingURL = c.Origin + "/booking/?business=" + url.QueryEscape(username)
 	}
 	return s
+}
+
+// BrandedSite only advertises a subdomain after a server-side entitlement read.
+func (c *Config) BrandedSite(host, businessID, username string, published, eligible bool) Site {
+	s := c.Site(host, businessID, username, published)
+	if published && eligible {
+		s.TenantOrigin = c.TenantOrigin(username)
+		if s.TenantOrigin != "" {
+			s.ProfileURL = c.ProfileURL(username, true)
+			s.BookingURL = s.RequestOrigin + "/booking/?business=" + url.QueryEscape(username)
+		}
+	}
+	return s
+}
+
+func (c *Config) ProfileURL(username string, eligible bool) string {
+	if eligible {
+		if origin := c.TenantOrigin(username); origin != "" {
+			return origin + "/"
+		}
+	}
+	return c.Origin + "/business/@" + url.PathEscape(username)
 }

@@ -8124,10 +8124,10 @@
     "/v1/public/plans": {
       "get": {
         "operationId": "getPublicPlans",
-        "summary": "Free Basic and monthly Pro catalogue",
+        "summary": "Versioned free Basic and prepaid Pro catalogue",
         "responses": {
           "200": {
-            "description": "Versioned plan prices with Pro checkout disabled",
+            "description": "Versioned plan prices and current Pro sales admission state",
             "content": {
               "application/json": {
                 "schema": {
@@ -8135,6 +8135,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/public/plans/referral": {
+      "get": {
+        "operationId": "validateProReferral",
+        "summary": "Validate an active checkout referral without disclosing staff data",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Referral code validity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProReferralStatus"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Referral validation temporarily unavailable"
           }
         }
       }
@@ -8176,14 +8208,11 @@
         "operationId": "postProviderSubscriptionPurchase",
         "responses": {
           "200": {
-            "description": "Authoritative operation result",
+            "description": "Server-created immutable order and existing provider gateway payment identifier",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/ProPurchaseResult"
                 }
               }
             }
@@ -8195,10 +8224,10 @@
             "description": "Authentication required"
           },
           "409": {
-            "description": "Conflict or insufficient balance"
+            "description": "Conflicting attempt or idempotency key reuse"
           },
           "503": {
-            "description": "New subscription purchase is closed. Committed historical commands may replay."
+            "description": "New Pro checkout is not admitted. Existing obligations remain recoverable."
           }
         },
         "requestBody": {
@@ -8206,15 +8235,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "offer_id"
-                ],
-                "properties": {
-                  "offer_id": {
-                    "type": "string"
-                  }
-                }
+                "$ref": "#/components/schemas/ProPurchaseInput"
               }
             }
           }
@@ -8241,7 +8262,8 @@
           {
             "providerSession": []
           }
-        ]
+        ],
+        "summary": "Create or replay an owner-scoped prepaid Pro gateway order"
       }
     },
     "/v1/provider/referral": {
@@ -8327,7 +8349,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Launch price terms. New purchases are closed.",
+            "description": "Versioned plan offers with the same admission state as the public catalogue",
             "content": {
               "application/json": {
                 "schema": {
@@ -8814,6 +8836,9 @@
       "Workspace": {
         "type": "object",
         "properties": {
+          "public_url": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -10074,6 +10099,9 @@
           },
           "simulated": {
             "type": "boolean"
+          },
+          "subscription_order_id": {
+            "type": "string"
           }
         },
         "required": [
@@ -10483,6 +10511,32 @@
           },
           "sales_enabled": {
             "type": "boolean"
+          },
+          "paid_available": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "monthly_allowance": {
+            "type": "object",
+            "required": [
+              "quantity",
+              "available",
+              "ends_at"
+            ],
+            "properties": {
+              "quantity": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "available": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ends_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
           }
         },
         "required": [
@@ -10568,6 +10622,14 @@
           },
           "token": {
             "type": "string"
+          },
+          "included_credits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paid_credits": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -13252,6 +13314,51 @@
           }
         }
       },
+      "ProReferralStatus": {
+        "type": "object",
+        "required": [
+          "valid"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProPurchaseInput": {
+        "type": "object",
+        "required": [
+          "offer_id"
+        ],
+        "properties": {
+          "offer_id": {
+            "type": "string"
+          },
+          "invite_code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "referral_code": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      },
+      "ProPurchaseResult": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "payment_id"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string"
+          },
+          "payment_id": {
+            "type": "string"
+          }
+        }
+      },
       "PublicPlans": {
         "type": "object",
         "required": [
@@ -13263,14 +13370,11 @@
           "catalogue_version": {
             "type": "string",
             "enum": [
-              "basic-pro-2026-11-21-v1"
+              "basic-pro-2026-12-03-v1"
             ]
           },
           "sales_enabled": {
-            "type": "boolean",
-            "enum": [
-              false
-            ]
+            "type": "boolean"
           },
           "terms": {
             "type": "array",
@@ -13323,7 +13427,12 @@
                     "id": {
                       "type": "string",
                       "enum": [
-                        "pro-monthly-v1"
+                        "pro-1m-v1",
+                        "pro-3m-v1",
+                        "pro-6m-v1",
+                        "pro-9m-v1",
+                        "pro-12m-v1",
+                        "pro-24m-v1"
                       ]
                     },
                     "plan": {
@@ -13335,21 +13444,31 @@
                     "paid_months": {
                       "type": "integer",
                       "enum": [
-                        1
+                        1,
+                        3,
+                        6,
+                        9,
+                        12,
+                        24
                       ]
                     },
                     "price_rial": {
                       "type": "string",
                       "enum": [
-                        "9900000"
+                        "9900000",
+                        "29700000",
+                        "59400000",
+                        "89100000",
+                        "118800000",
+                        "237600000"
                       ]
                     }
                   }
                 }
               ]
             },
-            "minItems": 2,
-            "maxItems": 2
+            "minItems": 7,
+            "maxItems": 7
           }
         }
       },
@@ -13471,6 +13590,9 @@
                   "type": "integer"
                 },
                 "created_at": {
+                  "type": "string"
+                },
+                "payment_id": {
                   "type": "string"
                 }
               }

@@ -1,7 +1,7 @@
 "use client";
-import { commandKey } from "@/lib/api";
+import { Copy, Link2 } from "lucide-react";
 import { useState } from "react";
-import { command } from "@/lib/api";
+import { command, commandKey } from "@/lib/api";
 import { useRemote } from "@/hooks/use-remote";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -34,6 +34,7 @@ export function AgentCommerce() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [message, setMessage] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
   const [identity, setIdentity] = useState({
     first_name: "",
     last_name: "",
@@ -59,7 +60,12 @@ export function AgentCommerce() {
     try {
       await command(path, body, k);
       setPending(null);
-      setMessage("درخواست ثبت شد. وضعیت را از همین صفحه پیگیری کنید.");
+      if (path === "/agent/referrals") {
+        setCode("");
+        setCopyMessage("لینک فروش ساخته شد.");
+      } else {
+        setMessage("درخواست ثبت شد. وضعیت را از همین صفحه پیگیری کنید.");
+      }
       setVersion((v) => v + 1);
     } catch (e) {
       setError(e);
@@ -67,16 +73,24 @@ export function AgentCommerce() {
       setBusy(false);
     }
   }
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyMessage(label + " کپی شد.");
+    } catch {
+      setCopyMessage("کپی خودکار ممکن نیست. متن را انتخاب و کپی کنید.");
+    }
+  }
   return (
     <div className="agent-commerce">
-      <section className="panel">
+      <section className="panel" aria-labelledby="agent-sales-links">
         <div className="section-heading">
-          <h2>لینک‌های معرفی کسب‌وکار</h2>
+          <h2 id="agent-sales-links">لینک‌های فروش پرو</h2>
           <span>{number(referrals.data?.items.length || 0)} لینک</span>
         </div>
         <p>
-          این لینک را برای صاحب کسب‌وکار بفرستید تا با شمارهٔ خودش ثبت‌نام کند.
-          معرف پس از ثبت قابل جایگزینی نیست.
+          لینک را برای صاحب کسب‌وکار بفرستید. با این لینک، نیازی به وارد کردن کد
+          معرف در خرید نیست. اگر لینک را ندارد، کد را جداگانه بفرستید.
         </p>
         <form
           className="form-stack"
@@ -90,33 +104,57 @@ export function AgentCommerce() {
             <Input
               value={code}
               dir="ltr"
+              maxLength={40}
+              autoCapitalize="none"
+              spellCheck={false}
               onChange={(e) => setCode(e.target.value)}
               placeholder="navid-salon"
             />
           </label>
-          <Button disabled={busy}>ساخت لینک معرفی</Button>
+          <Button disabled={busy}>ساخت لینک فروش</Button>
         </form>
-        {referrals.error ? <ErrorState error={referrals.error} /> : null}
+        <p role="status">{copyMessage}</p>
+        {referrals.loading ? <Loading /> : null}
+        {referrals.error ? (
+          <ErrorState error={referrals.error} retry={referrals.refresh} />
+        ) : null}
+        {referrals.data && !referrals.data.items.length ? (
+          <p>هنوز لینک فروشی نساخته‌اید.</p>
+        ) : null}
         <div className="referral-list">
           {referrals.data?.items.map((link) => (
             <article key={link.code}>
-              <strong>
-                <bdi>{link.code}</bdi>
-              </strong>
-              <a href={link.url} target="_blank" rel="noreferrer">
-                {link.url}
-              </a>
-              <Button
-                variant="outline"
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(link.url)
-                    .then(() => setMessage("لینک کپی شد."))
-                    .catch(() => setMessage("لینک را انتخاب و کپی کنید."))
-                }
-              >
-                کپی لینک
-              </Button>
+              <div className="referral-meta">
+                <strong>
+                  کد معرف: <bdi>{link.code}</bdi>
+                </strong>
+                <span>{link.active ? "فعال" : "غیرفعال"}</span>
+              </div>
+              {link.active ? (
+                <>
+                  <a href={link.url} dir="ltr" target="_blank" rel="noreferrer">
+                    <Link2 aria-hidden="true" />
+                    <bdi>{link.url}</bdi>
+                  </a>
+                  <div className="referral-actions">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void copy(link.url, "لینک")}
+                    >
+                      <Copy aria-hidden="true" />
+                      کپی لینک
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => void copy(link.code, "کد معرف")}
+                    >
+                      کپی کد
+                    </Button>
+                  </div>
+                </>
+              ) : null}
             </article>
           ))}
         </div>
@@ -134,8 +172,9 @@ export function AgentCommerce() {
               <strong>{rial(wallet.data.available_rial)}</strong>
             </div>
             <p>
-              ۹۰٪ مبلغ نخستین خرید اشتراک پایهٔ کسب‌وکار معرفی‌شده، پس از تأیید
-              بانکی به این کیف پول اضافه می‌شود.
+              پس از تأیید پرداخت، ۹۰٪ مبلغ خرید پرو به کیف پول شما اضافه می‌شود
+              اگر اولین خرید اشتراک آن حساب باشد و با لینک یا کد شما ثبت شده
+              باشد. تمدید اشتراک پورسانت ندارد.
             </p>
             <h3>احراز هویت و حساب بانکی</h3>
             <p>

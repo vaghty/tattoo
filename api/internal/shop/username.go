@@ -3,9 +3,10 @@ package shop
 import (
 	"context"
 	"errors"
-	"github.com/jackc/pgx/v5"
 	"regexp"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/publicsite"
 )
@@ -84,6 +85,26 @@ func (s Store) ResolveSite(ctx context.Context, username string) (id, canonical 
 		err = ErrMissing
 	}
 	return
+}
+
+// ResolveBrandedSite gets publication and active Pro eligibility together.
+func (s Store) ResolveBrandedSite(ctx context.Context, username string) (id, canonical string, published, eligible bool, err error) {
+	err = s.DB.QueryRow(ctx, `SELECT b.id,b.username,b.published,vaghty_pro_site_eligible(b.id)
+		FROM business_usernames u JOIN businesses b ON b.id=u.business_id WHERE u.username=$1`, username).Scan(&id, &canonical, &published, &eligible)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = ErrMissing
+	}
+	return
+}
+
+func (s Store) ProSiteEligible(ctx context.Context, businessID string) (bool, error) {
+	return proSiteEligible(ctx, s.DB, businessID)
+}
+
+func proSiteEligible(ctx context.Context, q query, businessID string) (bool, error) {
+	var eligible bool
+	err := q.QueryRow(ctx, `SELECT vaghty_pro_site_eligible($1)`, businessID).Scan(&eligible)
+	return eligible, err
 }
 
 func (s Store) PublicUsername(ctx context.Context, input string) (Workspace, error) {

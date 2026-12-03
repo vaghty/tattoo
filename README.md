@@ -5,6 +5,7 @@ Minimal foundation for vaghty.com: Next.js + TypeScript + Yarn, one Go HTTP serv
 Current scope, supported personas and decision owners: [v1.0 contract](docs/v1.0/contract.md).
 Current market-launch implementation: [GTM plan, features and release gates](docs/gtm-v1/README.md).
 Shared frontend conventions: [loading and state](docs/loading-and-state.md).
+Current Pro checkout and partner-commerce scope: [product contract, architecture and release gates](docs/pro-commerce/README.md).
 
 Vandar finance planning: [integration design, service catalogue, implementation cards and local/live test runbook](docs/vandar/README.md).
 This is a source-backed plan; it does not mark live payment acceptance complete.

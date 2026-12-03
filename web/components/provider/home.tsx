@@ -105,7 +105,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     return () => { mounted.current = false; epoch.current++; };
   }, [load]);
 
-  const publicHref = workspace.published && workspace.username ? publicProfileURL(workspace.username) : null;
+  const publicHref = workspace.published && workspace.username ? publicProfileURL(workspace.username, workspace.public_url) : null;
   async function share() {
     if (!publicHref) return;
     const url = absolutePublicURL(publicHref);

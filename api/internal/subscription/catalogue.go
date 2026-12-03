@@ -1,6 +1,9 @@
 package subscription
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // CatalogueVersion identifies this founder-approved price snapshot. Later price
 // changes must not rewrite a purchase that already references this version.
@@ -35,6 +38,40 @@ func LaunchCatalogue() []Offer {
 	return []Offer{
 		{ID: "basic-free", CatalogueVersion: LaunchCatalogueVersion, Plan: Basic},
 		{ID: "pro-monthly-v1", CatalogueVersion: LaunchCatalogueVersion, Plan: Pro, PaidMonths: 1, PriceRial: 9900000},
+	}
+}
+
+// ProCatalogueVersion freezes the six-term online Pro rollout.
+const ProCatalogueVersion = "basic-pro-2026-12-03-v1"
+const ProPolicyVersion = "pro-commerce-2026-12-03-v1"
+const proMonthlyPriceRial Rial = 9900000
+
+func ProCatalogue() []Offer {
+	offers := []Offer{{ID: "basic-free", CatalogueVersion: ProCatalogueVersion, Plan: Basic}}
+	for _, months := range []int{1, 3, 6, 9, 12, 24} {
+		offers = append(offers, Offer{
+			ID: fmt.Sprintf("pro-%dm-v1", months), CatalogueVersion: ProCatalogueVersion,
+			Plan: Pro, PaidMonths: months, PriceRial: Rial(months) * proMonthlyPriceRial,
+		})
+	}
+	return offers
+}
+
+func ProOfferByID(id string) (Offer, error) {
+	for _, offer := range ProCatalogue() {
+		if offer.ID == id && offer.Plan == Pro {
+			return offer, nil
+		}
+	}
+	return Offer{}, ErrOffer
+}
+
+func allowedProMonths(months int) bool {
+	switch months {
+	case 1, 3, 6, 9, 12, 24:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -83,6 +120,8 @@ func ValidateOfferSnapshot(o Offer) error {
 		archived = archivedCatalogueV1()
 	case LaunchCatalogueVersion:
 		archived = LaunchCatalogue()
+	case ProCatalogueVersion:
+		archived = ProCatalogue()
 	default:
 		return ErrOffer
 	}

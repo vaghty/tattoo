@@ -44,13 +44,15 @@ type Campaign struct {
 	Credits    int64    `json:"credits"`
 }
 type Summary struct {
-	Available       int64      `json:"available"`
-	Reserved        int64      `json:"reserved"`
-	Price           string     `json:"price_rial"`
-	Enabled         bool       `json:"enabled"`
-	RecoveryEnabled bool       `json:"recovery_enabled"`
-	SalesEnabled    bool       `json:"sales_enabled"`
-	Items           []Campaign `json:"items"`
+	Available        int64             `json:"available"`
+	PaidAvailable    int64             `json:"paid_available"`
+	MonthlyAllowance *MonthlyAllowance `json:"monthly_allowance,omitempty"`
+	Reserved         int64             `json:"reserved"`
+	Price            string            `json:"price_rial"`
+	Enabled          bool              `json:"enabled"`
+	RecoveryEnabled  bool              `json:"recovery_enabled"`
+	SalesEnabled     bool              `json:"sales_enabled"`
+	Items            []Campaign        `json:"items"`
 }
 type Audience struct {
 	ID       string `json:"id"`
@@ -59,16 +61,39 @@ type Audience struct {
 	OptedOut bool   `json:"opted_out"`
 }
 type Estimate struct {
-	Token      string `json:"token"`
-	Recipients int    `json:"recipients"`
-	Excluded   int    `json:"excluded"`
-	Credits    int    `json:"credits"`
-	Preview    string `json:"preview"`
+	Token           string `json:"token"`
+	Recipients      int    `json:"recipients"`
+	Excluded        int    `json:"excluded"`
+	Credits         int    `json:"credits"`
+	IncludedCredits int    `json:"included_credits"`
+	PaidCredits     int    `json:"paid_credits"`
+	Preview         string `json:"preview"`
+	allowanceStart  time.Time
+	paidAvailable   int64
 }
 
 func (s *Store) Summary(ctx context.Context, actor int64) (Summary, error) {
 	out := Summary{Price: "10000", Enabled: s.Enabled, RecoveryEnabled: s.Sender != nil, SalesEnabled: s.Money.SMSEnabled, Items: []Campaign{}}
-	e := s.Money.DB.QueryRow(ctx, `SELECT COALESCE((SELECT available FROM sms_balances WHERE provider_id=$1),0),COALESCE((SELECT reserved FROM sms_balances WHERE provider_id=$1),0)`, actor).Scan(&out.Available, &out.Reserved)
+	e := postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`); err != nil {
+			return err
+		}
+		var now time.Time
+		if err := tx.QueryRow(ctx, `SELECT clock_timestamp(),
+ COALESCE((SELECT available FROM sms_balances WHERE provider_id=$1),0),
+ COALESCE((SELECT reserved FROM sms_balances WHERE provider_id=$1),0) +
+ (SELECT COALESCE(sum(p.segments),0) FROM sms_pro_allocations p JOIN sms_recipients r ON r.id=p.recipient_id
+  WHERE p.provider_id=$1 AND r.state IN ('queued','submitting','review'))`, actor).Scan(&now, &out.PaidAvailable, &out.Reserved); err != nil {
+			return err
+		}
+		var err error
+		out.MonthlyAllowance, err = proAllowanceAt(ctx, tx, actor, now)
+		out.Available = out.PaidAvailable
+		if out.MonthlyAllowance != nil {
+			out.Available += int64(out.MonthlyAllowance.Available)
+		}
+		return err
+	})
 	if e != nil {
 		return out, e
 	}
@@ -198,7 +223,7 @@ type recipient struct {
 	segments        int
 }
 
-func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id string) (Estimate, []recipient, error) {
+func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id string, reserve bool) (Estimate, []recipient, error) {
 	var business, name, message, state string
 	var raw, encrypted []byte
 	var expiry *time.Time
@@ -244,14 +269,43 @@ func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id strin
 		}
 		recipients = append(recipients, r)
 	}
+	rows.Close()
+	if e = rows.Err(); e != nil {
+		return out, nil, e
+	}
+	if reserve {
+		out.paidAvailable, e = lockSMSFunds(ctx, tx, actor)
+		if e != nil {
+			return out, nil, e
+		}
+	}
+	var now time.Time
+	if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
+		return out, nil, e
+	}
+	allowance, e := proAllowanceAt(ctx, tx, actor, now)
+	if e != nil {
+		return out, nil, e
+	}
+	if allowance != nil {
+		out.IncludedCredits = min(allowance.Available, out.Credits)
+		out.allowanceStart = allowance.startsAt
+	}
+	out.PaidCredits = out.Credits - out.IncludedCredits
 	out.Excluded = len(ids) - out.Recipients
 	fingerprint := []any{id, name, message, ids, out.Credits, expiry}
 	for _, r := range recipients {
 		fingerprint = append(fingerprint, []any{r.id, r.phoneKey, r.segments})
 	}
+	// Keep old paid-only quotes valid while binding any included segments to
+	// their exact window and amount. A balance or calendar change requires a
+	// fresh preview rather than silently spending more purchased credit.
+	if out.IncludedCredits > 0 {
+		fingerprint = append(fingerprint, []any{out.allowanceStart, out.IncludedCredits})
+	}
 	proof, _ := json.Marshal(fingerprint)
 	out.Token = s.Identity.SignBookingQuote(proof)
-	return out, recipients, rows.Err()
+	return out, recipients, nil
 }
 func (s *Store) Estimate(ctx context.Context, actor int64, id string) (Estimate, error) {
 	var out Estimate
@@ -260,7 +314,7 @@ func (s *Store) Estimate(ctx context.Context, actor int64, id string) (Estimate,
 			return e
 		}
 		var e error
-		out, _, e = s.audienceTx(ctx, tx, actor, id)
+		out, _, e = s.audienceTx(ctx, tx, actor, id, false)
 		return e
 	})
 	return out, e
@@ -274,7 +328,7 @@ func (s *Store) Send(ctx context.Context, actor int64, key, id string, version i
 		if e := tx.QueryRow(ctx, `SELECT quote_expires_at>clock_timestamp() FROM sms_campaigns WHERE id=$1 AND provider_id=$2`, id, actor).Scan(&live); e != nil || !live {
 			return nil, money.ErrConflict
 		}
-		estimate, recipients, e := s.audienceTx(ctx, tx, actor, id)
+		estimate, recipients, e := s.audienceTx(ctx, tx, actor, id, true)
 		if e != nil {
 			return nil, e
 		}
@@ -291,25 +345,29 @@ func (s *Store) Send(ctx context.Context, actor int64, key, id string, version i
 		if v != version {
 			return nil, money.ErrConflict
 		}
-		if _, e = tx.Exec(ctx, `INSERT INTO sms_balances(provider_id) VALUES($1) ON CONFLICT DO NOTHING`, actor); e != nil {
-			return nil, e
-		}
-		var available int64
-		if e = tx.QueryRow(ctx, `SELECT available FROM sms_balances WHERE provider_id=$1 FOR UPDATE`, actor).Scan(&available); e != nil {
-			return nil, e
-		}
-		if available < int64(estimate.Credits) {
+		if estimate.paidAvailable < int64(estimate.PaidCredits) {
 			return nil, money.ErrFunds
 		}
-		if _, e = tx.Exec(ctx, `INSERT INTO sms_credit_entries(id,provider_id,available_delta,reserved_delta,kind,reference) VALUES($1,$2,-$3::bigint,$3::bigint,'reserve',$4)`, "reserve:"+id, actor, estimate.Credits, id); e != nil {
-			return nil, e
+		if estimate.PaidCredits > 0 {
+			if _, e = tx.Exec(ctx, `INSERT INTO sms_credit_entries(id,provider_id,available_delta,reserved_delta,kind,reference) VALUES($1,$2,-$3::bigint,$3::bigint,'reserve',$4)`, "reserve:"+id, actor, estimate.PaidCredits, id); e != nil {
+				return nil, e
+			}
 		}
+		includedLeft := estimate.IncludedCredits
 		for _, r := range recipients {
 			cipher, e := s.Identity.ProtectSMS("campaign:"+id+":"+r.id, r.text)
 			if e != nil {
 				return nil, e
 			}
-			if _, e = tx.Exec(ctx, `INSERT INTO sms_recipients(campaign_id,client_id,phone_key,phone_cipher,message,segments,unsubscribe_token,body_cipher) VALUES($1,$2,$3,$4,'',$5,$6,$7)`, id, r.id, r.phoneKey, r.phone, r.segments, r.token, cipher); e != nil {
+			const insertRecipient = `INSERT INTO sms_recipients(campaign_id,client_id,phone_key,phone_cipher,message,segments,unsubscribe_token,body_cipher) VALUES($1,$2,$3,$4,'',$5,$6,$7)`
+			if included := min(includedLeft, r.segments); included > 0 {
+				const insertWithAllowance = `WITH recipient AS (` + insertRecipient + ` RETURNING id)
+ INSERT INTO sms_pro_allocations(recipient_id,provider_id,period_start,segments) SELECT id,$8,$9,$10 FROM recipient`
+				if _, e = tx.Exec(ctx, insertWithAllowance, id, r.id, r.phoneKey, r.phone, r.segments, r.token, cipher, actor, estimate.allowanceStart, included); e != nil {
+					return nil, e
+				}
+				includedLeft -= included
+			} else if _, e = tx.Exec(ctx, insertRecipient, id, r.id, r.phoneKey, r.phone, r.segments, r.token, cipher); e != nil {
 				return nil, e
 			}
 		}
@@ -435,19 +493,20 @@ func (s *Store) finalize(ctx context.Context, id, actor int64, segments int, cam
 	}
 	return postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 		var current string
+		var included int
 		var e error
-		if e := tx.QueryRow(ctx, `SELECT state FROM sms_recipients WHERE id=$1 FOR UPDATE`, id).Scan(&current); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT r.state,COALESCE(p.segments,0) FROM sms_recipients r LEFT JOIN sms_pro_allocations p ON p.recipient_id=r.id WHERE r.id=$1 FOR UPDATE OF r`, id).Scan(&current, &included); e != nil {
 			return e
 		}
 		if current != "queued" && current != "submitting" && current != "accepted" {
 			return nil
 		}
-		if current != "accepted" {
+		if paid := segments - included; current != "accepted" && paid > 0 {
 			restore := 0
 			if result.State == "rejected" {
-				restore = segments
+				restore = paid
 			}
-			if _, e = tx.Exec(ctx, `INSERT INTO sms_credit_entries(id,provider_id,available_delta,reserved_delta,kind,reference) VALUES($1,$2,$3,-$4::bigint,$5,$6) ON CONFLICT DO NOTHING`, fmt.Sprintf("dispatch:%d", id), actor, restore, segments, result.State, campaignID); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO sms_credit_entries(id,provider_id,available_delta,reserved_delta,kind,reference) VALUES($1,$2,$3,-$4::bigint,$5,$6) ON CONFLICT DO NOTHING`, fmt.Sprintf("dispatch:%d", id), actor, restore, paid, result.State, campaignID); e != nil {
 				return e
 			}
 		}

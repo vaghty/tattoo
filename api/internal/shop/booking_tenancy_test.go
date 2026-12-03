@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 	"vaghty.com/barbers/internal/identity"
 )
 
@@ -12,6 +13,12 @@ func TestCheckoutBindsUsernameQuoteHostAndReplay(t *testing.T) {
 	_, ownerB := fixture(t)
 	ctx := context.Background()
 	a, b := saveWorkspace(t, s, ownerA, true), saveWorkspace(t, s, ownerB, true)
+	now := time.Now()
+	grantID := identity.NewID("grant")
+	if _, err := s.DB.Exec(ctx, `INSERT INTO subscription_grants(id,business_id,source_kind,source_reference,policy_version,state,starts_at,ends_at,anchor_at,reason,recorded_by)
+		VALUES($1,$2,'manual',$1,'admin-pro-grant-v1','active',$3,$4,$3,'Vaghty isolated tenant test','fixture:tenant')`, grantID, b.ID, now.Add(-time.Hour), now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
 	customer := bookingCustomer(t, s)
 	selection := bookingInput(t, b, "10:00")
 	quote, err := s.Quote(ctx, b.Username, selection)

@@ -22,6 +22,8 @@ func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
 	case offers.IsChanged(e), errors.Is(e, offers.ErrUnavailable), errors.Is(e, offers.ErrMissing):
 		shopFail(w, r, e)
 		return
+	case errors.Is(e, money.ErrReferral):
+		status, code, message = 400, "subscription.referral_invalid", "کد معرفی معتبر نیست. می‌تونی بدون کد ادامه بدی."
 	case errors.Is(e, money.ErrInvalid):
 		status, code, message = 400, "money.invalid", "مبلغ و اطلاعات واردشده را بررسی کن."
 	case errors.Is(e, money.ErrFunds):
@@ -73,17 +75,17 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 			fn(w, r, session)
 		})))
 	}
-	mount("provider", "GET", "/subscription/offers", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
-		JSON(w, 200, map[string]any{"items": subscription.LaunchCatalogue(), "sales_enabled": false})
+	mount("provider", "GET", "/subscription/offers", func(w http.ResponseWriter, r *http.Request, _ identity.Session) {
+		enabled, _ := s.ProSubscriptionSalesOpen(r.Context())
+		w.Header().Set("Cache-Control", "no-store")
+		JSON(w, 200, map[string]any{"items": subscription.ProCatalogue(), "sales_enabled": enabled})
 	})
 	mount("provider", "POST", "/subscription/purchase", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
-		var in struct {
-			Offer string `json:"offer_id"`
-		}
+		var in money.SubscriptionCheckout
 		if !Decode(w, r, &in) {
 			return
 		}
-		out, e := s.PurchaseSubscription(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Offer)
+		out, e := s.CheckoutSubscription(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in)
 		command(w, r, out, e)
 	})
 	mount("provider", "POST", "/referral", func(w http.ResponseWriter, r *http.Request, p identity.Session) {

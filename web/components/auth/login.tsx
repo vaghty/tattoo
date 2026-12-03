@@ -9,6 +9,7 @@ import { SessionLoading } from '@/components/ui/loading';
 import { createClient, RequestError } from '@/lib/api/client';
 import { notifySession } from '@/lib/api/auth';
 import { safeNext } from '@/lib/safe-next';
+import { checkoutURL, readCheckoutSelection } from '@/lib/subscription';
 import { useSession } from './session-provider';
 import type { AuthProfile, OTPChallenge } from '@/lib/api/contract';
 
@@ -21,7 +22,13 @@ export default function Login() {
  const [error,setError]=useState<Error|null>(null);const [now,setNow]=useState(Date.now());
  const client=useRef(createClient());const codeInput=useRef<HTMLInputElement>(null);
  useEffect(()=>{void session.ensure()},[session]);
- useEffect(()=>{if(status!=='authenticated')return;let live=true;const code=search.get('ref');void(async()=>{try{if(code)await session.api.call('/v1/provider/referral',{method:'POST',body:{code},key:'referral:'+code});if(live)router.replace(safeNext(search.get('next'),'provider'))}catch(e){if(live)setError(e as Error)}})();return()=>{live=false}},[status,search,router,session]);
+ // Previously distributed agent links landed here with a top-level ref.
+ // Move those links to checkout; reaching the login page must not claim a buyer.
+ const legacyInvite = search.has('ref') && !search.has('next');
+ useEffect(()=>{
+  if(legacyInvite){router.replace(checkoutURL(readCheckoutSelection(search)));return}
+  if(status==='authenticated')router.replace(safeNext(search.get('next'),'provider'));
+ },[legacyInvite,status,search,router]);
  useEffect(()=>{const c=client.current;return()=>c.dispose()},[]);
  useEffect(()=>{if(!challenge)return;codeInput.current?.focus();const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[challenge]);
  const resend=Math.max(0,Math.ceil(((challenge?Date.parse(challenge.resend_at):0)-now)/1000));
@@ -36,11 +43,10 @@ export default function Login() {
   try {await client.current.request<AuthProfile>(`/v1/${realm}/auth/otp/verify`,{method:'POST',body:{challenge_id:challenge.challenge_id,code}});notifySession(realm);await session.ensure(true);}
   catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e);setBusy(false);lock.current=false}
  }
- if(status==='authenticated'&&error)return <AppShell title="ثبت معرفی"><RequestState error={error}/><Button onClick={()=>router.replace('/provider/')}>ادامه بدون تغییر معرف</Button></AppShell>;
- if(status==='unknown'||status==='authenticated'||suspended)return <SessionLoading/>;
+ if(legacyInvite||status==='unknown'||status==='authenticated'||suspended)return <SessionLoading/>;
  if(status==='error')return <AppShell title="بررسی حساب"><div className="auth-panel"><RequestState error={sessionError} retry={()=>void session.ensure(true)}/><Link className="auth-text-button" href="/landing/">بازگشت به وقتی</Link></div></AppShell>;
  return <AppShell title="ورود آرایشگر به وقتی"><div className="auth-panel">
-  {search.get('ref')?<p className="notice">کد معرفی کسب‌وکار: <bdi>{search.get('ref')}</bdi></p>:null}<p className="auth-intro">با شمارهٔ موبایلت وارد دفتر آرایشگاه شو و نوبت‌های امروزت را ببین.</p>
+  <p className="auth-intro">با شمارهٔ موبایلت وارد دفتر آرایشگاه شو و نوبت‌های امروزت را ببین.</p>
   {!challenge?<form onSubmit={e=>{e.preventDefault();void requestCode()}}>
    <label>شمارهٔ موبایل<input type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="0912 345 6789" maxLength={32} value={phone} onChange={e=>setPhone(e.target.value)} required disabled={busy} /></label>
    <Button type="submit" disabled={busy||!phone.trim()}>{busy?'در حال ارسال…':'دریافت کد ورود'}</Button>

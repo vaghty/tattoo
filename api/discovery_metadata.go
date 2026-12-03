@@ -17,7 +17,7 @@ import (
 const sitemapPageSize = 1000
 const sitemapMaxPages = 100 // Explicit capacity guard: never silently truncate.
 const sitemapNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
-const sitemapApexPublished = `published AND (NOT $1 OR username !~ $2 OR username=ANY($3))`
+const sitemapApexPublished = `published AND (NOT $1 OR username !~ $2 OR username=ANY($3) OR NOT vaghty_pro_site_eligible(id))`
 
 type sitemapLocation struct {
 	Location string `xml:"loc"`
@@ -68,13 +68,11 @@ func registerDiscoveryMetadata(mux *http.ServeMux, a *httpapi.Auth) {
 		site := publicsite.From(r.Context())
 		base := a.Origin
 		if site.Tenant {
-			if !site.Published {
+			if site.TenantOrigin == "" {
 				write(w, r, "text/plain; charset=utf-8", []byte("User-agent: *\nDisallow: /\n"))
 				return
 			}
-			if site.TenantOrigin != "" {
-				base = site.TenantOrigin
-			}
+			base = site.TenantOrigin
 		}
 		// Let crawlers read noindex on transactional pages. robots is not an
 		// authorization boundary and must not hide those directives from crawlers.
@@ -85,16 +83,12 @@ func registerDiscoveryMetadata(mux *http.ServeMux, a *httpapi.Auth) {
 		w.Header().Set("Cache-Control", "no-store")
 		site := publicsite.From(r.Context())
 		if site.Tenant {
-			if !site.Published {
+			if site.TenantOrigin == "" {
 				http.NotFound(w, r)
 				return
 			}
-			canonical := a.Origin
-			if site.TenantOrigin != "" {
-				canonical = site.TenantOrigin
-			}
-			if canonical != site.RequestOrigin {
-				http.Redirect(w, r, canonical+"/sitemap.xml", http.StatusTemporaryRedirect)
+			if site.TenantOrigin != site.RequestOrigin {
+				http.Redirect(w, r, site.TenantOrigin+"/sitemap.xml", http.StatusTemporaryRedirect)
 				return
 			}
 			writeXML(w, r, sitemapURLs{Namespace: sitemapNamespace, URLs: []sitemapLocation{{Location: site.ProfileURL}}})
@@ -152,11 +146,6 @@ func registerDiscoveryMetadata(mux *http.ServeMux, a *httpapi.Auth) {
 			if e = rows.Scan(&username); e != nil {
 				unavailable(w, r)
 				return
-			}
-			// Sitemaps are host scoped. Each DNS-safe tenant advertises its own
-			// sitemap in its robots file; never mix sibling hosts in this URL set.
-			if a.Sites != nil && a.Sites.TenantOrigin(username) != "" {
-				continue
 			}
 			out.URLs = append(out.URLs, sitemapLocation{Location: a.Origin + "/business/@" + url.PathEscape(username)})
 		}

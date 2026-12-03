@@ -4867,6 +4867,7 @@
     "/v1/admin/agent/referrals": {
       "get": {
         "operationId": "getAgentReferrals",
+        "description": "Lists only the authenticated marketing agent's codes. Each item includes code, active and an apex Pro checkout URL under /pricing/?ref=; the link does not itself earn a commission.",
         "responses": {
           "200": {
             "description": "Authenticated agent own data or idempotent operation result"
@@ -4890,6 +4891,7 @@
       },
       "post": {
         "operationId": "postAgentReferrals",
+        "description": "Creates a Pro checkout referral for the authenticated marketing agent. Requires the admin session, CSRF token and idempotency key. A new response contains code and the checkout URL; an idempotency replay preserves its historical response.",
         "responses": {
           "200": {
             "description": "Authenticated agent own data or idempotent operation result"

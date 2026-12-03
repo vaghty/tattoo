@@ -6,7 +6,23 @@ async function setup(
   role = "super_admin",
   signedIn = true,
 ) {
-  const requests: { path: string; body: Record<string, unknown> }[] = [];
+  const requests: {
+    path: string;
+    body: Record<string, unknown>;
+    headers: Record<string, string>;
+  }[] = [];
+  const referralLinks = [
+    {
+      code: "agent-test",
+      url: "https://vaghty.com/pricing/?ref=agent-test",
+      active: true,
+    },
+    {
+      code: "inactive-code",
+      url: "https://vaghty.com/pricing/?ref=inactive-code",
+      active: false,
+    },
+  ];
   await page.route("**/*", async (route) => {
     const u = new URL(route.request().url());
     if (u.pathname.startsWith("/v1/admin/")) {
@@ -23,7 +39,11 @@ async function setup(
                 permissions:
                   role === "super_admin"
                     ? ["agents.manage", "businesses.manage", "overview.read"]
-                    : ["agent.overview.read"],
+                    : [
+                        "agent.overview.read",
+                        "agent.links.read",
+                        "agent.payouts.read",
+                      ],
                 expires_at: "2030-01-01T00:00:00Z",
                 fresh_at: "2030-01-01T00:00:00Z",
                 csrf_token: "fixture",
@@ -33,7 +53,18 @@ async function setup(
           signedIn ? 200 : 401,
         );
       if (route.request().method() === "POST") {
-        requests.push({ path, body: route.request().postDataJSON() });
+        const body = route.request().postDataJSON();
+        requests.push({ path, body, headers: route.request().headers() });
+        if (path === "/agent/referrals") {
+          const code = String(body.code);
+          const link = {
+            code,
+            url: `https://vaghty.com/pricing/?ref=${code}`,
+            active: true,
+          };
+          referralLinks.unshift(link);
+          return send(link);
+        }
         if (path === "/auth/password/verify")
           return send(
             {
@@ -52,8 +83,16 @@ async function setup(
         path === "/customers"
       )
         return send({ items: [] });
-      if (path === "/agent/wallet") return send({available_rial:"2970000",kyc:{state:"missing",iban_last4:""},kyc_enabled:true,payouts_enabled:true,transactions:[],outgoing:[]});
-      if (path === "/agent/referrals") return send({items:[{code:"agent-test",url:"https://vaghty.com/login/?ref=agent-test",active:true}]});
+      if (path === "/agent/wallet")
+        return send({
+          available_rial: "2970000",
+          kyc: { state: "missing", iban_last4: "" },
+          kyc_enabled: true,
+          payouts_enabled: true,
+          transactions: [],
+          outgoing: [],
+        });
+      if (path === "/agent/referrals") return send({ items: referralLinks });
       if (path === "/agent/overview")
         return send({
           name: "نماینده آزمون",
@@ -161,6 +200,64 @@ test("agent sees own dashboard and account security only", async ({ page }) => {
   await expect(page.getByRole("link", { name: "امنیت حساب" })).toBeVisible();
   await page.goto("/manage/");
   await expect(page.getByText("مجوز این بخش را ندارید.")).toBeVisible();
+});
+test("agent shares a dedicated Pro checkout link or a fallback code on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(value: string) {
+          sessionStorage.setItem("copied-referral", value);
+        },
+      },
+    });
+  });
+  const requests = await setup(page, "marketing_agent");
+  await page.goto("/");
+  const sales = page.getByRole("region", { name: "لینک‌های فروش پرو" });
+  const active = sales.getByRole("article").filter({ hasText: "agent-test" });
+  const url = "https://vaghty.com/pricing/?ref=agent-test";
+  await expect(active.getByRole("link")).toHaveAttribute("href", url);
+  const inactive = sales
+    .getByRole("article")
+    .filter({ hasText: "inactive-code" });
+  await expect(inactive.getByText("غیرفعال")).toBeVisible();
+  await expect(inactive.getByRole("button")).toHaveCount(0);
+  await active.getByRole("button", { name: "کپی لینک" }).click();
+  await expect(sales.getByRole("status")).toHaveText("لینک کپی شد.");
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("copied-referral")),
+  ).toBe(url);
+  await active.getByRole("button", { name: "کپی کد" }).click();
+  await expect(sales.getByRole("status")).toHaveText("کد معرف کپی شد.");
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("copied-referral")),
+  ).toBe("agent-test");
+
+  const longCode = "agent_" + "a".repeat(34);
+  await sales.getByLabel("کد دلخواه", { exact: false }).fill(longCode);
+  await sales.getByRole("button", { name: "ساخت لینک فروش" }).click();
+  const newLink = sales.getByRole("link", { name: new RegExp(longCode) });
+  await expect(newLink).toHaveAttribute(
+    "href",
+    `https://vaghty.com/pricing/?ref=${longCode}`,
+  );
+  const write = requests.find((request) => request.path === "/agent/referrals");
+  expect(write?.body).toEqual({ code: longCode });
+  expect(write?.headers["x-csrf-token"]).toBe("fixture");
+  expect(write?.headers["idempotency-key"]).toBeTruthy();
+  expect(
+    await newLink.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  await expect(page.getByText(/۹۰٪ مبلغ خرید پرو/)).toContainText(
+    "اولین خرید اشتراک آن حساب",
+  );
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(newLink).toBeVisible();
 });
 test("super admin can submit an agent and change own password", async ({
   page,

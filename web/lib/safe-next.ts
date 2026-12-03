@@ -1,13 +1,19 @@
+import { checkoutReturnFromSetup, checkoutSetupURL, checkoutURL, opaqueResourceID, readCheckoutSelection } from './subscription.ts';
+
 export function safeNext(value:string|null,realm:"customer"|"provider") {
   const fallback=realm==='provider'?'/':'/account/';
   if(!value||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return fallback;
   let url:URL;try{url=new URL(value,window.location.origin)}catch{return fallback}
   const allowed=realm==='provider'?['/','/provider/','/provider/setup/','/provider/calendar/','/provider/calendar/history/','/provider/services/','/provider/hours/','/provider/clients/','/provider/account/','/provider/profile/','/provider/money/','/provider/campaigns/','/provider/offers/','/provider/reports/','/provider/subscription/','/pricing/','/payment/','/booking/']:['/account/'];
   if(url.origin!==window.location.origin||!allowed.includes(url.pathname))return fallback;
+  if (realm === 'provider' && url.pathname === '/provider/subscription/') return checkoutURL(readCheckoutSelection(url.searchParams));
+  if (realm === 'provider' && url.pathname === '/provider/setup/' && checkoutReturnFromSetup(url.searchParams)) {
+    return checkoutSetupURL(readCheckoutSelection(url.searchParams));
+  }
   // Resource returns retain only a bounded opaque identifier and the fixed realm.
   if(realm==='provider'&&(url.pathname==='/payment/'||url.pathname==='/booking/')){
     const id=url.searchParams.get('id');
-    if(url.searchParams.getAll('id').length!==1||url.searchParams.getAll('realm').length!==1||url.searchParams.get('realm')!=='provider'||!id||! /^[A-Za-z][A-Za-z0-9_]{1,100}$/.test(id))return fallback;
+    if(url.searchParams.getAll('id').length!==1||url.searchParams.getAll('realm').length!==1||url.searchParams.get('realm')!=='provider'||!opaqueResourceID(id))return fallback;
     const query=new URLSearchParams({realm:'provider',id});
     if(url.pathname==='/payment/'&&url.searchParams.getAll('start').length===1&&url.searchParams.get('start')==='1')query.set('start','1');
     return url.pathname+'?'+query;

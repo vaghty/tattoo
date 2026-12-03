@@ -12,7 +12,7 @@ func (a Auth) RegisterSubscription(mux *http.ServeMux) {
 	if a.Shop == nil || a.Service == nil {
 		return
 	}
-	store := subscription.Store{DB: a.Shop.DB}
+	store := subscription.Store{DB: a.Shop.DB, CheckoutConfigured: a.Money.ProSalesConfigured()}
 	mux.Handle("GET /v1/provider/subscription", Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		session, err := a.Service.Authenticate(r.Context(), "provider", cookie(r, "provider_session"))
 		if err != nil {

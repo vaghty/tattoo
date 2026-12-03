@@ -1,5 +1,9 @@
 # Vaghty market launch
 
+**Updated 3 December 2026:** the old free-subdomain offer is superseded by
+the [Pro commerce contract](../pro-commerce/README.md). Basic keeps its apex
+profile; active Pro includes the [branded subdomain](tenant-sites.md).
+
 Approved founder decisions, 2026-10-18. This programme extends the existing
 `docs/v1.0/` engineering ledger; it does not replace its live release gates.
 Implementation status is in [state.json](state.json). Continue using

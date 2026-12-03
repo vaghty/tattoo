@@ -6,5 +6,5 @@ export function SubdomainBenefit() {
   const [domain, setDomain] = useState('');
   useEffect(() => { setDomain(getPublicSite()?.tenant_base_domain ?? ''); }, []);
   if (!domain) return null;
-  return <p className="mkt-caption">نشانی اختصاصی کسب‌وکارت: <bdi dir="ltr">username.{domain}</bdi></p>;
+  return <p className="mkt-caption">نشانی اختصاصی کسب‌وکارت با پلن پرو: <bdi dir="ltr">username.{domain}</bdi></p>;
 }

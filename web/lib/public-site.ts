@@ -7,20 +7,28 @@ export function validSiteUsername(username: string): boolean {
   return /^[a-z][a-z0-9-]{1,28}[a-z0-9]$/.test(username) && !reserved.has(username);
 }
 
-export function publicProfileURL(username: string): string {
+/** Use the branding decision attested by Go, never infer eligibility from a handle. */
+export function publicProfileURL(username: string, canonicalURL?: string): string {
   const site = getPublicSite();
-  if (site && validSiteUsername(username)) {
-    const url = new URL(site.apex_origin);
-    url.hostname = username + '.' + site.tenant_base_domain;
-    return url.origin + '/';
+  const fallback = platformURL('/business/@' + encodeURIComponent(username));
+  const candidate = canonicalURL || (site?.username === username ? site.profile_url : undefined);
+  if (!candidate || !site || !validSiteUsername(username)) return fallback;
+  try {
+    const expected = new URL(site.apex_origin);
+    expected.hostname = username + '.' + site.tenant_base_domain;
+    return candidate === expected.href ? candidate : fallback;
+  } catch {
+    return fallback;
   }
-  return platformURL('/business/@' + encodeURIComponent(username));
 }
 
-/** Booking stays on the current branded origin, including retained aliases. */
+/** From apex, let Go check eligibility before opening a branded booking. Keep
+ * current branded sessions and retained receipt aliases on their own host. */
 export function publicBookingURL(username: string, params: Record<string, string> = {}): string {
   const query = new URLSearchParams({ business: username, ...params });
-  const origin = getPublicSite()?.tenant === false && validSiteUsername(username) ? publicProfileURL(username).slice(0, -1) : '';
+  query.set('business', username);
+  const site = getPublicSite();
+  const origin = site?.tenant && site.username !== username ? site.apex_origin : '';
   return origin + '/booking/?' + query.toString();
 }
 

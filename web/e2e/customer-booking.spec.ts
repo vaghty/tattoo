@@ -66,9 +66,7 @@ for(const width of [320,390,1280])test(`customer journey late OTP and receipt at
  await page.setViewportSize({width,height:844});const calls=await setup(page);await selectAndReview(page);
  expect(calls).not.toContain('/v1/customer/profile');expect(calls).not.toContain('/v1/customer/auth/otp/request');
  await page.screenshot({path:info.outputPath(`review-${width}.png`),fullPage:true});
- await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
- await page.getByLabel('شمارهٔ موبایل').fill('09120000000');await page.getByRole('button',{name:'دریافت کد تأیید'}).click();await page.getByLabel('کد تأیید',{exact:true}).fill('123456');await page.getByRole('button',{name:'تأیید شماره',exact:true}).click();
- await page.getByRole('button',{name:'ادامه با این حساب'}).click();
+ await verifyCustomer(page);
  await expect(page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'})).toBeVisible();
  await page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'}).click();
  await expect(page.getByRole('heading',{name:'نوبتت ثبت شد'})).toBeVisible();
@@ -84,9 +82,7 @@ test('no availability offers another day and never asks for login',async({page})
 
 test('real wallet confirms a deposit without a gateway or mock payment',async({page})=>{
  const calls=await setup(page,{walletMode:true});await selectAndReview(page);
- await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
- await page.getByLabel('شمارهٔ موبایل').fill('09120000000');await page.getByRole('button',{name:'دریافت کد تأیید'}).click();await page.getByLabel('کد تأیید',{exact:true}).fill('123456');await page.getByRole('button',{name:'تأیید شماره',exact:true}).click();
- await page.getByRole('button',{name:'ادامه با این حساب'}).click();
+ await verifyCustomer(page);
  await expect(page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'})).toHaveCount(0);
  await page.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true}).click();
  await expect(page.getByRole('heading',{name:'نوبتت ثبت شد',exact:true})).toBeVisible();
@@ -99,8 +95,7 @@ async function verifyCustomer(page:Page){
  await page.getByLabel('شمارهٔ موبایل').fill('09120000000');
  await page.getByRole('button',{name:'دریافت کد تأیید'}).click();
  await page.getByLabel('کد تأیید',{exact:true}).fill('123456');
- await page.getByRole('button',{name:'تأیید شماره',exact:true}).click();
- await page.getByRole('button',{name:'ادامه با این حساب'}).click();
+ await page.getByRole('button',{name:'نگه‌داشتن زمان',exact:true}).click();
 }
 test('an expired server hold offers a fresh time and cannot submit confirmation',async({page})=>{
  const calls=await setup(page,{expiredHold:true});await selectAndReview(page);await verifyCustomer(page);
@@ -177,4 +172,67 @@ test('a small phone recovers a dropped availability read without reloading servi
   await expect(page.getByRole('heading', { name: 'نوبتت ثبت شد' })).toBeVisible();
   expect(calls.filter(path => path === '/v1/public/businesses/arad_barber')).toHaveLength(1);
   expect(calls.filter(path => path === '/v1/customer/bookings')).toHaveLength(1);
+});
+
+for (const [width,scheme] of [[320,'dark'],[768,'light']] as const) {
+ test(`one-click first-slot review and no booking or payment after OTP at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:820});
+  await page.emulateMedia({colorScheme:scheme,reducedMotion:'reduce'});
+  const calls=await setup(page);
+  await page.goto('/booking/?business=arad_barber&services=hair');
+  await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();
+  await expect(page.getByRole('button',{name:'مرور اولین ساعت'})).toBeEnabled();
+  await expect(page.locator('.booking-footer strong')).toHaveText('10:00');
+  await page.getByRole('button',{name:'مرور اولین ساعت'}).click();
+  await expect(page.getByRole('heading',{name:'جزئیات نوبت',exact:true})).toBeFocused();
+  await expect(page.getByText('تغییر مبلغ پیش‌پرداخت (اختیاری)')).toBeVisible();
+  expect(calls).not.toContain('/v1/customer/profile');
+  await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
+  await page.getByLabel('شمارهٔ موبایل').fill('09120000000');
+  await page.getByRole('button',{name:'دریافت کد تأیید'}).click();
+  await page.getByLabel('کد تأیید',{exact:true}).fill('۱۲۳۴۵۶');
+  await expect(page.getByRole('heading',{name:'زمان را نگه دار',exact:true})).toBeFocused();
+  await expect(page.getByText('ثبت یا پرداخت هنوز انجام نشده')).toBeVisible();
+  expect(calls.filter(path=>path.includes('/auth/otp/verify'))).toHaveLength(1);
+  expect(calls).not.toContain('/v1/customer/bookings');
+  expect(calls.some(path=>path.endsWith('/fund')||path.endsWith('/confirm'))).toBe(false);
+  await expect(page.locator('.booking-ready')).toContainText('10:00');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
+  await page.getByRole('button',{name:'نگه‌داشتن زمان',exact:true}).click();
+  await expect(page.locator('.booking-hold')).toBeVisible();
+  expect(calls.filter(path=>path==='/v1/customer/bookings')).toHaveLength(1);
+  expect(calls.some(path=>path.endsWith('/fund')||path.endsWith('/confirm'))).toBe(false);
+ });
+}
+
+test('unavailable business offers discovery without requesting OTP or slots',async({page})=>{
+ const calls=await setup(page);
+ await page.goto('/booking/?business=closed_example');
+ await expect(page.getByText('رزرو آنلاین این صفحه در دسترس نیست.')).toBeVisible();
+ await expect(page.getByRole('link',{name:'جست‌وجوی کسب‌وکارها'})).toHaveAttribute('href','/discover/');
+ await expect(page.getByLabel('شمارهٔ موبایل')).toHaveCount(0);
+ expect(calls.some(path=>path.endsWith('/availability')||path.includes('/auth/otp/'))).toBe(false);
+});
+
+test('changing dates never exposes a slow previous-day slot as the first available',async({page})=>{
+ await setup(page);
+ let release!:()=>void;
+ const wait=new Promise<void>(resolve=>{release=resolve});
+ let requests=0;
+ await page.route('**/availability?*',async(route)=>{
+  const first=++requests===1;
+  if(first)await wait;
+  await route.fulfill({json:{slots:[first?{start:'10:00',end:'10:30'}:{start:'12:00',end:'12:30'}]}}).catch(e=>{if(!first)throw e});
+ });
+ try{
+  await page.goto('/booking/?business=arad_barber&services=hair');
+  await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();
+  await expect.poll(()=>requests).toBe(1);
+  await page.getByRole('button',{name:'هفتهٔ بعد'}).click();
+  await expect(page.locator('.booking-footer strong')).toHaveText('12:00');
+  release();
+  await expect(page.getByRole('button',{name:/10:00/})).toHaveCount(0);
+  await page.getByRole('button',{name:'مرور اولین ساعت'}).click();
+  await expect(page.locator('.booking-details')).toContainText('12:00');
+ }finally{release()}
 });

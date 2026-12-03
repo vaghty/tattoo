@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 const phone=()=>`091${String(Date.now()).slice(-7)}${Math.floor(Math.random()*10)}`;
 const origin='http://127.0.0.1:18080';
-async function login(page:Page){await page.goto('/login/');await expect(page.getByRole('radio')).toHaveCount(0);await page.getByLabel('شمارهٔ موبایل').fill(phone());await page.getByRole('button',{name:'دریافت کد ورود'}).click();await page.getByLabel('کد شش‌رقمی').fill('123456');await page.getByRole('button',{name:'تأیید و ورود'}).click();await expect(page).toHaveURL(origin+'/');await expect(page.getByRole('heading',{name:'امروز'})).toBeVisible()}
+async function login(page:Page){await page.goto('/login/');await expect(page.getByRole('radio')).toHaveCount(0);await page.getByLabel('شمارهٔ موبایل').fill(phone());await page.getByRole('button',{name:'دریافت کد ورود'}).click();await page.getByLabel('کد شش‌رقمی').fill('123456');await expect(page).toHaveURL(origin+'/');await expect(page.getByRole('heading',{name:'امروز'})).toBeVisible()}
 async function setTime(page:Page,label:string,hour:string,minute:string){await page.getByRole('button',{name:label,exact:true}).click();await page.getByRole('radio',{name:'ساعت '+hour,exact:true}).click();await page.getByRole('radio',{name:'دقیقه '+minute,exact:true}).click()}
 async function profile(page:Page){return (await page.request.get('/v1/provider/profile')).json()}
 async function headers(page:Page,version?:number){const p=await profile(page);return {Origin:origin,'X-CSRF-Token':p.csrf_token,'Idempotency-Key':randomUUID(),...(version?{'If-Match':`"${version}"`}:{})}}

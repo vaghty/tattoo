@@ -39,6 +39,10 @@ function Journey(){
  const [api]=useState(createClient),[customer]=useState(()=>authClient('customer'));
  const heading=useRef<HTMLHeadingElement>(null),lock=useRef(false),intent=useRef<{key:string;body:unknown}|null>(null),confirmKey=useRef(''),customerID=useRef(''),sessionEpoch=useRef(0),receiptRead=useRef<AbortController|null>(null),revalidate=useRef<()=>void>(()=>{});
  const [shop,setShop]=useState<PublicWorkspace|null>(null),[ids,setIDs]=useState<string[]>([]),[date,setDate]=useState(today),[start,setStart]=useState(''),[slots,setSlots]=useState<{start:string;end:string}[]>([]),[quote,setQuote]=useState<Quote|null>(null),[booking,setBooking]=useState<Booking|null>(null),[step,setStep]=useState(0),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState<Error|null>(null),[now,setNow]=useState(Date.now()),[reload,setReload]=useState(0),[slotsRevision,setSlotsRevision]=useState(0),[receiptAuth,setReceiptAuth]=useState(false),[draftReady,setDraftReady]=useState(false),[prepayment,setPrepayment]=useState(''),[protectedBlocked,setProtectedBlocked]=useState(false);
+ const [readyAccount,setReadyAccount]=useState('');
+ const [availabilityKey,setAvailabilityKey]=useState('');
+ const readyFocus=useRef('');
+ const [slotNotice,setSlotNotice]=useState('');
  const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
  const uncertain=error instanceof RequestError&&(error.outcomeUnknown||error.code==='command.in_flight');
  useLeaveGuard(busy||uncertain,()=>lock.current||uncertain);
@@ -109,20 +113,44 @@ function Journey(){
  useEffect(()=>{if(!observesSession)return;let active=true;const id=receiptID||booking?.id;
  // The route keeps the receipt identity while its private display is cleared.
  // This also covers a session change before the first receipt read completes.
- const refresh=()=>{setProtectedBlocked(true);const epoch=++sessionEpoch.current,controller=beginReceiptRead();if(id){setBooking(null);setQuote(null)}if(document.visibilityState==='hidden')return;setLoading(true);void readCustomer<AuthProfile>('/v1/customer/profile',controller,epoch).then(async p=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(customerID.current&&customerID.current!==p.id){intent.current=null;confirmKey.current='';if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}}customerID.current=p.id;if(id){const b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(b.status==='held'?4:5)}setProtectedBlocked(false);setError(null)}).catch(e=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(e instanceof RequestError&&(e.status===401||e.status===403)){intent.current=null;confirmKey.current='';customerID.current='';setBooking(null);if(id)setQuote(null);setReceiptAuth(Boolean(id));setProtectedBlocked(false);if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}else setStep(3)}else setError(e)}).finally(()=>{if(active&&epoch===sessionEpoch.current&&!controller.signal.aborted)setLoading(false)})};revalidate.current=refresh;
+ const refresh=()=>{setProtectedBlocked(true);const epoch=++sessionEpoch.current,controller=beginReceiptRead();if(id){setBooking(null);setQuote(null)}if(document.visibilityState==='hidden')return;setLoading(true);void readCustomer<AuthProfile>('/v1/customer/profile',controller,epoch).then(async p=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(customerID.current&&customerID.current!==p.id){intent.current=null;confirmKey.current='';setReadyAccount('');if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}}customerID.current=p.id;if(id){const b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(b.status==='held'?4:5)}setProtectedBlocked(false);setError(null)}).catch(e=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(e instanceof RequestError&&(e.status===401||e.status===403)){intent.current=null;confirmKey.current='';customerID.current='';setReadyAccount('');setBooking(null);if(id)setQuote(null);setReceiptAuth(Boolean(id));setProtectedBlocked(false);if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}else setStep(3)}else setError(e)}).finally(()=>{if(active&&epoch===sessionEpoch.current&&!controller.signal.aborted)setLoading(false)})};revalidate.current=refresh;
  const changed=(event:Event)=>{if((event as CustomEvent<{realm?:string}>).detail?.realm==='customer')refresh()};
  const channel='BroadcastChannel' in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=e=>{if(e.data?.realm==='customer')refresh()};document.addEventListener('visibilitychange',refresh);window.addEventListener('barbers-session',changed);return()=>{active=false;receiptRead.current?.abort();channel?.close();document.removeEventListener('visibilitychange',refresh);window.removeEventListener('barbers-session',changed)}},[receiptID,observesSession]); // eslint-disable-line react-hooks/exhaustive-deps
  const idsKey=ids.join(',');
- useEffect(()=>{if(step!==1||!handle||!idsKey)return;const controller=new AbortController();setBusy(true);setError(null);setSlots([]);void api.request<{slots:{start:string;end:string}[]}>('/v1/public/businesses/'+encodeURIComponent(handle)+'/availability?date='+date+'&services='+encodeURIComponent(idsKey),{signal:controller.signal}).then(v=>setSlots(v.slots)).catch(e=>{if(e instanceof Error&&e.name!=='AbortError')setError(e)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});return()=>controller.abort()},[step,handle,date,idsKey,slotsRevision]);
+ const requestedAvailability = JSON.stringify([handle,date,idsKey,slotsRevision]);
+ const availabilityBusy = step===1 && (busy || (availabilityKey!==requestedAvailability && !error));
+ const liveSlots = availabilityKey===requestedAvailability ? slots : [];
+ useEffect(()=>{
+  if(step!==1||!handle||!idsKey)return;
+  const controller=new AbortController();
+  setBusy(true);setError(null);
+  void api.request<{slots:{start:string;end:string}[]}>('/v1/public/businesses/'+encodeURIComponent(handle)+'/availability?date='+date+'&services='+encodeURIComponent(idsKey),{signal:controller.signal})
+   .then(v=>{
+    if(controller.signal.aborted)return;
+    setSlots(v.slots);setAvailabilityKey(requestedAvailability);
+   })
+   .catch(e=>{if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)})
+   .finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+  return()=>controller.abort();
+ },[api,step,handle,date,idsKey,requestedAvailability]);
  async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError(null);try{await action()}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{lock.current=false;setBusy(false)}}
  const services=shop?.document.services.filter(s=>!s.archived)??[],chosen=services.filter(s=>ids.includes(s.id)),duration=chosen.reduce((n,s)=>n+s.duration_minutes,0),subtotal=chosen.reduce((n,s)=>n+Number(s.price_rial),0);
- function edit(next:number){if(busy)return;setError(null);setQuote(null);setPrepayment('');intent.current=null;setStep(next)}
+ function edit(next:number){if(busy||uncertain)return;setReadyAccount('');setError(null);setQuote(null);setPrepayment('');intent.current=null;setStep(next)}
  const input:QuoteInput={service_ids:ids,date,start,...(selectedOffer?{offer_id:selectedOffer}:{}),...(prepayment!==''?{prepayment_rial:String(Number(prepayment)*10)}:{})};
  async function priced(body:QuoteInput){const epoch=sessionEpoch.current;if(csrf('customer')){privatePricing.current=true;try{const q=await customer.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});if(epoch!==sessionEpoch.current)throw new DOMException('Account changed','AbortError');return q}catch(e){if(!(e instanceof RequestError)||e.status!==401)throw e}finally{privatePricing.current=false}}const {offer_id,...publicBody}=body;void offer_id;const q=await api.request<Quote>('/v1/public/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body:publicBody});if(epoch!==sessionEpoch.current)throw new DOMException('Account changed','AbortError');return q}
- function review(){void run(async()=>{try{const q=await priced(input);setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current=null;setStep(2)}catch(e){if(e instanceof RequestError&&e.status===409){setStart('');setQuote(null);setStep(1);setSlotsRevision(value=>value+1);throw new Error('این زمان دیگر آزاد نیست؛ زمان دیگری انتخاب کن')}throw e}})}
- function hold(){void run(async()=>{if(!quote)return;const epoch=sessionEpoch.current;if(!intent.current){const body={...input};if(!quote.customer_binding)delete body.prepayment_rial;const q=await customer.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});if(epoch!==sessionEpoch.current)return;setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current={key:commandKey(),body:{username:handle,quote:body,quote_token:q.token}}}const b=await customer.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());setStep(4)})}
+ function review(picked?:string){const chosenStart=picked||start;if(!chosenStart)return;if(picked)setStart(picked);void run(async()=>{try{const q=await priced({...input,start:chosenStart});setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current=null;setStep(2)}catch(e){if(e instanceof RequestError&&e.status===409){setStart('');setQuote(null);setStep(1);setSlotsRevision(value=>value+1);setSlotNotice('این زمان دیگر آزاد نیست؛ ساعت دیگری انتخاب کن.');return}throw e}})}
+ function hold(){void run(async()=>{if(!quote||!readyAccount||customerID.current!==readyAccount||protectedBlocked)return;const epoch=sessionEpoch.current;if(!intent.current){const body={...input};if(!quote.customer_binding)delete body.prepayment_rial;const q=await customer.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});if(epoch!==sessionEpoch.current)return;setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current={key:commandKey(),body:{username:handle,quote:body,quote_token:q.token}}}const b=await customer.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());setStep(4)})}
  function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setCelebrate(true);setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
  const expired=booking?.hold_expires_at?now>=Date.parse(booking.hold_expires_at):false,seconds=booking?.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;
+ const readyToHold = step===3&&!receiptAuth&&Boolean(readyAccount)&&readyAccount===customerID.current;
+ useEffect(()=>{
+  if(!readyToHold){readyFocus.current='';return}
+  if(!protectedBlocked&&!loading&&readyFocus.current!==readyAccount){
+   readyFocus.current=readyAccount;heading.current?.focus();
+  }
+ },[loading,protectedBlocked,readyAccount,readyToHold]);
+ const shopUnavailable = step===0&&!shop&&!receiptID&&!loading&&(!handle||error instanceof RequestError&&error.status===404);
+
  const username=quote?.username??shop?.username??handle,publicURL=username?publicProfileURL(username, shop?.public_url):receiptID?platformURL('/wallet/'):'/';
  const viewEpoch=sessionEpoch.current;
  const complete=booking&&['confirmed','in_progress','completed'].includes(booking.status);
@@ -135,7 +163,7 @@ function Journey(){
  return <div className="client-surface booking-surface customer-checkout">
   <header className="booking-header">
    <div className="client-topbar">
-    <button className="client-icon" aria-label="بازگشت" disabled={busy} onClick={() => {
+    <button className="client-icon" aria-label="بازگشت" disabled={busy || uncertain} onClick={() => {
       if (step > 0 && step < 4 && !receiptID) { setError(null); setStep(step - 1); }
       else window.location.assign(publicURL);
     }}><ArrowRight size={21} aria-hidden="true"/></button>
@@ -155,11 +183,12 @@ function Journey(){
           </li>;
         })}
       </ol> : null}
-      <h1 ref={heading} id="booking-title" tabIndex={-1}>{receiptID && !booking ? 'وضعیت نوبت' : step === 5 ? receiptTitle : titles[step]}</h1>
+      <h1 ref={heading} id="booking-title" tabIndex={-1}>{receiptID && !booking ? 'وضعیت نوبت' : step === 5 ? receiptTitle : readyToHold ? 'زمان را نگه دار' : titles[step]}</h1>
      </div>
- <RequestState error={error}/>{error?<div className="booking-recovery">{protectedBlocked?<Button variant="outline" disabled={busy||loading} onClick={()=>revalidate.current()}>بررسی دوبارهٔ حساب</Button>:booking?<Button variant="outline" disabled={busy} onClick={()=>void run(async()=>{await readReceipt(booking.id)})}>بررسی وضعیت نوبت</Button>:<Button variant="outline" disabled={busy} onClick={()=>{setError(null);if(step===3&&intent.current&&error instanceof RequestError&&error.outcomeUnknown){hold();return}if(step===1&&shop)setSlotsRevision(v=>v+1);else if(loading||!shop)setReload(v=>v+1);else if(step>=2)edit(1)}}>بررسی دوباره</Button>}</div>:null}{loading?<Skeleton label="در حال خواندن اطلاعات…" variant="form"/>:null}
+ {shopUnavailable?<div className="client-empty"><CalendarDays size={25} aria-hidden="true"/><p role="status">{handle?'رزرو آنلاین این صفحه در دسترس نیست.':'برای رزرو، اول یک کسب‌وکار انتخاب کن.'}</p><Button asChild><a href={platformURL('/discover/')}>جست‌وجوی کسب‌وکارها</a></Button></div>:<RequestState error={error}/>}
+ {error&&!shopUnavailable?<div className="booking-recovery">{protectedBlocked?<Button variant="outline" disabled={busy||loading} onClick={()=>revalidate.current()}>بررسی دوبارهٔ حساب</Button>:booking?<Button variant="outline" disabled={busy} onClick={()=>void run(async()=>{await readReceipt(booking.id)})}>بررسی وضعیت نوبت</Button>:<Button variant="outline" disabled={busy} onClick={()=>{setError(null);if(step===3&&intent.current&&uncertain){hold();return}if(step===1&&shop)setSlotsRevision(v=>v+1);else if(loading||!shop)setReload(v=>v+1);else if(step>=2)edit(1)}}>بررسی دوباره</Button>}</div>:null}{loading?<Skeleton label="در حال خواندن اطلاعات…" variant="form"/>:null}
  {step === 0 && shop ? <>
-   <p className="booking-lead">یک یا چند خدمت انتخاب کن. زمان رزرو بر اساس مجموع مدت خدمات محاسبه می‌شود.</p>
+   <p className="booking-lead">یک یا چند خدمت انتخاب کن. مجموع زمان پایین صفحه به‌روز می‌شود.</p>
    <div className="booking-services">
     {services.map(service => <label className={'booking-service ' + (ids.includes(service.id) ? 'selected' : '')} key={service.id}>
       <input type="checkbox" checked={ids.includes(service.id)} onChange={() => {
@@ -179,16 +208,33 @@ function Journey(){
    {services.length ? <div className="booking-footer">
      <div aria-live="polite" aria-atomic="true">
       <strong>{toman(subtotal)}</strong>
-      <small>{duration.toLocaleString('fa-IR')} دقیقه · {ids.length.toLocaleString('fa-IR')} خدمت</small>
+      <small>{ids.length ? `${duration.toLocaleString('fa-IR')} دقیقه · ${ids.length.toLocaleString('fa-IR')} خدمت` : 'هنوز خدمتی انتخاب نشده'}</small>
      </div>
      <Button disabled={!ids.length} onClick={() => setStep(1)}>انتخاب زمان</Button>
     </div> : <p className="client-empty"><Scissors size={25} aria-hidden="true"/>فعلاً خدمتی برای رزرو در دسترس نیست.</p>}
   </> : null}
- {step===1 ? <TimeStep {...{duration, date, start, busy, error, slots, setDate, setStart, review}}/> : null}
+ {step===1 ? <>
+  {slotNotice?<p className="booking-slot-notice" role="status">{slotNotice}</p>:null}
+  <TimeStep {...{duration, date, start, error, review}} setDate={value=>{setDate(value);setSlotNotice('')}} setStart={value=>{setStart(value);setSlotNotice('')}} busy={availabilityBusy} slots={liveSlots}/>
+ </> : null}
  {step===2 && quote ? <ReviewStep quote={quote} busy={busy} selectedOffer={selectedOffer} prepayment={prepayment}
    onOffer={offerID => {setSelectedOffer(offerID);void run(async()=>{const body:QuoteInput={service_ids:ids,date,start,...(offerID?{offer_id:offerID}:{})};const q=await priced(body);setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current=null})}}
    onPrepayment={setPrepayment} onEdit={edit} onReprice={review} onContinue={()=>setStep(3)}/> : null}
- {!protectedBlocked&&step===3?<>{quote?<details className="booking-reviewed"><summary>خلاصهٔ نوبت · {persianDate(quote.date)} · <bdi>{quote.start}</bdi></summary><QuoteDetails quote={quote}/></details>:null}<CustomerAuth onReady={p=>{if(customerID.current&&customerID.current!==p.id){sessionEpoch.current++;intent.current=null;confirmKey.current=''}customerID.current=p.id;if(receiptAuth){setReceiptAuth(false);void run(async()=>{await readReceipt(receiptID||new URLSearchParams(window.location.search).get('id')||'')})}else hold()}}/>{busy?<p role="status">در حال نگه‌داشتن زمان انتخابی…</p>:null}</>:null}
+ {!protectedBlocked&&step===3?<div className="booking-account-stage">
+  {quote?<details className="booking-reviewed"><summary>خلاصهٔ نوبت · {persianDate(quote.date)} · <bdi>{quote.start}</bdi></summary><QuoteDetails quote={quote}/></details>:null}
+  {readyToHold&&quote?<div className="booking-ready">
+   <p role="status"><ShieldCheck size={18} aria-hidden="true"/> شماره تأیید شد. خدمات و زمان انتخابی‌ات محفوظ‌اند.</p>
+   <div className="booking-footer">
+    <div><strong>{persianDate(quote.date)} · <bdi>{quote.start}</bdi></strong><small>ثبت یا پرداخت هنوز انجام نشده</small></div>
+    <Button disabled={busy||loading||uncertain} onClick={hold}>{busy?'در حال بررسی…':'نگه‌داشتن زمان'}</Button>
+   </div>
+  </div>:<CustomerAuth autoContinueKnownName={Boolean(quote&&!receiptAuth&&!receiptID)} onReady={p=>{
+    if(customerID.current&&customerID.current!==p.id){sessionEpoch.current++;intent.current=null;confirmKey.current=''}
+    customerID.current=p.id;
+    if(receiptAuth){setReceiptAuth(false);void run(async()=>{await readReceipt(receiptID||new URLSearchParams(window.location.search).get('id')||'')})}
+    else setReadyAccount(p.id);
+  }}/>}
+ </div>:null}
  {!protectedBlocked&&!loading&&step===4&&booking&&quote&&booking.payment_mode!=='wallet'?<><QuoteDetails quote={quote}/><div className="booking-mock"><ShieldCheck/><div><strong>{Number(quote.due_now_rial)>0?'پرداخت آزمایشی':'تأیید رزرو'}</strong><p>مبلغی از حسابت کم نمی‌شود. نوبت پس از تأیید در تقویم آرایشگاه ثبت می‌شود.</p></div></div>{booking.hold_expires_at?<p className="booking-hold" data-expired={expired} role={expired?'status':'timer'} aria-live={expired?'polite':'off'}>{expired?'مهلت نگه‌داشتن این زمان تمام شد.':`زمان برایت نگه داشته شده: ${Math.floor(seconds/60).toLocaleString('fa-IR')}:${String(seconds%60).padStart(2,'0')}`}</p>:null}{expired?<Button asChild><a href={'/booking/?business='+encodeURIComponent(quote.username)+'&services='+encodeURIComponent(quote.services.map(s=>s.id).join(','))}>انتخاب زمان تازه</a></Button>:<Button className="client-book" disabled={busy} onClick={confirm}>{busy?'در حال بررسی نتیجهٔ ثبت نوبت…':Number(quote.due_now_rial)>0?'پرداخت آزمایشی و ثبت نوبت':'ثبت نهایی نوبت'}</Button>}</>:null}
  {!protectedBlocked&&!loading&&step===4&&booking&&booking.payment_mode==='wallet'?<BookingFunds api={customer} booking={booking} onUpdate={()=>{if(viewEpoch===sessionEpoch.current)void run(async()=>{const result=await readReceipt(booking.id);if(booking.status==='held'&&result?.status==='confirmed')setCelebrate(true)})}}/>:null}
  {!protectedBlocked&&!loading&&step===5&&booking&&quote?<><div className={'booking-success '+(!complete?'cancelled':'')} data-celebrate={celebrate&&booking.status==='confirmed'}><span>{complete?<Check size={32}/>:<CalendarDays size={32}/>}</span><p>{receiptCopy}</p><small>شمارهٔ پیگیری</small><bdi>{booking.id}</bdi></div><QuoteDetails quote={quote}/><p className="booking-policy">{booking.payment_mode==='mock'?'پرداخت شبیه‌سازی شده است. مبلغ برداشت‌شده: صفر تومان.':booking.payment_mode==='wallet'?'جزئیات پرداخت در پایین نمایش داده شده است.':'مبلغ برداشت‌شده: صفر تومان.'} قیمت کل خدمات: {toman(quote.total_rial)}</p>{booking.payment_mode!=='mock'?<BookingFunds api={customer} booking={booking} onUpdate={()=>{if(viewEpoch===sessionEpoch.current)void run(async()=>{await readReceipt(booking.id)})}}/>:null}<div className="booking-receipt-actions">{!complete?<Button asChild><a href={'/booking/?business='+encodeURIComponent(quote.username)+'&services='+encodeURIComponent(quote.services.map(s=>s.id).join(','))}>انتخاب زمان تازه</a></Button>:null}{complete?<Button variant="outline" onClick={()=>downloadCalendar(booking)}><Download size={16}/>افزودن به تقویم</Button>:null}<Button asChild><a href={publicURL}>بازگشت به صفحهٔ آرایشگاه</a></Button><button className="text-action" disabled={busy} onClick={()=>void run(async()=>{await readReceipt(booking.id)})}>به‌روزرسانی وضعیت</button></div></>:null}

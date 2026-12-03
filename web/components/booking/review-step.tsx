@@ -30,14 +30,17 @@ export function ReviewStep({ quote, selectedOffer, prepayment, busy, onOffer, on
         {quote.eligible_offers?.map(offer => <option key={offer.id} value={offer.id}>{offer.name} · {toman(offer.discount_rial)} تخفیف</option>)}
       </select>
     </label>}
-    <AmountInput label="پیش‌پرداخت دلخواه (تومان)" value={prepayment ? String(rials) : ''}
-      onChange={value => onPrepayment(rialToTomanInput(value))}
-      description={'حداقل ' + toman(quote.deposit_rial) + '؛ حداکثر ' + toman(quote.total_rial)}/>
+    {quote.total_rial !== quote.deposit_rial || changed ? <details className="booking-payment-options">
+      <summary>تغییر مبلغ پیش‌پرداخت (اختیاری)</summary>
+      <AmountInput label="پیش‌پرداخت دلخواه (تومان)" value={prepayment ? String(rials) : ''}
+        onChange={value => onPrepayment(rialToTomanInput(value))}
+        description={'حداقل ' + toman(quote.deposit_rial) + '؛ حداکثر ' + toman(quote.total_rial)}/>
+    </details> : null}
     <div className="booking-edit">
-      <button className="text-action" onClick={() => onEdit(0)}>تغییر خدمات</button>
-      <button className="text-action" onClick={() => onEdit(1)}>تغییر زمان</button>
+      <button className="text-action" disabled={busy} onClick={() => onEdit(0)}>تغییر خدمات</button>
+      <button className="text-action" disabled={busy} onClick={() => onEdit(1)}>تغییر زمان</button>
     </div>
-    <p className="booking-policy">جزئیات نوبت را پیش از تأیید بررسی کن. {quote.mock_payment
+    <p className="booking-policy">{quote.mock_payment
       ? 'پرداخت این نسخه آزمایشی است و مبلغی برداشت نمی‌شود.'
       : 'پیش‌پرداخت بخشی از قیمت خدمات است؛ مانده در جزئیات نوبت مشخص است.'}</p>
     <div className="booking-footer">

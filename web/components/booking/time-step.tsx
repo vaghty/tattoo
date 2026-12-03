@@ -15,7 +15,7 @@ type Props = {
   slots: { start: string; end: string }[];
   setDate: (date: string) => void;
   setStart: (start: string) => void;
-  review: () => void;
+  review: (firstAvailable?: string) => void;
 };
 
 const periods = [
@@ -31,13 +31,16 @@ export function TimeStep({ duration, date, start, busy, error, slots, setDate, s
   const weekStart = week[0]?.date ?? date;
   const previousWeek = addDays(weekStart, -7);
   const nextWeek = addDays(weekStart, 7);
+  const firstSlot = slots.reduce<(typeof slots)[number] | null>((first, slot) => !first || slot.start < first.start ? slot : first, null);
+  const chosen = slots.some(slot => slot.start === start);
   function selectDate(value: string) {
+    if (value === date) return;
     setDate(value);
     setStart('');
   }
 
   return <>
-    <p className="booking-lead">برای {duration.toLocaleString('fa-IR')} دقیقه خدمات، یک زمان آزاد انتخاب کن.</p>
+    <p className="booking-lead">{duration.toLocaleString('fa-IR')} دقیقه خدمت · یک ساعت آزاد انتخاب کن.</p>
     <section className="booking-date-panel" aria-labelledby="booking-day-title">
       <div className="booking-date-heading">
         <h2 id="booking-day-title"><CalendarDays size={18} aria-hidden="true"/>انتخاب روز</h2>
@@ -80,10 +83,10 @@ export function TimeStep({ duration, date, start, busy, error, slots, setDate, s
         )}</div>
       </div>;
     })}
-    <p className="field-note">این زمان تا تأیید نهایی برایت نگه داشته نمی‌شود.</p>
+    <p className="field-note">دیدن جزئیات، زمان را رزرو نمی‌کند.</p>
     <div className="booking-footer">
-      <div><strong>{start || 'انتخاب ساعت'}</strong><small>به وقت تهران</small></div>
-      <Button disabled={busy || !slots.some(slot => slot.start === start)} onClick={review}>دیدن جزئیات</Button>
+      <div aria-live="polite" aria-atomic="true"><strong>{(chosen ? start : firstSlot?.start) || 'انتخاب ساعت'}</strong><small>{!chosen && firstSlot ? 'اولین ساعت این روز (تهران)' : 'به وقت تهران'}</small></div>
+      <Button disabled={busy || !firstSlot} onClick={() => review(chosen ? undefined : firstSlot?.start)}>{!chosen && firstSlot ? 'مرور اولین ساعت' : 'دیدن جزئیات'}</Button>
     </div>
   </>;
 }

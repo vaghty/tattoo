@@ -55,7 +55,7 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await page.screenshot({ path: info.outputPath('service-mobile.png') });
   await dialog.getByRole('button', { name: 'ادامه' }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('main').getByRole('button', { name: 'ادامه', exact: true }).click();
+  await page.getByRole('button', { name: 'تنظیم ساعت دلخواه' }).click();
   await page.getByRole('button', { name: 'افزودن استراحت برنامهٔ معمول بازه 1', exact: true }).click();
   await expect(page.locator('.schedule-template .break-preview')).toContainText('13:30 – 14:30');
   await page.getByRole('button', { name: 'اعمال به ۶ روز انتخاب‌شده' }).click();
@@ -67,12 +67,12 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await page.screenshot({ path: info.outputPath('hours-mobile.png'), fullPage: true });
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
   await page.getByRole('button', { name: 'ادامه' }).click();
+  await page.getByRole('button', { name: 'تغییر آدرس صفحه (اختیاری)' }).click();
   await expect(page.getByRole('heading', { name: 'آدرس اختصاصی صفحه' })).toBeVisible();
   await page.getByLabel('نام کاربری').fill('arad-studio');
-  await expect(page.getByRole('button', { name: 'ادامه' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه' })).toBeDisabled();
   await page.getByLabel('نام کاربری').blur();
   await expect(page.getByText('آدرس صفحه ذخیره شد.')).toBeVisible();
-  await page.getByRole('button', { name: 'ادامه' }).click();
   await page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه', exact: true }).click();
   await expect(page.getByRole('link', { name: 'دیدن صفحهٔ عمومی' })).toHaveAttribute('href', '/business/@arad-studio');
   expect(f.workspace().published).toBe(true);
@@ -134,12 +134,13 @@ test('invalid service price and overlapping schedule remain editable without sav
 test('username errors retain the edit and an uncertain rename reuses its key', async ({ page }) => {
   const f = await fixture(page, true);
   await page.goto('/provider/setup/');
+  await page.getByRole('button', { name: 'تغییر آدرس صفحه (اختیاری)' }).click();
   await page.getByLabel('نام کاربری').fill('taken-name');
   await page.route('**/v1/provider/workspace/username', route => route.fulfill({ status: 409, json: { code: 'shop.username_taken', message: 'این نام کاربری قبلاً انتخاب شده است.', request_id: 'test' } }));
   await page.getByLabel('نام کاربری').blur();
   await expect(page.locator('.request-state[role=alert]')).toContainText('قبلاً انتخاب');
   await expect(page.getByLabel('نام کاربری')).toHaveValue('taken-name');
-  await expect(page.getByRole('button', { name: 'ادامه' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه' })).toBeDisabled();
   await page.unroute('**/v1/provider/workspace/username');
   const keys: string[] = [];
   await page.route('**/v1/provider/workspace/username', async route => {
@@ -155,7 +156,7 @@ test('username errors retain the edit and an uncertain rename reuses its key', a
   await expect(page.getByText('آدرس صفحه ذخیره شد.')).toBeVisible();
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
   expect(f.workspace().username).toBe('fresh-name');
-  await expect(page.getByRole('button', { name: 'ادامه' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه' })).toBeEnabled();
 });
 
 test('desktop schedule and calendar keyboard dismissal keep focus and fit the viewport', async ({ page }, info) => {
@@ -203,4 +204,62 @@ test('service edits persist on blur without closing the dialog', async ({page})=
   await expect(dialog.locator('.autosave-toast[role=status]')).toContainText('ذخیره');
   await dialog.getByRole('button',{name:'ادامه',exact:true}).click();
   await expect(dialog).toHaveCount(0);
+});
+
+for (const width of [320, 768]) {
+  test(`quick start reaches publication in three stages at ${width}px`, async ({page}) => {
+    const f = await fixture(page);
+    await page.setViewportSize({width,height:900});
+    await page.emulateMedia({colorScheme:width===320?'dark':'light',reducedMotion:'reduce'});
+    await page.goto('/provider/setup/');
+    await expect(page.getByRole('list',{name:'مراحل آماده‌سازی'}).getByRole('listitem')).toHaveCount(3);
+    await expect(page.getByLabel('نام و نام خانوادگی آرایشگر (ضروری)')).toHaveValue('آراد');
+    await expect(page.getByLabel('معرفی کوتاه',{exact:true})).not.toBeVisible();
+    await page.getByLabel('نام آرایشگاه (ضروری)',{exact:true}).fill('آرایشگاه نمونه');
+    await page.getByLabel('شهر و محله (ضروری)').fill('تهران');
+    await page.getByLabel('آدرس دقیق (ضروری)').fill('خیابان اول');
+    await page.getByRole('button',{name:'ادامه',exact:true}).click();
+    await expect(page.locator('.setup-section-label')).toBeFocused();
+    await page.getByRole('button',{name:'کوتاهی مو',exact:true}).click();
+    const dialog=page.getByRole('dialog');
+    await dialog.getByLabel('قیمت (تومان)').fill('۲۵۰۰۰۰');
+    await dialog.getByRole('button',{name:'ادامه',exact:true}).click();
+    await expect(dialog).toHaveCount(0);
+    expect(f.workspace().document.week).toEqual([]);
+    expect(f.workspace().published).toBe(false);
+    await page.getByRole('button',{name:'استفاده از ساعت پیشنهادی'}).click();
+    await page.getByRole('button',{name:'ادامه',exact:true}).click();
+    await expect(page.locator('.setup-section-label')).toContainText('مرحلهٔ ۳ از ۳');
+    await expect(page.locator('.setup-section-label')).toBeFocused();
+    await expect(page.getByLabel('نام کاربری')).toHaveCount(0);
+    expect(f.workspace().published).toBe(false);
+    expect(f.writes.every(write => write.path !== '/v1/provider/workspace/username')).toBe(true);
+    await page.getByRole('button',{name:'انتشار صفحهٔ آرایشگاه',exact:true}).click();
+    await expect(page.getByRole('link',{name:'دیدن صفحهٔ عمومی'})).toHaveAttribute('href','/business/@shop_arad');
+    expect(f.workspace().published).toBe(true);
+    expect(f.workspace().document.week.find(day=>day.day===5)?.intervals).toEqual([]);
+    expect(f.workspace().document.week.find(day=>day.day===6)?.intervals).toEqual([{start:'09:00',end:'18:00'}]);
+    expect(f.writes.filter(write=>write.body.published)).toHaveLength(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test('draft resumes at the first missing stage and keeps the Pro checkout return', async ({page}) => {
+  const f=await fixture(page);
+  await page.goto('/provider/setup/?ref=partner-ard&return=pro');
+  const name=page.getByLabel('نام آرایشگاه (ضروری)',{exact:true});
+  await name.fill('آرایشگاه نمونه');
+  await name.blur();
+  await expect.poll(()=>f.workspace().document.name).toBe('آرایشگاه نمونه');
+  await page.reload();
+  await expect(page.locator('.setup-section-label')).toContainText('مرحلهٔ ۱ از ۳');
+  await expect(name).toHaveValue('آرایشگاه نمونه');
+  await page.getByLabel('شهر و محله (ضروری)').fill('تهران');
+  await page.getByLabel('آدرس دقیق (ضروری)').fill('خیابان اول');
+  await page.getByRole('button',{name:'ادامه',exact:true}).click();
+  await expect(page.locator('.setup-section-label')).toContainText('مرحلهٔ ۲ از ۳');
+  await page.reload();
+  await expect(page.locator('.setup-section-label')).toContainText('مرحلهٔ ۲ از ۳');
+  await expect(page.getByRole('link',{name:'ادامهٔ خرید پرو'})).toHaveAttribute('href','/provider/subscription/?ref=partner-ard');
+  expect(f.writes.some(write=>write.body.published)).toBe(false);
 });

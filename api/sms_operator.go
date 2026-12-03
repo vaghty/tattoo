@@ -99,14 +99,26 @@ func smsOperator(ctx context.Context, db *pgxpool.Pool, args []string) error {
 		if config["resendfailed"] != "disabled" && config["resendfailed"] != "false" {
 			return errors.New("SMS automatic resend must be disabled")
 		}
-		if e = t.ApprovedTemplate(ctx, os.Getenv("KAVENEGAR_OTP_TEMPLATE")); e != nil {
+		legacy := os.Getenv("KAVENEGAR_OTP_TEMPLATE")
+		domain := os.Getenv("KAVENEGAR_OTP_DOMAIN_TEMPLATE")
+		if e = sms.ValidateDomainTemplate(legacy, domain); e != nil {
+			return e
+		}
+		if e = t.ApprovedTemplate(ctx, legacy); e != nil {
 			return errors.New("configured OTP template approval could not be confirmed")
+		}
+		domainApproval := "disabled"
+		if domain != "" {
+			if e = t.ApprovedDomainOTPTemplate(ctx, domain); e != nil {
+				return errors.New("configured domain-bound OTP template approval or exact footer could not be confirmed")
+			}
+			domainApproval = "approved"
 		}
 		value, e := t.Balance(ctx)
 		if e != nil {
 			return e
 		}
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{"connection": "available", "account_alias": t.Account(), "balance_rial": strconv.FormatInt(value, 10), "delivery_acceptance": "pending_handset_and_sender_certification"})
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{"connection": "available", "account_alias": t.Account(), "balance_rial": strconv.FormatInt(value, 10), "delivery_acceptance": "pending_handset_and_sender_certification", "domain_template": domainApproval})
 	}
 	return errors.New("usage: sms protect-history | redact OPERATOR REASON | report|preflight|reconcile | freeze|resume VERSION REQUEST OPERATOR REASON | tariff VERSION REQUEST OPERATOR REASON RIAL_PER_SEGMENT | funding REF OPERATOR REASON CASH_RIAL CREDITED_RIAL | cost-refund ACCOUNT MESSAGE_ID RIAL REF OPERATOR REASON")
 }

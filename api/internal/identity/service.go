@@ -32,6 +32,13 @@ var (
 type Sender interface {
 	Send(context.Context, string, string) error
 }
+
+// originSender lets the OTP adapter select a template for an exact, already
+// validated application origin. Legacy senders still use Sender.
+type originSender interface {
+	SendForOrigin(context.Context, string, string, string) error
+}
+
 type Service struct {
 	db       *pgxpool.Pool
 	key      []byte
@@ -85,7 +92,13 @@ type Session struct {
 	ExpiresAt                        time.Time
 }
 
-func (s *Service) Request(ctx context.Context, realm, rawPhone, ip string) (out Challenge, err error) {
+func (s *Service) Request(ctx context.Context, realm, rawPhone, ip string) (Challenge, error) {
+	return s.RequestForOrigin(ctx, realm, rawPhone, ip, "")
+}
+
+// RequestForOrigin takes a server-trusted origin; it must not be copied from
+// client-controlled input. The realm and durable challenge logic are shared.
+func (s *Service) RequestForOrigin(ctx context.Context, realm, rawPhone, ip, origin string) (out Challenge, err error) {
 	if _, _, err = realmTable(realm); err != nil {
 		return
 	}
@@ -136,7 +149,12 @@ func (s *Service) Request(ctx context.Context, realm, rawPhone, ip string) (out 
 	}
 	sendCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	if err = s.sms.Send(sendCtx, phone, code); err != nil {
+	if sender, ok := s.sms.(originSender); ok && origin != "" {
+		err = sender.SendForOrigin(sendCtx, phone, code, origin)
+	} else {
+		err = s.sms.Send(sendCtx, phone, code)
+	}
+	if err != nil {
 		return out, ErrSMS
 	} // Never blindly retry an ambiguous SMS send.
 	tag, err := s.db.Exec(ctx, `UPDATE otp_challenges SET ready=true WHERE id=$1 AND NOT consumed AND expires_at>clock_timestamp()`, out.ID)

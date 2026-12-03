@@ -15,7 +15,7 @@ async function signIn(page:Page,realm:'customer'|'provider',number:string){
   await page.getByRole('button',{name:'دریافت کد ورود'}).click();
   await expect(page.getByText('محیط آزمایشی محلی — پیامک واقعی ارسال نمی‌شود.',{exact:false})).toBeVisible();
   await page.getByLabel('کد شش‌رقمی').fill('۱۲۳۴۵۶');
-  await page.getByRole('button',{name:'تأیید و ورود'}).click();
+
   await expect(page).toHaveURL('http://127.0.0.1:18080/');
   await expect(page.getByRole('heading',{name:'امروز'})).toBeVisible();
  }
@@ -45,9 +45,9 @@ test('wrong code retains form; OTP cannot be replayed; external next is rejected
  await page.goto('/login/?realm=customer&next=https://evil.test');await page.getByLabel('شمارهٔ موبایل').fill(phone());
  const requested=page.waitForResponse(r=>r.url().endsWith('/auth/otp/request'));
  await page.getByRole('button',{name:'دریافت کد ورود'}).click();const challenge=await(await requested).json();
- await page.getByLabel('کد شش‌رقمی').fill('000000');await page.getByRole('button',{name:'تأیید و ورود'}).click();
+ await page.getByLabel('کد شش‌رقمی').fill('000000');
  await expect(page.getByRole('alert').filter({hasText:'کد نادرست'})).toBeVisible();
- await page.getByLabel('کد شش‌رقمی').fill('123456');await page.getByRole('button',{name:'تأیید و ورود'}).click();await expect(page).toHaveURL('http://127.0.0.1:18080/');
+ await page.getByLabel('کد شش‌رقمی').fill('123456');await expect(page).toHaveURL('http://127.0.0.1:18080/');
  const replay=await page.request.post('/v1/provider/auth/otp/verify',{headers:{Origin:'http://127.0.0.1:18080'},data:{challenge_id:challenge.challenge_id,code:'123456'}});expect(replay.status()).toBe(400);
 });
 for(const realm of ['customer','provider'] as const)test(`${realm}: expired access cookie refreshes from HttpOnly refresh; no double login`,async({page,context})=>{

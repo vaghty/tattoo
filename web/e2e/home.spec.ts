@@ -56,7 +56,7 @@ test('public root and provider-only OTP, even with customer realm and unsafe nex
  const calls=await fixture(page,false);await page.goto('/');await expect(page.locator('.hero')).toBeVisible();await expect(page.locator('footer .mkt-enamad')).toHaveAttribute('href',/^https:\/\/trustseal\.enamad\.ir\/\?id=760627&Code=/);await expect(page.locator('footer .mkt-enamad')).toHaveAttribute('rel','noopener');
  await page.goto('/login/?realm=customer&next=https://evil.test');await expect(page.getByRole('radio')).toHaveCount(0);
  await page.getByLabel('شمارهٔ موبایل').fill('09120000000');await page.getByRole('button',{name:'دریافت کد ورود'}).click();
- await page.getByLabel('کد شش‌رقمی').fill('123456');await page.getByRole('button',{name:'تأیید و ورود'}).click();
+ await page.getByLabel('کد شش‌رقمی').fill('123456');
  await expect(page.locator('.dh-overview')).toBeVisible();expect(new URL(page.url()).pathname).toBe('/');
  expect(calls).toContain('/v1/provider/auth/otp/request');expect(calls).not.toContain('/v1/customer/auth/otp/request');
 });

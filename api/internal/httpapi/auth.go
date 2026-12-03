@@ -60,7 +60,7 @@ func (a Auth) Register(mux *http.ServeMux) {
 			if !Decode(w, r, &input) {
 				return
 			}
-			out, err := a.Service.Request(r.Context(), realm, input.Phone, a.ip(r))
+			out, err := a.Service.RequestForOrigin(r.Context(), realm, input.Phone, a.ip(r), effectiveOrigin(r, a.Origin))
 			if err != nil {
 				a.fail(w, r, err)
 				return

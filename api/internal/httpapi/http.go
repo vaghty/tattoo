@@ -83,14 +83,21 @@ func Version(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return n, true
 }
 
+// effectiveOrigin is sourced only from server configuration or the validated
+// site context set by SiteBoundary. Request Host and forwarding headers are
+// not an alternative source.
+func effectiveOrigin(r *http.Request, origin string) string {
+	if site := publicsite.From(r.Context()); site.RequestOrigin != "" {
+		return site.RequestOrigin
+	}
+	return origin
+}
+
 // Origin is also used before authentication. Cookies alone do not prove that a
 // browser mutation originated in this app. Vendor callbacks use separate routes.
 func Origin(origin string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		expected := origin
-		if site := publicsite.From(r.Context()); site.RequestOrigin != "" {
-			expected = site.RequestOrigin
-		}
+		expected := effectiveOrigin(r, origin)
 		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" && (r.Header.Get("Origin") != expected || r.Header.Get("Sec-Fetch-Site") == "cross-site") {
 			Fail(w, r, 403, "request.origin", "این درخواست از نشانی مجاز ارسال نشده است.")
 			return

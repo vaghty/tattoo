@@ -648,3 +648,49 @@
     animation: none;
   }
 }
+
+.booking-account-stage .booking-reviewed,
+.booking-payment-options,
+.booking-ready {
+  margin-block: 12px;
+  padding: clamp(12px, 3vw, 18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+}
+
+.booking-account-stage summary,
+.booking-payment-options summary {
+  display: list-item;
+  min-block-size: 44px;
+  padding-block: 10px;
+  color: var(--foreground);
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.booking-ready > p {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-block-end: 12px;
+  font-size: 14px;
+}
+
+.booking-ready > p svg {
+  flex: none;
+  color: var(--success-ink);
+}
+
+.booking-ready > .booking-footer {
+  position: static;
+  box-shadow: none;
+}
+
+.booking-slot-notice {
+  padding: 10px 12px;
+  margin-block-end: 8px;
+  border-radius: var(--radius-control);
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+}

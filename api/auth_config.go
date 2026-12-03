@@ -64,7 +64,11 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		if key == "" || template == "" {
 			return nil, errors.New("KAVENEGAR_API_KEY and KAVENEGAR_OTP_TEMPLATE are required")
 		}
-		sender = sms.Kavenegar{Key: key, Template: template, Control: smsControl, AccountAlias: smsAccount}
+		domainTemplate := os.Getenv("KAVENEGAR_OTP_DOMAIN_TEMPLATE")
+		if e := sms.ValidateDomainTemplate(template, domainTemplate); e != nil {
+			return nil, e
+		}
+		sender = sms.Kavenegar{Key: key, Template: template, DomainTemplate: domainTemplate, Control: smsControl, AccountAlias: smsAccount}
 	case "test":
 		host, _, e := net.SplitHostPort(env("ADDR", "0.0.0.0:8080"))
 		if environment != "test" || e != nil || net.ParseIP(host) == nil || (!networkFixture && (!local || !net.ParseIP(host).IsLoopback())) {

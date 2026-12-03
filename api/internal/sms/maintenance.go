@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 	"vaghty.com/barbers/internal/postgres"
 )
@@ -224,31 +225,50 @@ func (c *Control) Redact(ctx context.Context, operator, reason string) error {
 }
 
 type Template struct {
-	Name     string `json:"name"`
-	Approval string `json:"approvalStatus"`
+	Name       string `json:"name"`
+	Approval   string `json:"approvalStatus"`
+	SMSMessage string `json:"smsMessage"`
 }
 
 func (t Transport) ApprovedTemplate(ctx context.Context, name string) error {
-	if name == "" {
+	_, err := t.approvedTemplate(ctx, name)
+	return err
+}
+
+func (t Transport) ApprovedDomainOTPTemplate(ctx context.Context, name string) error {
+	template, err := t.approvedTemplate(ctx, name)
+	if err != nil {
+		return err
+	}
+	text := strings.ReplaceAll(template.SMSMessage, "\r\n", "\n")
+	lastLine := text[strings.LastIndexByte(text, '\n')+1:]
+	if lastLine != "@%token2 #%token" {
 		return ErrUnavailable
+	}
+	return nil
+}
+
+func (t Transport) approvedTemplate(ctx context.Context, name string) (Template, error) {
+	if name == "" {
+		return Template{}, ErrUnavailable
 	}
 	for page := 1; page <= 20; page++ {
 		var entries []Template
 		code, e := t.call(ctx, "verify", "templatelist", url.Values{"page": {strconv.Itoa(page)}}, &entries)
 		if e != nil || code != 200 {
-			return ErrUnavailable
+			return Template{}, ErrUnavailable
 		}
 		for _, v := range entries {
 			if v.Name == name {
 				if v.Approval != "Approved" {
-					return ErrUnavailable
+					return Template{}, ErrUnavailable
 				}
-				return nil
+				return v, nil
 			}
 		}
 		if len(entries) < 200 {
 			break
 		}
 	}
-	return ErrUnavailable
+	return Template{}, ErrUnavailable
 }

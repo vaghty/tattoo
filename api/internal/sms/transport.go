@@ -284,8 +284,16 @@ func (t Transport) Details(ctx context.Context, external int64) (Delivery, error
 	return outcome(entries[0]), nil
 }
 func (t Transport) Lookup(ctx context.Context, phone, code, template string) (Delivery, error) {
+	return t.lookupOTP(ctx, phone, code, template, "")
+}
+
+func (t Transport) lookupOTP(ctx context.Context, phone, code, template, domain string) (Delivery, error) {
 	var entries []vendorEntry
-	status, e := t.call(ctx, "verify", "lookup", url.Values{"receptor": {canonical(phone)}, "token": {code}, "template": {template}, "type": {"sms"}}, &entries)
+	fields := url.Values{"receptor": {canonical(phone)}, "token": {code}, "template": {template}, "type": {"sms"}}
+	if domain != "" {
+		fields.Set("token2", domain)
+	}
+	status, e := t.call(ctx, "verify", "lookup", fields, &entries)
 	if e != nil || status != 200 || len(entries) != 1 {
 		return Delivery{}, ErrUnavailable
 	}

@@ -99,7 +99,7 @@ test('existing invite remains through OTP and setup without signup attribution',
   await page.getByLabel('شمارهٔ موبایل').fill('09121234567');
   await page.getByRole('button', { name: 'دریافت کد ورود' }).click();
   await page.getByLabel('کد شش‌رقمی').fill('123456');
-  await page.getByRole('button', { name: 'تأیید و ورود' }).click();
+
   await expect(page).toHaveURL(/\/provider\/subscription\/\?ref=partner-ard$/);
   await page.getByRole('link', { name: 'تکمیل اطلاعات کسب‌وکار' }).click();
   await expect(page).toHaveURL(/\/provider\/setup\/\?ref=partner-ard&return=pro$/);

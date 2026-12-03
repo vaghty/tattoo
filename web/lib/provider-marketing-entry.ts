@@ -12,7 +12,7 @@ export function nextSetupTask(workspace: Workspace): string | null {
   if (!active.length || active.some(service => serviceError(service))) return 'خدمات، قیمت و مدتشان را آماده کن.';
   if (!doc.week.some(day => day.intervals.length) || [...doc.week, ...doc.exceptions].some(day => intervalError(day.intervals))) return 'ساعت کاری و استراحت‌هایت را مشخص کن.';
   if (!active.some(service => doc.week.some(day => day.intervals.some(interval => minutesOf(interval.end) - minutesOf(interval.start) >= service.duration_minutes)))) return 'برای مدت خدماتت، یک بازهٔ کاری کافی باز کن.';
-  if (!workspace.username) return 'آدرس صفحه‌ات را انتخاب کن.';
+  if (!workspace.username) return 'پیش‌نویس را ذخیره کن تا آدرس صفحه آماده شود.';
   return null;
 }
 

@@ -39,8 +39,9 @@ export function InAppNotificationController() {
   const selected = realm === 'provider' ? provider : realm === 'customer' ? customer : null;
   const session: Session | undefined = selected?.session;
   const status = selected?.status;
-  const principal = status === 'authenticated' && !selected?.suspended ? selected?.profile?.id : null;
-  const scope = realm && principal ? realm + ':' + principal : '';
+  const principal = status === 'authenticated' ? selected?.profile?.id : null;
+  const scope = realm && principal && !selected?.suspended ? realm + ':' + principal : '';
+  const continuity = useRef<ReturnType<typeof createInboxTracker> | null>(null);
   const [snapshot, setSnapshot] = useState<InAppSnapshot>(initial);
   const refresh = useRef(idle);
   const preference = useRef({ scope: "", enabled: true });
@@ -54,11 +55,26 @@ export function InAppNotificationController() {
     if (realm && session && status === 'unknown' && csrf(realm)) void session.ensure();
   }, [realm, session, status]);
 
+  // A visibility/network pause tears down reads, toasts and the connection,
+  // not the same verified account's bounded, in-memory seen identifiers.
+  useLayoutEffect(() => {
+    if (!session || !principal) { continuity.current = null; return; }
+    const tracker = createInboxTracker();
+    continuity.current = tracker;
+    const forget = () => {
+      const current = session.getSnapshot();
+      if (current.status !== 'authenticated' || current.profile?.id !== principal) tracker.reset();
+    };
+    forget();
+    return session.subscribe(forget);
+  }, [session, principal]);
+
   useEffect(() => {
-    if (!realm || !scope || !session) return;
+    const checkpoint = continuity.current;
+    if (!checkpoint || !realm || !scope || !session || !principal) return;
+    const tracker = checkpoint;
     const scopedRealm = realm;
     const scopedSession = session;
-    const tracker = createInboxTracker();
     const lifespan = new AbortController();
     preference.current = { scope, enabled: localToastChoice(realm) };
     let stream: (() => void) | undefined;
@@ -67,7 +83,11 @@ export function InAppNotificationController() {
     let queued = false;
     let hasPage = false;
     let connectedBefore = false;
-    const allowed = () => !lifespan.signal.aborted && !document.hidden && siteOnline();
+    const allowed = () => {
+      if (lifespan.signal.aborted || document.hidden || !siteOnline()) return false;
+      const current = scopedSession.getSnapshot();
+      return current.status === 'authenticated' && !current.suspended && current.profile?.id === principal;
+    };
     const patch = (fn: (value: InAppSnapshot) => InAppSnapshot) => {
       if (!lifespan.signal.aborted) setSnapshot(previous => previous.scope === scope ? fn(previous) : previous);
     };
@@ -103,9 +123,10 @@ export function InAppNotificationController() {
           toasts: preference.current.enabled && fresh.length ? [...fresh, ...value.toasts].slice(0, toastMax) : value.toasts,
         }));
       } catch (error) {
-        if (controller.signal.aborted || !(error instanceof Error) || error.name === 'AbortError') return;
+        if (!allowed() || controller.signal.aborted || !(error instanceof Error) || error.name === 'AbortError') return;
         // Don't display the old inbox after authorization was rejected.
         if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+          tracker.reset();
           hasPage = false;
           patch(value => ({ ...value, page: emptyNoticePage, toasts: [], error, loading: false }));
         } else patch(value => ({ ...value, error, loading: false }));
@@ -135,6 +156,7 @@ export function InAppNotificationController() {
         queue,
         () => {
           stream = undefined;
+          tracker.reset();
           patch(value => ({ ...value, connected: false, toasts: [] }));
           scopedSession.suspend();
           scopedSession.api.invalidate();
@@ -181,7 +203,7 @@ export function InAppNotificationController() {
       window.removeEventListener('barbers-notifications-refresh', queue);
       navigator.serviceWorker?.removeEventListener('message', workerMessage);
     };
-  }, [realm, scope, session]);
+  }, [realm, scope, session, principal]);
 
   const dismiss = useCallback((id: string) => {
     setSnapshot(previous => previous.scope !== scope || !previous.toasts.some(item => item.id === id) ? previous :

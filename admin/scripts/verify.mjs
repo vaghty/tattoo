@@ -79,6 +79,18 @@ assert.ok(
     "script-src 'self' 'unsafe-inline'",
   ),
 );
+const nginxHeaders = await readFile(".build/headers.conf", "utf8");
+const cspMap = await readFile(".build/csp-map.conf", "utf8");
+assert.match(nginxHeaders, /add_header Content-Security-Policy "\$admin_csp" always;/);
+for (const line of cspMap.split("\n")) {
+  assert.ok(Buffer.byteLength(line) < 4000, "CSP exceeds the upstream header budget");
+}
+for (const route of routes) {
+  assert.ok(
+    cspMap.includes(`"/${route ? route + "/" : ""}index.html" "`),
+    `missing security policy for ${route || "/"}`,
+  );
+}
 const prd = await readFile(
     "../docs/admin-dashboard/Vaghty_Admin_Panel_PRD_v1.0.md",
     "utf8",

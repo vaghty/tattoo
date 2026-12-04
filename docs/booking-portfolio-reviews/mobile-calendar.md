@@ -1,0 +1,5 @@
+# Narrow weekly provider calendar
+
+On provider viewports up to 760 CSS pixels, **Week** shows an RTL strip with all seven dates (Saturday first) above the selected day's time grid. Tapping a date, or moving left/right with the keyboard while a date control is focused, selects a day without changing modes or fetching the same week again. Today has a separate current-date marker; days with appointments are marked and expose a count to assistive technology. Previous/next week keep the selected weekday. Day, List, Month and the desktop seven-column week keep their existing controls and booking behavior.
+
+The old mobile layout needed 590 CSS pixels even at phone widths. The time grid now contains only one day at the narrow breakpoint; it scrolls vertically without requiring horizontal panning. Verify the 320/390 px layouts, keyboard selection, week navigation, viewport resize, absence of document/inner horizontal overflow, and 1280 px layout using the calendar Playwright suite. Static export fixture tests exercise the real page with deterministic mock requests and no writes to the live service.

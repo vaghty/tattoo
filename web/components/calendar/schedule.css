@@ -25,3 +25,22 @@
 .schedule .schedule-appointment.is-draggable strong{padding-inline-end:24px}
 .schedule-drag-handle{position:absolute;inset-inline-end:0;inset-block:0;width:28px;display:grid;place-items:center;touch-action:none;color:var(--info-ink);cursor:grab}
 .schedule-drag-handle:active{background:color-mix(in srgb,var(--info-ink) 12%,transparent);cursor:grabbing}
+
+/* A narrow provider week keeps seven reachable day selectors and one legible
+   timeline. Viewport changes never switch calendar modes or drop loaded days. */
+.schedule-week-strip {
+ display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;
+ flex:none;min-inline-size:0;padding:4px 8px 8px;
+}
+.schedule .schedule-week-day {
+ position:relative;display:grid;place-content:center;justify-items:center;gap:1px;
+ min-inline-size:0;min-block-size:48px;padding:3px 1px 5px;
+ border:1px solid transparent;border-radius:10px;background:var(--card);color:var(--foreground);
+}
+.schedule-week-day span {font-size:11px;color:var(--muted-foreground)}
+.schedule-week-day b {font-size:14px;line-height:1.2}
+.schedule-week-day i {position:absolute;inset-block-end:3px;inset-inline-start:calc(50% - 2px);inline-size:4px;block-size:4px;border-radius:50%;background:currentColor}
+.schedule .schedule-week-day[aria-current=date] {border-color:var(--border)}
+.schedule .schedule-week-day[aria-pressed=true] {border-color:var(--primary);background:var(--accent);color:var(--accent-foreground)}
+.schedule .schedule-week-day:hover:not([aria-pressed=true]) {background:var(--muted)}
+.schedule-selected-heading {font-size:13px;font-weight:700}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react';
 import { ChevronLeft, ChevronRight, Circle, LockKeyhole, CalendarCheck, Moon, RefreshCw, GripVertical } from 'lucide-react';
 import type { Appointment, CalendarDay, CalendarRange } from '@/lib/api/contract';
 import { dateLabel, today } from '@/lib/format';
@@ -18,6 +18,15 @@ const weekday = new Intl.DateTimeFormat('fa-IR', { weekday: 'short', timeZone: '
 const monthLabel = new Intl.DateTimeFormat('fa-IR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const standardViews = ['day', 'week', 'month'] as const;
 const providerViews = ['day', 'agenda', 'week', 'month'] as const;
+const compactQuery = '(max-width: 760px)';
+const compactSnapshot = () => window.matchMedia(compactQuery).matches;
+const desktopSnapshot = () => false;
+function subscribeCompact(change: () => void) {
+ const media = window.matchMedia(compactQuery);
+ media.addEventListener('change', change);
+ return () => media.removeEventListener('change', change);
+}
+const shortDays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
 const viewLabels = { day: 'روز', agenda: 'فهرست', week: 'هفته', month: 'ماه' };
 const localClock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
 type Props = {
@@ -41,6 +50,18 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
  const scroll = useRef<HTMLDivElement>(null), drag = useRef<{ date: string; anchor: number; moved: boolean; state: 'free' | 'closed' } | null>(null), suppressClick = useRef(false);
  const dates = useMemo(() => visibleDates(date, view === 'agenda' ? 'day' : view), [date, view]);
  const from = dates[0], to = dates[dates.length - 1];
+ const narrow = useSyncExternalStore(subscribeCompact, compactSnapshot, desktopSnapshot);
+ const compactWeek = management && view === 'week' && narrow;
+ // Keep the entire week loaded: choosing a day is instant and does not refetch.
+ const timelineDates = useMemo(() => compactWeek ? [date] : dates, [compactWeek, date, dates]);
+ const scrollDay = compactWeek ? date : '';
+ useEffect(() => {
+  if (!scrollDay) return;
+  setSelection(null);
+  setHover(null);
+  hoverRef.current = null;
+  drag.current = null;
+ }, [scrollDay]);
  useEffect(() => {
   const controller = new AbortController(); readEpoch.current += 1; setLoading(true); if (loadedRange.current !== from + to) setData(null); setError(null); setSelection(null); setHover(null); hoverRef.current = null;
   void load(from, to, controller.signal).then(value => { if (!controller.signal.aborted) { loadedRange.current = from + to; setData(value); } }).catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e : new Error('تقویم خوانده نشد.')); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -49,12 +70,12 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
  useEffect(() => { const update = () => { if (!document.hidden && !drag.current && !appointmentDrag.interacting.current) { setRefresh(n => n + 1); setNow(new Date()); } }; const timer = setInterval(update, 30000); document.addEventListener('visibilitychange', update); return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); }; }, []);
  useEffect(() => {
   if (view === 'agenda' || view === 'month') { scrolledRange.current = ''; return; }
-  const key = from + to + view;
+  const key = from + to + view + scrollDay;
   if (!scroll.current || !data || loading || loadedRange.current !== from + to || scrolledRange.current === key) return;
   scrolledRange.current = key;
-  const first = data.days.flatMap(d => d.spans.filter(s => s.state !== 'closed').map(s => minute(s.start)));
+  const first = data.days.filter(d => !scrollDay || d.date === scrollDay).flatMap(d => d.spans.filter(s => s.state !== 'closed').map(s => minute(s.start)));
   scroll.current.scrollTop = Math.max(0, (first.length ? Math.min(...first) : 480) - 45);
- }, [data, loading, view, from, to]);
+ }, [data, loading, view, from, to, scrollDay]);
  const byDate = useMemo(() => new Map(data?.days.map(d => [d.date, d]) ?? []), [data]);
  const appointmentDrag = useAppointmentDrag({ days: byDate, scroll, disabled, onClick: onAppointment, onDrop: onReschedule ? async (appointment, destination) => {
   const epoch = readEpoch.current;
@@ -97,11 +118,29 @@ export function Schedule({ date, onDateChange, load, revision = 0, onSelect, onA
   <div className="schedule-toolbar"><div className="schedule-navigation"><button type="button" aria-label="بازهٔ قبلی" onClick={() => navigate(-1)}><ChevronRight size={18}/></button><button type="button" className="schedule-today" onClick={() => onDateChange(today())}>امروز</button><button type="button" aria-label="بازهٔ بعدی" onClick={() => navigate(1)}><ChevronLeft size={18}/></button><strong aria-live="polite">{monthLabel.format(dateObject(date))}</strong></div><div className="schedule-views" role="group" aria-label="نمای تقویم">{(management ? providerViews : standardViews).map(v => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{viewLabels[v]}</button>)}</div></div>
   <div className="schedule-subbar"><DatePicker label="انتخاب تاریخ تقویم" value={date} onChange={onDateChange}/><button type="button" className="schedule-refresh" aria-label="به‌روزرسانی تقویم" disabled={loading} onClick={() => setRefresh(n => n + 1)}><RefreshCw size={16}/></button><span>به وقت تهران</span></div>
   {view !== 'agenda' ? <div className="schedule-legend">{(Object.keys(stateLabels) as Array<keyof typeof stateLabels>).map(state => { const Icon = stateIcons[state]; return <span key={state} className={'schedule-key ' + state}><Icon size={13}/>{stateLabels[state]}</span>; })}</div> : null}
+  {compactWeek ? <div className="schedule-week-strip" role="group" aria-label="روزهای هفته">
+   {dates.map((d, index) => {
+    const count = byDate.get(d)?.appointments?.length ?? 0;
+    const isToday = d === today();
+    return <button key={d} type="button" className="schedule-week-day" aria-label={dateLabel(d) + (count ? '، ' + count.toLocaleString('fa-IR') + ' نوبت' : '')} aria-current={isToday ? 'date' : undefined}
+     aria-pressed={d === date} aria-controls={data ? 'schedule-week-timeline' : undefined} onClick={() => onDateChange(d)}
+     onKeyDown={event => {
+      const next = event.key === 'ArrowLeft' ? index + 1 : event.key === 'ArrowRight' ? index - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? dates.length - 1 : -1;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      if (!dates[next]) return;
+      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
+      onDateChange(dates[next]);
+     }}>
+     <span aria-hidden="true">{shortDays[index]}</span><b aria-hidden="true">{dayNumber.format(dateObject(d))}</b>{count ? <i aria-hidden="true"/> : null}
+    </button>;
+   })}
+  </div> : null}
   <RequestState error={error} retry={() => setRefresh(n => n + 1)}/>
-  {loading && !data ? <div className="schedule-loading" role="status">در حال خواندن تقویم…<div/><div/><div/></div> : data ? view === 'agenda' ? <Agenda date={date} day={byDate.get(date)} disabled={disabled} onAppointment={onAppointment} onShowDay={() => setView('day')}/> : view === 'month' ? <div className="schedule-month" role="group" aria-label="نمای ماه">{['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].map((d, i) => <b key={i} className="schedule-weekday">{d}</b>)}{dates.map(d => { const day = byDate.get(d); const free = day?.spans.filter(s => s.state === 'free').reduce((n, s) => n + minute(s.end) - minute(s.start), 0) ?? 0; return <button type="button" key={d} className={'schedule-month-day ' + (d === today() ? 'is-today ' : '') + (monthLabel.format(dateObject(d)) !== monthLabel.format(dateObject(date)) ? 'outside' : '')} onClick={() => { onDateChange(d); setView('day'); }} aria-label={`${dateLabel(d)}، ${free ? `${Math.floor(free / 60)} ساعت و ${free % 60} دقیقه آزاد` : 'بدون وقت آزاد'}`}><b>{dayNumber.format(dateObject(d))}</b><span className="schedule-month-bars">{(['free', 'booked', 'locked'] as const).map(state => day?.spans.some(s => s.state === state) ? <i key={state} className={state}/> : null)}</span><small>{free ? `${Math.floor(free / 60).toLocaleString('fa-IR')}:${String(free % 60).padStart(2, '0')} آزاد` : day?.spans.some(s => s.state === 'booked' || s.state === 'locked') ? 'تکمیل' : 'بسته'}</small></button>; })}</div> : <div className="schedule-scroll" ref={scroll} tabIndex={0} aria-label="جدول ساعت‌ها؛ برای دیدن همهٔ ساعت‌ها پیمایش کن"><div className="schedule-grid" style={{ '--days': dates.length } as CSSProperties}>
-   <div className="schedule-corner"/>{dates.map(d => <button type="button" key={d} className={'schedule-column-heading ' + (d === today() ? 'is-today' : '')} onClick={() => { onDateChange(d); setView('day'); }}><span>{weekday.format(dateObject(d))}</span><b>{dayNumber.format(dateObject(d))}</b></button>)}
+  {loading && !data ? <div className="schedule-loading" role="status">در حال خواندن تقویم…<div/><div/><div/></div> : data ? view === 'agenda' ? <Agenda date={date} day={byDate.get(date)} disabled={disabled} onAppointment={onAppointment} onShowDay={() => setView('day')}/> : view === 'month' ? <div className="schedule-month" role="group" aria-label="نمای ماه">{['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].map((d, i) => <b key={i} className="schedule-weekday">{d}</b>)}{dates.map(d => { const day = byDate.get(d); const free = day?.spans.filter(s => s.state === 'free').reduce((n, s) => n + minute(s.end) - minute(s.start), 0) ?? 0; return <button type="button" key={d} className={'schedule-month-day ' + (d === today() ? 'is-today ' : '') + (monthLabel.format(dateObject(d)) !== monthLabel.format(dateObject(date)) ? 'outside' : '')} onClick={() => { onDateChange(d); setView('day'); }} aria-label={`${dateLabel(d)}، ${free ? `${Math.floor(free / 60)} ساعت و ${free % 60} دقیقه آزاد` : 'بدون وقت آزاد'}`}><b>{dayNumber.format(dateObject(d))}</b><span className="schedule-month-bars">{(['free', 'booked', 'locked'] as const).map(state => day?.spans.some(s => s.state === state) ? <i key={state} className={state}/> : null)}</span><small>{free ? `${Math.floor(free / 60).toLocaleString('fa-IR')}:${String(free % 60).padStart(2, '0')} آزاد` : day?.spans.some(s => s.state === 'booked' || s.state === 'locked') ? 'تکمیل' : 'بسته'}</small></button>; })}</div> : <div className="schedule-scroll" ref={scroll} id={compactWeek ? "schedule-week-timeline" : undefined} tabIndex={0} aria-label={compactWeek ? 'جدول ساعت‌های ' + dateLabel(date) : "جدول ساعت‌ها؛ برای دیدن همهٔ ساعت‌ها پیمایش کن"}><div className="schedule-grid" style={{ '--days': timelineDates.length } as CSSProperties}>
+   <div className="schedule-corner"/>{compactWeek ? <div className="schedule-column-heading schedule-selected-heading">{dateLabel(date)}</div> : timelineDates.map(d => <button type="button" key={d} className={'schedule-column-heading ' + (d === today() ? 'is-today' : '')} onClick={() => { onDateChange(d); setView('day'); }}><span>{weekday.format(dateObject(d))}</span><b>{dayNumber.format(dateObject(d))}</b></button>)}
    <div className="schedule-hours">{Array.from({ length: 24 }, (_, h) => <span key={h} style={{ top: h * 60 }}>{clock(h * 60)}</span>)}</div>
-   {dates.map(d => { const day = byDate.get(d); return <div key={d} className="schedule-column" data-date={d} aria-label={dateLabel(d)}>
+   {timelineDates.map(d => { const day = byDate.get(d); return <div key={d} className="schedule-column" data-date={d} aria-label={dateLabel(d)}>
     {day?.spans.map(s => {
      const start = minute(s.start), end = minute(s.end), Icon = stateIcons[s.state];
      const earliest = d === today() && s.state === 'closed' ? Math.max(start, (Math.floor(minute(localClock.format(now)) / 5) + 1) * 5) : start;

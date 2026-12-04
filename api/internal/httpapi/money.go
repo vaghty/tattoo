@@ -161,6 +161,9 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 	}
 	mount("customer", "GET", "/bookings", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := s.Bookings(r.Context(), p.Principal)
+		if e == nil {
+			a.attestViewOwner(w, r, p)
+		}
 		send(w, r, map[string]any{"items": out}, e)
 	})
 	mount("customer", "GET", "/bookings/{id}/money", func(w http.ResponseWriter, r *http.Request, p identity.Session) {

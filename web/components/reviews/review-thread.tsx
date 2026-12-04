@@ -11,14 +11,14 @@ import type { BusinessComment, BusinessReviewReply, BusinessReviewThread } from 
 import { fa } from "./feed";
 import "./review-thread.css";
 
-type Props = { review: BusinessComment; username?: string; providerApi?: SessionAPI };
+type Props = { review: Pick<BusinessComment, "id" | "state" | "comment">; username?: string; providerApi?: SessionAPI; fromNotice?: boolean };
 
 export function ReviewThread(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(props.fromNotice));
   const lock = useRef(false);
   if (props.review.state !== "active") return null;
   return <Dialog open={open} onOpenChange={state => { if (state || !lock.current) setOpen(state); }}>
-    <DialogTrigger asChild><Button type="button" variant="outline">گفت‌وگو</Button></DialogTrigger>
+    <DialogTrigger asChild><Button type="button" variant="outline">{props.fromNotice ? "گفت‌وگوی این اعلان" : "گفت‌وگو"}</Button></DialogTrigger>
     {open ? <ThreadDialog {...props} guard={lock}/> : null}
   </Dialog>;
 }
@@ -26,11 +26,12 @@ export function ReviewThread(props: Props) {
 function ThreadDialog({ review, username, providerApi, guard }: Props & { guard: React.RefObject<boolean> }) {
   const { session, profile, status, suspended, error } = useSession("customer");
   const [login, setLogin] = useState(false);
+  const draft = useRef(false);
   useEffect(() => { if (!providerApi) void session.ensure(); }, [providerApi, session]);
   const signed = Boolean(providerApi) || (status === "authenticated" && Boolean(profile) && !suspended);
   return <DialogContent className="review-dialog thread-dialog"
     onEscapeKeyDown={event => { if (guard.current) event.preventDefault(); }}
-    onPointerDownOutside={event => { if (guard.current) event.preventDefault(); }}>
+    onPointerDownOutside={event => { if (guard.current || draft.current || (login && !signed)) event.preventDefault(); }}>
     <DialogTitle>گفت‌وگوی نظر</DialogTitle>
     <DialogDescription>کسب‌وکار و مشتریان می‌توانند پاسخ بدهند. پاسخ‌ها امتیاز کسب‌وکار را تغییر نمی‌دهند.</DialogDescription>
     {review.comment ? <blockquote className="thread-root review-comment" dir="auto">{review.comment}</blockquote> : null}
@@ -39,16 +40,16 @@ function ThreadDialog({ review, username, providerApi, guard }: Props & { guard:
       ? <CustomerAuth allowUnnamed onReady={() => void session.ensure(true)}/> : null}
     <ThreadContents key={providerApi ? "provider" : (signed ? profile?.id : "public")} review={review.id} username={username}
       signed={signed} sessionApi={providerApi ?? session.api} provider={Boolean(providerApi)}
-      askLogin={!providerApi && !signed && !login ? () => setLogin(true) : undefined} guard={guard}/>
+      askLogin={!providerApi && !signed && !login ? () => setLogin(true) : undefined} guard={guard} draft={draft}/>
   </DialogContent>;
 }
 
 const when = new Intl.DateTimeFormat("fa-IR", { dateStyle:"medium", timeZone:"Asia/Tehran" });
 function roleName(role: BusinessReviewReply["role"]) { return role === "provider" ? "کسب‌وکار" : "مشتری"; }
 type Task = { mode: "reply" | "edit" | "hide" | "delete"; item: BusinessReviewReply };
-function ThreadContents({ review, username, signed, sessionApi, provider, askLogin, guard }:{
+function ThreadContents({ review, username, signed, sessionApi, provider, askLogin, guard, draft }:{
   review:string; username?:string; signed:boolean; sessionApi:SessionAPI; provider:boolean; askLogin?:()=>void;
-  guard:React.RefObject<boolean>;
+  guard:React.RefObject<boolean>; draft:React.RefObject<boolean>;
 }) {
   const [http] = useState(createClient);
   const [committed, setCommitted] = useState("");
@@ -70,6 +71,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
   const latest = useCallback(() => { setCursor(""); setEpoch(i=>i+1); }, []);
   useEffect(() => () => http.dispose(), [http]);
   useEffect(() => { guard.current = locked; return () => { guard.current = false; }; }, [guard, locked]);
+  useEffect(() => { draft.current = Boolean(task || text.trim()); return () => { draft.current = false; }; }, [draft, task, text]);
   useEffect(() => {
     const ctrl = new AbortController();
     const url = path + "?" + new URLSearchParams({cursor});
@@ -104,7 +106,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
     if (ok) {setTask(null);setText("");setCommitted("تغییر گفت‌وگو ثبت شد.");latest();}
   }
   return <div className="thread-content">
-    <RequestState pending={pending} error={error} retry={closed ? undefined : () => setEpoch(i=>i+1)}/>
+    {closed ? <p role="status">این گفت‌وگو در دسترس نیست یا حذف شده است.</p> : <RequestState pending={pending} error={error} retry={() => setEpoch(i=>i+1)}/>}
     {page ? <>
       <p className="review-muted">{fa.format(page.count)} پاسخ فعال</p>
       <ol className="thread-items" aria-label="پاسخ‌های نظر">

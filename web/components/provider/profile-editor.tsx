@@ -65,7 +65,7 @@ export function ProfileEditor({ api, feed, edit, services, onClose, onSaved, res
    else onClose();
   }
  }}>
-  <DialogContent className="workspace-dialog" onCloseAutoFocus={event => {
+  <DialogContent className="workspace-dialog" allowBackdropClose={!dirty && !locked && !deleting} onCloseAutoFocus={event => {
    event.preventDefault();
    restoreFocus();
   }}>

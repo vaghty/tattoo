@@ -1,0 +1,18 @@
+.choice-menu.choice-menu-bounded {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: min(var(--radix-select-trigger-width), calc(100vw - 24px));
+  max-inline-size: min(var(--radix-select-content-available-width, 100vw), calc(100vw - 24px));
+  max-block-size: min(300px, var(--radix-select-content-available-height, 300px));
+}
+
+.choice-menu-bounded .choice-viewport {
+  min-block-size: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-block: 4px;
+}
+
+.choice-menu-bounded .choice-item { overflow-wrap: anywhere; }
+.choice-menu-bounded .choice-item > span:first-child { min-inline-size: 0; }
+.choice-menu-bounded .choice-item > span + span { flex-shrink: 0; }

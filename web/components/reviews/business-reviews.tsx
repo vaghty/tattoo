@@ -11,7 +11,7 @@ import type { BusinessReviewPage, OwnBusinessReview } from "@/lib/api/contract";
 import { fa, useReviewFeed } from "./feed";
 import { BusinessComments } from "./business-comments";
 
-export function BusinessReviews({ username }: { username: string }) {
+export function BusinessReviews({ username, reviewFromNotice }: { username: string; reviewFromNotice?: string }) {
   const [api] = useState(createClient);
   const path = "/v1/public/businesses/" + encodeURIComponent(username) + "/reviews";
   const feed = useReviewFeed(useCallback((cursor, signal) =>
@@ -26,7 +26,7 @@ export function BusinessReviews({ username }: { username: string }) {
     {!feed.pending && !feed.error && feed.page ? (feed.page.count
       ? <p className="review-summary"><span aria-hidden="true">★</span> <strong>{fa.format(Math.round(feed.page.average * 10) / 10)} از ۵</strong><span>بر پایهٔ {fa.format(feed.page.count)} امتیاز</span></p>
       : <p className="review-empty">هنوز امتیازی ثبت نشده.</p>) : null}
-    <BusinessComments username={username}/>
+    <BusinessComments username={username} reviewFromNotice={reviewFromNotice}/>
   </section>;
 }
 
@@ -78,8 +78,8 @@ function ReviewEditor({ api, path, refresh, close }: { api: SessionAPI; path: st
   const lock = command.busy || command.unknown;
   const stale = command.error instanceof RequestError && command.error.code === "reviews.version_conflict";
   const updateEnabled = mine?.review?.state !== "admin_hidden";
-  return <DialogContent className="review-dialog" onEscapeKeyDown={event => { if (lock) event.preventDefault(); }}
-    onPointerDownOutside={event => { if (lock) event.preventDefault(); }} onInteractOutside={event => { if (lock) event.preventDefault(); }}>
+  return <DialogContent className="review-dialog" allowBackdropClose={!lock && !confirm && rating === (mine?.review?.rating ?? 0)}
+    onEscapeKeyDown={event => { if (lock) event.preventDefault(); }}>
     <DialogTitle>امتیاز کلی من</DialogTitle>
     <DialogDescription>این امتیاز مستقل از کامنت‌ها و نوبت‌های توست.</DialogDescription>
     <RequestState pending={!mine && !error} error={error} retry={() => setEpoch(i => i + 1)}/>

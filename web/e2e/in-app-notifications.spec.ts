@@ -1,0 +1,123 @@
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { premiumFixture } from './helpers/premium-fixture';
+import type { Realm } from '../lib/api/client';
+import type { Notice } from '../lib/notifications/in-app';
+
+const seeded = (id: string, title: string, kind: string, href: string): Notice =>
+  ({ id, title, kind, href, body: 'جزئیات اعلان در صفحهٔ مربوط', created_at: new Date().toISOString(), read_at: null });
+
+async function fixture(page: Page) {
+  await premiumFixture(page);
+  const items: Record<Realm, Notice[]> = { provider: [], customer: [] };
+  const writes: { realm: Realm; ids: string[] }[] = [];
+  const reads: Realm[] = [];
+  const sockets: { realm: Realm; socket: WebSocketRoute }[] = [];
+  await page.routeWebSocket(/\/v1\/(customer|provider)\/notifications\/stream$/, socket => {
+    const realm = new URL(socket.url()).pathname.split('/')[2] as Realm;
+    sockets.push({ realm, socket });
+  });
+  await page.route(/\/v1\/(customer|provider)\/notifications(\/read|\?.*)?$/, route => {
+    const url = new URL(route.request().url()), realm = url.pathname.split('/')[2] as Realm;
+    if (url.pathname.endsWith('/read')) {
+      const body = route.request().postDataJSON() as { ids: string[]; all?: boolean };
+      writes.push({ realm, ids: body.ids });
+      for (const row of items[realm]) if (body.all || body.ids.includes(row.id)) row.read_at = new Date().toISOString();
+      return route.fulfill({ json: { unread_count: items[realm].filter(row => !row.read_at).length } });
+    }
+    reads.push(realm);
+    return route.fulfill({ json: {
+      items: items[realm].filter(row => url.searchParams.get('unread') !== '1' || !row.read_at),
+      unread_count: items[realm].filter(row => !row.read_at).length, next_cursor: '',
+    } });
+  });
+  function hint(realm: Realm) {
+    sockets.findLast(entry => entry.realm === realm)?.socket.send(JSON.stringify({ event: 'invalidate' }));
+  }
+  return { items, writes, reads, sockets, hint };
+}
+
+test('provider toast on a small non-home screen follows the comment to its actual thread', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const f = await fixture(page);
+  f.items.provider.push(seeded('1', 'اعلان قدیمی صندوق', 'appointment.confirmed', '/'));
+  await page.route(/\/v1\/provider\/comments\/cmt_first\/replies\?/, route =>
+    route.fulfill({ json: { items: [], count: 0, next_cursor: '' } }));
+  await page.goto('/provider/services/');
+  await expect(page.getByRole('button', { name: 'اعلان‌ها، ۱ خوانده‌نشده' })).toBeVisible();
+  await expect.poll(() => f.sockets.map(entry => entry.realm)).toEqual(['provider']);
+  const toast = page.getByRole('complementary', { name: 'اعلان‌های تازه' });
+  await expect(toast).toHaveCount(0);
+
+  f.items.provider.unshift(seeded('2', 'کامنت تازه برای کسب‌وکار', 'review.comment', '/provider/profile/?review=cmt_first'));
+  f.hint('provider'); f.hint('provider'); f.hint('provider');
+  const link = toast.getByRole('link', { name: /کامنت تازه برای کسب‌وکار/ });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveCount(1);
+  await expect(toast.getByText('اعلان قدیمی صندوق')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  if (process.env.VAGHTY_CAPTURE_FIXTURE_TOAST === '1') await page.screenshot({ path: testInfo.outputPath('vaghty-fixture-mobile-toast-320.png') });
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/provider\/profile\/\?review=cmt_first$/);
+  await expect(page.getByRole('dialog', { name: 'گفت‌وگوی نظر' })).toBeVisible();
+  await expect(page.getByText('هنوز پاسخی ثبت نشده است.')).toBeVisible();
+  await expect.poll(() => f.writes).toContainEqual({ realm: 'provider', ids: ['2'] });
+  // The provider stays on one channel across Next route navigation.
+  expect(f.sockets.filter(entry => entry.realm === 'provider')).toHaveLength(1);
+});
+
+test('customer has its own live inbox, can mute only the toast, and receives a new quote after reenabling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const f = await fixture(page);
+  f.items.provider.push(seeded('1', 'فقط برای کسب‌وکار', 'appointment.confirmed', '/'));
+  await page.goto('/account/');
+  await expect(page.getByRole('button', { name: 'اعلان‌ها', exact: true })).toBeVisible();
+  await expect.poll(() => f.sockets.map(entry => entry.realm)).toEqual(['customer']);
+  await expect.poll(() => f.reads).toContain('customer');
+  expect(f.reads).not.toContain('provider');
+  await page.getByRole('button', { name: 'اعلان‌ها', exact: true }).click();
+  const mute = page.getByRole('switch', { name: /نمایش اعلان فوری در برنامه/ });
+  await expect(mute).toHaveAttribute('aria-checked', 'true');
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Escape');
+  f.items.customer.unshift(seeded('1', 'زمان نوبت تغییر کرد', 'appointment.rescheduled', '/booking/?realm=customer&id=apt_sample'));
+  f.hint('customer');
+  const toast = page.getByRole('complementary', { name: 'اعلان‌های تازه' });
+  await expect(page.getByRole('button', { name: 'اعلان‌ها، ۱ خوانده‌نشده' })).toBeVisible();
+  await expect(toast).toHaveCount(0);
+  await page.getByRole('button', { name: 'اعلان‌ها، ۱ خوانده‌نشده' }).click();
+  await expect(page.getByRole('dialog').getByText('زمان نوبت تغییر کرد')).toBeVisible();
+  await expect(page.getByText('فقط برای کسب‌وکار')).toHaveCount(0);
+  await mute.click();
+  await page.keyboard.press('Escape');
+  f.items.customer.unshift(seeded('2', 'پیشنهاد سرویس اختصاصی آماده است', 'custom_booking_request.offered', '/booking/?request=breq_sample'));
+  f.hint('customer');
+  const notice = toast.getByRole('link', { name: /پیشنهاد سرویس اختصاصی آماده است/ });
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveAttribute('href', '/booking/?request=breq_sample');
+  await expect(toast.getByText('زمان نوبت تغییر کرد')).toHaveCount(0);
+  await toast.getByRole('button', { name: /بستن اعلان/ }).click();
+  f.hint('customer');
+  await expect(toast).toHaveCount(0);
+  expect(f.writes).toHaveLength(0); // Dismissing a toast is not reading it.
+});
+
+test('after socket loss ordinary HTTPS reconciliation catches up without reopening the app', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  const f = await fixture(page);
+  await page.goto('/account/');
+  await expect(page.getByRole('button', { name: 'اعلان‌ها', exact: true })).toBeVisible();
+  await expect.poll(() => f.reads).toEqual(['customer']);
+  await expect.poll(() => f.sockets.map(entry => entry.realm)).toEqual(['customer']);
+  await f.sockets[0].socket.close();
+  f.items.customer.push(seeded('1', 'نوبت لغو شد', 'appointment.cancelled', '/booking/?realm=customer&id=apt_test'));
+  // SSE is blocked by the export fixture. The 30 s authenticated GET is the
+  // fallback; there is no user click or custom event to refresh the inbox.
+  await page.clock.fastForward(30100);
+  await page.clock.runFor(250);
+  const card = page.getByRole('complementary', { name: 'اعلان‌های تازه' });
+  await expect(card.getByRole('link', { name: /نوبت لغو شد/ })).toHaveAttribute('href', '/booking/?realm=customer&id=apt_test');
+  await expect(page.getByRole('button', { name: 'اعلان‌ها، ۱ خوانده‌نشده' })).toBeVisible();
+});

@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { Activity, useEffect, useState } from 'react';
 import { useSession, type SessionAPI } from '@/components/auth/session-provider';
+import { OfflineReadPanel, useOfflineRead } from '@/components/auth/offline-read-panel';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -17,6 +18,8 @@ export function RequestReceipt({ id }: { id:string }) {
  const {session,profile,status,suspended,error}=useSession('customer');
  useEffect(()=>{void session.ensure()},[session]);
  const list=id==='list';
+ const offline=useOfflineRead(session);
+ const preview=offline.unavailable&&status!=='anonymous';
  return <div className="client-surface booking-surface customer-checkout" data-private-surface="">
   <header className="booking-header"><div className="client-topbar">
     <a href={platformURL('/account/')}>حساب من</a><span className="booking-header-title">درخواست نوبت</span><ThemeToggle/>
@@ -24,9 +27,11 @@ export function RequestReceipt({ id }: { id:string }) {
   <main id="main" className="booking-main">
    <section className="booking-content handshake-panel" aria-label="درخواست نوبت">
     <h1>{list?'درخواست‌های نوبت من':'وضعیت درخواست نوبت'}</h1>
-    <RequestState pending={status==='unknown'||suspended} error={error} retry={()=>void session.ensure(true)}/>
+    {preview&&<OfflineReadPanel page={list?'/booking/':'/private-detail/'} realm="customer" values={offline.values} retry={()=>void session.resume()}/>}
+    <Activity mode={preview?'hidden':'visible'}><RequestState pending={status==='unknown'||suspended} error={error} retry={()=>void session.ensure(true)}/>
     {!suspended&&status==='anonymous'&&<CustomerAuth onReady={()=>void session.ensure(true)}/>}
     {!suspended&&status==='authenticated'&&profile&&(list?<RequestList key={profile.id} api={session.api} realm="customer"/>:<CustomerRequest key={profile.id+':'+id} api={session.api} id={id}/>)}
+    </Activity>
    </section>
   </main>
  </div>;

@@ -1,0 +1,149 @@
+import { siteOnline } from '@/lib/browser-request';
+import { authClient } from '@/lib/api/auth';
+import { RequestError, type Options, type Realm } from '@/lib/api/client';
+import type { AuthProfile, Workspace } from '@/lib/api/contract';
+import { createReadCache } from '@/lib/api/read-cache';
+import { createOfflineViews, kindFor } from '@/lib/api/offline-views';
+import { deviceBoundary } from '@/lib/api/session-fence';
+import { today } from '@/lib/format';
+import { hasPendingDraft } from '@/components/provider/use-leave-guard';
+import { initial, type Snapshot } from './session-state';
+export function createSessionCore(realm: Realm) {
+  const views = createOfflineViews(realm, () => deviceBoundary(realm));
+  const transport = authClient(realm, () => views.clear());
+  const cache = createReadCache();
+  const listeners = new Set<() => void>();
+  let state = initial, epoch = 0, checkedAt = 0;
+  let checking: Promise<void> | null = null;
+  let profileRead: AbortController | null = null;
+  let loadingWorkspace: Promise<void> | null = null;
+  const emit = (patch: Partial<Snapshot>) => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
+  function reset(status: Snapshot['status'] = 'unknown') {
+    epoch++; checkedAt = 0; checking = null; loadingWorkspace = null;
+    profileRead?.abort(); profileRead = null;
+    transport.dispose(); cache.clear(); views.clear();
+    emit({ ...initial, status, suspended: typeof document !== 'undefined' && document.hidden });
+  }
+  async function ensure(force = false) {
+    if (checking && !force) return checking;
+    if (!force && checkedAt && Date.now() - checkedAt < 30_000) return;
+    const ownEpoch = epoch;
+    profileRead?.abort();
+    const read = new AbortController(); profileRead = read;
+    const work = (async () => {
+      try {
+        const load = () => transport.call<AuthProfile>(`/v1/${realm}/profile`, { signal: read.signal, timeoutMs: 25000 });
+        const profile = await load().catch(async error => {
+          if (ownEpoch === epoch && !read.signal.aborted && error instanceof Error && error.name === 'AbortError') return load();
+          if (error instanceof RequestError && error.code === 'network.unavailable' && siteOnline() && !document.hidden) {
+            await new Promise(resolve => setTimeout(resolve, 350));
+            if (ownEpoch === epoch && !read.signal.aborted && !document.hidden) return load();
+          }
+          throw error;
+        });
+        if (epoch !== ownEpoch || read.signal.aborted) return;
+        // A different identity or membership must never inherit private reads/drafts.
+        if (state.profile && (state.profile.id !== profile.id || JSON.stringify(state.profile.memberships) !== JSON.stringify(profile.memberships))) {
+          reset();
+        }
+        if (document.hidden) views.lock(); else views.bind(profile);
+        checkedAt = Date.now();
+        emit({ status: 'authenticated', profile, error: null, suspended: document.hidden });
+      } catch (error) {
+        if (epoch !== ownEpoch || read.signal.aborted || !(error instanceof Error) || error.name === 'AbortError') return;
+        if (error instanceof RequestError && error.status === 401) { reset('anonymous'); checkedAt = Date.now(); }
+        else {
+          if (error instanceof RequestError && error.status === 403) views.clear();
+          views.setUnreachable(error instanceof RequestError && error.status === 0);
+          emit({ status: 'error', error, suspended: document.hidden });
+        }
+      }
+    })();
+    checking = work;
+    try { await work; } finally { if (checking === work) checking = null; }
+  }
+  const api = {
+    ...transport,
+    logout: () => { views.clear(); return transport.logout(); },
+    peek: cache.peek,
+    invalidate: cache.clear,
+    async call<T>(path: string, options: Options & { fresh?: boolean } = {}): Promise<T> {
+      // The shared client is realm-bound, including cache keys.
+      if (!path.startsWith(`/v1/${realm}/`)) throw new Error('Wrong session realm');
+      const { fresh, ...requestOptions } = options;
+      const mutation = (options.method ?? 'GET') !== 'GET';
+      const ownEpoch = epoch;
+      if (mutation) { cache.clear(); views.changed(); }
+      try {
+        const load = async (): Promise<T> => {
+          const issued = !mutation ? views.ticket(path) : null;
+          let owner: string | null = null;
+          const withProof = issued && realm === 'customer' ? {...requestOptions, onReadOwner: (id: string|null) => {owner=id;}} : requestOptions;
+          let result: T;
+          try { result = await transport.call<T>(path, withProof); }
+          catch (error) {
+            if (!mutation && !options.signal?.aborted && ownEpoch === epoch && error instanceof Error && error.name === 'AbortError') result = await transport.call<T>(path, withProof);
+            else throw error;
+          }
+          if (epoch === ownEpoch && !options.signal?.aborted && !document.hidden && issued !== null) views.capture(issued, path, result, owner);
+          return result;
+        };
+        if (mutation || options.signal) return await load();
+        try { return await cache.read(path, load, fresh); }
+        catch (error) {
+          if (ownEpoch === epoch && error instanceof Error && error.name === 'AbortError') return await cache.read(path, load, true);
+          throw error;
+        }
+      } catch (error) {
+        if (ownEpoch===epoch && error instanceof RequestError) {
+          if(error.status===401)reset('anonymous'); else if(error.status===403)views.clear();
+          else if(error.status===0 && !mutation && kindFor(realm,path))views.setUnreachable(true);
+        }
+        throw error;
+      } finally { if (mutation) cache.clear(); }
+    },
+  };
+  async function workspace(force = false) {
+    if (loadingWorkspace) return loadingWorkspace;
+    if (state.workspace && !force && cache.peek('/v1/provider/workspace')) return;
+    if (state.status !== 'authenticated') return;
+    const ownEpoch = epoch;
+    const work = (async () => {
+      try {
+        const value = await api.call<Workspace>('/v1/provider/workspace', { fresh: force });
+        if (epoch === ownEpoch) emit({ workspace: value, error: null });
+      } catch (error) {
+        if (epoch === ownEpoch && error instanceof Error && error.name !== 'AbortError') emit({ error });
+      }
+    })();
+    loadingWorkspace = work;
+    try { await work; } finally { if (loadingWorkspace === work) loadingWorkspace = null; }
+  }
+  return {
+    api, ensure, workspace, reset, views,
+    async refreshSeen(force:boolean) {
+      if(document.hidden||!siteOnline()||!this.active())return;
+      await ensure();
+      if(document.hidden||!siteOnline()||state.suspended||state.status!=='authenticated'||hasPendingDraft())return;
+      const owned=epoch;
+      await Promise.allSettled(views.refreshPaths(force?4000:60000).map(async path=>{
+        if(kindFor(realm,path)==='agenda' && path!=='/v1/provider/home?date='+today())return;
+        // An independent read bypasses the generic raw-response TTL cache.
+        const result=await api.call<Workspace>(path,{fresh:true,signal:new AbortController().signal});
+        if(path==='/v1/provider/workspace' && owned===epoch && !hasPendingDraft() && !document.hidden && !state.suspended && state.workspace && result.id===state.workspace.id && result.version>state.workspace.version)emit({workspace:result});
+      }));
+    },
+    getSnapshot: () => state,
+    subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    setWorkspace: (value: Workspace) => { cache.put('/v1/provider/workspace', value); emit({ workspace: value }); },
+    setProfile: (profile: AuthProfile) => {
+      if(state.profile && (state.profile.id!==profile.id||JSON.stringify(state.profile.memberships)!==JSON.stringify(profile.memberships)))reset();
+      if(!document.hidden)views.bind(profile);else views.lock();
+      checkedAt = Date.now(); emit({ profile, status: 'authenticated', error: null }); },
+    suspend: () => { views.lock(); emit({ suspended: true }); },
+    resume: async () => { views.lock(); emit({ suspended: true }); cache.clear(); await ensure(true); if (state.workspace) await workspace(); },
+    // A duplicate local/broadcast event must not cancel an in-flight login
+    // check and then mistake that session for an unused realm.
+    active: () => state.status !== 'unknown' || checking !== null,
+  };
+}

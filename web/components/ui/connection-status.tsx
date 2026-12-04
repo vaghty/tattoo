@@ -71,5 +71,5 @@ export function ConnectionStatus() {
   if (online || !unreachable) return null;
   return <div ref={banner} className="connection-banner state-enter" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <path d="m3 3 18 18M5 12a11 11 0 0 1 3-2m3 5a5 5 0 0 0-3 1M2 8a15 15 0 0 1 3-2m5-1a15 15 0 0 1 12 3m-7 2a11 11 0 0 1 4 2"/><circle cx="12" cy="20" r="1"/>
-  </svg><span>ارتباط با وقتی برقرار نشد. تغییرات تازه پس از اتصال دریافت می‌شوند؛ برای ذخیره به اینترنت نیاز داری.</span></div>;
+  </svg><span>ارتباط با وقتی برقرار نشد. داده‌ها ممکن است قدیمی باشند. برای ذخیره به اینترنت نیاز داری.</span></div>;
 }

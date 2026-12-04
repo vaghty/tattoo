@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic';
 import { SessionLoading } from '@/components/ui/loading';
 const ProviderGate = dynamic(() => import('@/components/provider/shell').then(m => m.ProviderGate), { ssr: false, loading: () => <SessionLoading/> });
 const CustomerAuth = dynamic(() => import('@/components/booking/customer-auth').then(m => m.CustomerAuth), { ssr: false, loading: () => <Skeleton variant="form" label="در حال آماده‌سازی ورود…"/> });
+const CustomerInbox = dynamic(() => import('@/components/provider/notification-center').then(m => m.NotificationCenter), { ssr: false });
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { CustomerShell } from '@/components/customer-shell';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { notifySession } from '@/lib/api/auth';
 import { RequestError, type Realm } from '@/lib/api/client';
 import type { AuthProfile, ProviderSubscription } from '@/lib/api/contract';
 import { useSession, type SessionAPI } from './session-provider';
+import { OfflineReadPanel, useOfflineRead } from './offline-read-panel';
 import { useRouter } from 'next/navigation';
 import { AppearanceSettings } from '@/components/ui/appearance-settings';
 
@@ -40,6 +42,7 @@ function AccountPlan({ api }: { api: SessionAPI }) {
 
 export default function Account({realm}:{realm:Realm}) {
  const {session,profile,status,suspended,error:sessionError}=useSession(realm);
+ const offline=useOfflineRead(session);
  const router=useRouter();const [name,setName]=useState('');
  const [busy,setBusy]=useState(false);const lock=useRef(false);const nameInput=useRef<HTMLInputElement>(null);
  const [error,setError]=useState<Error|null>(null);const [saved,setSaved]=useState(false);
@@ -103,9 +106,10 @@ export default function Account({realm}:{realm:Realm}) {
    {!isProvider?<Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>:null}
   </>:null}
   <AppearanceSettings/>
-  <details className="install-help"><summary>افزودن وقتی به صفحهٔ اصلی گوشی</summary><p>در آیفون، از منوی اشتراک‌گذاری مرورگر «Add to Home Screen» را انتخاب کن. در اندروید، گزینهٔ نصب یا افزودن به صفحهٔ اصلی را در منوی مرورگر پیدا کن.</p><p>اگر این گزینه را نمی‌بینی، همچنان می‌توانی از وقتی در مرورگر استفاده کنی. برای دیدن و ثبت اطلاعات به اینترنت نیاز داری.</p></details>
+  <details className="install-help"><summary>افزودن وقتی به صفحهٔ اصلی گوشی</summary><p>در آیفون، از منوی اشتراک‌گذاری مرورگر «Add to Home Screen» را انتخاب کن. در اندروید، گزینهٔ نصب یا افزودن به صفحهٔ اصلی را در منوی مرورگر پیدا کن.</p><p>اگر این گزینه را نمی‌بینی، همچنان می‌توانی از وقتی در مرورگر استفاده کنی. آخرین اطلاعات قابل نمایش با زمان دریافت مشخص است؛ اطلاعات خصوصی و ثبت تغییرات به اتصال نیاز دارند.</p></details>
   {isProvider&&profile&&status==='authenticated'&&!loading?<div className="provider-account-session"><Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button></div>:null}
  </div>;
 
- return realm==='provider'?<ProviderGate title="حساب و تنظیمات" active="/provider/account/">{()=>content}</ProviderGate>:<CustomerShell title="حساب من">{content}</CustomerShell>;
+ return realm==='provider'?<ProviderGate title="حساب و تنظیمات" active="/provider/account/">{()=>content}</ProviderGate>:<CustomerShell title="حساب من" headerActions={profile && status === 'authenticated' && !suspended && !offline.unavailable ?
+   <CustomerInbox key={profile.id} realm="customer" api={session.api}/> : null}>{offline.unavailable&&status!=='anonymous'?<OfflineReadPanel page="/account/" realm="customer" values={offline.values} retry={()=>void session.resume()}/>:content}</CustomerShell>;
 }

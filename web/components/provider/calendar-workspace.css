@@ -71,7 +71,7 @@
 @media(max-height:600px) and (orientation:landscape){
  .calendar-workspace-heading{padding-block:4px}.calendar-connection{display:none}
  .calendar-workspace .schedule-toolbar{flex-wrap:nowrap}.calendar-workspace .schedule-views{width:auto}
- .calendar-workspace .schedule-subbar,.calendar-workspace .schedule-legend{display:none}
+ .calendar-workspace .schedule-subbar{padding-block-end:3px}.calendar-workspace .schedule-subbar>span,.calendar-workspace .schedule-legend{display:none}
 }
 
 /* State colors remain separate from the orange selected date and current time. */
@@ -170,3 +170,8 @@
   .calendar-workspace .schedule-navigation, .calendar-workspace .schedule-views { width: auto; }
 }
 @media (prefers-reduced-motion:reduce) { .calendar-workspace .schedule-views button::after { transition: none; } }
+
+.calendar-field-error{color:var(--destructive);font-size:.875rem;line-height:1.75;overflow-wrap:anywhere}
+.calendar-duration input[aria-invalid=true],.calendar-workspace [aria-invalid=true]{border-color:var(--destructive)}
+.calendar-duration .calendar-custom-duration input{min-block-size:44px}
+.calendar-client-fields{display:grid;min-inline-size:0;gap:8px}

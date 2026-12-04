@@ -1,12 +1,24 @@
 "use client";
-import { LoadingPanel } from "@/components/ui/loading";
-import { useState } from 'react';
-import dynamic from 'next/dynamic';
+import { useRef } from 'react';
 import * as Popover from 'radix-ui/popover';
-import { CalendarDays } from 'lucide-react';
-import { dateLabel, today } from '@/lib/format';
-const PersianCalendar = dynamic(() => import('./persian-calendar'), { loading: () => <LoadingPanel label="در حال آماده‌کردن تقویم…" size="sm" minHeight={80}/>, ssr: false });
-export default function DatePickerPopover({ label, value, onChange, min = '2020-01-01', max = '2100-12-31', disabled = false }: { label: string; value: string; onChange: (value: string) => void; min?: string; max?: string; disabled?: boolean }) {
-  const [open, setOpen] = useState(true);
-  return <div className="date-field"><span className="control-label">{label}</span><Popover.Root open={open} onOpenChange={setOpen}><Popover.Trigger className="date-trigger" type="button" disabled={disabled} aria-label={label}><CalendarDays size={19}/><span>{value ? dateLabel(value) : 'انتخاب از تقویم شمسی'}</span></Popover.Trigger><Popover.Portal><Popover.Content className="date-popover" dir="rtl" align="start" sideOffset={8} collisionPadding={8} aria-label={label} onOpenAutoFocus={e => e.preventDefault()}><PersianCalendar value={value} min={min} max={max} onChange={date => { onChange(date); setOpen(false); }}/><div className="date-footer"><small>تقویم شمسی · به وقت تهران</small><button type="button" className="text-action" disabled={today() < min || today() > max} onClick={() => { onChange(today()); setOpen(false); }}>امروز</button><Popover.Close className="text-action">بستن</Popover.Close></div></Popover.Content></Popover.Portal></Popover.Root></div>;
+import type { DatePopoverProps } from './date-picker';
+import { today } from '@/lib/format';
+import PersianCalendar from './persian-calendar';
+
+export default function DatePickerPopover({ label, value, onChange, min, max, id, triggerRef, onClose }: DatePopoverProps) {
+ const body = useRef<HTMLDivElement>(null), outside = useRef(false);
+ const now = today();
+ function save(date: string) {
+  if (date >= min && date <= max) {onChange(date);onClose(true);}
+ }
+ return <Popover.Root open onOpenChange={next => {if(!next)onClose(!outside.current);}}>
+  <Popover.Anchor virtualRef={triggerRef}/>
+  <Popover.Portal><Popover.Content ref={body} id={id} className="date-popover" dir="rtl" align="start" sideOffset={8} collisionPadding={8} aria-label={label}
+   onInteractOutside={event => {if(triggerRef.current?.contains(event.target as Node))event.preventDefault();else outside.current=true;}}
+   onCloseAutoFocus={event => event.preventDefault()}
+   onOpenAutoFocus={event => {const button=body.current?.querySelector<HTMLButtonElement>('[data-active-day]');if(button){event.preventDefault();button.focus({preventScroll:true});}}}>
+   <PersianCalendar value={value} min={min} max={max} onChange={save}/>
+   <div className="date-footer"><small>تقویم شمسی · به وقت تهران</small><button type="button" className="text-action" disabled={now < min || now > max} onClick={() => save(now)}>امروز</button><Popover.Close className="text-action">بستن</Popover.Close></div>
+  </Popover.Content></Popover.Portal>
+ </Popover.Root>;
 }

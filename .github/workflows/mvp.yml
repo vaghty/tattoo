@@ -53,6 +53,12 @@ jobs:
       - name: Browser setup
         working-directory: web
         run: yarn playwright install --with-deps chromium
+      - name: Mobile end-to-end journeys against isolated PostgreSQL and WebSocket
+        working-directory: web
+        env:
+          VAGHTY_REAL_NOTIFICATION_CHAIN: '1'
+          VAGHTY_REAL_MOBILE_CROSS_ROLE: '1'
+        run: yarn playwright test e2e/realtime-notification-backend.spec.ts e2e/mobile-cross-role-journey.spec.ts
       - name: Browser acceptance with real test API and static UI fixtures
         working-directory: web
         env:

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Camera, Mic, Paperclip, Video, X } from 'lucide-react';
 import { useSession } from '@/components/auth/session-provider';
@@ -12,23 +12,97 @@ import type { BookingRequestCommand, Workspace } from '@/lib/api/contract';
 import { platformURL, publicProfileURL } from '@/lib/public-site';
 import { CustomerAuth } from './customer-auth';
 import './request-experience.css';
+import './custom-request-media.css';
 
-const MAX_FILES=5, MAX_BYTES=5*1024*1024, MAX_VOICE_MS=60_000;
+// These limits mirror the request parser; the server still verifies all bytes and types.
+const MAX_FILES = 5, MIB = 1024 * 1024, MAX_BYTES = 5 * MIB, MAX_VOICE_MS = 60_000;
+const STOP_GRACE_MS = 3000;
+const sizes = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+const cameraFallback = 'دوربین فایلی برنگرداند. عکس یا ویدیو را از فایل‌های گوشی پیوست کن یا فقط توضیح بفرست.';
+const interruptedVoice = 'ضبط قطع شد و فایل صوتی اضافه نشد. دوباره ضبط کن یا فایل صوتی را پیوست کن.';
 const audioTypes=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'];
 
 type Attempt={key:string;body:FormData;actor:string};
+type Attachment = { id: number; file: File };
+type MediaFeedback = { kind: 'error' | 'notice'; message: string; requestID?: string };
+type VoiceState = 'off' | 'starting' | 'on' | 'finishing';
+type VoiceRun = {
+  stream?: MediaStream;
+  recorder?: MediaRecorder;
+  trackEnded?: () => void;
+  timer?: ReturnType<typeof setTimeout>;
+  finishTimer?: ReturnType<typeof setTimeout>;
+  finishing: boolean;
+};
+
+function sizeLabel(bytes: number) {
+  return bytes >= MIB ? sizes.format(bytes / MIB) + ' مگابایت' : sizes.format(bytes / 1024) + ' کیلوبایت';
+}
+
+function attachmentError(incoming: File[], count: number, bytes: number) {
+  if (incoming.some(file => !file.size)) return 'یکی از فایل‌ها خالی است. فایل دیگری را انتخاب کن.';
+  if (incoming.length + count > MAX_FILES) return 'حداکثر ۵ فایل می‌توانی پیوست کنی. فایل‌های کمتری انتخاب کن یا یکی از فایل‌های فعلی را حذف کن.';
+  if (incoming.some(file => file.size > MAX_BYTES)) return 'حجم یکی از فایل‌ها بیشتر از ۵ مگابایت است. فایل کوچک‌تر یا ویدیوی کوتاه‌تری انتخاب کن.';
+  if (incoming.reduce((sum, file) => sum + file.size, bytes) > MAX_BYTES) return 'مجموع حجم فایل‌ها بیشتر از ۵ مگابایت می‌شود. یکی را حذف کن یا فایل کوچک‌تری انتخاب کن.';
+  return '';
+}
+
+function stopTracks(stream?: MediaStream) {
+  stream?.getTracks().forEach(track => track.stop());
+}
+
+/** Some mobile pickers dismiss without an event; always show the manual-file fallback. */
+function useCaptureCancellation(notify: () => void) {
+  return useCallback((input: HTMLInputElement | null) => {
+    if (!input) return;
+    input.addEventListener('cancel', notify);
+    return () => input.removeEventListener('cancel', notify);
+  }, [notify]);
+}
 
 export function CustomBookingRequest({handle}:{handle:string}){
  const router=useRouter();
  const {session,status,profile,suspended,error:accountError}=useSession('customer');
  const [shop,setShop]=useState<Workspace|null>(null),[readError,setReadError]=useState<Error|null>(null),[load,setLoad]=useState(0);
- const [note,setNote]=useState(''),[files,setFiles]=useState<File[]>([]),[verify,setVerify]=useState(false);
+ const [note,setNote]=useState(''),[files,setFiles]=useState<Attachment[]>([]),[verify,setVerify]=useState(false);
  const [busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState<Error|null>(null);
- const [recording,setRecording]=useState<'off'|'starting'|'on'>('off');
- const attempt=useRef<Attempt|null>(null),lock=useRef(false),account=useRef(''),epoch=useRef(0);
- const microphone=useRef<MediaStream|null>(null),recorder=useRef<MediaRecorder|null>(null);
- const microphoneTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [mediaFeedback, setMediaFeedback] = useState<MediaFeedback | null>(null);
+ const [attachmentsOpen, setAttachmentsOpen] = useState(false);
+ const [recording, setRecording] = useState<VoiceState>('off');
+ const attempt=useRef<Attempt|null>(null),lock=useRef(false),account=useRef('');
+ const tape = useRef<VoiceRun | null>(null);
+ const currentFiles = useRef<Attachment[]>([]), nextFileID = useRef(0);
+ const details = useRef<HTMLDetailsElement>(null), summary = useRef<HTMLElement>(null);
+ const micButton = useRef<HTMLButtonElement>(null), cancelButton = useRef<HTMLButtonElement>(null);
+ const moveMicFocus = useRef(false), restoreMicFocus = useRef(false);
+ const id = useId();
  const active=useRef(true);
+ const releaseVoice = useCallback((run: VoiceRun) => {
+  if (tape.current !== run) return;
+  // Retire the run before listeners/stop can dispatch another event.
+  tape.current = null;
+  clearTimeout(run.timer);
+  clearTimeout(run.finishTimer);
+  if (run.recorder) {
+   run.recorder.onstop = run.recorder.onerror = run.recorder.ondataavailable = null;
+   // An interrupted device can already be stopped by the OS.
+   try { if (run.recorder.state !== 'inactive') run.recorder.stop(); } catch { /* tracks still stop below */ }
+  }
+  const ended = run.trackEnded;
+  if (ended) run.stream?.getTracks().forEach(track => track.removeEventListener('ended', ended));
+  stopTracks(run.stream);
+ }, []);
+ const endVoice = useCallback((run: VoiceRun, feedback?: MediaFeedback) => {
+  if (tape.current !== run) return;
+  restoreMicFocus.current ||= document.activeElement === cancelButton.current || document.activeElement === micButton.current;
+  moveMicFocus.current = false;
+  releaseVoice(run);
+  setRecording('off');
+  if (feedback) setMediaFeedback(feedback);
+ }, [releaseVoice]);
+ const captureRef = useCaptureCancellation(useCallback(() => {
+  setMediaFeedback({ kind: 'notice', message: cameraFallback });
+ }, []));
  useLeaveGuard(busy||uncertain);
  useEffect(()=>{void session.ensure()},[session]);
  useEffect(()=>{
@@ -37,14 +111,13 @@ export function CustomBookingRequest({handle}:{handle:string}){
   if(account.current && account.current!==next){
    // Drafts from one authenticated account may never submit as another.
    setNote('');setFiles([]);setError(null);setUncertain(false);attempt.current=null;
-   epoch.current++;
-   if(microphoneTimer.current)clearTimeout(microphoneTimer.current);
-   if(recorder.current?.state==='recording')recorder.current.stop();
-   microphone.current?.getTracks().forEach(track=>track.stop());
-   microphone.current=null;recorder.current=null;setRecording('off');
+   currentFiles.current = [];
+   moveMicFocus.current = restoreMicFocus.current = false;
+   if (tape.current) releaseVoice(tape.current);
+   setRecording('off');setMediaFeedback(null);
   }
   account.current=next;
- },[status,profile?.id,suspended]);
+ },[status,profile?.id,suspended,releaseVoice]);
  useEffect(()=>{
   if(!handle){setReadError(new Error('ابتدا صفحهٔ کسب‌وکار را باز کن.'));return}
   const api=createClient(), controller=new AbortController();
@@ -54,71 +127,142 @@ export function CustomBookingRequest({handle}:{handle:string}){
    .catch(err=>{if(!controller.signal.aborted&&err instanceof Error)setReadError(err)});
   return()=>{controller.abort();api.dispose()};
  },[handle,load]);
- useEffect(()=>{
-  active.current=true;
-  const stopInBackground=()=>{if(document.hidden&&recorder.current?.state==='recording')recorder.current.stop()};
-  document.addEventListener('visibilitychange',stopInBackground);
-  return()=>{
-   document.removeEventListener('visibilitychange',stopInBackground);
-   active.current=false;epoch.current++;
-   if(microphoneTimer.current)clearTimeout(microphoneTimer.current);
-   if(recorder.current?.state==='recording')recorder.current.stop();
-   microphone.current?.getTracks().forEach(track=>track.stop());
+ useEffect(() => {
+  active.current = true;
+  const stopInBackground = () => {
+   const run = tape.current;
+   // A permission sheet may briefly hide the browser. Do not record at all
+   // while the page is hidden, and do not silently attach a partial recording.
+   if (document.hidden && run?.recorder && !run.finishing) {
+    endVoice(run, { kind: 'error', message: interruptedVoice });
+   }
   };
- },[]);
-
- function addFiles(incoming:File[]){
-  if(!incoming.length)return;
-  setError(null);
-  const next=[...files,...incoming];
-  if(next.length>MAX_FILES||next.some(file=>file.size===0)||next.reduce((n,f)=>n+f.size,0)>MAX_BYTES){
-   setError(new Error('حداکثر ۵ فایل، مجموعاً تا ۵ مگابایت می‌توانی پیوست کنی.'));return;
+  document.addEventListener('visibilitychange', stopInBackground);
+  return () => {
+   document.removeEventListener('visibilitychange', stopInBackground);
+   active.current = false;
+   if (tape.current) releaseVoice(tape.current);
+  };
+ }, [endVoice, releaseVoice]);
+ useEffect(() => {
+  if (recording === 'starting' && moveMicFocus.current) {
+   moveMicFocus.current = false;
+   if (document.activeElement === micButton.current || document.activeElement === document.body) cancelButton.current?.focus();
   }
+  if (recording === 'off' && restoreMicFocus.current) {
+   restoreMicFocus.current = false;
+   if (details.current?.open && (document.activeElement === document.body || document.activeElement === cancelButton.current)) {
+    if (micButton.current?.disabled) summary.current?.focus();
+    else micButton.current?.focus();
+   }
+  }
+ }, [recording]);
+
+ function updateFiles(next: Attachment[]) {
+  currentFiles.current = next;
   setFiles(next);
  }
 
- async function voice(){
-  if(recording==='on'){if(recorder.current?.state==='recording')recorder.current.stop();return;}
-  if(recording!=='off')return;
-  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){
-   setError(new Error('ضبط مستقیم در این مرورگر در دسترس نیست؛ فایل صوتی را پیوست کن.'));return
+ function addFiles(incoming: File[]) {
+  if (!incoming.length) return;
+  const prev = currentFiles.current;
+  const message = attachmentError(incoming, prev.length, prev.reduce((sum, item) => sum + item.file.size, 0));
+  if (message) {
+   setMediaFeedback({ kind: 'error', message: message + ' انتخاب تازه اضافه نشد.' });
+   return;
   }
-  setError(null);setRecording('starting');
-  const current=++epoch.current;
-  let input:MediaStream|null=null;
+  updateFiles([...prev, ...incoming.map(file => ({ id: ++nextFileID.current, file }))]);
+  setMediaFeedback(null);
+ }
+
+ function removeFile(attachment: Attachment, event: MouseEvent<HTMLButtonElement>) {
+  const button = event.currentTarget;
+  const row = button.closest('li');
+  if (document.activeElement === button) {
+   const next = row?.nextElementSibling?.querySelector('button') ?? row?.previousElementSibling?.querySelector('button');
+   (next ?? summary.current)?.focus();
+  }
+  updateFiles(currentFiles.current.filter(item => item.id !== attachment.id));
+  setMediaFeedback(null);
+ }
+
+ function finishVoice(run: VoiceRun) {
+  const media = run.recorder;
+  if (tape.current !== run || run.finishing || !media) return;
+  if (media.state === 'inactive') {
+   endVoice(run, { kind: 'error', message: interruptedVoice });
+   return;
+  }
+  run.finishing = true;
+  restoreMicFocus.current ||= document.activeElement === cancelButton.current || document.activeElement === micButton.current;
+  setRecording('finishing');
+  clearTimeout(run.timer);
+  run.finishTimer = setTimeout(() => endVoice(run, { kind: 'error', message: interruptedVoice }), STOP_GRACE_MS);
+  try { media.stop(); } catch { endVoice(run, { kind: 'error', message: interruptedVoice }); }
+ }
+
+ async function voice() {
+  const live = tape.current;
+  if (live) { if (recording === 'on') finishVoice(live); return; }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder !== 'function') {
+   setMediaFeedback({ kind: 'error', message: 'در این مرورگر نمی‌شود مستقیم ضبط کرد. یک فایل صوتی را پیوست کن یا فقط توضیح بفرست.' });
+   return;
+  }
+  const run: VoiceRun = { finishing: false };
+  tape.current = run;
+  setMediaFeedback(null);
+  moveMicFocus.current = document.activeElement === micButton.current;
+  setRecording('starting');
   try {
-   input=await navigator.mediaDevices.getUserMedia({audio:true});
-   if(!active.current||current!==epoch.current){input.getTracks().forEach(track=>track.stop());return}
-   microphone.current=input;
-   const mime=audioTypes.find(type=>MediaRecorder.isTypeSupported(type));
-   const media=new MediaRecorder(input,mime?{mimeType:mime,audioBitsPerSecond:64000}:undefined);
-   recorder.current=media;
-   const chunks:Blob[]=[];
-   let failed=false;
-   media.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};
-   media.onerror=()=>{
-    failed=true;
-    if(active.current&&current===epoch.current)setError(new Error('ضبط متوقف شد. می‌توانی یک فایل صوتی پیوست کنی.'));
-    if(media.state==='recording')media.stop();
-    else {input?.getTracks().forEach(track=>track.stop());if(active.current&&current===epoch.current)setRecording('off')}
+   const input = await navigator.mediaDevices.getUserMedia({ audio: true });
+   if (tape.current !== run) { stopTracks(input); return; }
+   run.stream = input;
+   if (document.hidden || !input.getAudioTracks().some(track => track.readyState === 'live')) {
+    endVoice(run, { kind: 'error', message: interruptedVoice });
+    return;
+   }
+   const mime = audioTypes.find(type => MediaRecorder.isTypeSupported?.(type));
+   const media = new MediaRecorder(input, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+   run.recorder = media;
+   const chunks: Blob[] = [];
+   const remaining = MAX_BYTES - currentFiles.current.reduce((sum, item) => sum + item.file.size, 0);
+   let bytes = 0;
+   const onTrackEnded = () => {
+    if (!run.finishing) endVoice(run, { kind: 'error', message: interruptedVoice });
    };
-   media.onstop=()=>{
-    if(microphoneTimer.current)clearTimeout(microphoneTimer.current);
-    input?.getTracks().forEach(track=>track.stop());
-    if(!active.current||current!==epoch.current)return;
-    microphone.current=null;recorder.current=null;setRecording('off');
-    const type=media.mimeType||chunks[0]?.type||'audio/webm';
-    if(!failed&&chunks.length){
-     const ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';
-     addFiles([new File(chunks,'voice.'+ext,{type})]);
+   run.trackEnded = onTrackEnded;
+   input.getTracks().forEach(track => track.addEventListener('ended', onTrackEnded));
+   media.ondataavailable = event => {
+    if (tape.current !== run || !event.data.size) return;
+    bytes += event.data.size;
+    if (bytes > remaining) {
+     endVoice(run, { kind: 'error', message: 'برای این ویس جا نیست. یکی از پیوست‌ها را حذف کن یا کوتاه‌تر ضبط کن.' });
+     return;
     }
+    chunks.push(event.data);
    };
-   media.start(1000);setRecording('on');
-   microphoneTimer.current=setTimeout(()=>{if(media.state==='recording')media.stop()},MAX_VOICE_MS);
-  } catch {
-   input?.getTracks().forEach(track=>track.stop());
-   if(!active.current||current!==epoch.current)return;
-   setRecording('off');setError(new Error('میکروفن در دسترس نیست. از دکمهٔ پیوست فایل صوتی استفاده کن.'));
+   media.onerror = () => endVoice(run, { kind: 'error', message: interruptedVoice });
+   media.onstop = () => {
+    if (tape.current !== run) return;
+    if (!run.finishing) { endVoice(run, { kind: 'error', message: interruptedVoice }); return; }
+    if (!chunks.length) {
+     endVoice(run, { kind: 'error', message: 'صدایی ثبت نشد. دوباره ضبط کن یا یک فایل صوتی را پیوست کن.' });
+     return;
+    }
+    const type = media.mimeType || chunks[0].type || 'audio/webm';
+    const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+    endVoice(run);
+    addFiles([new File(chunks, 'voice.' + ext, { type })]);
+   };
+   media.start(1000);
+   if (tape.current !== run) return;
+   setRecording('on');
+   run.timer = setTimeout(() => finishVoice(run), MAX_VOICE_MS);
+  } catch (cause) {
+   const denied = cause instanceof Error && ['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(cause.name);
+   endVoice(run, { kind: 'error', message: denied
+    ? 'اجازهٔ میکروفون داده نشد. یک فایل صوتی را پیوست کن یا فقط توضیح بفرست.'
+    : 'میکروفون در دسترس نیست یا ضبط شروع نشد. یک فایل صوتی را پیوست کن یا فقط توضیح بفرست.' });
   }
  }
 
@@ -132,11 +276,11 @@ export function CustomBookingRequest({handle}:{handle:string}){
    const body=new FormData();
    body.set('username',handle);
    body.set('note',note.trim());
-   for(const file of files)body.append('attachment',file,'attachment');
+   for(const {file} of currentFiles.current)body.append('attachment',file,'attachment');
    attempt.current={key:commandKey(),body,actor:profile.id};
   }
   const action=attempt.current;
-  lock.current=true;setBusy(true);setError(null);
+  lock.current=true;setBusy(true);setError(null);setMediaFeedback(null);
   try{
    const result=await session.api.call<BookingRequestCommand>('/v1/customer/booking-requests/custom',{method:'POST',body:action.body,key:action.key,timeoutMs:65_000});
    if(account.current!==action.actor||!active.current)return;
@@ -148,13 +292,38 @@ export function CustomBookingRequest({handle}:{handle:string}){
    const unknown=err instanceof RequestError&&(err.outcomeUnknown||err.code==='command.in_flight');
    setUncertain(unknown);
    if(!unknown)attempt.current=null;
-   setError(err instanceof Error?err:new Error('ثبت درخواست انجام نشد.'));
+   if (!unknown && err instanceof RequestError && (err.code === 'booking_request.attachment_invalid' || err.status === 413)) {
+    const message = err.status === 413
+     ? 'حجم پیوست‌ها پذیرفته نشد. یکی را حذف کن یا فایل کوچک‌تری انتخاب کن.'
+     : 'یکی از پیوست‌ها پذیرفته نشد. آن را حذف کن و عکس JPEG/PNG، ویدیوی کوتاه MP4 یا فایل صوتی معتبر انتخاب کن.';
+    if (details.current) details.current.open = true;
+    setAttachmentsOpen(true);
+    setMediaFeedback({ kind: 'error', message, requestID: err.requestID });
+    summary.current?.focus();
+   } else setError(err instanceof Error?err:new Error('ثبت درخواست انجام نشد.'));
   }finally{lock.current=false;if(active.current)setBusy(false)}
  }
 
  const editingBlocked=busy||uncertain||recording!=='off';
- const picker=(label:string,accept:string,icon:React.ReactNode,capture?:'environment')=><label className="custom-file-picker">{icon}<span>{label}</span>
-  <input type="file" accept={accept} capture={capture} multiple={!capture} disabled={editingBlocked||files.length>=MAX_FILES} onChange={event=>{addFiles(Array.from(event.target.files??[]));event.target.value=''}}/>
+ const usedBytes = files.reduce((sum, item) => sum + item.file.size, 0);
+ const atCapacity = files.length >= MAX_FILES || usedBytes >= MAX_BYTES;
+ const mediaDescription = [id + '-limits', id + '-quota', mediaFeedback && id + '-media-feedback'].filter(Boolean).join(' ');
+ // Keep feedback close to the pickers, or next to the disclosure if closed.
+ const mediaMessage = mediaFeedback && <div id={id + '-media-feedback'} role={mediaFeedback.kind === 'error' ? 'alert' : 'status'}
+  className={'custom-media-feedback ' + mediaFeedback.kind}>
+  {mediaFeedback.message}{mediaFeedback.requestID && <small>شناسهٔ پیگیری: <bdi>{mediaFeedback.requestID}</bdi></small>}
+ </div>;
+ const picker=(label:string,accept:string,icon:ReactNode,capture?:'environment')=><label className="custom-file-picker">{icon}<span>{label}</span>
+  <input
+   ref={capture ? captureRef : undefined} type="file" accept={accept} capture={capture} multiple={!capture}
+   aria-describedby={mediaDescription} disabled={editingBlocked || atCapacity}
+   onChange={event => {
+    const incoming = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = '';
+    if (capture && !incoming.length) setMediaFeedback({ kind: 'notice', message: cameraFallback });
+    else addFiles(incoming);
+   }}
+  />
  </label>;
  return <div className="client-surface booking-surface customer-checkout" data-private-surface="">
   <header className="booking-header"><div className="client-topbar">
@@ -169,23 +338,51 @@ export function CustomBookingRequest({handle}:{handle:string}){
      <CustomerAuth autoContinueKnownName onReady={()=>{setVerify(false);void session.ensure(true)}}/>
      <Button type="button" variant="outline" onClick={()=>setVerify(false)}>بازگشت به درخواست</Button>
     </div>:<form className="custom-request-form" onSubmit={event=>{event.preventDefault();void submit()}}>
-     <label>توضیحات درخواست<textarea required rows={5} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)} disabled={editingBlocked} placeholder="مثلاً طرح تتو، اندازه، محل و سبک دلخواه"/></label>
-     <details className="custom-attach">
-      <summary>عکس، ویدیو یا ویس (اختیاری){files.length>0&&' · '+files.length.toLocaleString('fa-IR')}</summary>
-      <p>فقط شما و همین کسب‌وکار پیوست‌ها را می‌بینید. تا ۵ فایل، مجموعاً ۵ مگابایت؛ ویدیو و ویس کوتاه.</p>
-      <div className="custom-file-options">
+     <div className="custom-request-description"><label htmlFor={id + '-note'}>توضیحات درخواست</label>
+      <textarea id={id + '-note'} required rows={5} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)} disabled={editingBlocked} placeholder="مثلاً طرح تتو، اندازه، محل و سبک دلخواه"/>
+     </div>
+     <details
+      className="custom-attach" ref={details} open={attachmentsOpen}
+      onToggle={event => {
+       const open = event.currentTarget.open;
+       setAttachmentsOpen(open);
+       if (!open && tape.current) {
+        endVoice(tape.current, { kind: 'notice', message: 'بخش پیوست بسته شد؛ ضبط لغو شد و ویس اضافه نشد.' });
+       }
+      }}
+     >
+      <summary ref={summary}>عکس، ویدیو یا ویس (اختیاری){files.length>0&&' · '+sizes.format(files.length)}</summary>
+      <p id={id + '-limits'} className="custom-attachment-note">تا ۵ فایل، مجموعاً ۵ مگابایت. ویدیو و ویس کوتاه باشند. پیوست‌ها فقط برای تو و همین کسب‌وکار نمایش داده می‌شوند. اگر دوربین باز نشد، از «پیوست فایل» استفاده کن.</p>
+      <p id={id + '-quota'} className="custom-attachment-quota" role="status">
+       {sizes.format(files.length)} از ۵ فایل{usedBytes > 0 && ' · ' + sizeLabel(usedBytes)}
+       {atCapacity && ' · برای افزودن، یکی از پیوست‌ها را حذف کن.'}
+      </p>
+      <div className="custom-file-options" role="group" aria-label="روش‌های پیوست">
        {picker('پیوست فایل','.jpg,.jpeg,.png,.mp4,.mov,.m4a,.mp3,.ogg,.webm,.wav',<Paperclip size={17} aria-hidden="true"/>)}
        {picker('گرفتن عکس','image/*',<Camera size={17} aria-hidden="true"/>,'environment')}
        {picker('گرفتن ویدیو','video/*',<Video size={17} aria-hidden="true"/>,'environment')}
-       <Button type="button" variant="outline" onClick={()=>void voice()} disabled={busy||uncertain||recording==='starting'||files.length>=MAX_FILES}><Mic size={17} aria-hidden="true"/>
-        {recording==='on'?'پایان ضبط':recording==='starting'?'در انتظار دسترسی…':'ضبط ویس'}
+       <Button ref={micButton} type="button" variant="outline" aria-describedby={mediaDescription}
+        onClick={()=>void voice()} disabled={busy || uncertain || recording==='starting' || recording==='finishing' || atCapacity}>
+        <Mic size={17} aria-hidden="true"/>
+        {recording==='on'?'پایان ضبط':recording==='starting'?'در انتظار دسترسی…':recording==='finishing'?'در حال پایان…':'ضبط ویس'}
        </Button>
+       {(recording === 'starting' || recording === 'on') && <Button
+        ref={cancelButton} type="button" variant="ghost"
+        onClick={() => { if (tape.current) endVoice(tape.current, { kind: 'notice', message: 'ضبط لغو شد و ویس اضافه نشد.' }); }}
+       >{recording === 'starting' ? 'لغو درخواست میکروفون' : 'لغو ضبط'}</Button>}
       </div>
-      {recording==='on'&&<p role="status">در حال ضبط. تا ۶۰ ثانیه.</p>}
-      {files.length>0&&<ul className="custom-file-list">{files.map((file,i)=><li key={i}>
-       <bdi>{file.name}</bdi><button type="button" className="text-action" aria-label={'حذف '+file.name} disabled={editingBlocked} onClick={()=>setFiles(current=>current.filter((_,index)=>index!==i))}><X size={15} aria-hidden="true"/>حذف</button>
+      {recording!=='off'&&<p role="status" className="custom-attachment-note">{
+       recording==='starting'?'در پنجرهٔ مرورگر می‌توانی اجازه بدهی یا از ضبط صرف‌نظر کنی.'
+        :recording==='on'?'در حال ضبط. حداکثر ۶۰ ثانیه.':'در حال آماده‌کردن فایل صوتی…'
+      }</p>}
+      {attachmentsOpen && mediaMessage}
+      {files.length>0&&<ul className="custom-file-list" aria-label="پیوست‌های انتخاب‌شده">{files.map(item=><li key={item.id}>
+       <span className="custom-file-meta"><bdi>{item.file.name}</bdi><small>{sizeLabel(item.file.size)}</small></span>
+       <button type="button" className="text-action custom-file-remove" aria-label={'حذف '+item.file.name} disabled={editingBlocked}
+        onClick={event => removeFile(item,event)}><X size={15} aria-hidden="true"/>حذف</button>
       </li>)}</ul>}
      </details>
+     {!attachmentsOpen && mediaMessage}
      <RequestState error={error} retry={uncertain?()=>void submit():undefined}/>
      <Button type="submit" disabled={editingBlocked||!note.trim()||status==='unknown'||status==='error'||suspended}>{busy?'در حال ارسال…':profile?.name.trim()?'ارسال درخواست':'ادامه و تأیید شماره'}</Button>
     </form>)}

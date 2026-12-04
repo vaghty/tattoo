@@ -1,0 +1,42 @@
+.custom-request-description { display: grid; gap: .55rem; min-inline-size: 0; }
+.custom-request-form .custom-attach summary {
+  min-block-size: 44px;
+  padding-block: .45rem;
+  scroll-margin-block: .75rem;
+}
+.custom-request-form .custom-attach summary:focus-visible,
+.custom-request-form .custom-file-remove:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: .4rem;
+}
+.custom-request-form .custom-attachment-note,
+.custom-request-form .custom-attachment-quota { margin-block: .2rem .55rem; }
+.custom-attachment-quota { font-variant-numeric: tabular-nums; }
+.custom-file-meta { min-inline-size: 0; overflow-wrap: anywhere; }
+.custom-file-meta small { display: block; }
+.custom-request-form .custom-file-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  flex: none;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: .5rem;
+}
+.custom-request-form .custom-file-options { margin-block-end: .3rem; }
+.custom-request-form .custom-file-picker { min-inline-size: 0; min-block-size: 46px; }
+.custom-media-feedback {
+  padding: .55rem .7rem;
+  background: var(--muted);
+  border-inline-start: 3px solid var(--border);
+  border-radius: .55rem;
+  overflow-wrap: anywhere;
+}
+.custom-media-feedback.error { border-inline-start-color: var(--danger-ink); color: var(--danger-ink); }
+.custom-media-feedback small { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .custom-request-form .custom-file-options button,
+  .custom-request-form .custom-file-remove { transition: none; }
+}

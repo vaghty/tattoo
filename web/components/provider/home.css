@@ -817,3 +817,9 @@
 .dh-custom-requests p,.dh-custom-requests li span {font-size:.77rem;color:var(--muted-foreground)}
 .dh-custom-requests ul {padding:0;margin:.35rem 0 0;list-style:none}
 .dh-custom-requests li a {justify-content:space-between;border-block-start:1px solid var(--border)}
+
+.dh-next-tag[data-follow-up],
+.dh-status[data-follow-up] {
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+}

@@ -65,3 +65,12 @@ test('customer socket retries when transport disappears without an SSE implement
   t.mock.timers.tick(65000);
   assert.equal(sockets.length, 2);
 });
+
+test('discarding the verified checkpoint never promotes a previous session inbox to new toasts', () => {
+  const tracker = createInboxTracker();
+  assert.deepEqual(tracker.reconcile([row('1')]), []);
+  assert.deepEqual(tracker.reconcile([row('2'), row('1')]).map(item => item.id), ['2']);
+  tracker.reset();
+  assert.deepEqual(tracker.reconcile([row('6'), row('5')]), []);
+  assert.deepEqual(tracker.reconcile([row('7'), row('6'), row('5')]).map(item => item.id), ['7']);
+});

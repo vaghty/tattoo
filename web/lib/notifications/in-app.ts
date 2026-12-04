@@ -102,6 +102,7 @@ export function createInboxTracker() {
   let initialized = false;
   const seen = new Set<string>();
   return {
+    reset() { initialized = false; seen.clear(); },
     reconcile(items: readonly Notice[]) {
       const fresh: Notice[] = [];
       for (const item of items) {

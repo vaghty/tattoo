@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 export function InAppNotificationMount() {
   const [Controller, setController] = useState<ComponentType | null>(null);
   const path = usePathname();
-  const app = path === '/' || /^\/(?:provider|account|booking|business|discover|offers|payment|wallet)(?:\/|$)/.test(path ?? '');
+  const app = path === '/' || /^\/(?:provider|account|booking|business|discover|offers|wallet)(?:\/|$)/.test(path ?? '');
   useEffect(() => {
     if (!app || Controller) return;
     let active = true;

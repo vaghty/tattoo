@@ -34,7 +34,14 @@ test('the first-party foreground always selects the matching realm, not another 
   const search = (value = '') => new URLSearchParams(value);
   assert.equal(foregroundRealm('/provider/services', search(), false), 'provider');
   assert.equal(foregroundRealm('/', search(), false), 'provider');
-  assert.equal(foregroundRealm('/booking/', search('realm=provider'), false), 'provider');
+  assert.equal(foregroundRealm('/booking/', search('realm=provider&id=apt_ok'), false), 'provider');
+  assert.equal(foregroundRealm('/booking/', search('realm=provider'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=&id=apt_ok'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=provider&realm=customer&id=apt_ok'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=customer&id=apt_ok&id=other'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=customer&id=apt_ok'), false), 'customer');
+  assert.equal(foregroundRealm('/payment/', search('realm=provider&id=pay_ok'), false), null);
+  assert.equal(foregroundRealm('/payment/', search('id=pay_ok'), false), null);
   assert.equal(foregroundRealm('/booking/', search('request=breq_example'), false), 'customer');
   assert.equal(foregroundRealm('/business/@arad', search(), false), 'customer');
   assert.equal(foregroundRealm('/login/', search(), false), null);

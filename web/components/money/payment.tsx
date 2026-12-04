@@ -13,8 +13,17 @@ import { opaqueResourceID } from '@/lib/subscription';
 import type { MoneyPayment } from '@/lib/api/contract';
 import { CustomerGate, Status, toman, useMoneyCommand, type MoneyAPI } from './shared';
 type PaymentSnapshot = MoneyPayment & { subscription_order_id?: string };
+const offlinePaymentError = new Error('آفلاین هستی؛ برای بررسی تازهٔ پرداخت دوباره متصل شو.');
 
-export function PaymentPage(){const search=useSearchParams(),id=search.get('id')??'',realm=search.get('realm')==='provider'?'provider':'customer',resource=realm+':'+id,launch=search.get('start')==='1';return realm==='provider'?<ProviderGate title="وضعیت پرداخت" active="/provider/money/">{ctx=><PaymentPanel key={resource} api={ctx.api} realm={realm} id={id} launch={launch}/>}</ProviderGate>:<CustomerGate title="وضعیت پرداخت">{api=><PaymentPanel key={resource} api={api} realm={realm} id={id} launch={launch}/>}</CustomerGate>}
+function offlinePaymentPanel(retry: () => void) {
+  return <section className="money-card money-payment"><h2>وضعیت پرداخت</h2>
+    <RequestState error={offlinePaymentError} retry={retry}/>
+    <p>تا اتصال دوباره نمی‌توان وضعیت پرداخت را تأیید کرد. برای همین پرداخت دوباره پول واریز نکن.</p>
+    <Button asChild variant="outline"><Link href={platformURL('/wallet/')}>بازگشت به کیف پول</Link></Button>
+  </section>;
+}
+
+export function PaymentPage(){const search=useSearchParams(),id=search.get('id')??'',realm=search.get('realm')==='provider'?'provider':'customer',resource=realm+':'+id,launch=search.get('start')==='1';return realm==='provider'?<ProviderGate title="وضعیت پرداخت" active="/provider/money/">{ctx=><PaymentPanel key={resource} api={ctx.api} realm={realm} id={id} launch={launch}/>}</ProviderGate>:<CustomerGate title="وضعیت پرداخت" renderOffline={offlinePaymentPanel}>{api=><PaymentPanel key={resource} api={api} realm={realm} id={id} launch={launch}/>}</CustomerGate>}
 function PaymentPanel({api,realm,id,launch}:{api:MoneyAPI;realm:string;id:string;launch:boolean}){const cmd=useMoneyCommand(api);const [payment,setPayment]=useState<PaymentSnapshot|null>(null),[error,setError]=useState<Error|null>(null),[revision,setRevision]=useState(0),[redirecting,setRedirecting]=useState(false),[redirectError,setRedirectError]=useState<Error|null>(null);
  const launchPending=useRef(launch);
  const gateway=payment?.redirect_url?safeGateway(payment.redirect_url):null;
@@ -38,15 +47,14 @@ function PaymentPanel({api,realm,id,launch}:{api:MoneyAPI;realm:string;id:string
   let timer:ReturnType<typeof setTimeout>|null=null,controller:AbortController|null=null;
   const available=()=>document.visibilityState!=='hidden'&&siteOnline();
   const clear=()=>{if(timer!==null){clearTimeout(timer);timer=null}};
-  const offline=()=>new Error('آفلاین هستی؛ برای بررسی تازهٔ پرداخت دوباره متصل شو.');
-  const pause=()=>{clear();controller?.abort();if(live&&!siteOnline()){setPayment(null);setError(offline())}};
+  const pause=()=>{clear();controller?.abort();if(live&&!siteOnline()){setPayment(null);setError(offlinePaymentError)}};
   const schedule=(delay:number)=>{clear();if(live&&!terminal&&available())timer=setTimeout(()=>void read(),delay)};
   let currentState='';
   const paymentStateDelay=()=>failures?Math.min(4000*2**Math.min(failures,3),30000):['created','requesting'].includes(currentState)?1000:4000;
   async function read(){
    clear();if(!live||terminal||reading)return;
    if(!id){setError(new Error('شناسهٔ پرداخت مشخص نیست. از کیف پول یا جزئیات نوبت ادامه بده.'));terminal=true;return}
-   if(!available()){if(!siteOnline())setError(offline());return}
+   if(!available()){if(!siteOnline())setError(offlinePaymentError);return}
    reading=true;const current=new AbortController();controller=current;
    try{
     const payment=await api.call<PaymentSnapshot>('/v1/'+realm+'/payments/'+encodeURIComponent(id),{fresh:true,signal:current.signal});

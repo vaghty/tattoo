@@ -189,3 +189,20 @@ test('returning as a different provider establishes a new baseline', async ({ pa
   await expect(toast.getByRole('link')).toHaveCount(1);
   await expect(page.getByText('صندوق حساب پیشین')).toHaveCount(0);
 });
+
+test('provider payment uses its own status read and opens the inbox only on request', async ({ page }) => {
+  const f = await fixture(page);
+  f.items.provider.push(seeded('1', 'اعلان صندوق پرداخت آزمایشی', 'appointment.confirmed', '/'));
+  await page.route('**/v1/provider/payments/pay_fixture', route => route.fulfill({ json: {
+    id: 'pay_fixture', purpose: 'wallet', amount_rial: '500000', state: 'paid',
+    booking_id: '', redirect_url: '', created_at: '2026-12-04T06:00:00Z',
+  } }));
+  await page.goto('/payment/?realm=provider&id=pay_fixture');
+  await expect(page.locator('.money-payment .money-amount')).toBeVisible();
+  expect(f.reads).toEqual([]);
+  expect(f.sockets).toEqual([]);
+  await page.getByRole('button', { name: 'اعلان‌ها', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('اعلان صندوق پرداخت آزمایشی')).toBeVisible();
+  expect(f.reads).toEqual(['provider']);
+  expect(f.sockets).toEqual([]);
+});

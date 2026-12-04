@@ -67,10 +67,11 @@ export function NotificationCenter({ api, realm = 'provider' }: { api: SessionAP
   }, [api, realm, unread]);
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; generation.current++; }; }, []);
-  const canRead = Boolean(current);
+  const hasLive = Boolean(current);
   useEffect(() => {
-    if (open && unread && canRead) void load();
-  }, [open, unread, canRead, load, current?.revision]);
+    // Quiet contexts such as payment still allow an explicit inbox action.
+    if (open && (unread || !hasLive)) void load();
+  }, [open, unread, hasLive, load, current?.revision]);
 
   async function mark(ids: string[], all = false, href?: string) {
     if (busy) return;
@@ -85,7 +86,7 @@ export function NotificationCenter({ api, realm = 'provider' }: { api: SessionAP
         router.push(notificationDestination(href, realm));
         return;
       }
-      if (unread) await load();
+      if (unread || !current) await load();
       else refresh?.();
     } catch (e) {
       if (mounted.current && e instanceof Error) {
@@ -97,7 +98,7 @@ export function NotificationCenter({ api, realm = 'provider' }: { api: SessionAP
   }
 
   const issue = error ?? current?.error ?? null;
-  const retry = () => { api.invalidate(); if (unread) void load(); else refresh?.(); };
+  const retry = () => { api.invalidate(); if (unread || !current) void load(); else refresh?.(); };
   return <Dialog open={open} onOpenChange={state => { setOpen(state); if (state) refresh?.(); }}>
     <DialogTrigger asChild>
       <button type="button" className="dh-notification-button" aria-label={`اعلان‌ها${count ? `، ${count.toLocaleString('fa-IR')} خوانده‌نشده` : ''}`}>

@@ -59,7 +59,7 @@ test('client read failure has recovery and does not pretend the list is empty',a
 
 test('workspace settings opens on the first click and closes with Escape',async({page})=>{
  await fixture(page);await page.goto('/provider/clients/');
- const trigger=page.getByRole('button',{name:'تنظیمات و مدیریت'});await trigger.click();
+ const trigger=page.locator('button[aria-label="تنظیمات و مدیریت"]');await trigger.click();
  const settings=page.getByRole('dialog',{name:'تنظیمات و مدیریت'});
  await expect(settings.getByRole('navigation',{name:'حساب و صفحه'})).toBeVisible();
  await expect(trigger).toHaveAttribute('aria-expanded','true');

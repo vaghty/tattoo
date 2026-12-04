@@ -91,6 +91,10 @@ test('payment read errors back off to a bounded delay then stop at a terminal re
 test('known offline payments pause and revalidate on reconnect', async ({ page }) => {
   const f = await fixture(page);
   await open(page);
+  // A false navigator flag alone can still mean the origin is reachable.
+  await page.route('**/logo.svg', route =>
+    route.request().method() === 'HEAD' ? route.abort('internetdisconnected') : route.fallback(),
+  );
   await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); window.dispatchEvent(new Event('offline')); });
   await page.clock.runFor(60000);
   expect(f.state.reads).toBe(1);

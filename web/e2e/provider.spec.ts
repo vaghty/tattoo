@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 const phone=()=>`091${String(Date.now()).slice(-7)}${Math.floor(Math.random()*10)}`;
 const origin='http://127.0.0.1:18080';
-async function login(page:Page){await page.goto('/login/');await expect(page.getByRole('radio')).toHaveCount(0);await page.getByLabel('شمارهٔ موبایل').fill(phone());await page.getByRole('button',{name:'دریافت کد ورود'}).click();await page.getByLabel('کد شش‌رقمی').fill('123456');await expect(page).toHaveURL(origin+'/');await expect(page.getByRole('heading',{name:'امروز'})).toBeVisible()}
+async function login(page:Page){await page.goto('/login/');await expect(page.getByRole('radio')).toHaveCount(0);await page.getByLabel('شمارهٔ موبایل').fill(phone());await page.getByRole('button',{name:'دریافت کد ورود'}).click();await page.getByLabel('کد شش‌رقمی').fill('123456');await expect(page).toHaveURL(origin+'/');await expect(page.getByRole('heading',{name:'به دفترت خوش آمدی',exact:true,level:1})).toBeVisible()}
 async function setTime(page:Page,label:string,hour:string,minute:string){await page.getByRole('button',{name:label,exact:true}).click();await page.getByRole('radio',{name:'ساعت '+hour,exact:true}).click();await page.getByRole('radio',{name:'دقیقه '+minute,exact:true}).click()}
 async function profile(page:Page){return (await page.request.get('/v1/provider/profile')).json()}
 async function headers(page:Page,version?:number){const p=await profile(page);return {Origin:origin,'X-CSRF-Token':p.csrf_token,'Idempotency-Key':randomUUID(),...(version?{'If-Match':`"${version}"`}:{})}}
@@ -15,9 +15,10 @@ test('provider journey: saved setup, public profile, client, appointment, move, 
  await page.getByLabel('نام و نام خانوادگی آرایشگر').fill('آراد رحیمی');await page.getByLabel('نام آرایشگاه (ضروری)',{exact:true}).fill('آرایشگاه آراد');await page.getByLabel('شهر و محله').fill('تهران، یوسف‌آباد');await page.getByLabel('آدرس دقیق').fill('خیابان اصلی، پلاک ۱۲');
  // Hiding the tab must not discard a draft.
  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'))});await expect(page.getByLabel('نام آرایشگاه (ضروری)',{exact:true})).toHaveValue('آرایشگاه آراد');
- await page.getByRole('button',{name:'ادامه'}).click();await page.getByRole('button',{name:'افزودن خدمت',exact:true}).click();await page.getByLabel('نام خدمت ضروری',{exact:true}).fill('کوتاهی مو');await page.getByLabel('قیمت (تومان)').fill('300000');await page.getByRole('button',{name:'۳۰ دقیقه',exact:true}).click();await page.getByRole('button',{name:/ادامه/}).click();await page.getByRole('button',{name:'ادامه'}).click();
+ await page.getByRole('button',{name:'ادامه'}).click();await page.getByRole('button',{name:'افزودن خدمت',exact:true}).click();await page.getByLabel('نام خدمت ضروری',{exact:true}).fill('کوتاهی مو');await page.getByLabel('قیمت (تومان)').fill('300000');await page.getByRole('button',{name:'۳۰ دقیقه',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'ادامه',exact:true}).click();
+ await page.getByRole('button',{name:'تنظیم ساعت دلخواه'}).click();
  for(const day of ['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'])await page.getByRole('switch',{name:'روز کاری '+day,exact:true}).check();
- await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:info.outputPath('hours-390.png')});await page.getByRole('button',{name:'ادامه'}).click();await page.getByRole('button',{name:'ادامه'}).click();await page.getByRole('button',{name:'انتشار صفحهٔ آرایشگاه',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'منتشر است'})).toBeVisible();
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:info.outputPath('hours-390.png')});await page.getByRole('button',{name:'ادامه'}).click();await page.getByRole('button',{name:'انتشار صفحهٔ آرایشگاه',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'منتشر است'})).toBeVisible();
  const w=await(await page.request.get('/v1/provider/workspace')).json();const publicPage=await context.newPage();await publicPage.goto(`/business/?id=${w.id}`);await expect(publicPage.getByRole('heading',{name:'آرایشگاه آراد'})).toBeVisible();await publicPage.getByRole('tab',{name:'خدمات',exact:true}).click();await expect(publicPage.getByRole('heading',{name:'کوتاهی مو'})).toBeVisible();await publicPage.close();
  await page.goto('/');await page.getByRole('button',{name:'تنظیمات و مدیریت'}).click();await page.getByRole('navigation',{name:'مدیریت کسب‌وکار'}).getByRole('link',{name:'مشتری‌ها',exact:true}).click();
  await page.getByRole('button',{name:'افزودن مشتری'}).click();await page.getByLabel('نام مشتری',{exact:true}).fill('مشتری وفادار');await page.getByLabel('شمارهٔ مشتری').fill('09123456789');await page.getByRole('button',{name:'ذخیرهٔ مشتری'}).click();await expect(page.getByRole('heading',{name:'مشتری وفادار'})).toBeVisible();
@@ -33,8 +34,8 @@ test('media CRUD, avatar, public privacy, image validation and statistics',async
  // Generate a valid photographic-size PNG locally in the browser, never fetch remote content.
  const data=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=500;c.height=500;const ctx=c.getContext('2d')!;ctx.fillStyle='#e7ded9';ctx.fillRect(0,0,500,500);ctx.fillStyle='#ca2a02';ctx.fillRect(80,100,340,300);return c.toDataURL('image/png').split(',')[1]});const image=Buffer.from(data,'base64');void png;
  await page.getByLabel('انتخاب عکس').setInputFiles({name:'portfolio.png',mimeType:'image/png',buffer:image});await page.getByRole('textbox',{name:'توضیح',exact:true}).fill('کوتاهی کلاسیک');await page.getByRole('button',{name:'ذخیره',exact:true}).click();await expect(page.getByRole('button',{name:'ویرایش نمونه‌کار کوتاهی کلاسیک'})).toBeVisible();
- await page.getByRole('button',{name:'تغییر عکس پروفایل'}).click();await page.getByLabel('انتخاب عکس').setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:image});await page.getByRole('button',{name:'ذخیره',exact:true}).click();await expect(page.locator('.social-avatar img')).toBeVisible();
- await page.getByRole('button',{name:'استوری تازه',exact:true}).click();await page.getByLabel('انتخاب عکس').setInputFiles({name:'story.png',mimeType:'image/png',buffer:image});await page.getByRole('textbox',{name:'توضیح',exact:true}).fill('امروز در آرایشگاه');await page.getByRole('button',{name:'ذخیره',exact:true}).click();await page.getByRole('button',{name:'استوری‌ها',exact:true}).click();await expect(page.getByRole('button',{name:'ویرایش استوری امروز در آرایشگاه'})).toBeVisible();
+ await page.getByRole('button',{name:'تغییر عکس پروفایل'}).click();await page.getByLabel('انتخاب عکس').setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:image});await expect(page.locator('.social-avatar img')).toBeVisible();
+ await page.getByRole('button',{name:'استوری‌ها',exact:true}).click();await page.getByRole('button',{name:'استوری تازه',exact:true}).click();await page.getByLabel('انتخاب عکس').setInputFiles({name:'story.png',mimeType:'image/png',buffer:image});await page.getByRole('textbox',{name:'توضیح',exact:true}).fill('امروز در آرایشگاه');await page.getByRole('button',{name:'ذخیره',exact:true}).click();await expect(page.getByRole('button',{name:'ویرایش استوری امروز در آرایشگاه'})).toBeVisible();
  const publicContext=await browser.newContext();const publicPage=await publicContext.newPage();await publicPage.goto(origin+`/business/?id=${w.id}`);await expect(publicPage.getByRole('button',{name:'امروز در آرایشگاه'})).toBeVisible();await publicPage.reload();await expect(publicPage.getByRole('button',{name:'کوتاهی کلاسیک',exact:true})).toBeVisible();await publicContext.close();
  await page.getByRole('button',{name:'نمونه‌کارها',exact:true}).click();await page.getByRole('button',{name:'ویرایش نمونه‌کار کوتاهی کلاسیک'}).click();await page.getByRole('textbox',{name:'توضیح',exact:true}).fill('کوتاهی کلاسیک تازه');await page.getByRole('button',{name:'ذخیره',exact:true}).click();await expect(page.getByRole('button',{name:'ویرایش نمونه‌کار کوتاهی کلاسیک تازه'})).toBeVisible();
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:info.outputPath('profile-390.png')});await page.getByRole('button',{name:'ویرایش نمونه‌کار کوتاهی کلاسیک تازه'}).click();await page.getByRole('button',{name:'حذف',exact:true}).click();await page.getByRole('button',{name:'تأیید حذف محتوا'}).click();await expect(page.locator('.portfolio-item')).toHaveCount(0);
@@ -53,10 +54,22 @@ test('ambiguous booking response keeps its key across tab hide; no duplicate wri
  const cal=await(await page.request.get('/v1/provider/calendar?date='+tomorrow())).json();expect(cal.appointments).toHaveLength(1);expect(cal.appointments[0].service_id).toBe(w.document.services[0].id);
 });
 
-test('dirty setup warns before leaving; dashboard clears old statistics on reload failure',async({page})=>{
- test.setTimeout(90000);await fixture(page);await page.goto('/provider/services/');await page.getByRole('button',{name:'ویرایش کوتاهی مو'}).click();await page.getByLabel('نام خدمت ضروری',{exact:true}).fill('پیش‌نویس نگه‌داشته');await page.getByRole('button',{name:/ادامه/}).click();
- let warned=false;page.once('dialog',async dialog=>{warned=true;await dialog.dismiss()});await page.getByRole('navigation',{name:'ناوبری اصلی کسب‌وکار'}).getByRole('link',{name:'تقویم',exact:true}).click();expect(warned).toBe(true);await expect(page).toHaveURL(/\/provider\/services\//);await expect(page.getByRole('heading',{name:'پیش‌نویس نگه‌داشته'})).toBeVisible();
- page.once('dialog',dialog=>dialog.accept());await page.getByRole('navigation',{name:'ناوبری اصلی کسب‌وکار'}).getByRole('link',{name:'امروز',exact:true}).click();await expect(page.locator('.dh-money')).toBeVisible();
+test('dirty service editor preserves a draft and dashboard clears old statistics on reload failure',async({page})=>{
+ test.setTimeout(90000);await fixture(page);await page.goto('/provider/services/');
+ await page.getByRole('button',{name:'ویرایش کوتاهی مو'}).click();
+ const editor=page.getByRole('dialog');
+ const name=editor.getByLabel('نام خدمت ضروری',{exact:true});
+ await name.fill('پیش‌نویس نگه‌داشته');
+ const warning=page.waitForEvent('dialog');
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.keyboard.press('Escape');
+ expect((await warning).message()).toContain('ذخیره نشده');
+ await expect(name).toHaveValue('پیش‌نویس نگه‌داشته');
+ page.once('dialog',dialog=>dialog.accept());
+ await page.keyboard.press('Escape');
+ await expect(editor).toHaveCount(0);
+ await page.getByRole('navigation',{name:'ناوبری اصلی کسب‌وکار'}).getByRole('link',{name:'امروز',exact:true}).click();
+ await expect(page.locator('.dh-money')).toBeVisible();
  await page.route('**/v1/provider/home?*',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'test.unavailable',message:'آمار موقتاً در دسترس نیست.',request_id:'test'})}));await page.reload();await expect(page.getByRole('alert').filter({hasText:'آمار موقتاً'})).toBeVisible();await expect(page.locator('.dh-money')).toHaveCount(0);
 });
 
@@ -76,7 +89,7 @@ test('client CRUD: edit, archive, restore, Persian search and unsaved changes at
  await page.getByLabel('نام مشتری',{exact:true}).fill('مشتری تازه‌شده');
  await page.getByRole('button',{name:'ذخیرهٔ مشتری',exact:true}).click();
  await expect(page.getByRole('heading',{name:'مشتری تازه‌شده'})).toBeVisible();
- await page.getByRole('searchbox').fill('۹۱۲۳۴۵');
+ await page.getByRole('searchbox').fill('۰۹۱۲۳۴۵۶۷۸۹');
  await expect(page.locator('.client-list article')).toHaveCount(1);
  await page.getByRole('button',{name:'ویرایش مشتری تازه‌شده',exact:true}).click();
  await page.getByRole('button',{name:'بایگانی مشتری',exact:true}).click();

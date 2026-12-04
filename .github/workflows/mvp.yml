@@ -93,6 +93,7 @@ jobs:
       - name: Build pinned images
         run: |
           docker build --target web-toolchain --tag barbers-ci:web-toolchain .
+          docker build --target api-toolchain --tag barbers-ci:api-toolchain .
           docker build --build-arg RELEASE_ID="$GITHUB_SHA" --tag barbers-ci:check .
           docker build -f admin/Dockerfile --tag barbers-ci:admin .
       - name: Install verified Trivy
@@ -103,7 +104,7 @@ jobs:
       - name: Toolchain and runtime advisory gates
         run: |
           "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output node-toolchain-advisories.json barbers-ci:web-toolchain
-          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output go-toolchain-advisories.json golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output go-toolchain-advisories.json barbers-ci:api-toolchain
           "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output image-advisories.json barbers-ci:check
           "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output admin-image-advisories.json barbers-ci:admin
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

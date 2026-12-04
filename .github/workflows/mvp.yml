@@ -103,10 +103,24 @@ jobs:
           tar --extract --gzip --file "$RUNNER_TEMP/trivy.tar.gz" --directory "$RUNNER_TEMP" trivy
       - name: Toolchain and runtime advisory gates
         run: |
-          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output node-toolchain-advisories.json barbers-ci:web-toolchain
-          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output go-toolchain-advisories.json barbers-ci:api-toolchain
-          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output image-advisories.json barbers-ci:check
-          "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output admin-image-advisories.json barbers-ci:admin
+          status=0
+          scan() {
+            local image="$1" report="$2"
+            "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output "$report" "$image" || status=1
+            if [[ -s "$report" ]]; then
+              echo "Findings for $image:"
+              jq -r '.Results[]? | .Target as $target | .Vulnerabilities[]? |
+                [$target, .Severity, .VulnerabilityID, .PkgName, .InstalledVersion, (.FixedVersion // "unavailable")] | @tsv' "$report" || status=1
+            else
+              echo "::error::Trivy did not write $report for $image"
+              status=1
+            fi
+          }
+          scan barbers-ci:web-toolchain node-toolchain-advisories.json
+          scan barbers-ci:api-toolchain go-toolchain-advisories.json
+          scan barbers-ci:check image-advisories.json
+          scan barbers-ci:admin admin-image-advisories.json
+          exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

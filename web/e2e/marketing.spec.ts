@@ -181,14 +181,20 @@ test('homepage stays visible when the session request stalls or fails', async ({
 
   await page.goto('/', { waitUntil: 'commit' });
   const heading = page.locator('.mkt-hero h1');
+  const primary = page.locator('.mkt-hero [data-marketing-primary]').first();
+  const login = page.locator('.marketing a[href^="/login/"]');
   await expect(heading).toBeVisible();
+  await expect(primary).toBeDisabled();
+  await expect(login).toHaveCount(0);
   finish();
 
   const retry = page.locator('.mkt-hero').getByRole('button', { name: 'تلاش دوباره', exact: true });
   await expect(retry).toBeVisible();
   await expect(heading).toBeVisible();
+  await expect(login).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'ناوبری اصلی کسب‌وکار' })).toHaveCount(0);
   await retry.click();
-  await expect(page.locator('.mkt-hero [data-marketing-primary]').first()).toHaveAttribute('href', /^\/login\//);
+  await expect(primary).toHaveAttribute('href', /^\/login\//);
 });
 
 test('marketing keeps login hidden while checking identity and does not infer logout from a server error', async ({ page }) => {

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingPanel } from '@/components/ui/loading';
 import { RequestState } from '@/components/ui/request-state';
 import type { BookingDetails } from '@/lib/api/contract';
+import { providerReceiptID } from '@/lib/booking-receipt-query';
 import { dateKey, dateLabel, money, timeLabel } from '@/lib/format';
 import './experience.css';
 import './provider-receipt.css';
@@ -19,8 +20,8 @@ const statuses: Record<BookingDetails['status'], string> = {
 // This receipt requires only the provider participant session. It intentionally
 // does not require a published workspace or enter the customer checkout journey.
 export function ProviderReceipt({ query }: { query: string }) {
-  const search = new URLSearchParams(query), id = search.get('id') ?? '';
-  if (search.getAll('realm').length !== 1 || search.get('realm') !== 'provider' || search.getAll('id').length !== 1 || !/^[A-Za-z][A-Za-z0-9_]{1,100}$/.test(id)) {
+  const id = providerReceiptID(new URLSearchParams(query));
+  if (!id) {
     return <div className="client-surface"><main id="main" className="state-page"><h1>پیوند نوبت معتبر نیست</h1><p>پیوند نوبت را دوباره از اعلان یا حساب خودت باز کن.</p><Button asChild><a href="/">بازگشت به صفحهٔ اصلی</a></Button></main></div>;
   }
   return <PrivateProviderReceipt id={id}/>;

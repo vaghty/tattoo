@@ -1,4 +1,5 @@
 import type { Realm } from '../api/client';
+import { bookingReceiptRealm } from '../booking-receipt-query.ts';
 
 export type Notice = {
   id: string;
@@ -30,7 +31,9 @@ export function foregroundRealm(pathname: string, search: URLSearchParams, tenan
   if (tenant) return null;
   const path = pathname === '/' ? pathname : pathname.replace(/\/?$/, '/');
   if (path === '/' || path.startsWith('/provider/')) return 'provider';
-  if (path === '/payment/' || path === '/booking/') return search.get('realm') === 'provider' ? 'provider' : 'customer';
+  if (path === '/booking/') return bookingReceiptRealm(search);
+  // Payment has its own authenticated status polling; keep its recovery UI
+  // independent of general inbox traffic and toasts.
   if (customerPages.has(path) || path.startsWith('/business/')) return 'customer';
   return null;
 }
@@ -102,6 +105,7 @@ export function createInboxTracker() {
   let initialized = false;
   const seen = new Set<string>();
   return {
+    reset() { initialized = false; seen.clear(); },
     reconcile(items: readonly Notice[]) {
       const fresh: Notice[] = [];
       for (const item of items) {

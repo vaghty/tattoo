@@ -34,7 +34,14 @@ test('the first-party foreground always selects the matching realm, not another 
   const search = (value = '') => new URLSearchParams(value);
   assert.equal(foregroundRealm('/provider/services', search(), false), 'provider');
   assert.equal(foregroundRealm('/', search(), false), 'provider');
-  assert.equal(foregroundRealm('/booking/', search('realm=provider'), false), 'provider');
+  assert.equal(foregroundRealm('/booking/', search('realm=provider&id=apt_ok'), false), 'provider');
+  assert.equal(foregroundRealm('/booking/', search('realm=provider'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=&id=apt_ok'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=provider&realm=customer&id=apt_ok'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=customer&id=apt_ok&id=other'), false), null);
+  assert.equal(foregroundRealm('/booking/', search('realm=customer&id=apt_ok'), false), 'customer');
+  assert.equal(foregroundRealm('/payment/', search('realm=provider&id=pay_ok'), false), null);
+  assert.equal(foregroundRealm('/payment/', search('id=pay_ok'), false), null);
   assert.equal(foregroundRealm('/booking/', search('request=breq_example'), false), 'customer');
   assert.equal(foregroundRealm('/business/@arad', search(), false), 'customer');
   assert.equal(foregroundRealm('/login/', search(), false), null);
@@ -64,4 +71,13 @@ test('customer socket retries when transport disappears without an SSE implement
   stop();
   t.mock.timers.tick(65000);
   assert.equal(sockets.length, 2);
+});
+
+test('discarding the verified checkpoint never promotes a previous session inbox to new toasts', () => {
+  const tracker = createInboxTracker();
+  assert.deepEqual(tracker.reconcile([row('1')]), []);
+  assert.deepEqual(tracker.reconcile([row('2'), row('1')]).map(item => item.id), ['2']);
+  tracker.reset();
+  assert.deepEqual(tracker.reconcile([row('6'), row('5')]), []);
+  assert.deepEqual(tracker.reconcile([row('7'), row('6'), row('5')]).map(item => item.id), ['7']);
 });

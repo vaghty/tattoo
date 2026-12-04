@@ -17,6 +17,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { RequestState } from '@/components/ui/request-state';
 import { createClient, commandKey, RequestError } from '@/lib/api/client';
 import { authClient, csrf } from '@/lib/api/auth';
+import { bookingReceiptRealm } from '@/lib/booking-receipt-query';
 import type { AuthProfile, BookingRequestCommand, Workspace } from '@/lib/api/contract';
 import type { Booking, Quote, QuoteInput } from './types';
 const QuoteDetails = dynamic(() => import('./quote-details').then(module => module.QuoteDetails), { loading: () => <Skeleton label="در حال دریافت جزئیات نوبت…"/> });
@@ -31,7 +32,7 @@ const titles=['چه خدماتی می‌خواهی؟','چه زمانی برای�
 type PublicWorkspace=Workspace&{username?:string};
 export function BookingJourney(){
  const search=useSearchParams(),id=search.get('id')??'';
- if(search.getAll('realm').length>1||(search.has('realm')&&search.get('realm')!=='customer'))return <ProviderReceipt query={search.toString()}/>;
+ if(bookingReceiptRealm(search)!=='customer')return <ProviderReceipt query={search.toString()}/>;
  const request=search.get('request');
  if(request&&!id)return <RequestReceipt key={request} id={request}/>;
  if(search.get('custom')==='1'&&!request&&!id){

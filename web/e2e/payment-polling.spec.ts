@@ -5,6 +5,8 @@ import { extname, resolve } from 'node:path';
 async function fixture(page: Page) {
   test.skip(process.env.PLAYWRIGHT_EXPORT !== '1', 'Export-only intercepted APIs.');
   await page.clock.install();
+  const sockets: string[] = [];
+  page.on('websocket', socket => { const url = new URL(socket.url()); if (url.pathname.startsWith('/v1/')) sockets.push(url.pathname); });
   const state = { payment: 'ready', errors: 0, delay: false, reads: 0, delayProfile: false, profileReads: 0 };
   let release = () => {};
   const held = new Promise<void>(done => { release = done; });
@@ -34,7 +36,7 @@ async function fixture(page: Page) {
     }
     throw new Error('Unexpected fixture API: ' + path);
   });
-  return { state, release, releaseProfile };
+  return { state, release, releaseProfile, sockets };
 }
 
 async function open(page: Page, ready = true) {
@@ -50,6 +52,7 @@ for (const status of ['paid', 'failed']) {
     expect(f.state.reads).toBe(1);
     await page.clock.runFor(120000);
     expect(f.state.reads).toBe(1);
+    expect(f.sockets).toEqual([]);
   });
 }
 
@@ -124,6 +127,8 @@ test('initial offline payment offers recovery without starting a read', async ({
   await page.route('**/logo.svg', route => route.request().method() === 'HEAD' ? route.abort() : route.fallback());
   await open(page, false);
   await expect(page.locator('.money-payment').getByRole('alert')).toContainText('آفلاین هستی');
+  await expect(page.locator('.money-payment .money-amount')).not.toBeVisible();
+  await expect(page.getByRole('link', { name: /درگاه امن پرداخت/ })).toHaveCount(0);
   await page.screenshot({path:info.outputPath('payment-initial-offline-390.png'),fullPage:true,animations:'disabled'});
   await page.clock.runFor(60000);
   expect(f.state.reads).toBe(0);

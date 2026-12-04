@@ -121,3 +121,88 @@ test('after socket loss ordinary HTTPS reconciliation catches up without reopeni
   await expect(card.getByRole('link', { name: /نوبت لغو شد/ })).toHaveAttribute('href', '/booking/?realm=customer&id=apt_test');
   await expect(page.getByRole('button', { name: 'اعلان‌ها، ۱ خوانده‌نشده' })).toBeVisible();
 });
+
+async function tabVisibility(page: Page, hidden: boolean) {
+  await page.evaluate(value => {
+    Object.defineProperty(document, 'hidden', { value, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
+
+test('returning to the same provider recovers the missed event once without replaying older inbox items', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const f = await fixture(page);
+  f.items.provider.push(seeded('1', 'اعلان پیش از قطع ارتباط', 'appointment.confirmed', '/'));
+  await page.goto('/provider/services/');
+  await expect(page.getByRole('button', { name: 'اعلان‌ها، ۱ خوانده‌نشده' })).toBeVisible();
+  await expect.poll(() => f.sockets.map(entry => entry.realm)).toEqual(['provider']);
+  const toast = page.getByRole('complementary', { name: 'اعلان‌های تازه' });
+  await expect(toast).toHaveCount(0);
+
+  let disconnected = false;
+  f.sockets[0].socket.onClose(() => { disconnected = true; });
+  await tabVisibility(page, true);
+  await expect.poll(() => disconnected).toBe(true);
+  f.items.provider.unshift(seeded('2', 'درخواست در زمان قطع ارتباط', 'custom_booking_request.created', '/provider/calendar/?request=list'));
+  await tabVisibility(page, false);
+
+  await expect.poll(() => f.sockets.map(entry => entry.realm)).toEqual(['provider', 'provider']);
+  await expect(page.getByRole('button', { name: 'اعلان‌ها، ۲ خوانده‌نشده' })).toBeVisible();
+  await expect(toast.getByRole('link')).toHaveAttribute('href', '/provider/calendar/?request=list', { timeout: 3500 });
+  await expect(toast.getByText('اعلان پیش از قطع ارتباط')).toHaveCount(0);
+  await toast.getByRole('button', { name: /بستن اعلان/ }).click();
+  const before = f.reads.length;
+  f.hint('provider'); f.hint('provider');
+  await expect.poll(() => f.reads.length).toBeGreaterThan(before);
+  await expect(toast).toHaveCount(0);
+  expect(f.writes).toHaveLength(0);
+});
+
+test('returning as a different provider establishes a new baseline', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const f = await fixture(page);
+  f.items.provider.push(seeded('1', 'صندوق حساب پیشین', 'appointment.confirmed', '/'));
+  await page.goto('/provider/services/');
+  await expect(page.getByRole('button', { name: 'اعلان‌ها، ۱ خوانده‌نشده' })).toBeVisible();
+  await expect.poll(() => f.sockets.length).toBe(1);
+
+  let disconnected = false;
+  f.sockets[0].socket.onClose(() => { disconnected = true; });
+  await tabVisibility(page, true);
+  await expect.poll(() => disconnected).toBe(true);
+  await page.route('**/v1/provider/profile', route => route.fulfill({ json: {
+    id: 'fixture-provider-changed', realm: 'provider', name: 'کسب‌وکار آزمایشی دوم',
+    phone: '+989100000000', memberships: [], version: 1, csrf_token: 'fixture', test_mode: true,
+  } }));
+  f.items.provider.splice(0, 1,
+    seeded('6', 'مورد قدیمی حساب دوم', 'appointment.confirmed', '/'),
+    seeded('5', 'مورد دیگر حساب دوم', 'appointment.cancelled', '/'));
+  await tabVisibility(page, false);
+  await expect(page.getByRole('button', { name: 'اعلان‌ها، ۲ خوانده‌نشده' })).toBeVisible();
+  await expect.poll(() => f.sockets.length).toBe(2);
+  const toast = page.getByRole('complementary', { name: 'اعلان‌های تازه' });
+  await expect(toast).toHaveCount(0);
+
+  f.items.provider.unshift(seeded('7', 'رویداد تازه حساب دوم', 'custom_booking_request.created', '/provider/calendar/?request=list'));
+  f.hint('provider');
+  await expect(toast.getByRole('link', { name: /رویداد تازه حساب دوم/ })).toBeVisible();
+  await expect(toast.getByRole('link')).toHaveCount(1);
+  await expect(page.getByText('صندوق حساب پیشین')).toHaveCount(0);
+});
+
+test('provider payment uses its own status read and opens the inbox only on request', async ({ page }) => {
+  const f = await fixture(page);
+  f.items.provider.push(seeded('1', 'اعلان صندوق پرداخت آزمایشی', 'appointment.confirmed', '/'));
+  await page.route('**/v1/provider/payments/pay_fixture', route => route.fulfill({ json: {
+    id: 'pay_fixture', purpose: 'wallet', amount_rial: '500000', state: 'paid',
+    booking_id: '', redirect_url: '', created_at: '2026-12-04T06:00:00Z',
+  } }));
+  await page.goto('/payment/?realm=provider&id=pay_fixture');
+  await expect(page.locator('.money-payment .money-amount')).toBeVisible();
+  expect(f.reads).toEqual([]);
+  expect(f.sockets).toEqual([]);
+  await page.getByRole('button', { name: 'اعلان‌ها', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('اعلان صندوق پرداخت آزمایشی')).toBeVisible();
+  expect(f.reads).toEqual(['provider']);
+  expect(f.sockets).toEqual([]);
+});

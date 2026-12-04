@@ -27,6 +27,7 @@ type Store struct {
 	ReadBuyerPhone    func([]byte) (string, error)
 	MatchesStaffPhone func(string, []byte) bool
 	ProSalesEnabled   bool
+	Pro24MonthEnabled bool
 
 	Origin                                                                  string
 	Key                                                                     []byte

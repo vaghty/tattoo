@@ -38,7 +38,7 @@ func TestProCheckoutHTTPRecoversAfterSalesClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	finance := &money.Store{DB: db, Origin: origin, ProSalesEnabled: true, PaymentsEnabled: true, Gateway: money.Simulator{DB: db}}
+	finance := &money.Store{DB: db, Origin: origin, ProSalesEnabled: true, Pro24MonthEnabled: true, PaymentsEnabled: true, Gateway: money.Simulator{DB: db}}
 	handlers := routes(func(context.Context) error { return nil }, t.TempDir(), &httpapi.Auth{
 		Origin: origin, Secure: true, Service: identities, Money: finance, Shop: workspace, Sites: sites,
 		Campaign: &campaign.Store{Money: finance, Identity: identities},

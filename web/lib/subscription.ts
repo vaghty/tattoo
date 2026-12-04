@@ -20,7 +20,13 @@ export function parsePlanCatalogue(value: unknown): PlanCatalogue | null {
   if ((!legacy && snapshot.catalogue_version !== proVersion) || (legacy && snapshot.sales_enabled)) return null;
   const expected = new Map<string, number>([['basic-free', 0]]);
   if (legacy) expected.set('pro-monthly-v1', 1);
-  else for (const months of proDurations) expected.set(`pro-${months}m-v1`, months);
+  else {
+    for (const months of proDurations) {
+      if (months !== 24 || snapshot.terms.length === proDurations.length + 1) {
+        expected.set(`pro-${months}m-v1`, months);
+      }
+    }
+  }
   if (snapshot.terms.length !== expected.size) return null;
   let basic: PlanTerm | null = null;
   const pro: PlanTerm[] = [];

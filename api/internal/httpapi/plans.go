@@ -21,7 +21,7 @@ func RegisterPlans(mux *http.ServeMux, finance ...*money.Store) {
 			PaidMonths int               `json:"paid_months"`
 			Price      subscription.Rial `json:"price_rial"`
 		}
-		offers := subscription.ProCatalogue()
+		offers := store.AvailableProOffers()
 		terms := make([]term, 0, len(offers))
 		for _, offer := range offers {
 			terms = append(terms, term{offer.ID, offer.Plan, offer.PaidMonths, offer.PriceRial})

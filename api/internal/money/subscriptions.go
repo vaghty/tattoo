@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -72,6 +73,14 @@ func (s *Store) PurchaseSubscription(ctx context.Context, provider int64, key, o
 
 func (s *Store) ProSalesConfigured() bool {
 	return s != nil && s.DB != nil && s.ProSalesEnabled && s.PaymentsEnabled && s.Gateway != nil
+}
+
+func (s *Store) AvailableProOffers() []subscription.Offer {
+	offers := subscription.ProCatalogue()
+	if s != nil && s.Pro24MonthEnabled {
+		return offers
+	}
+	return slices.DeleteFunc(offers, func(offer subscription.Offer) bool { return offer.PaidMonths == 24 })
 }
 
 func (s *Store) ProSubscriptionSalesOpen(ctx context.Context) (bool, error) {
@@ -154,6 +163,9 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
+		}
+		if offer.PaidMonths == 24 && !s.Pro24MonthEnabled {
+			return nil, ErrInvalid
 		}
 
 		agent := ""

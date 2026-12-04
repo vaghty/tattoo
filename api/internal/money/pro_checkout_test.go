@@ -64,7 +64,12 @@ func TestProCheckoutInvitePrecedenceCaptureIdempotencyAndDeferredWallet(t *testi
 	if valid, err := s.ValidProReferral(ctx, "TEST-INVITE"); err != nil || !valid {
 		t.Fatalf("public referral not active: %v %v", valid, err)
 	}
+	if _, err := s.CheckoutSubscription(ctx, provider, "hidden-key-1", input); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("hidden term checkout: %v", err)
+	}
+	s.Pro24MonthEnabled = true
 	receipt := checkoutPro(t, s, provider, "same-key-1", input)
+	s.Pro24MonthEnabled = false
 	if replay := checkoutPro(t, s, provider, "same-key-1", input); replay != receipt {
 		t.Fatalf("idempotent replay changed order: %+v", replay)
 	}

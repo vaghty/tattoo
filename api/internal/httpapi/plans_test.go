@@ -9,7 +9,7 @@ import (
 	"vaghty.com/barbers/internal/subscription"
 )
 
-func TestPublicPlansShowAllProTermsWithSalesClosedWithoutGateway(t *testing.T) {
+func TestPublicPlansShowAvailableProTermsWithSalesClosedWithoutGateway(t *testing.T) {
 	mux := http.NewServeMux()
 	RegisterPlans(mux)
 	w := httptest.NewRecorder()
@@ -29,7 +29,7 @@ func TestPublicPlansShowAllProTermsWithSalesClosedWithoutGateway(t *testing.T) {
 	}
 	expected := subscription.ProCatalogue()
 	if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" || got.SalesEnabled ||
-		got.Version != subscription.ProCatalogueVersion || len(got.Terms) != 7 {
+		got.Version != subscription.ProCatalogueVersion || len(got.Terms) != 6 {
 		t.Fatalf("unexpected public plans: %d %s", w.Code, w.Body.String())
 	}
 	for i, term := range got.Terms {

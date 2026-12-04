@@ -12,8 +12,9 @@ test('accepts all server terms and validates rate and versions without inferring
  assert.deepEqual(terms.pro.map(term => term.paid_months), [1,3,6,9,12,24]);
  assert.equal(terms.pro.at(-1).price_rial, '237600000');
  assert.equal(parsePlanCatalogue({...payload, sales_enabled:false}).sales_enabled, false);
+ assert.deepEqual(parsePlanCatalogue({...payload, terms:payload.terms.slice(0, -1)}).pro.map(term => term.paid_months), [1,3,6,9,12]);
  for (const candidate of [
-  {...payload, catalogue_version:'wrong'}, {...payload, sales_enabled:'false'}, {...payload, terms:payload.terms.slice(0, -1)},
+  {...payload, catalogue_version:'wrong'}, {...payload, sales_enabled:'false'}, {...payload, terms:payload.terms.filter(term => term.paid_months !== 12)},
   {...payload, terms:[...payload.terms.slice(0,-1), payload.terms[1]]},
   {...payload, terms:[...payload.terms.slice(0,-1), {...payload.terms.at(-1),price_rial:'1'}]},
  ]) assert.equal(parsePlanCatalogue(candidate), null);

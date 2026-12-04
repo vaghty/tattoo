@@ -7,7 +7,11 @@ import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingLayer } from '@/components/ui/loading';
-import { createClient } from '@/lib/api/client';
+import { createClient, RequestError } from '@/lib/api/client';
+import { browserDirectory, directoryTTL, type DirectoryCard } from '@/lib/api/public-directory-cache';
+import { createRefreshGate } from '@/lib/api/visible-refresh';
+import { siteOnline, reachabilityEvent } from '@/lib/browser-request';
+import { CachedDirectoryCard } from './cached-directory';
 import type { Workspace } from '@/lib/api/contract';
 import { money } from '@/lib/format';
 import './discover.css';
@@ -23,28 +27,38 @@ export function Discover() {
   const [cursor, setCursor] = useState('');
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
+  const [preview,setPreview]=useState<{at:number;cards:DirectoryCard[]}|null>(null);
+  const defaultPage=useRef(true);
+  useEffect(()=>{if(!preview)return;const t=setTimeout(()=>setPreview(null),Math.max(1,preview.at+directoryTTL-Date.now()));return()=>clearTimeout(t)},[preview]);
 
-  async function load(next: string, query: string) {
+  async function load(next: string, query: string, silent=false) {
+    if(silent&&read.current)return;
+    const directory=browserDirectory();defaultPage.current=!next&&!query;
+    if(!silent)setPreview(!next&&!query?directory.read():null);
     read.current?.abort();
     const controller = new AbortController();
     read.current = controller;
-    setLoading(true);
-    setError(null);
+    if(!silent){setLoading(true);setError(null)}
     if (!next) {
       setApplied(query);
       setCursor('');
     }
     try {
       const params = new URLSearchParams({ cursor: next, neighborhood: query });
-      const rows = await api.request<Workspace[]>('/v1/public/businesses?' + params, { signal: controller.signal });
+      const path='/v1/public/businesses?'+params;
+      const rows=await api.request<Workspace[]>(path,{signal:controller.signal});
       if (controller.signal.aborted) return;
+      directory.save(path,rows);setPreview(null);
       setItems(old => next ? [...old, ...rows.filter(row => !old.some(item => item.id === row.id))] : rows);
       setApplied(query);
       setCursor(rows.length === PAGE_SIZE ? rows[rows.length - 1].id : '');
     } catch (cause) {
-      if (!controller.signal.aborted && cause instanceof Error) setError(cause);
+      if(!controller.signal.aborted&&cause instanceof Error){
+       if(cause instanceof RequestError&&cause.status!==0){setPreview(null);if([401,403,404,410].includes(cause.status)){if(!query&&!next)directory.remove();setItems([])}}
+       setError(cause);
+      }
     } finally {
-      if (read.current === controller) setLoading(false);
+      if(read.current===controller){read.current=null;setLoading(false)}
     }
   }
 
@@ -65,8 +79,12 @@ export function Discover() {
       void load('', query);
     };
     restore();
+    const gate=createRefreshGate(()=>load('','',true),()=>defaultPage.current&&!document.hidden&&siteOnline());
+    const refresh=()=>gate.schedule(),timer=setInterval(refresh,90_000);
+    document.addEventListener('visibilitychange',refresh);window.addEventListener('online',refresh);window.addEventListener(reachabilityEvent,refresh);
     window.addEventListener('popstate', restore);
     return () => {
+      gate.close();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);window.removeEventListener(reachabilityEvent,refresh);
       read.current?.abort();
       api.dispose();
       window.removeEventListener('popstate', restore);
@@ -107,13 +125,14 @@ export function Discover() {
         </div>
         <RequestState error={error} retry={() => void load('', applied)}/>
         {error && items.length ? <p className="discover-refresh-note" role="status">نتایج قبلی نمایش داده می‌شوند؛ جست‌وجوی تازه دریافت نشد.</p> : null}
-        {loading && !items.length ? <Skeleton label="در حال جست‌وجو…"/> :
+        {preview&&!items.length&&<div aria-label="فهرست عمومی ذخیره‌شده"><p role="status">فهرست آخرین دریافت · <time dateTime={new Date(preview.at).toISOString()}>{new Date(preview.at).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})}</time>. برای قیمت و رزرو به اتصال نیاز است.</p><div className="discovery-list">{preview.cards.map(card=><CachedDirectoryCard key={card.username} card={card}/>)}</div></div>}
+        {loading && !items.length && !preview ? <Skeleton label="در حال جست‌وجو…"/> :
           <LoadingLayer pending={loading}>
             <div className="discovery-list" aria-busy={loading}>
               {items.map(workspace => <DiscoveryCard key={workspace.id} workspace={workspace}/>)}
             </div>
           </LoadingLayer>}
-        {!loading && !error && !items.length ? <div className="discover-empty">
+        {!loading && !error && !items.length && !preview ? <div className="discover-empty">
           <span><Search size={24} aria-hidden="true"/></span>
           <h3>{applied ? 'آرایشگاهی با این جست‌وجو پیدا نشد' : 'هنوز آرایشگاهی منتشر نشده'}</h3>
           {applied ? <Button variant="outline" onClick={() => search('')}>همهٔ آرایشگاه‌ها</Button> : null}

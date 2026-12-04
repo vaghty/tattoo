@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { SessionLoading } from '@/components/ui/loading';
 import { useSession, type SessionAPI } from '@/components/auth/session-provider';
 import { today } from '@/lib/format';
+import { OfflineReadPanel, useOfflineRead } from '@/components/auth/offline-read-panel';
 import { ProviderLive, useProviderLive } from './live';
 import { useScrollPosition } from './use-scroll-position';
 import dynamic from 'next/dynamic';
@@ -54,6 +55,7 @@ function NavigationPending() {
 }
 export function ProviderGate({ title, active, children, guest, ownHeading = false }: { title: string; active: string; guest?: React.ReactNode; ownHeading?: boolean; children: (ctx: ProviderContext) => React.ReactNode }) {
   const { session, status, profile, workspace, error, suspended } = useSession('provider');
+  const offline = useOfflineRead(session);
   const router = useRouter();
   const calendar = active === "/provider/calendar/";
   const scroll = useRef<HTMLDivElement>(null);
@@ -62,25 +64,32 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
   useEffect(() => {
     if (status !== 'authenticated') return;
     void session.workspace();
+    void session.refreshSeen(false);
     if (active === '/') void session.api.call('/v1/provider/home?date=' + today()).catch(() => {});
   }, [session, status, active]);
   useEffect(() => {
     if (status === 'anonymous' && !guest) router.replace('/login/?realm=provider&next=' + encodeURIComponent(window.location.pathname + window.location.search));
   }, [status, guest, router]);
   if (status === 'anonymous' && guest) return <>{guest}</>;
+  const panel = <OfflineReadPanel page={active} realm="provider" values={offline.values} retry={() => void session.resume()}/>;
+  if (offline.unavailable && status !== 'anonymous' && (!profile || status === 'error')) return <div className="provider-shell provider-workspace">
+    <header className="provider-header"><Link href="/" className="brand">وقتی</Link><h1>{title}</h1></header>
+    <div className="provider-layout"><WorkspaceNavigation active={active}/><main id="main" className="provider-main">{panel}</main></div>
+  </div>;
   if (status === 'unknown' || status === 'anonymous' || (!profile && status !== 'error')) return <SessionLoading />;
   if (status === 'error') return <main id="main" className="session-error"><img src="/logo.svg" alt="وقتی" width={52} height={52}/><RequestState error={error} retry={() => void session.ensure(true)}/></main>;
   if (!profile) return <SessionLoading />;
+  const conceal = suspended || offline.unavailable;
   const pageHeading = active !== '/' && !calendar && !ownHeading;
   const onProfile = active === '/provider/profile/';
   return <ProviderLive enabled={!suspended}><div className={"provider-shell provider-workspace" + (calendar ? " provider-shell-calendar" : "")}>
     <header className="provider-header">
       <div className="provider-header-identity" data-profile={onProfile || undefined}>
         <Link href="/" className="brand" aria-label="وقتی، دفتر کسب‌وکار"><img src="/logo.svg" width={34} height={34} alt=""/>{!onProfile ? <span>وقتی</span> : null}</Link>
-        {!suspended && onProfile ? <span className="provider-header-handle">{workspace?.username ? <bdi dir="ltr">@{workspace.username}</bdi> : 'صفحهٔ من'}</span> : null}
-        {!suspended && !onProfile && workspace?.document.name ? <span className="provider-header-business">{workspace.document.name}</span> : null}
+        {!conceal && onProfile ? <span className="provider-header-handle">{workspace?.username ? <bdi dir="ltr">@{workspace.username}</bdi> : 'صفحهٔ من'}</span> : null}
+        {!conceal && !onProfile && workspace?.document.name ? <span className="provider-header-business">{workspace.document.name}</span> : null}
       </div>
-      <div className="provider-header-actions">{!suspended ? <>
+      <div className="provider-header-actions">{!conceal ? <>
         <ShellInbox key={profile.id} api={session.api}/>
         <WorkspaceMenu key={profile.id} active={active}/>
       </> : null}</div>
@@ -89,9 +98,10 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
       <WorkspaceNavigation active={active}/>
       <main id="main" className={'provider-main' + (pageHeading ? ' provider-main-titled' : '')}>
         {pageHeading ? <div className="page-heading"><h1>{title}</h1></div> : null}
-        {(!workspace && !error) || suspended ? <Skeleton label="در حال باز کردن دفترت…"/> : null}
-        <RequestState error={error} retry={() => void session.workspace(true)}/>
-        {workspace ? <Activity key={profile.id} mode={suspended ? 'hidden' : 'visible'}><div ref={scroll} className="provider-content" key={active}>{children({ profile, workspace, setWorkspace: session.setWorkspace, api: session.api })}</div></Activity> : null}
+        {offline.unavailable ? panel : null}
+        {!offline.unavailable && ((!workspace && !error) || suspended) ? <Skeleton label="در حال باز کردن دفترت…"/> : null}
+        {!offline.unavailable && <RequestState error={error} retry={() => void session.workspace(true)}/>}
+        {workspace ? <Activity key={profile.id} mode={conceal ? 'hidden' : 'visible'}><div ref={scroll} className="provider-content" key={active}>{children({ profile, workspace, setWorkspace: session.setWorkspace, api: session.api })}</div></Activity> : null}
       </main>
     </div>
   </div></ProviderLive>;

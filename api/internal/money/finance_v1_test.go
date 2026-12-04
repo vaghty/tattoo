@@ -192,11 +192,15 @@ func TestStatementImportIsExactIdempotentAndDoesNotMint(t *testing.T) {
 
 type stagedGateway struct {
 	Gateway
-	calls map[string]int
+	calls           map[string]int
+	identityFailure error
 }
 
 func (g *stagedGateway) CheckIdentityStage(_ context.Context, _ string, stage string, _ Identity) (bool, error) {
 	g.calls[stage]++
+	if stage == "identity" && g.calls[stage] == 1 && g.identityFailure != nil {
+		return false, g.identityFailure
+	}
 	if stage == "iban" && g.calls[stage] == 1 {
 		return false, &GatewayError{Status: 502, Cause: ErrUnavailable}
 	}
@@ -226,6 +230,47 @@ func TestKYCStageRetryKeepsSuccessfulEvidence(t *testing.T) {
 	var state string
 	if e = s.DB.QueryRow(ctx, `SELECT state FROM money_kyc WHERE provider_id=$1`, p).Scan(&state); e != nil || state != "verified" {
 		t.Fatal(state, e)
+	}
+}
+
+func TestKYCStageKeepsOnlyAmbiguousRequestsForReview(t *testing.T) {
+	tests := []struct {
+		name        string
+		failure     error
+		wantState   string
+		wantCode    string
+		wantOutcome string
+		wantError   bool
+	}{
+		{"not sent", errors.Join(errGatewayNotSent, ErrUnavailable), "pending", "identity.pending", "", true},
+		{"unknown vendor response", ErrUnavailable, "review", "identity.unknown", "requesting", true},
+		{"merchant forbidden", &GatewayError{Status: 403, Cause: ErrUnavailable}, "review", "identity.gateway_attention", "requesting", true},
+		{"definitive mismatch", ErrIdentityMismatch, "rejected", "identity_mismatch", "mismatch", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, _, provider, _ := fixture(t)
+			ctx := context.Background()
+			g := &stagedGateway{Gateway: s.Gateway, calls: map[string]int{}, identityFailure: tt.failure}
+			s.Gateway = g
+			protected, err := s.seal(Identity{Mobile: "+989121234567"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.DB.Exec(ctx, `INSERT INTO money_kyc(provider_id,protected_data,iban_last4) VALUES($1,$2,'0000')`, provider, protected); err != nil {
+				t.Fatal(err)
+			}
+			if err := s.Process(ctx, "kyc", fmt.Sprint(provider)); (err != nil) != tt.wantError {
+				t.Fatalf("unexpected worker error: %v", err)
+			}
+			var state, code, outcome string
+			if err := s.DB.QueryRow(ctx, `SELECT state,error_code,coalesce(checks->>'identity','') FROM money_kyc WHERE provider_id=$1`, provider).Scan(&state, &code, &outcome); err != nil {
+				t.Fatal(err)
+			}
+			if state != tt.wantState || code != tt.wantCode || outcome != tt.wantOutcome {
+				t.Fatalf("unexpected outcome: %s %s %s", state, code, outcome)
+			}
+		})
 	}
 }
 

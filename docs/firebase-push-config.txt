@@ -1,0 +1,34 @@
+Vaghty Web — Firebase Cloud Messaging (FCM)
+Public client configuration for Firebase project vaghty-app.
+This reference file does not configure or enable sending or deployments.
+
+Firebase Console
+https://console.firebase.google.com/project/vaghty-app/settings/general/
+https://console.firebase.google.com/project/vaghty-app/settings/cloudmessaging/
+
+Firebase Web App configuration
+apiKey=AIzaSyCOBzO34uRRXccEtpTo7x4T-hEh4CrdWCE
+authDomain=vaghty-app.firebaseapp.com
+projectId=vaghty-app
+storageBucket=vaghty-app.firebasestorage.app
+messagingSenderId=802714371273
+appId=1:802714371273:web:bb8542273a4b8508e0b918
+measurementId=G-993XXBFFNW
+vapidPublicKey=BLD6CzOmnfdoiHp_1qi8nChOZJ50HH4cBOJZGRdIkEGX_h1XOpYxjsbSxrwcDcTFHjN8KpJIaYvSfOGLkk78L0Q
+
+Next.js build variables for a planned staging build (not active configuration)
+NEXT_PUBLIC_PUSH_MODE=firebase
+NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyCOBzO34uRRXccEtpTo7x4T-hEh4CrdWCE
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=vaghty-app
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=802714371273
+NEXT_PUBLIC_FIREBASE_APP_ID=1:802714371273:web:bb8542273a4b8508e0b918
+NEXT_PUBLIC_FIREBASE_VAPID_KEY=BLD6CzOmnfdoiHp_1qi8nChOZJ50HH4cBOJZGRdIkEGX_h1XOpYxjsbSxrwcDcTFHjN8KpJIaYvSfOGLkk78L0Q
+
+Setup notes
+- Browser registration uses the FCM Registration API. Sending from the backend
+  uses the separate Firebase Cloud Messaging HTTP v1 API. Verify their status
+  in this project before testing; this reference does not verify that status.
+- Firebase Analytics and its measurementId are not required for Web Push.
+- See pwa-notifications.md for build, device registration and delivery notes.
+- Never commit service account JSON, private VAPID keys, APNs keys, OAuth
+  tokens, or device registration tokens. Use server-side credential storage.

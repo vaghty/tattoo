@@ -14,3 +14,26 @@
 .handshake-timeline li{padding-block:6px}
 .handshake-edit{display:grid;gap:10px;padding-block:8px}
 @media(min-width:640px){.handshake-terms dl{gap:8px}.handshake-edit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.custom-request-form,.custom-request-form>label,.custom-attach,.custom-media {display:grid;gap:.65rem;min-inline-size:0}
+.custom-request-form textarea {width:100%;padding:.7rem;resize:vertical;min-block-size:6rem;color:var(--foreground);background:var(--background);border:1px solid var(--border);border-radius:.7rem}
+.custom-attach {padding:.6rem .75rem;border:1px solid var(--border);border-radius:.75rem}
+.custom-attach summary {display:list-item;cursor:pointer;min-block-size:32px}
+.custom-file-options {display:flex;flex-wrap:wrap;gap:.5rem}
+.custom-file-picker {position:relative;display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .6rem;border:1px solid var(--border);border-radius:.65rem;min-block-size:44px}
+.custom-file-picker:focus-within {outline:2px solid var(--ring)}
+.custom-file-picker:has(input:disabled) {opacity:.55}
+.custom-file-picker input {position:absolute;inset:0;inline-size:100%;block-size:100%;opacity:0;cursor:pointer}
+.custom-file-list,.custom-media {list-style:none;padding:0}
+.custom-file-list li {display:flex;justify-content:space-between;align-items:center;gap:.4rem;padding:.25rem 0}
+.custom-file-list bdi {overflow-wrap:anywhere;min-inline-size:0}
+.custom-media {grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.custom-media img,.custom-media video,.custom-media audio {display:block;max-inline-size:100%;margin-block:.35rem}
+.custom-media img,.custom-media video {max-block-size:260px;object-fit:contain}
+.custom-media li {min-inline-size:0}
+.handshake-note {white-space:pre-wrap;overflow-wrap:anywhere}
+.custom-offer-form {padding:.75rem;border:1px solid var(--border);border-radius:.7rem;min-inline-size:0;margin-block:.6rem}
+.custom-offer-form legend {font-weight:700;padding-inline:.35rem}
+.custom-offer-form input[type=number],.custom-offer-form select {inline-size:100%;margin-block-start:.25rem;padding:.45rem;min-block-size:44px;background:var(--card);border:1px solid var(--border);border-radius:.5rem}
+/* The calendar shell otherwise clips tall request panels at phone heights. */
+.provider-requests {min-block-size:0;overflow:auto;overscroll-behavior:contain;align-content:start}

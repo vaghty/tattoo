@@ -14,20 +14,37 @@ export const requestStatus: Record<BookingRequest['state'], string> = {
 };
 const dateTime = new Intl.DateTimeFormat('fa-IR', { dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran' });
 const actor = {customer:'مشتری',provider:'کسب‌وکار',platform:'وقتی'};
-export function RequestTerms({ request }: { request:BookingRequest }) {
+const customLabel='سرویس اختصاصی';
+export function RequestTerms({ request, realm }: { request:BookingRequest;realm:'customer'|'provider' }) {
  const q=request.proposal??request.quote;
+ const custom=request.kind==='custom';
+ const hasTerms=!custom||Boolean(request.proposal);
  return <div className="handshake-terms">
   <dl>
    <div><dt>نشانی</dt><dd>{q.address}</dd></div>
-   <div><dt>خدمات</dt><dd>{q.services.map(s=>s.name).join('، ')}</dd></div>
-   <div><dt>زمان</dt><dd>{persianDate(q.date)}، <bdi>{q.start}</bdi> · {q.duration_minutes.toLocaleString('fa-IR')} دقیقه</dd></div>
-   <div><dt>{request.proposal?'مبلغ نهایی':'مبلغ اولیه'}</dt><dd>{toman(q.total_rial)}</dd></div>
-   <div><dt>بیعانه</dt><dd>{q.prepayment_rial==='0'?'بدون بیعانه':toman(q.prepayment_rial)}</dd></div>
-   <div><dt>ماندهٔ حضوری</dt><dd>{toman(q.remaining_rial)}</dd></div>
+   <div><dt>خدمات</dt><dd>{custom?customLabel:q.services.map(s=>s.name).join('، ')}</dd></div>
+   {hasTerms&&<>
+    <div><dt>زمان</dt><dd>{q.date?<>{persianDate(q.date)}، <bdi>{q.start}</bdi></>:request.booking_id?'در رسید نوبت':'انتخاب از تقویم کسب‌وکار'} · {q.duration_minutes.toLocaleString('fa-IR')} دقیقه</dd></div>
+    <div><dt>{request.proposal?'مبلغ نهایی':'مبلغ اولیه'}</dt><dd>{toman(q.total_rial)}</dd></div>
+    <div><dt>بیعانه</dt><dd>{q.prepayment_rial==='0'?'بدون بیعانه':toman(q.prepayment_rial)}</dd></div>
+    <div><dt>ماندهٔ حضوری</dt><dd>{toman(q.remaining_rial)}</dd></div>
+   </>}
    <div><dt>مهلت پاسخ (تهران)</dt><dd><time dateTime={request.expires_at}>{dateTime.format(new Date(request.expires_at))}</time></dd></div>
   </dl>
-  {request.proposal && <p>بیعانه فقط پس از پذیرش این پیشنهاد و نگه‌داشتن زمان پرداخت می‌شود. در صورت لغو، مبالغ پرداخت‌شده طبق شرایط نوبت به کیف پول برمی‌گردد.</p>}
-  {request.note && <p className="handshake-note"><strong>یادداشت مشتری: </strong>{request.note}</p>}
+  {request.proposal && request.proposal.prepayment_rial!=='0' && <p>بیعانه فقط پس از پذیرش این پیشنهاد و نگه‌داشتن زمان پرداخت می‌شود. در صورت لغو، مبالغ پرداخت‌شده طبق شرایط نوبت به کیف پول برمی‌گردد.</p>}
+  {request.note && <p className="handshake-note"><strong>{custom?'توضیحات مشتری: ':'یادداشت مشتری: '}</strong>{request.note}</p>}
+  {Boolean(request.attachments?.length)&&<ul className="custom-media" aria-label="پیوست‌های خصوصی">
+   {request.attachments?.map((attachment,i)=>{
+    const source='/v1/'+realm+'/booking-requests/'+encodeURIComponent(request.id)+'/attachments/'+encodeURIComponent(attachment.id);
+    const number=(i+1).toLocaleString('fa-IR');
+    const label=(attachment.mime.startsWith('image/')?'عکس':attachment.mime.startsWith('video/')?'ویدیو':'ویس')+' '+number;
+    return <li key={attachment.id}><span>{label}</span>{
+     attachment.mime.startsWith('image/')?<a href={source} target="_blank" rel="noreferrer"><img src={source} alt={label} loading="lazy"/></a>
+     :attachment.mime.startsWith('video/')?<video src={source} aria-label={label} controls playsInline preload="none"/>
+     :<audio src={source} aria-label={label} controls preload="none"/>
+    }</li>
+   })}
+  </ul>}
  </div>;
 }
 
@@ -70,7 +87,7 @@ export function RequestList({ api, realm }: { api:SessionAPI;realm:'customer'|'p
    {page.items.map(r=><li key={r.id}><a href={(realm==='provider'?'/provider/calendar/':'/booking/')+'?request='+encodeURIComponent(r.id)}>
     <strong>{realm==='provider'?r.customer_name:r.quote.business_name}</strong>
     <span>{requestStatus[r.state]}</span>
-    <small>{persianDate((r.proposal??r.quote).date)}، <bdi>{(r.proposal??r.quote).start}</bdi></small>
+    <small>{r.kind==='custom'?'سرویس اختصاصی · ':''}{(r.proposal??r.quote).date?<>{persianDate((r.proposal??r.quote).date)}، <bdi>{(r.proposal??r.quote).start}</bdi></>:r.proposal?'انتخاب زمان از تقویم':'درخواست بدون زمان'}</small>
    </a></li>)}
   </ul>:<p>درخواستی در این صفحه نیست.</p>)}
   <div className="handshake-actions">

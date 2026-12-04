@@ -916,3 +916,5 @@
 .business-service-icon .business-image-fallback span{display:none}
 .business-service-gallery{grid-column:2/-1;justify-self:start;display:inline-flex;align-items:center;gap:.45rem;min-block-size:2.75rem;padding-inline:.25rem;color:var(--primary);font-weight:600;background:none;border:0;text-align:start}
 .business-service-gallery:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+.business-custom-request {min-block-size:44px;min-inline-size:0;white-space:normal;}

@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 const BookingReceipt=dynamic(()=>import('./booking-receipt').then(m=>m.BookingReceipt),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن رسید…</p>});
 const BookingFunds=dynamic(()=>import('@/components/money/booking-funds').then(m=>m.BookingFunds),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن پرداخت…</p>});
 const ProviderReceipt=dynamic(()=>import('./provider-receipt').then(m=>m.ProviderReceipt),{ssr:false,loading:()=> <p role="status">در حال خواندن نوبت کسب‌وکار…</p>});
+const CustomBookingRequest=dynamic(()=>import('./custom-request').then(m=>m.CustomBookingRequest),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن درخواست…</p>});
 const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست…</p>});
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -33,6 +34,10 @@ export function BookingJourney(){
  if(search.getAll('realm').length>1||(search.has('realm')&&search.get('realm')!=='customer'))return <ProviderReceipt query={search.toString()}/>;
  const request=search.get('request');
  if(request&&!id)return <RequestReceipt key={request} id={request}/>;
+ if(search.get('custom')==='1'&&!request&&!id){
+  const handle=search.get('business')??getPublicSite()?.username??'';
+  return <CustomBookingRequest key={handle} handle={handle}/>;
+ }
  return <Journey key={id?'receipt:'+id:'business:'+(search.get('business')??getPublicSite()?.username??'')}/>;
 }
 function Journey(){

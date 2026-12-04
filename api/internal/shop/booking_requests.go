@@ -40,6 +40,8 @@ type BookingRequestAction struct {
 	Date     string `json:"date,omitempty"`
 	Start    string `json:"start,omitempty"`
 	Total    string `json:"total_rial,omitempty"`
+	Duration int    `json:"duration_minutes,omitempty"`
+	Deposit  string `json:"deposit_rial,omitempty"`
 }
 type BookingRequestCommand struct {
 	ID        string `json:"id"`
@@ -56,14 +58,16 @@ type BookingRequestEvent struct {
 }
 type BookingRequest struct {
 	BookingRequestCommand
-	State        string                `json:"state"`
-	Revision     int64                 `json:"revision"`
-	Expires      time.Time             `json:"expires_at"`
-	Quote        BookingQuote          `json:"quote"`
-	Proposal     *BookingQuote         `json:"proposal,omitempty"`
-	CustomerName string                `json:"customer_name,omitempty"`
-	Note         string                `json:"note,omitempty"`
-	Timeline     []BookingRequestEvent `json:"timeline"`
+	Kind         string                     `json:"kind,omitempty"`
+	State        string                     `json:"state"`
+	Attachments  []BookingRequestAttachment `json:"attachments,omitempty"`
+	Revision     int64                      `json:"revision"`
+	Expires      time.Time                  `json:"expires_at"`
+	Quote        BookingQuote               `json:"quote"`
+	Proposal     *BookingQuote              `json:"proposal,omitempty"`
+	CustomerName string                     `json:"customer_name,omitempty"`
+	Note         string                     `json:"note,omitempty"`
+	Timeline     []BookingRequestEvent      `json:"timeline"`
 }
 type BookingRequestPage struct {
 	Items []BookingRequest `json:"items"`
@@ -138,14 +142,14 @@ func readBookingRequest(ctx context.Context, q query, realm string, actor int64,
 	if lock {
 		suffix = " FOR UPDATE OF r"
 	}
-	e := q.QueryRow(ctx, `SELECT r.id,r.version,r.state,r.revision,r.expires_at,r.requested_quote,
+	e := q.QueryRow(ctx, `SELECT r.id,r.version,r.kind,r.state,r.revision,r.expires_at,r.requested_quote,
  p.quote,COALESCE(r.booking_id,''),r.note_cipher,r.business_id,r.customer_id,b.owner_id,
  CASE WHEN $2='provider' THEN c.name ELSE '' END,clock_timestamp()
  FROM booking_requests r JOIN businesses b ON b.id=r.business_id JOIN customers c ON c.id=r.customer_id
  LEFT JOIN booking_request_proposals p ON p.request_id=r.id AND p.revision=r.revision
  WHERE r.id=$1 AND ($4='' OR r.business_id=$4)
  AND (($2='customer' AND r.customer_id=$3) OR ($2='provider' AND b.owner_id=$3))`+suffix, id, realm, actor, business).Scan(
-		&out.ID, &out.Version, &out.State, &out.Revision, &out.Expires, &out.Quote,
+		&out.ID, &out.Version, &out.Kind, &out.State, &out.Revision, &out.Expires, &out.Quote,
 		&proposal, &out.BookingID, &out.Cipher, &out.Business, &out.Customer, &out.Owner, &out.CustomerName, &out.Now)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return out, ErrMissing
@@ -209,6 +213,18 @@ func (s Store) GetBookingRequest(ctx context.Context, realm string, actor int64,
 	if e = rows.Err(); e != nil {
 		return BookingRequest{}, e
 	}
+	rows.Close()
+	if r.Kind == CustomBookingKind {
+		attachments, err := tx.Query(ctx, `SELECT id,mime,size_bytes FROM booking_request_attachments WHERE request_id=$1 ORDER BY position`, r.ID)
+		if err != nil {
+			return BookingRequest{}, err
+		}
+		values, err := pgx.CollectRows(attachments, pgx.RowToStructByPos[BookingRequestAttachment])
+		if err != nil {
+			return BookingRequest{}, err
+		}
+		r.Attachments = values
+	}
 	if e = tx.Commit(ctx); e != nil {
 		return BookingRequest{}, e
 	}
@@ -217,28 +233,39 @@ func (s Store) GetBookingRequest(ctx context.Context, realm string, actor int64,
 
 // List omits private notes and timeline details; use an owner-scoped detail read.
 func (s Store) ListBookingRequests(ctx context.Context, realm string, actor int64, after string) (BookingRequestPage, error) {
+	return s.listBookingRequests(ctx, realm, actor, after, false)
+}
+
+func (s Store) ListPendingCustomBookingRequests(ctx context.Context, provider int64) (BookingRequestPage, error) {
+	return s.listBookingRequests(ctx, "provider", provider, "", true)
+}
+
+func (s Store) listBookingRequests(ctx context.Context, realm string, actor int64, after string, pendingCustom bool) (BookingRequestPage, error) {
 	out := BookingRequestPage{Items: []BookingRequest{}}
 	if len(after) > 128 {
 		return out, ErrInvalid
 	}
 	var e error
-	if realm == "provider" {
-		e = s.expireProviderHolds(ctx, actor)
-	} else {
-		e = s.expireCustomerHolds(ctx, actor)
+	if !pendingCustom {
+		if realm == "provider" {
+			e = s.expireProviderHolds(ctx, actor)
+		} else {
+			e = s.expireCustomerHolds(ctx, actor)
+		}
 	}
 	if e != nil {
 		return out, e
 	}
-	rows, e := s.DB.Query(ctx, `SELECT r.id,r.version,r.state,r.revision,r.expires_at,r.requested_quote,p.quote,
+	rows, e := s.DB.Query(ctx, `SELECT r.id,r.version,r.kind,r.state,r.revision,r.expires_at,r.requested_quote,p.quote,
  COALESCE(r.booking_id,''),CASE WHEN $1='provider' THEN c.name ELSE '' END,clock_timestamp()
  FROM booking_requests r JOIN businesses b ON b.id=r.business_id JOIN customers c ON c.id=r.customer_id
  LEFT JOIN booking_request_proposals p ON p.request_id=r.id AND p.revision=r.revision
  WHERE (($1='customer' AND r.customer_id=$2) OR ($1='provider' AND b.owner_id=$2))
+ AND (NOT $4 OR (r.kind='custom' AND r.state='requested' AND r.expires_at>clock_timestamp()))
  AND ($3='' OR EXISTS(SELECT 1 FROM booking_requests cursor WHERE cursor.id=$3 AND
  (($1='customer' AND cursor.customer_id=$2) OR ($1='provider' AND cursor.business_id=r.business_id))
  AND (r.created_at,r.id)<(cursor.created_at,cursor.id)))
- ORDER BY r.created_at DESC,r.id DESC LIMIT 21`, realm, actor, after)
+ ORDER BY r.created_at DESC,r.id DESC LIMIT 21`, realm, actor, after, pendingCustom)
 	if e != nil {
 		return out, e
 	}
@@ -246,7 +273,7 @@ func (s Store) ListBookingRequests(ctx context.Context, realm string, actor int6
 	for rows.Next() {
 		var r requestRow
 		var proposal []byte
-		if e = rows.Scan(&r.ID, &r.Version, &r.State, &r.Revision, &r.Expires, &r.Quote, &proposal, &r.BookingID, &r.CustomerName, &r.Now); e != nil {
+		if e = rows.Scan(&r.ID, &r.Version, &r.Kind, &r.State, &r.Revision, &r.Expires, &r.Quote, &proposal, &r.BookingID, &r.CustomerName, &r.Now); e != nil {
 			return out, e
 		}
 		projectRequestState(&r)
@@ -410,7 +437,9 @@ func (s Store) CreateBookingRequest(ctx context.Context, customer int64, key str
 }
 
 func (s Store) RespondBookingRequest(ctx context.Context, realm string, actor int64, business, id, key string, in BookingRequestAction) (postgres.Result, error) {
-	if in.Version <= 0 || in.Revision < 0 || (in.Action != "offer" && (in.Date != "" || in.Start != "" || in.Total != "")) {
+	if in.Version <= 0 || in.Revision < 0 ||
+		(in.Action != "offer" && (in.Total != "" || in.Duration != 0 || in.Deposit != "")) ||
+		(in.Action != "offer" && in.Action != "accept" && (in.Date != "" || in.Start != "")) {
 		return postgres.Result{}, ErrInvalid
 	}
 	switch realm {
@@ -430,6 +459,9 @@ func (s Store) RespondBookingRequest(ctx context.Context, realm string, actor in
 	initial, e := readBookingRequest(ctx, s.DB, realm, actor, business, id, false)
 	if e != nil {
 		return postgres.Result{}, e
+	}
+	if initial.Kind != CustomBookingKind && (in.Duration != 0 || in.Deposit != "" || (in.Action == "accept" && (in.Date != "" || in.Start != ""))) {
+		return postgres.Result{}, ErrInvalid
 	}
 	if in.Action == "accept" {
 		if e = s.expireCustomerHolds(ctx, actor); e != nil {
@@ -492,7 +524,7 @@ func (s Store) RespondBookingRequest(ctx context.Context, realm string, actor in
 					return postgres.Result{}, ErrMissing
 				}
 			}
-			return s.acceptBookingRequest(ctx, tx, r, w)
+			return s.acceptBookingRequest(ctx, tx, r, w, in)
 		case "cancel":
 			if r.State != "requested" && r.State != "offered" && r.State != "payment_failed_retryable" {
 				return postgres.Result{}, ErrRequestClosed
@@ -519,6 +551,13 @@ func finishBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow, state st
 func (s Store) offerBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow, w Workspace, in BookingRequestAction) (postgres.Result, error) {
 	if r.Revision >= 20 {
 		return postgres.Result{}, ErrRequestLimit
+	}
+	if r.Kind == CustomBookingKind {
+		quote, err := s.customProposal(ctx, tx, r, w, in)
+		if err != nil {
+			return postgres.Result{}, err
+		}
+		return persistBookingProposal(ctx, tx, r, quote)
 	}
 	previous := r.Quote
 	if r.Proposal != nil {
@@ -562,7 +601,13 @@ func (s Store) offerBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow,
 	}
 	deadline := s.requestDeadline(r.Now, quote.StartsAt)
 	quote.ExpiresAt = deadline
+	return persistBookingProposal(ctx, tx, r, quote)
+}
+
+func persistBookingProposal(ctx context.Context, tx pgx.Tx, r requestRow, quote BookingQuote) (postgres.Result, error) {
+	deadline := quote.ExpiresAt
 	revision := r.Revision + 1
+	var e error
 	if _, e = tx.Exec(ctx, `INSERT INTO booking_request_proposals(request_id,revision,quote,expires_at) VALUES($1,$2,$3,$4)`, r.ID, revision, quote, deadline); e != nil {
 		return postgres.Result{}, e
 	}
@@ -577,18 +622,41 @@ func (s Store) offerBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow,
 	return bookingRequestResult(r.BookingRequestCommand)
 }
 
-func (s Store) acceptBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow, w Workspace) (postgres.Result, error) {
+func (s Store) acceptBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow, w Workspace, in BookingRequestAction) (postgres.Result, error) {
 	offer := *r.Proposal
 	if !offer.ExpiresAt.After(r.Now) {
 		return postgres.Result{}, ErrRequestClosed
 	}
-	fresh, e := s.makeQuote(w, QuoteInput{ServiceIDs: serviceIDs(offer), Date: offer.Date, Start: offer.Start}, r.Now)
-	if e != nil {
-		return postgres.Result{}, e
+	if r.Kind == CustomBookingKind {
+		if w.Document.Address != offer.Address || w.ID != offer.BusinessID {
+			return postgres.Result{}, ErrQuote
+		}
+		if offer.Date == "" {
+			if err := customSelectTime(&offer, w, in.Date, in.Start, r.Now); err != nil {
+				return postgres.Result{}, err
+			}
+		} else {
+			if in.Date != "" || in.Start != "" {
+				return postgres.Result{}, ErrInvalid
+			}
+			frozenEnd := offer.EndsAt
+			if err := customSelectTime(&offer, w, offer.Date, offer.Start, r.Now); err != nil {
+				return postgres.Result{}, err
+			}
+			if !offer.EndsAt.Equal(frozenEnd) {
+				return postgres.Result{}, ErrQuote
+			}
+		}
+	} else {
+		fresh, err := s.makeQuote(w, QuoteInput{ServiceIDs: serviceIDs(offer), Date: offer.Date, Start: offer.Start}, r.Now)
+		if err != nil {
+			return postgres.Result{}, err
+		}
+		if !reflect.DeepEqual(fresh.Services, offer.Services) || !fresh.EndsAt.Equal(offer.EndsAt) || fresh.PolicyVersion != offer.PolicyVersion || fresh.Address != offer.Address {
+			return postgres.Result{}, ErrQuote
+		}
 	}
-	if !reflect.DeepEqual(fresh.Services, offer.Services) || !fresh.EndsAt.Equal(offer.EndsAt) || fresh.PolicyVersion != offer.PolicyVersion || fresh.Address != offer.Address {
-		return postgres.Result{}, ErrQuote
-	}
+	var e error
 	if e = ensureOpenRequestSlot(ctx, tx, r.Customer, offer); e != nil {
 		return postgres.Result{}, e
 	}
@@ -608,7 +676,7 @@ func (s Store) acceptBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow
 	}
 	// Lock the time for no longer than the ordinary short checkout lease or
 	// the originally offered acceptance deadline, whichever comes first.
-	expiry := minTime(r.Now.Add(5*time.Minute), r.Expires)
+	expiry := minTime(minTime(r.Now.Add(5*time.Minute), r.Expires), offer.StartsAt)
 	booking, _, e := s.insertBookingHold(ctx, tx, r.Customer, client, fmt.Sprintf("booking-request:%s:%d", r.ID, r.Revision), offer, expiry)
 	if e != nil {
 		return postgres.Result{}, e

@@ -17,6 +17,7 @@ import { clock, minute } from '@/components/calendar/model';
 import { useProviderLive } from './live';
 import { dateLabel, ProviderGate, timeLabel, today, type ProviderContext } from './shell';
 import { useCalendarLive } from './use-calendar-live';
+import { TodayCustomRequests } from './today-custom-requests';
 import './home.css';
 
 const numerals = new Intl.NumberFormat('fa-IR');
@@ -168,6 +169,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     </header>
 
     {workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href="/provider/calendar/?request=list">درخواست‌های نوبت</Link>}
+    {workspace.id&&workspace.published&&<TodayCustomRequests api={api}/>}
     <RequestState error={error} retry={() => void load(true)}/>
     {!live.online && <p className="dh-offline" role="status">آفلاین هستی. برای دیدن تغییرات تازه، دوباره به اینترنت وصل شو.</p>}
     {!data && loading && <Skeleton label="در حال دریافت برنامهٔ امروز…"/>}

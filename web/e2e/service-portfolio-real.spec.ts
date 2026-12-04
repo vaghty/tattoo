@@ -20,9 +20,11 @@ test('real browser and PostgreSQL: one post lives in both galleries and remains 
     const challenge = await data(await owner.request.post('/v1/provider/auth/otp/request', {
       headers: { Origin: origin }, data: { phone: '091' + String(randomInt(100_000_000)).padStart(8, '0') },
     }));
+    expect(challenge.test_mode, 'requires the isolated test SMS provider').toBe(true);
     const auth = await data(await owner.request.post('/v1/provider/auth/otp/verify', {
       headers: { Origin: origin }, data: { challenge_id: challenge.challenge_id, code: '123456' },
     }));
+    expect(auth.test_mode).toBe(true);
     const csrf = auth.csrf_token as string;
     const before = await data(await owner.request.get('/v1/provider/workspace'));
     const names = ['کوتاهی برای آزمون', 'رنگ برای آزمون'];

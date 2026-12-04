@@ -14,9 +14,11 @@ async function signIn(page: Page, realm: 'customer' | 'provider') {
   const challenge = await data(await page.request.post(`/v1/${realm}/auth/otp/request`, {
     headers: { Origin: origin }, data: { phone: '091' + String(randomInt(100_000_000)).padStart(8, '0') },
   }));
+  expect(challenge.test_mode, 'requires the isolated test SMS provider').toBe(true);
   const profile = await data(await page.request.post(`/v1/${realm}/auth/otp/verify`, {
     headers: { Origin: origin }, data: { challenge_id: challenge.challenge_id, code: '123456' },
   }));
+  expect(profile.test_mode).toBe(true);
   return profile.csrf_token as string;
 }
 

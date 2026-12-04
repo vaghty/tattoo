@@ -53,12 +53,18 @@ jobs:
       - name: Browser setup
         working-directory: web
         run: yarn playwright install --with-deps chromium
+      # OTP budgets live in PostgreSQL and are shared by all browser personas on loopback.
+      # Keep independent suites disposable instead of resetting counters or relaxing abuse limits.
+      - name: Recreate disposable stores before real mobile journeys
+        run: docker compose -f compose.test.yaml up -d --force-recreate --renew-anon-volumes --wait
       - name: Mobile end-to-end journeys against isolated PostgreSQL and WebSocket
         working-directory: web
         env:
           VAGHTY_REAL_NOTIFICATION_CHAIN: '1'
           VAGHTY_REAL_MOBILE_CROSS_ROLE: '1'
         run: yarn playwright test e2e/realtime-notification-backend.spec.ts e2e/mobile-cross-role-journey.spec.ts
+      - name: Recreate disposable stores before full browser acceptance
+        run: docker compose -f compose.test.yaml up -d --force-recreate --renew-anon-volumes --wait
       - name: Browser acceptance with real test API and static UI fixtures
         working-directory: web
         env:

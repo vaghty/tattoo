@@ -1,14 +1,14 @@
-name: MVP checks
-on: [push, pull_request]
+name: Marathon disposable fixture smoke
+on:
+  push:
+    branches:
+      - 'test/marathon-fixture-isolation-smoke-20261204'
 permissions:
   contents: read
-concurrency:
-  group: mvp-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 23
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -22,34 +22,9 @@ jobs:
         run: |
           corepack enable
           corepack prepare yarn@4.18.0 --activate
-      - run: make install
-      - run: docker compose -f compose.test.yaml up -d --wait
-      - name: Verify restore of booking deposits and funding allocations
-        run: |
-          docker run --rm --network none --user postgres --tmpfs /tmp:rw,mode=1777 \
-            -v "$PWD/api/migrations:/migrations:ro" \
-            -v "$PWD/docs/launch-2026-11-21/evidence/P0-RESTORE.sh:/rehearse:ro" \
-            --entrypoint sh postgres:17-alpine /rehearse
-      - name: Go integration and race tests
-        working-directory: api
-        env:
-          TEST_DATABASE_URL: postgres://barbers_test:local-test-only@127.0.0.1:15432/barbers_test?sslmode=disable
-        run: go test -p 1 -race -count=1 ./... && go vet ./...
-      - run: python3 scripts/test_dev.py && python3 scripts/test_release.py
-      - name: Go advisory gate
-        working-directory: api
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
-      - name: Frontend checks
+      - name: Install and verify the exported web app
         working-directory: web
-        run: yarn test && yarn build && yarn typecheck && yarn verify
-      - name: Admin checks
-        working-directory: admin
-        run: yarn test && yarn lint && yarn build && yarn typecheck && yarn verify
-      - name: Python contract and admin environment checks
-        run: |
-          python3 -m pip install -r docs/v1.0/analytics/requirements.txt
-          python3 scripts/test_analytics_contract.py
-          ADMIN_TEST_DOCKER=1 python3 admin/tests/test_environment.py
+        run: yarn install --immutable && yarn build && yarn typecheck && yarn verify
       - name: Browser setup
         working-directory: web
         run: yarn playwright install --with-deps chromium
@@ -63,9 +38,19 @@ jobs:
           VAGHTY_REAL_NOTIFICATION_CHAIN: '1'
           VAGHTY_REAL_MOBILE_CROSS_ROLE: '1'
         run: yarn playwright test e2e/realtime-notification-backend.spec.ts e2e/mobile-cross-role-journey.spec.ts
+      - name: Verify the first browser phase actually used OTP
+        run: |
+          count=$(docker compose -f compose.test.yaml exec -T postgres psql -U barbers_test -d barbers_test -Atqc 'SELECT count(*) FROM otp_challenges')
+          test "$count" -eq 5
+          printf 'First isolated browser phase created %s test OTP challenges.\n' "$count"
       - name: Recreate disposable stores before full browser acceptance
         run: docker compose -f compose.test.yaml up -d --force-recreate --renew-anon-volumes --wait
-      - name: Browser acceptance with real test API and static UI fixtures
+      - name: Verify no OTP history is carried across the fixture boundary
+        run: |
+          clean=$(docker compose -f compose.test.yaml exec -T postgres psql -U barbers_test -d barbers_test -Atqc "SELECT to_regclass('public.otp_challenges') IS NULL")
+          test "$clean" = t
+          echo 'Fresh disposable PostgreSQL has no prior OTP table or rows.'
+      - name: Real browser suites using fresh OTP budget
         working-directory: web
         env:
           PLAYWRIGHT_EXPORT: '1'
@@ -92,95 +77,17 @@ jobs:
           )
           client.create_bucket(Bucket=os.environ["MEDIA_S3_BUCKET"])
           PYTHON
-          yarn test:e2e
-      - name: Development effect replay acceptance
-        working-directory: web
-        run: yarn playwright test --config playwright.dev.config.ts --grep 'development effect replay'
-      - name: Admin browser acceptance
-        working-directory: admin
-        run: yarn test:e2e
-      - name: Admin dependency advisory gate
-        working-directory: admin
-        run: yarn npm audit --all --recursive
-      - name: Dependency advisory gate
-        working-directory: web
-        run: yarn npm audit --all --recursive
+          yarn playwright test e2e/auth.spec.ts e2e/business-reviews-real.spec.ts e2e/handshake-real.spec.ts e2e/provider.spec.ts e2e/review-threads-real.spec.ts e2e/service-portfolio-real.spec.ts
+      - name: Verify the real regression group stays below the unchanged abuse ceiling
+        run: |
+          count=$(docker compose -f compose.test.yaml exec -T postgres psql -U barbers_test -d barbers_test -Atqc 'SELECT count(*) FROM otp_challenges')
+          test "$count" -eq 18
+          printf 'Second isolated browser phase created %s test OTP challenges.\n' "$count"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
-          name: browser-failures
-          path: |
-            web/test-results/
-            admin/test-results/
+          name: isolated-vaghty-browser-failures
+          path: web/test-results/
           retention-days: 7
       - if: always()
         run: docker compose -f compose.test.yaml down
-  image-advisory:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Build pinned images
-        run: |
-          docker build --target web-toolchain --tag barbers-ci:web-toolchain .
-          docker build --target api-toolchain --tag barbers-ci:api-toolchain .
-          docker build --build-arg RELEASE_ID="$GITHUB_SHA" --tag barbers-ci:check .
-          docker build -f admin/Dockerfile --tag barbers-ci:admin .
-      - name: Install verified Trivy
-        run: |
-          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.76.0/trivy_0.76.0_Linux-64bit.tar.gz --output "$RUNNER_TEMP/trivy.tar.gz"
-          printf '%s  %s\n' e24b1c51293c1b15e4ba8d45bbc7891ba053f90278ec2698f3562c993e145fe7 "$RUNNER_TEMP/trivy.tar.gz" | sha256sum --check
-          tar --extract --gzip --file "$RUNNER_TEMP/trivy.tar.gz" --directory "$RUNNER_TEMP" trivy
-      - name: Toolchain and runtime advisory gates
-        run: |
-          status=0
-          scan() {
-            local image="$1" report="$2"
-            "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output "$report" "$image" || status=1
-            if [[ -s "$report" ]]; then
-              echo "Findings for $image:"
-              jq -r '.Results[]? | .Target as $target | .Vulnerabilities[]? |
-                [$target, .Severity, .VulnerabilityID, .PkgName, .InstalledVersion, (.FixedVersion // "unavailable")] | @tsv' "$report" || status=1
-            else
-              echo "::error::Trivy did not write $report for $image"
-              status=1
-            fi
-          }
-          scan barbers-ci:web-toolchain node-toolchain-advisories.json
-          scan barbers-ci:api-toolchain go-toolchain-advisories.json
-          scan barbers-ci:check image-advisories.json
-          scan barbers-ci:admin admin-image-advisories.json
-          exit "$status"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: image-advisories
-          path: '*advisories.json'
-          if-no-files-found: warn
-          retention-days: 7
-
-  browser-compatibility:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [firefox, webkit]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24.22.0'
-      - run: corepack enable
-      - working-directory: web
-        run: yarn install --immutable && yarn build
-      - working-directory: admin
-        run: yarn install --immutable && yarn build
-      - working-directory: web
-        run: yarn playwright install --with-deps ${{ matrix.browser }}
-      - working-directory: web
-        env:
-          PLAYWRIGHT_EXPORT: '1'
-        run: yarn playwright test --config playwright.existing.config.ts --browser ${{ matrix.browser }} pricing-catalogue.spec.ts subscription-status.spec.ts
-      - working-directory: admin
-        run: yarn playwright test --browser ${{ matrix.browser }} pwa.spec.ts

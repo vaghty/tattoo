@@ -17,3 +17,5 @@ The integrated branch includes Pro commerce, provider UX, fast-start booking, an
 | Discovery | 164,297 | 162,000 | 162,400 |
 
 Discovery HTML was 4,626 bytes gzip; its base limit moved from 2,520 to 2,670 bytes with the same general tolerance. These are build asset measurements, not timings.
+
+The browser acceptance step also provides loopback S3 storage for the real upload flow and uses the exported shell for browser fixtures with synthetic public URLs. Real API tests still run against the Go server, PostgreSQL and Redis. Development-only effect replay remains a separate required test.

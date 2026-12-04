@@ -17,7 +17,7 @@ async function signIn(page:Page,realm:'customer'|'provider',number:string){
   await page.getByLabel('کد شش‌رقمی').fill('۱۲۳۴۵۶');
 
   await expect(page).toHaveURL('http://127.0.0.1:18080/');
-  await expect(page.getByRole('heading',{name:'امروز'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'به دفترت خوش آمدی',exact:true,level:1})).toBeVisible();
  }
  if(realm==='provider')await page.goto('/provider/account/');
  await expect(page.getByLabel('نام و نام خانوادگی')).toBeVisible();

@@ -55,6 +55,9 @@ func (a Auth) RegisterBookingRequests(mux *http.ServeMux) {
 				shopFail(w, r, e)
 				return
 			}
+			if realm == "customer" {
+				a.attestViewOwner(w, r, session)
+			}
 			JSON(w, http.StatusOK, out)
 		})
 		mount(realm, "GET", "/{id}", func(w http.ResponseWriter, r *http.Request, session identity.Session) {

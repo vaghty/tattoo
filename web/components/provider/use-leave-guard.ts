@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 const guards=new Map<symbol,()=>boolean>();
 const active=()=>[...guards.values()].some(check=>check());
+export const hasPendingDraft = active;
 const unload=(event:BeforeUnloadEvent)=>{if(active()){event.preventDefault();event.returnValue=''}};
 const click=(event:MouseEvent)=>{
  if(!active())return;

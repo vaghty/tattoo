@@ -5,6 +5,7 @@ process.env.PLAYWRIGHT_EXPORT = '1';
 export default defineConfig({
   testDir: './e2e',
   testMatch: [
+    'offline-read.spec.ts',
     'provider-*-redesign.spec.ts', 'provider-navigation.spec.ts',
     'public-experience.spec.ts', 'public-*-redesign.spec.ts',
     'premium.spec.ts', 'profile-editor.spec.ts', 'appointment-history.spec.ts',

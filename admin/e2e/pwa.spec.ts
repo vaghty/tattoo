@@ -120,8 +120,14 @@ test("admin PWA installs its public shell and keeps private responses out of off
     await expect(
       page.getByRole("button", { name: "نصب مدیریت وقتی", exact: true }),
     ).toBeVisible();
+    await page.evaluate(() => {
+      const link = document.createElement("a");
+      link.href = "/manage/";
+      link.textContent = "باز کردن مدیریت";
+      document.body.append(link);
+    });
     originUnavailable = true;
-    await page.goto(origin + "/manage/");
+    await page.getByRole("link", { name: "باز کردن مدیریت", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "برای ادامه به اینترنت وصل شوید" }),
     ).toBeVisible();

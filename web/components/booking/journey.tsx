@@ -1,6 +1,6 @@
 "use client";
 import dynamic from 'next/dynamic';
-const AppointmentRating=dynamic(()=>import('./appointment-rating').then(m=>m.AppointmentRating),{ssr:false});
+const BookingReceipt=dynamic(()=>import('./booking-receipt').then(m=>m.BookingReceipt),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن رسید…</p>});
 const BookingFunds=dynamic(()=>import('@/components/money/booking-funds').then(m=>m.BookingFunds),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن پرداخت…</p>});
 const ProviderReceipt=dynamic(()=>import('./provider-receipt').then(m=>m.ProviderReceipt),{ssr:false,loading:()=> <p role="status">در حال خواندن نوبت کسب‌وکار…</p>});
 const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست…</p>});
@@ -8,7 +8,7 @@ import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Check, CalendarDays, Clock, MapPin, Download, Scissors, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, CalendarDays, Clock, MapPin, Scissors, ShieldCheck } from 'lucide-react';
 const TimeStep = dynamic(() => import('./time-step').then(module => module.TimeStep), { loading: () => <Skeleton label="در حال آماده‌سازی ساعت‌ها…"/> });
 const ReviewStep = dynamic(() => import('./review-step').then(module => module.ReviewStep), { loading: () => <Skeleton label="در حال دریافت جزئیات نوبت…"/> });
 import { Button } from '@/components/ui/button';
@@ -184,7 +184,7 @@ function Journey(){
  const viewEpoch=sessionEpoch.current;
  const complete=booking&&['confirmed','in_progress','completed'].includes(booking.status);
  const receiptTitle=booking?.status==='completed'?'نوبت انجام شد':booking?.status==='in_progress'?'نوبت در حال انجام است':booking?.status==='cancelled'?'نوبت لغو شده است':complete?titles[5]:'وضعیت نوبت';
- const receiptCopy=booking?.status==='completed'?'خدمتت انجام شده است؛ جزئیات نوبتت اینجاست.':booking?.status==='in_progress'?'خدمتت در حال انجام است؛ جزئیات نوبتت اینجاست.':booking?.status==='confirmed'?'منتظرت هستیم؛ جزئیات نوبتت اینجاست.':booking?.status==='cancelled'?'این نوبت لغو شده است.':'این نوبت هنوز تأیید نشده است.';
+
  const businessName = shop?.document.name ?? quote?.business_name;
  const selectedDay = quote?.date ?? (step > 0 ? date : '');
  const summaryServices = quote?.services ?? chosen;
@@ -269,7 +269,7 @@ function Journey(){
  {!protectedBlocked&&!loading&&step===4&&booking&&quote&&booking.payment_mode!=='wallet'?<><QuoteDetails quote={quote}/><div className="booking-mock"><ShieldCheck/><div><strong>{Number(quote.due_now_rial)>0?'پرداخت آزمایشی':'تأیید رزرو'}</strong><p>مبلغی از حسابت کم نمی‌شود. نوبت پس از تأیید در تقویم آرایشگاه ثبت می‌شود.</p></div></div>{booking.hold_expires_at?<p className="booking-hold" data-expired={expired} role={expired?'status':'timer'} aria-live={expired?'polite':'off'}>{expired?'مهلت نگه‌داشتن این زمان تمام شد.':`زمان برایت نگه داشته شده: ${Math.floor(seconds/60).toLocaleString('fa-IR')}:${String(seconds%60).padStart(2,'0')}`}</p>:null}{expired?<Button asChild><a href={'/booking/?business='+encodeURIComponent(quote.username)+'&services='+encodeURIComponent(quote.services.map(s=>s.id).join(','))}>انتخاب زمان تازه</a></Button>:<Button className="client-book" disabled={busy} onClick={confirm}>{busy?'در حال بررسی نتیجهٔ ثبت نوبت…':Number(quote.due_now_rial)>0?'پرداخت آزمایشی و ثبت نوبت':'ثبت نهایی نوبت'}</Button>}</>:null}
  {!protectedBlocked&&!loading&&step===4&&booking&&booking.payment_mode==='wallet'?<BookingFunds api={customer} booking={booking} onUpdate={()=>{if(viewEpoch===sessionEpoch.current)void run(async()=>{const result=await readReceipt(booking.id);if(booking.status==='held'&&result?.status==='confirmed')setCelebrate(true)})}}/>:null}
  {!protectedBlocked&&!loading&&step===4&&booking?.booking_request_id?<a href={'/booking/?request='+encodeURIComponent(booking.booking_request_id)}>برگشت به درخواست نوبت</a>:null}
- {!protectedBlocked&&!loading&&step===5&&booking&&quote?<><div className={'booking-success '+(!complete?'cancelled':'')} data-celebrate={celebrate&&booking.status==='confirmed'}><span>{complete?<Check size={32}/>:<CalendarDays size={32}/>}</span><p>{receiptCopy}</p><small>شمارهٔ پیگیری</small><bdi>{booking.id}</bdi></div><QuoteDetails quote={quote}/><p className="booking-policy">{booking.payment_mode==='mock'?'پرداخت شبیه‌سازی شده است. مبلغ برداشت‌شده: صفر تومان.':booking.payment_mode==='wallet'?'جزئیات پرداخت در پایین نمایش داده شده است.':'مبلغ برداشت‌شده: صفر تومان.'} قیمت کل خدمات: {toman(quote.total_rial)}</p>{booking.payment_mode!=='mock'?<BookingFunds api={customer} booking={booking} onUpdate={()=>{if(viewEpoch===sessionEpoch.current)void run(async()=>{await readReceipt(booking.id)})}}/>:null}<div className="booking-receipt-actions">{!complete?<Button asChild><a href={'/booking/?business='+encodeURIComponent(quote.username)+'&services='+encodeURIComponent(quote.services.map(s=>s.id).join(','))}>انتخاب زمان تازه</a></Button>:null}{complete?<><Button variant="outline" onClick={()=>downloadCalendar(booking)}><Download size={16}/>افزودن به تقویم</Button><AppointmentRating id={booking.id}/></>:null}{booking.booking_request_id&&<Button asChild variant="outline"><a href={'/booking/?request='+encodeURIComponent(booking.booking_request_id)}>برگشت به درخواست نوبت</a></Button>}<Button asChild><a href={publicURL}>بازگشت به صفحهٔ آرایشگاه</a></Button><button className="text-action" disabled={busy} onClick={()=>void run(async()=>{await readReceipt(booking.id)})}>به‌روزرسانی وضعیت</button></div></>:null}
+ {!protectedBlocked&&!loading&&step===5&&booking&&quote?<BookingReceipt {...{booking,quote,publicURL,celebrate,busy}} complete={Boolean(complete)} customer={customer} onRefresh={()=>{if(viewEpoch===sessionEpoch.current)void run(async()=>{await readReceipt(booking.id)})}}/>:null}
     </section>
     {!protectedBlocked && !loading && step < 5 && businessName ? <aside className="booking-summary" aria-labelledby="booking-summary-title">
      <div className="booking-summary-heading">
@@ -290,4 +290,3 @@ function Journey(){
   </main>
  </div>;
 }
-function downloadCalendar(b:Booking){const q=b.quote,escape=(v:string)=>v.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;'),stamp=(s:string)=>new Date(s).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vaghty//Bookings//FA','BEGIN:VEVENT','UID:'+b.id+'@vaghty','DTSTAMP:'+stamp(new Date().toISOString()),'DTSTART:'+stamp(q.starts_at),'DTEND:'+stamp(q.ends_at),'SUMMARY:'+escape(q.business_name+' - '+q.services.map(s=>s.name).join('، ')),'LOCATION:'+escape(q.address),'DESCRIPTION:'+escape('شماره نوبت: '+b.id+(b.payment_mode==='mock'?'\nپرداخت آزمایشی؛ مبلغی برداشت نشده است.':'\nجزئیات پرداخت در حساب مشتری ثبت شده است.')),'END:VEVENT','END:VCALENDAR'].join('\r\n');const url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='vaghty-booking.ics';a.click();URL.revokeObjectURL(url)}

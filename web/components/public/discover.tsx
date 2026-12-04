@@ -78,10 +78,9 @@ export function Discover() {
       <section className="discover-hero" aria-labelledby="discover-title">
         <div className="discover-hero-content">
           <div className="discover-hero-heading">
-            <span className="discover-hero-icon" aria-hidden="true"><Search size={22}/></span>
             <div>
               <h2 id="discover-title">وقت خوب، نزدیک تو</h2>
-              <p>آرایشگاه‌های اطرافت را پیدا کن و آنلاین نوبت بگیر.</p>
+              <p>آرایشگاه پیدا کن و آنلاین نوبت بگیر.</p>
             </div>
           </div>
           <form className="discover-query" role="search" onSubmit={event => {

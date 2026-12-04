@@ -1,4 +1,0 @@
-.offline-read{margin-block:1rem;padding:1rem;border:1px solid var(--border);border-radius:1rem;color:var(--foreground);background:var(--card);line-height:1.75;overflow-wrap:anywhere}
-.offline-read h2,.offline-read h3{margin:0 0 .35rem;font-weight:700}
-.offline-read h3{font-size:1rem}.offline-read p{margin:.4rem 0}.offline-read section{border-block-start:1px solid var(--border);margin-block-start:.65rem;padding-block-start:.5rem}
-.offline-read ul{padding-inline-start:1.25rem}.offline-read small{color:var(--muted-foreground)}.offline-read a,.offline-read-retry{display:inline-flex;align-items:center;min-height:44px;margin-inline-end:.8rem;text-decoration:underline}

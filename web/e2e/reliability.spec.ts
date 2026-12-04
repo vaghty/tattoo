@@ -24,19 +24,38 @@ test('loading is accessible, reduced-motion aware and never loads a canvas engin
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  release();await expect(page.getByRole('button',{name:'دریافت کد ورود',exact:true})).toBeVisible();
 });
-test('offline state is visible and reconnect restores the screen',async({page,context})=>{
- await fixture(page);await page.goto('/provider/clients/');
- await expect(page.getByRole('button',{name:'افزودن مشتری'})).toBeVisible();
- // Loopback can remain reachable when Chromium's external network is offline.
- await page.route('**/logo.svg', route => route.abort('internetdisconnected'));
- await context.setOffline(true);
- await page.evaluate(() => window.dispatchEvent(new Event('offline')));
- await expect(page.locator('.connection-banner')).toContainText('ارتباط با وقتی برقرار نشد');
- await page.unroute('**/logo.svg');
- await context.setOffline(false);
- await page.evaluate(() => window.dispatchEvent(new Event('online')));
- await expect(page.locator('.connection-banner')).toHaveCount(0);
- await expect(page.getByRole('button',{name:'افزودن مشتری'})).toBeVisible();
+test('offline state is visible and reconnect restores the screen', async ({page,context}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await fixture(page);
+  await page.goto('/provider/clients/');
+  const addClient = page.getByRole('button', { name: 'افزودن مشتری' });
+  const preview = page.getByTestId('offline-read-panel');
+  await expect(addClient).toBeVisible();
+
+  // Loopback can remain reachable when Chromium's external network is offline.
+  await page.route('**/logo.svg', route => route.abort('internetdisconnected'));
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await expect(page.locator('.connection-banner')).toContainText('ارتباط با وقتی برقرار نشد');
+  await expect(preview).toContainText('اطلاعات آفلاین قابل نمایش نیست');
+  await expect(addClient).toBeHidden();
+
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/v1/provider/profile', async route => { await pending; await route.fallback(); });
+  const rechecking = page.waitForRequest(req => new URL(req.url()).pathname === '/v1/provider/profile');
+  await page.unroute('**/logo.svg');
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  try {
+    await rechecking;
+    await expect(page.locator('.connection-banner')).toHaveCount(0);
+    // Do not reopen private controls just because the OS signalled connectivity.
+    await expect(addClient).toBeHidden();
+  } finally { release(); }
+
+  await expect(preview).toHaveCount(0);
+  await expect(addClient).toBeVisible();
 });
 test('calendar reacts to the actual worker event and polls when realtime is unavailable',async({page})=>{
  await page.clock.install();const f=await fixture(page);await page.goto('/provider/calendar/');

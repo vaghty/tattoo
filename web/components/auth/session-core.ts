@@ -47,6 +47,9 @@ export function createSessionCore(realm: Realm) {
           reset();
         }
         if (document.hidden) views.lock(); else views.bind(profile);
+        // A successful profile response proves connectivity even when the actor
+        // is not eligible for an offline projection (for example no workspace).
+        views.setUnreachable(false);
         checkedAt = Date.now();
         emit({ status: 'authenticated', profile, error: null, suspended: document.hidden });
       } catch (error) {

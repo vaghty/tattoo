@@ -42,7 +42,7 @@ function Editor({api,id,close}:{api:API;id:string;close:()=>void}) {
     if(!vote)return;
     if(await command.run(path,{method,version:vote.version,...(method==="PUT"?{body:{stars}}:{})}))close();
   }
-  return <DialogContent onEscapeKeyDown={e=>{if(locked)e.preventDefault();}} onInteractOutside={e=>{if(locked)e.preventDefault();}}>
+  return <DialogContent allowBackdropClose={!locked && stars === (vote?.rating?.stars ?? 0)} onEscapeKeyDown={e=>{if(locked)e.preventDefault();}}>
     <DialogTitle>امتیاز همین نوبت</DialogTitle>
     <DialogDescription>این امتیاز فقط برای این نوبت است و میانگین کلی کسب‌وکار را تغییر نمی‌دهد.</DialogDescription>
     <RequestState pending={!vote&&!error} error={error} retry={reload}/>

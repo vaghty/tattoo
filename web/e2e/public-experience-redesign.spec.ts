@@ -49,6 +49,11 @@ for (const [width, colorScheme] of [[320, 'dark'], [768, 'light']] as const) {
     await expect(reserve).toHaveAttribute('href', '/booking/?business=arad');
     await expect(reserve).toBeInViewport();
     expect(await actions.evaluate(node => Boolean(node.nextElementSibling?.classList.contains('business-counts')))).toBe(true);
+    const customRequest = page.getByRole('link', { name: 'درخواست سرویس اختصاصی', exact: true });
+    await expect(customRequest).toHaveAttribute('href', '/booking/?business=arad&custom=1');
+    await expect(customRequest).toBeVisible();
+    expect(await customRequest.evaluate(node => node.previousElementSibling?.classList.contains('business-counts') && node.getBoundingClientRect().height >= 44)).toBe(true);
+
 
     await expect(page.getByRole('tablist', {name:'بخش‌های صفحه'}).getByRole('tab')).toHaveCount(5);
     await expect(page.getByRole('tab', {name:'نظرها', exact:true})).toBeVisible();

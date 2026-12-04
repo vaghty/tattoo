@@ -237,7 +237,6 @@ export function PublicBusiness() {
                 <Button variant="outline" onClick={() => changeTab('calendar', true)}><CalendarDays size={18} aria-hidden="true"/>وقت‌های آزاد</Button>
               </> : <p className="business-unavailable">هنوز خدمتی برای رزرو منتشر نشده است.</p>}
             </div>
-            {shop.username&&<Button asChild variant="outline" className="business-custom-request"><a href={'/booking/?'+new URLSearchParams({business:shop.username,custom:'1'})}>درخواست سرویس اختصاصی</a></Button>}
             <div className="business-counts" role="group" aria-label="خلاصهٔ صفحه">
               <button onClick={() => changeTab('posts', true)}>
                 <Grid3X3 size={17} aria-hidden="true"/><strong>{feed ? posts.length.toLocaleString('fa-IR') : '—'}</strong><span>نمونه‌کار</span>
@@ -246,6 +245,7 @@ export function PublicBusiness() {
                 <Scissors size={17} aria-hidden="true"/><strong>{services.length.toLocaleString('fa-IR')}</strong><span>خدمت</span>
               </button>
             </div>
+            {shop.username&&<Button asChild variant="outline" className="business-custom-request"><a href={'/booking/?'+new URLSearchParams({business:shop.username,custom:'1'})}>درخواست سرویس اختصاصی</a></Button>}
           </div>
         </section>
         {shop.username?<BusinessOffers username={shop.username} services={services} onPrices={setOfferPrices}/>:null}

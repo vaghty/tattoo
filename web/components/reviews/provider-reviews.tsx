@@ -1,12 +1,22 @@
 "use client";
 import type { ProviderContext } from "@/components/provider/shell";
-import { DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ProviderComments } from "./business-comments";
 
-export function ProviderReviews({ api }: { api: ProviderContext["api"] }) {
-  return <DialogContent className="review-dialog">
-    <DialogTitle>مدیریت نظرها</DialogTitle>
-    <DialogDescription>به‌عنوان کسب‌وکار پاسخ بده یا کامنت نامناسب را پنهان کن. هیچ‌کدام امتیاز مشتری را تغییر نمی‌دهد.</DialogDescription>
-    <ProviderComments api={api}/>
-  </DialogContent>;
+// Keep the focus-trap and review UI out of the profile's initial asset graph.
+export function ProviderReviews({ api, onClose, restoreFocus }: {
+  api: ProviderContext["api"];
+  onClose: () => void;
+  restoreFocus: () => void;
+}) {
+  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent className="review-dialog" onCloseAutoFocus={event => {
+      event.preventDefault();
+      restoreFocus();
+    }}>
+      <DialogTitle>مدیریت نظرها</DialogTitle>
+      <DialogDescription>به‌عنوان کسب‌وکار پاسخ بده یا کامنت نامناسب را پنهان کن. هیچ‌کدام امتیاز مشتری را تغییر نمی‌دهد.</DialogDescription>
+      <ProviderComments api={api}/>
+    </DialogContent>
+  </Dialog>;
 }

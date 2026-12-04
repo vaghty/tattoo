@@ -16,7 +16,7 @@ export function ClientEditor({ client, api, onClose, onSaved, onRefresh }: {
   const dirty = Boolean(editing.id ? JSON.stringify(editing) !== JSON.stringify(client) : editing.name || editing.phone);
   useLeaveGuard(dirty);
   return <Dialog open onOpenChange={open => { if (!open && !cmd.busy && !cmd.unknown && (!dirty || window.confirm('تغییرات مشتری ذخیره نشده است. پنجره بسته شود؟'))) onClose(); }}>
-    <DialogContent className="workspace-dialog" onEscapeKeyDown={e => { if (cmd.busy || cmd.unknown) e.preventDefault(); }} onPointerDownOutside={e => { if (cmd.busy || cmd.unknown) e.preventDefault(); }}>
+    <DialogContent className="workspace-dialog" allowBackdropClose={!dirty && !archiveConfirm && !cmd.busy && !cmd.unknown} onEscapeKeyDown={e => { if (cmd.busy || cmd.unknown) e.preventDefault(); }}>
       <DialogTitle className="dialog-title">{editing.id ? 'ویرایش مشتری' : 'مشتری تازه'}</DialogTitle>
       <DialogDescription>این شماره برای تماس خودت است؛ ثبت مشتری پیامک یا حساب کاربری ایجاد نمی‌کند.</DialogDescription>
       <RequestState error={cmd.error}/>

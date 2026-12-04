@@ -78,8 +78,8 @@ function ReviewEditor({ api, path, refresh, close }: { api: SessionAPI; path: st
   const lock = command.busy || command.unknown;
   const stale = command.error instanceof RequestError && command.error.code === "reviews.version_conflict";
   const updateEnabled = mine?.review?.state !== "admin_hidden";
-  return <DialogContent className="review-dialog" onEscapeKeyDown={event => { if (lock) event.preventDefault(); }}
-    onPointerDownOutside={event => { if (lock) event.preventDefault(); }} onInteractOutside={event => { if (lock) event.preventDefault(); }}>
+  return <DialogContent className="review-dialog" allowBackdropClose={!lock && !confirm && rating === (mine?.review?.rating ?? 0)}
+    onEscapeKeyDown={event => { if (lock) event.preventDefault(); }}>
     <DialogTitle>امتیاز کلی من</DialogTitle>
     <DialogDescription>این امتیاز مستقل از کامنت‌ها و نوبت‌های توست.</DialogDescription>
     <RequestState pending={!mine && !error} error={error} retry={() => setEpoch(i => i + 1)}/>

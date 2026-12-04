@@ -26,11 +26,12 @@ export function ReviewThread(props: Props) {
 function ThreadDialog({ review, username, providerApi, guard }: Props & { guard: React.RefObject<boolean> }) {
   const { session, profile, status, suspended, error } = useSession("customer");
   const [login, setLogin] = useState(false);
+  const draft = useRef(false);
   useEffect(() => { if (!providerApi) void session.ensure(); }, [providerApi, session]);
   const signed = Boolean(providerApi) || (status === "authenticated" && Boolean(profile) && !suspended);
   return <DialogContent className="review-dialog thread-dialog"
     onEscapeKeyDown={event => { if (guard.current) event.preventDefault(); }}
-    onPointerDownOutside={event => { if (guard.current) event.preventDefault(); }}>
+    onPointerDownOutside={event => { if (guard.current || draft.current || (login && !signed)) event.preventDefault(); }}>
     <DialogTitle>گفت‌وگوی نظر</DialogTitle>
     <DialogDescription>کسب‌وکار و مشتریان می‌توانند پاسخ بدهند. پاسخ‌ها امتیاز کسب‌وکار را تغییر نمی‌دهند.</DialogDescription>
     {review.comment ? <blockquote className="thread-root review-comment" dir="auto">{review.comment}</blockquote> : null}
@@ -39,16 +40,16 @@ function ThreadDialog({ review, username, providerApi, guard }: Props & { guard:
       ? <CustomerAuth allowUnnamed onReady={() => void session.ensure(true)}/> : null}
     <ThreadContents key={providerApi ? "provider" : (signed ? profile?.id : "public")} review={review.id} username={username}
       signed={signed} sessionApi={providerApi ?? session.api} provider={Boolean(providerApi)}
-      askLogin={!providerApi && !signed && !login ? () => setLogin(true) : undefined} guard={guard}/>
+      askLogin={!providerApi && !signed && !login ? () => setLogin(true) : undefined} guard={guard} draft={draft}/>
   </DialogContent>;
 }
 
 const when = new Intl.DateTimeFormat("fa-IR", { dateStyle:"medium", timeZone:"Asia/Tehran" });
 function roleName(role: BusinessReviewReply["role"]) { return role === "provider" ? "کسب‌وکار" : "مشتری"; }
 type Task = { mode: "reply" | "edit" | "hide" | "delete"; item: BusinessReviewReply };
-function ThreadContents({ review, username, signed, sessionApi, provider, askLogin, guard }:{
+function ThreadContents({ review, username, signed, sessionApi, provider, askLogin, guard, draft }:{
   review:string; username?:string; signed:boolean; sessionApi:SessionAPI; provider:boolean; askLogin?:()=>void;
-  guard:React.RefObject<boolean>;
+  guard:React.RefObject<boolean>; draft:React.RefObject<boolean>;
 }) {
   const [http] = useState(createClient);
   const [committed, setCommitted] = useState("");
@@ -70,6 +71,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
   const latest = useCallback(() => { setCursor(""); setEpoch(i=>i+1); }, []);
   useEffect(() => () => http.dispose(), [http]);
   useEffect(() => { guard.current = locked; return () => { guard.current = false; }; }, [guard, locked]);
+  useEffect(() => { draft.current = Boolean(task || text.trim()); return () => { draft.current = false; }; }, [draft, task, text]);
   useEffect(() => {
     const ctrl = new AbortController();
     const url = path + "?" + new URLSearchParams({cursor});

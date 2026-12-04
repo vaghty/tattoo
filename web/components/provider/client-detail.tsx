@@ -53,7 +53,7 @@ export function ClientDetail({ id, ctx, onClose, onChanged }: { id: string; ctx:
     if (detail && contact && await cmd.run(path + '/contact', { method: 'PATCH', body: contact, version: detail.client.version })) { setContact(null); setContactSaved(true); await loadDetail(true); onChanged?.(); }
   }
   function beginContact() { if (detail) { cmd.clear(); setContactSaved(false); setContact({ name: detail.client.name, phone: detail.client.phone, profile: detail.profile ?? emptyClientProfile() }); } }
-  return <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent className="workspace-dialog client-detail" onCloseAutoFocus={event => { event.preventDefault(); if (opener?.isConnected) opener.focus(); }} onEscapeKeyDown={event => { if (cmd.busy || cmd.unknown) event.preventDefault(); }} onPointerDownOutside={event => { if (cmd.busy || cmd.unknown) event.preventDefault(); }}>
+  return <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent className="workspace-dialog client-detail" onCloseAutoFocus={event => { event.preventDefault(); if (opener?.isConnected) opener.focus(); }} allowBackdropClose={!cmd.busy && !cmd.unknown} onEscapeKeyDown={event => { if (cmd.busy || cmd.unknown) event.preventDefault(); }}>
     <DialogTitle className="dialog-title">{detail?.client.name || 'پروندهٔ مشتری'}</DialogTitle><DialogDescription>نام دلخواه، مشخصات و یادداشت‌ها فقط در دفتر تو هستند و حساب مشتری را تغییر نمی‌دهند.</DialogDescription>
     <RequestState error={detailError} retry={() => { if (!dirty || window.confirm('یادداشت ذخیره‌نشده با نسخهٔ تازه جایگزین شود؟')) void loadDetail(); }}/>
     {!detail && loading ? <Skeleton label="در حال خواندن پروندهٔ مشتری…"/> : null}

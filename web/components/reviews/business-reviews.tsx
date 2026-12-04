@@ -11,7 +11,7 @@ import type { BusinessReviewPage, OwnBusinessReview } from "@/lib/api/contract";
 import { fa, useReviewFeed } from "./feed";
 import { BusinessComments } from "./business-comments";
 
-export function BusinessReviews({ username }: { username: string }) {
+export function BusinessReviews({ username, reviewFromNotice }: { username: string; reviewFromNotice?: string }) {
   const [api] = useState(createClient);
   const path = "/v1/public/businesses/" + encodeURIComponent(username) + "/reviews";
   const feed = useReviewFeed(useCallback((cursor, signal) =>
@@ -26,7 +26,7 @@ export function BusinessReviews({ username }: { username: string }) {
     {!feed.pending && !feed.error && feed.page ? (feed.page.count
       ? <p className="review-summary"><span aria-hidden="true">★</span> <strong>{fa.format(Math.round(feed.page.average * 10) / 10)} از ۵</strong><span>بر پایهٔ {fa.format(feed.page.count)} امتیاز</span></p>
       : <p className="review-empty">هنوز امتیازی ثبت نشده.</p>) : null}
-    <BusinessComments username={username}/>
+    <BusinessComments username={username} reviewFromNotice={reviewFromNotice}/>
   </section>;
 }
 

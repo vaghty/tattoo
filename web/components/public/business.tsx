@@ -2,6 +2,7 @@
 
 import { Activity, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { notifiedReview } from '@/lib/notifications/in-app';
 import dynamic from 'next/dynamic';
 import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Copy, Grid3X3, ImageOff, Info, MapPin, Pause, Play, ListChecks, Plus, Scissors, UserRound, Share2, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ function ProfileImage({ id, alt, eager = false, onReady }: { id: string; alt: st
 
 export function PublicBusiness() {
   const search = useSearchParams(), id = search.get('id') ?? '';
+  const reviewFromNotice = notifiedReview(search.get('review'));
   const [api] = useState(createClient), read = useRef<AbortController | null>(null), loadedPath = useRef('');
   const header = useRef<HTMLElement>(null), actions = useRef<HTMLDivElement>(null), sections = useRef<HTMLDivElement>(null);
   const [offerPrices,setOfferPrices]=useState<OfferPrices>({});
@@ -113,6 +115,7 @@ export function PublicBusiness() {
   useEffect(() => { if (loadedPath.current !== requestPath()) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { return () => { read.current?.abort(); loadedPath.current = ''; api.dispose(); }; }, [api]);
   useEffect(() => { const update = () => {const next=tabFromHash();setTab(next);if(next==='calendar')setCalendarVisited(true);}; update(); window.addEventListener('hashchange', update); window.addEventListener('popstate', update); return () => {window.removeEventListener('hashchange', update); window.removeEventListener('popstate', update);}; }, []);
+  useEffect(() => { if (reviewFromNotice) setTab('reviews'); }, [reviewFromNotice]);
   useEffect(() => {
     const target = actions.current;
     const topBar = header.current;
@@ -307,7 +310,7 @@ export function PublicBusiness() {
                 onSelectServices={setSelectedServiceIds} onContinue={({serviceIds, date, start}) => window.location.assign(publicBookingURL(shop.username, { services: serviceIds.join(','), date, start }))}/>
                 : <div className="business-empty"><CalendarDays size={34} aria-hidden="true"/><h2>رزرو هنوز آماده نیست</h2><p>بعد از انتشار خدمات، زمان‌های قابل رزرو اینجا دیده می‌شوند.</p></div>}
             </div> : null}
-            {panel.id === 'reviews' && tab === 'reviews' && shop.username ? <BusinessReviews key={shop.username} username={shop.username}/> : null}
+            {panel.id === 'reviews' && tab === 'reviews' && shop.username ? <BusinessReviews key={shop.username} username={shop.username} reviewFromNotice={reviewFromNotice}/> : null}
             {panel.id === 'info' ? <div className="business-details"><section className="business-location"><span className="business-detail-icon"><MapPin size={24}/></span><h2>اینجا پیدایمان کن</h2><p>{shop.document.address || 'نشانی هنوز ثبت نشده است.'}</p>{shop.document.neighborhood ? <small>{shop.document.neighborhood}</small> : null}{shop.document.address ? <Button variant="outline" onClick={() => void copyAddress()}><Copy size={16}/>کپی نشانی</Button> : null}{shop.document.address ? <a className="business-text-action" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(shop.document.address)} target="_blank" rel="noopener noreferrer">جست‌وجوی نشانی در نقشه<ChevronLeft size={16}/></a> : null}<div className="business-host"><UserRound size={20}/><div><span>ارائه‌دهنده</span><strong>{shop.document.owner_name || shop.document.name}</strong></div></div></section><section className="business-hours"><div className="business-section-heading"><h2>ساعت کاری معمول</h2><Clock size={20}/></div><dl>{weekdays.map(({ day, name }) => { const intervals = shop.document.week.find(item => item.day === day)?.intervals ?? []; return <div key={day} data-today={day===currentWeekday}><dt>{name}{day===currentWeekday ? ' · امروز' : ''}</dt><dd className={!intervals.length ? 'is-closed' : ''}>{intervals.length ? intervals.map(interval => <bdi key={interval.start}>{interval.start} – {interval.end}</bdi>) : 'تعطیل'}</dd></div>; })}</dl><p>برنامهٔ بعضی روزها ممکن است متفاوت باشد.</p><button className="business-text-action" onClick={() => changeTab('calendar')}>دیدن وقت‌های آزاد<ChevronLeft size={16}/></button></section></div> : null}
           </section></Activity>)}
         </div>

@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, useCallback, useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Camera, CircleUserRound, ExternalLink, Grid3X3, ImagePlus, MapPin, Pencil, Play, Plus, Share2, Store } from 'lucide-react';
 import type { MediaFeed, MediaItem } from '@/lib/api/contract';
 import { publicProfileURL } from '@/lib/public-site';
+import { notifiedReview } from '@/lib/notifications/in-app';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { LoadingPanel } from '@/components/ui/loading';
@@ -58,6 +60,12 @@ function PortfolioItem({ item, onEdit }: { item: MediaItem; onEdit: (event: Mous
   </button>;
 }
 
+function OpenNotifiedDiscussion({ open }: { open: (id: string) => void }) {
+  const review = notifiedReview(useSearchParams().get('review'));
+  useEffect(() => { if (review) open(review); }, [review, open]);
+  return null;
+}
+
 function Profile({ ctx }: { ctx: ProviderContext }) {
   const { api, workspace } = ctx;
   const { document, id, published, username, public_url } = workspace;
@@ -67,6 +75,8 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
   const [loading, setLoading] = useState(Boolean(id));
   const [tab, setTab] = useState<ContentKind>('post');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewFromNotice, setReviewFromNotice] = useState<string>();
+  const openReviewFromNotice = useCallback((review: string) => { setReviewFromNotice(review); setReviewOpen(true); }, []);
   const [editor, setEditor] = useState<ProfileEdit | null>(null);
   const [notice, setNotice] = useState('');
   const readVersion = useRef(0);
@@ -160,7 +170,15 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
 
       <div className="provider-profile-actions">
         <Button asChild variant="outline"><Link href="/provider/setup/"><Pencil size={16} aria-hidden="true"/>ویرایش صفحه</Link></Button>
-        <Dialog open={reviewOpen} onOpenChange={setReviewOpen}><DialogTrigger asChild><Button type="button" variant="outline">مدیریت نظرها</Button></DialogTrigger>{reviewOpen ? <ProviderReviews api={api}/> : null}</Dialog>
+        <Suspense fallback={null}><OpenNotifiedDiscussion open={openReviewFromNotice}/></Suspense>
+        <Dialog open={reviewOpen} onOpenChange={next => { setReviewOpen(next); if (!next) {
+          setReviewFromNotice(undefined);
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('review')) {
+            url.searchParams.delete('review');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+          }
+        } }}><DialogTrigger asChild><Button type="button" variant="outline">مدیریت نظرها</Button></DialogTrigger>{reviewOpen ? <ProviderReviews api={api} reviewFromNotice={reviewFromNotice}/> : null}</Dialog>
         {published ? <Button type="button" variant="outline" aria-expanded={sharing} aria-controls="provider-profile-share"
           aria-label="لینک رزرو و ابزار معرفی صفحه" onClick={() => setSharing(value => !value)}>
           <Share2 size={16} aria-hidden="true"/>اشتراک صفحه

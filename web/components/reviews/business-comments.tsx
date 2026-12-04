@@ -12,7 +12,7 @@ import { fa } from "./feed";
 import "./review-thread.css";
 import "./reviews.css";
 
-export function BusinessComments({ username }: { username: string }) {
+export function BusinessComments({ username, reviewFromNotice }: { username: string; reviewFromNotice?: string }) {
   const { session, profile, status, suspended, error } = useSession("customer");
   const [login, setLogin] = useState(false);
   useEffect(() => { void session.ensure(); }, [session]);
@@ -24,17 +24,17 @@ export function BusinessComments({ username }: { username: string }) {
     {login && !signed && status === "anonymous" && !suspended
       ? <CustomerAuth allowUnnamed onReady={() => void session.ensure(true)}/> : null}
     <CommentList key={signed ? profile?.id : "public"} username={username} api={session.api} signed={signed}
-      beginOpen={login && signed} askLogin={!signed && !login ? () => setLogin(true) : undefined}/>
+      reviewFromNotice={reviewFromNotice} beginOpen={login && signed} askLogin={!signed && !login ? () => setLogin(true) : undefined}/>
   </section>;
 }
 
-export function ProviderComments({ api }: { api: SessionAPI }) {
-  return <CommentList api={api} signed provider/>;
+export function ProviderComments({ api, reviewFromNotice }: { api: SessionAPI; reviewFromNotice?: string }) {
+  return <CommentList api={api} signed provider reviewFromNotice={reviewFromNotice}/>;
 }
 
 type Task = { mode:"edit" | "delete" | "hide"; item:BusinessComment };
-function CommentList({ username, api, signed, provider=false, beginOpen=false, askLogin }:{
-  username?:string; api:SessionAPI; signed:boolean; provider?:boolean; beginOpen?:boolean; askLogin?:()=>void;
+function CommentList({ username, api, signed, provider=false, beginOpen=false, askLogin, reviewFromNotice }:{
+  username?:string; api:SessionAPI; signed:boolean; provider?:boolean; beginOpen?:boolean; askLogin?:()=>void; reviewFromNotice?:string;
 }) {
   const [http] = useState(createClient);
   const [open, setOpen] = useState(beginOpen);
@@ -82,6 +82,9 @@ function CommentList({ username, api, signed, provider=false, beginOpen=false, a
   }
 
   return <div className="thread-content">
+    {reviewFromNotice ? <ReviewThread key={reviewFromNotice}
+      review={{ id: reviewFromNotice, state: 'active', comment: '' }} username={username}
+      providerApi={provider ? api : undefined} fromNotice/> : null}
     {!provider && !open ? signed
       ? <Button type="button" onClick={()=>begin(null)}>ثبت کامنت</Button>
       : askLogin ? <Button type="button" onClick={askLogin}>ثبت کامنت</Button> : null

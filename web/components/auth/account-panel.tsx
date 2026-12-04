@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic';
 import { SessionLoading } from '@/components/ui/loading';
 const ProviderGate = dynamic(() => import('@/components/provider/shell').then(m => m.ProviderGate), { ssr: false, loading: () => <SessionLoading/> });
 const CustomerAuth = dynamic(() => import('@/components/booking/customer-auth').then(m => m.CustomerAuth), { ssr: false, loading: () => <Skeleton variant="form" label="در حال آماده‌سازی ورود…"/> });
+const CustomerInbox = dynamic(() => import('@/components/provider/notification-center').then(m => m.NotificationCenter), { ssr: false });
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { CustomerShell } from '@/components/customer-shell';
 import { Button } from '@/components/ui/button';
@@ -107,5 +108,6 @@ export default function Account({realm}:{realm:Realm}) {
   {isProvider&&profile&&status==='authenticated'&&!loading?<div className="provider-account-session"><Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button></div>:null}
  </div>;
 
- return realm==='provider'?<ProviderGate title="حساب و تنظیمات" active="/provider/account/">{()=>content}</ProviderGate>:<CustomerShell title="حساب من">{content}</CustomerShell>;
+ return realm==='provider'?<ProviderGate title="حساب و تنظیمات" active="/provider/account/">{()=>content}</ProviderGate>:<CustomerShell title="حساب من" headerActions={profile && status === 'authenticated' && !suspended ?
+   <CustomerInbox key={profile.id} realm="customer" api={session.api}/> : null}>{content}</CustomerShell>;
 }

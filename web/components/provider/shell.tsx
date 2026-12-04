@@ -9,7 +9,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { SessionLoading } from '@/components/ui/loading';
 import { useSession, type SessionAPI } from '@/components/auth/session-provider';
 import { today } from '@/lib/format';
-import { ProviderLive, useProviderLive } from './live';
 import { useScrollPosition } from './use-scroll-position';
 import dynamic from 'next/dynamic';
 import './workspace.css';
@@ -45,8 +44,7 @@ function WorkspaceNavigation({ active }: { active: string }) {
   </aside>;
 }
 function ShellInbox({ api }: { api: SessionAPI }) {
-  const { revision } = useProviderLive();
-  return <NotificationCenter api={api} revision={revision}/>;
+  return <NotificationCenter api={api}/>;
 }
 function NavigationPending() {
   const { pending } = useLinkStatus();
@@ -73,7 +71,7 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
   if (!profile) return <SessionLoading />;
   const pageHeading = active !== '/' && !calendar && !ownHeading;
   const onProfile = active === '/provider/profile/';
-  return <ProviderLive enabled={!suspended}><div className={"provider-shell provider-workspace" + (calendar ? " provider-shell-calendar" : "")}>
+  return <div className={"provider-shell provider-workspace" + (calendar ? " provider-shell-calendar" : "")}>
     <header className="provider-header">
       <div className="provider-header-identity" data-profile={onProfile || undefined}>
         <Link href="/" className="brand" aria-label="وقتی، دفتر کسب‌وکار"><img src="/logo.svg" width={34} height={34} alt=""/>{!onProfile ? <span>وقتی</span> : null}</Link>
@@ -94,6 +92,6 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
         {workspace ? <Activity key={profile.id} mode={suspended ? 'hidden' : 'visible'}><div ref={scroll} className="provider-content" key={active}>{children({ profile, workspace, setWorkspace: session.setWorkspace, api: session.api })}</div></Activity> : null}
       </main>
     </div>
-  </div></ProviderLive>;
+  </div>;
 }
 export { weekdays, money, today, dateLabel, timeLabel } from '@/lib/format';

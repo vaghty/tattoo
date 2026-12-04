@@ -3,6 +3,7 @@ import { ConnectionStatus } from '@/components/ui/connection-status';
 import PWA from "./pwa";
 import "./globals.css";
 import { SessionProvider } from '@/components/auth/session-provider';
+import { InAppNotificationMount } from '@/components/notifications/mount';
 import { ViewportObserver } from '@/components/ui/viewport';
 import "./experience.css";
 import { AppearanceRuntime } from '@/components/ui/appearance';
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
         <PWA />
         <script dangerouslySetInnerHTML={{__html:"setTimeout(function(){var n=document.getElementById('startup-recovery');if(n)n.hidden=false},12000)"}}/>
-        <SessionProvider><ConnectionStatus/>{children}</SessionProvider>
+        <SessionProvider><ConnectionStatus/>{children}<InAppNotificationMount/></SessionProvider>
         <AppearanceRuntime/>
         <ViewportObserver/>
       </body>

@@ -11,14 +11,14 @@ import type { BusinessComment, BusinessReviewReply, BusinessReviewThread } from 
 import { fa } from "./feed";
 import "./review-thread.css";
 
-type Props = { review: BusinessComment; username?: string; providerApi?: SessionAPI };
+type Props = { review: Pick<BusinessComment, "id" | "state" | "comment">; username?: string; providerApi?: SessionAPI; fromNotice?: boolean };
 
 export function ReviewThread(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(props.fromNotice));
   const lock = useRef(false);
   if (props.review.state !== "active") return null;
   return <Dialog open={open} onOpenChange={state => { if (state || !lock.current) setOpen(state); }}>
-    <DialogTrigger asChild><Button type="button" variant="outline">گفت‌وگو</Button></DialogTrigger>
+    <DialogTrigger asChild><Button type="button" variant="outline">{props.fromNotice ? "گفت‌وگوی این اعلان" : "گفت‌وگو"}</Button></DialogTrigger>
     {open ? <ThreadDialog {...props} guard={lock}/> : null}
   </Dialog>;
 }
@@ -104,7 +104,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
     if (ok) {setTask(null);setText("");setCommitted("تغییر گفت‌وگو ثبت شد.");latest();}
   }
   return <div className="thread-content">
-    <RequestState pending={pending} error={error} retry={closed ? undefined : () => setEpoch(i=>i+1)}/>
+    {closed ? <p role="status">این گفت‌وگو در دسترس نیست یا حذف شده است.</p> : <RequestState pending={pending} error={error} retry={() => setEpoch(i=>i+1)}/>}
     {page ? <>
       <p className="review-muted">{fa.format(page.count)} پاسخ فعال</p>
       <ol className="thread-items" aria-label="پاسخ‌های نظر">

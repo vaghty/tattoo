@@ -14,12 +14,16 @@ function appointment(id: string, name: string, start: string, end: string, statu
   };
 }
 
-async function setupCalendar(page: Page) {
+async function setupCalendar(page: Page, beforeRange?: (from: string, to: string) => boolean | void | Promise<boolean | void>) {
   await premiumFixture(page);
-  await page.route('**/v1/provider/calendar/range?*', route => {
+  await page.route('**/v1/provider/calendar/range?*', async route => {
     const url = new URL(route.request().url());
     const from = url.searchParams.get('from')!;
     const to = url.searchParams.get('to')!;
+    if (await beforeRange?.(from, to)) return route.fulfill({
+      status: 503,
+      json: { code: 'calendar.unavailable', message: 'خواندن روز ممکن نشد.', request_id: 'calendar-deep-link-fixture' },
+    });
     const days = [];
     for (let day = from; day <= to; day = addDays(day, 1)) {
       days.push({
@@ -83,4 +87,94 @@ test('calendar keeps an actionable retry when a day fails to load', async ({ pag
   await retry.getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
   await expect(page.getByRole('region', { name: 'برنامهٔ روز' })).toContainText('علی رضایی');
   await expect(retry).toHaveCount(0);
+});
+
+function blockInitialRange() {
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  return { wait, release };
+}
+
+async function gridEffects(page: Page) {
+  await expect(page.getByRole('region', { name: 'تقویم مدیریت نوبت‌ها' })).toBeVisible();
+  // Let the dynamically mounted grid subscribe while the first response is held.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
+test('mobile appointment deep link loads its day once and refreshes independently', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const held = blockInitialRange();
+  const exactReads: string[] = [];
+  await setupCalendar(page, async (from, to) => {
+    if (from !== date || to !== date) return;
+    exactReads.push(from);
+    await held.wait;
+  });
+  const appointmentWrites: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/v1/provider/appointments') && request.method() !== 'GET')
+      appointmentWrites.push(request.method());
+  });
+  try {
+    await page.goto('/provider/calendar/?date=' + date + '&appointment=apt_cancelled', { waitUntil: 'domcontentloaded' });
+    await gridEffects(page);
+  } finally { held.release(); }
+  const dialog = page.getByRole('dialog', { name: 'جزئیات نوبت' });
+  await expect(dialog).toContainText('این نام لغو شده');
+  await expect(dialog).toContainText('لغو شده؛ زمان نوبت آزاد است');
+  await expect(page.locator('.schedule-column[data-date="' + date + '"]')).toBeVisible();
+  expect(exactReads.length).toBe(1);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'به‌روزرسانی تقویم' }).click();
+  await expect.poll(() => exactReads.length).toBe(2);
+  await expect(page.getByRole('button', { name: 'به‌روزرسانی تقویم' })).toBeEnabled();
+  await expect(page.locator('.schedule-column')).not.toContainText('این نام لغو شده');
+  await expect(dialog).toHaveCount(0);
+  expect(appointmentWrites).toEqual([]);
+});
+
+test('moving to a different day dismisses an unresolved appointment deep link', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const held = blockInitialRange();
+  await setupCalendar(page, async (from, to) => {
+    if (from === date && to === date) await held.wait;
+  });
+  try {
+    await page.goto('/provider/calendar/?date=' + date + '&appointment=apt_earliest', { waitUntil: 'domcontentloaded' });
+    await gridEffects(page);
+    const original = page.waitForResponse(res => {
+      const url = new URL(res.url());
+      return url.pathname === '/v1/provider/calendar/range' && url.searchParams.get('from') === date && url.searchParams.get('to') === date;
+    });
+    await page.getByRole('button', { name: 'بازهٔ بعدی' }).click();
+    await expect(page.locator('.schedule-column')).toHaveAttribute('data-date', addDays(date, 1));
+    held.release();
+    await (await original).finished();
+    await gridEffects(page);
+    await expect(page.getByRole('dialog', { name: 'جزئیات نوبت' })).toHaveCount(0);
+    await expect(page.locator('.schedule-column')).toHaveAttribute('data-date', addDays(date, 1));
+  } finally { held.release(); }
+});
+
+test('a failed shared appointment day read keeps one actionable grid retry', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const held = blockInitialRange();
+  let reads = 0;
+  await setupCalendar(page, async (from, to) => {
+    if (from !== date || to !== date) return;
+    const first = ++reads === 1;
+    await held.wait;
+    return first;
+  });
+  try {
+    await page.goto('/provider/calendar/?date=' + date + '&appointment=apt_earliest', { waitUntil: 'domcontentloaded' });
+    await gridEffects(page);
+  } finally { held.release(); }
+  const alerts = page.getByRole('alert').filter({ hasText: 'خواندن روز ممکن نشد.' });
+  await expect(alerts).toHaveCount(1);
+  expect(reads).toBe(1);
+  await alerts.getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
+  await expect(page.locator('.schedule-column')).toContainText('علی رضایی');
+  await expect(alerts).toHaveCount(0);
+  expect(reads).toBe(2);
 });

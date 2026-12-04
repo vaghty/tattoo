@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { resolve, extname } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import type { Workspace } from '../lib/api/contract';
+import { dateLabel } from '../lib/format';
 
 test.beforeEach(async ({ page }) => {
   if (process.env.PLAYWRIGHT_EXPORT !== '1') return;
@@ -64,6 +65,7 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await page.getByRole('button', { name: 'شروع شنبه بازه 1', exact: true }).click();
   await page.getByRole('radio', { name: 'ساعت 10', exact: true }).click();
   await page.getByRole('radio', { name: 'دقیقه 00', exact: true }).click();
+  await expect(page.getByRole('button',{name:'شروع شنبه بازه 1',exact:true})).toContainText('10:00');
   await page.screenshot({ path: info.outputPath('hours-mobile.png'), fullPage: true });
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 390);
   await page.getByRole('button', { name: 'ادامه' }).click();
@@ -90,12 +92,14 @@ for (const timezoneId of ['Pacific/Honolulu', 'Pacific/Kiritimati']) {
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto('/provider/hours/');
       await page.getByRole('button', { name: 'تاریخ استثنا', exact: true }).click();
-      await expect(page.locator('.rdp-root')).toBeVisible();
-      await expect(page.locator('.rdp-selected')).toHaveCount(0);
-      await page.locator('.rdp-years_dropdown').selectOption('1405');
-      await page.locator('.rdp-months_dropdown').selectOption('0');
+      const calendar = page.getByRole('dialog',{ name: 'تاریخ استثنا', exact: true });
+      const grid = calendar.getByRole('grid',{ name: 'روزهای تقویم شمسی' });
+      await expect(grid).toBeVisible();
+      await expect(grid.getByRole('gridcell',{ selected: true })).toHaveCount(0);
+      await calendar.getByRole('combobox',{name:'سال تقویم'}).selectOption('1405');
+      await calendar.getByRole('combobox',{name:'ماه تقویم'}).selectOption({label:'فروردین'});
       await page.screenshot({ path: info.outputPath('persian-calendar-320.png') });
-      await page.locator('.rdp-day_button').filter({ hasText: /^۱$/ }).click();
+      await grid.getByRole('button',{name:dateLabel('2026-03-21'),exact:true}).click();
       await page.getByRole('button', { name: 'افزودن این روز', exact: true }).click();
       await expect(page.locator('.exceptions-list')).toContainText('فروردین');
       await expect.poll(()=>f.writes.length).toBeGreaterThan(0);
@@ -165,7 +169,7 @@ test('desktop schedule and calendar keyboard dismissal keep focus and fit the vi
   await page.goto('/provider/hours/');
   const trigger = page.getByRole('button', { name: 'تاریخ استثنا', exact: true });
   await trigger.click();
-  await expect(page.locator('.rdp-root')).toBeVisible();
+  await expect(page.getByRole('grid',{name:'روزهای تقویم شمسی'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.date-popover')).toHaveCount(0);
   await expect(trigger).toBeFocused();

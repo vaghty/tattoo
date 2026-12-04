@@ -29,21 +29,24 @@ for (const width of [320, 390, 1280]) {
   });
 }
 
-test("production worker caches only generic offline document", async ({ page, context }) => {
-  await page.goto("/landing/");
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.reload();
-  await page.waitForLoadState("networkidle");
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await page.evaluate(async () => { await fetch("/v1/ready", { cache: "no-store" }); });
-  const cached = await page.evaluate(async () => {
-    const names = await caches.keys();
-    const entries = await Promise.all(names.map(async name => (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)));
-    return entries.flat();
+test.describe("production service worker", () => {
+  test.use({ serviceWorkers: "allow" });
+  test("production worker caches only generic offline document", async ({ page, context }) => {
+    await page.goto("/landing/");
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await page.evaluate(async () => { await fetch("/v1/ready", { cache: "no-store" }); });
+    const cached = await page.evaluate(async () => {
+      const names = await caches.keys();
+      const entries = await Promise.all(names.map(async name => (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)));
+      return entries.flat();
+    });
+    expect(cached).toEqual(["/offline.html"]);
+    await context.setOffline(true);
+    await page.goto("/booking/?id=unavailable");
+    await expect(page.locator("body")).toContainText("اتصال");
+    await context.setOffline(false);
   });
-  expect(cached).toEqual(["/offline.html"]);
-  await context.setOffline(true);
-  await page.goto("/booking/?id=unavailable");
-  await expect(page.locator("body")).toContainText("اتصال");
-  await context.setOffline(false);
 });

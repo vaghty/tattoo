@@ -13,7 +13,7 @@ COPY scripts/contracts.mjs /scripts/contracts.mjs
 COPY api/openapi.json /api/openapi.json
 RUN yarn test && yarn build && yarn verify
 
-FROM ${REGISTRY_PREFIX}golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade AS api
+FROM ${REGISTRY_PREFIX}golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a AS api
 WORKDIR /api
 ARG GOPROXY=https://proxy.golang.org
 ENV GOPROXY=$GOPROXY

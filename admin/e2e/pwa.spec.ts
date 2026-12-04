@@ -5,10 +5,17 @@ import { resolve, extname } from "node:path";
 test.use({ serviceWorkers: "allow" });
 test("admin PWA installs its public shell and keeps private responses out of offline storage", async ({
   page,
-  context,
 }) => {
   const headers = JSON.parse(await readFile(".build/headers.json", "utf8"));
+  let originUnavailable = false;
   const server = createServer(async (req, res) => {
+    // Drop connections at the origin instead of asking the browser automation
+    // backend to intercept all traffic. The active service worker still owns
+    // the navigation in Chromium, Firefox and WebKit.
+    if (originUnavailable) {
+      res.destroy();
+      return;
+    }
     if (req.url?.startsWith("/v1/")) {
       res.writeHead(401, {
         "Content-Type": "application/json",
@@ -113,17 +120,17 @@ test("admin PWA installs its public shell and keeps private responses out of off
     await expect(
       page.getByRole("button", { name: "نصب مدیریت وقتی", exact: true }),
     ).toBeVisible();
-    await context.setOffline(true);
+    originUnavailable = true;
     await page.goto(origin + "/manage/");
     await expect(
       page.getByRole("heading", { name: "برای ادامه به اینترنت وصل شوید" }),
     ).toBeVisible();
     await expect(page.getByText("private-test-only")).toHaveCount(0);
-    await context.setOffline(false);
+    originUnavailable = false;
     await page.getByRole("link", { name: "بررسی دوبارهٔ اتصال" }).click();
     await expect(page.getByLabel("نام کاربری", { exact: true })).toBeVisible();
   } finally {
-    await context.setOffline(false);
+    originUnavailable = false;
     server.closeAllConnections();
     await new Promise<void>((r, e) =>
       server.close((err) => (err ? e(err) : r())),

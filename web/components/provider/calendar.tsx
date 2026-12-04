@@ -6,7 +6,7 @@ import { parseClock, timeDigits } from '@/lib/time-clock';
 import { useLeaveGuard } from './use-leave-guard';
 import { LoadingPanel } from "@/components/ui/loading";
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Plus, Clock3, History, Settings2 } from 'lucide-react';
@@ -39,9 +39,56 @@ function appointmentEnd(start: string, duration: number) {
  return duration >= 5 && duration <= 480 && duration % 5 === 0 && end <= 1439 ? clock(end) : '';
 }
 
+type RangeReader = (from: string, to: string, signal: AbortSignal) => Promise<CalendarRange>;
+
+// An appointment URL and the initial day grid can need the exact same read.
+// Share only that in-flight read. Refreshes always start a fresh read, and a
+// canceled editor or grid never affects its sibling's result.
+function linkedDayRead(date: string, load: RangeReader) {
+ let pending: { controller: AbortController; result: Promise<CalendarRange> } | null = null;
+ let started = false, firstGrid = true, shared = false;
+ function read() {
+  if (pending) return pending.result;
+  started = true;
+  const controller = new AbortController();
+  const result = load(date, date, controller.signal).finally(() => {
+   if (pending?.controller === controller) pending = null;
+  });
+  pending = { controller, result };
+  return result;
+ }
+ return {
+  read,
+  initialGrid(from: string, to: string) {
+   if (!firstGrid) return null;
+   firstGrid = false;
+   if (from !== date || to !== date || (started && !pending)) return null;
+   shared = true;
+   return read();
+  },
+  isShared: () => shared,
+  reset() { pending?.controller.abort(); pending = null; started = false; firstGrid = true; shared = false; },
+ };
+}
+
 type Editor = 'select' | 'book' | 'close' | 'open' | 'detail' | 'move' | 'cancel' | 'progress';
 export function Calendar({ ctx }: { ctx: ProviderContext }) {
- const [date, setDate] = useState(today), [revision, setRevision] = useState(0), [editor, setEditor] = useState<Editor | null>(null);
+ const query = useSearchParams().toString();
+ const target = useMemo(() => {
+  const params = new URLSearchParams(query), d = params.get('date');
+  const start = params.get('start') ?? '';
+  return { date: d && isDateKey(d) ? d : today(), appointment: params.get('appointment'), request: params.get('request'),
+   booking: params.get('book') === '1', start: /^([01]\d|2[0-3]):[0-5]\d$/.test(start) ? start : '', client: params.get('client') };
+ }, [query]);
+ const [dateChoice, setDateChoice] = useState<{ target: typeof target; date: string } | null>(null);
+ const date = dateChoice?.target === target ? dateChoice.date : target.date;
+ const [revision, setRevision] = useState(0), [editor, setEditor] = useState<Editor | null>(null);
+ const pendingLink = useRef<AbortController | null>(null);
+ const disregardLink = () => { pendingLink.current?.abort(); pendingLink.current = null; };
+ function chooseDate(next: string) {
+  if (next === date) return;
+  disregardLink(); setDateChoice({ target, date: next });
+ }
  const [selectedState, setSelectedState] = useState<'free' | 'closed'>('free');
  const [selection, setSelection] = useState<Selection>({ date: today(), start: '', end: '' });
  const [appointment, setAppointment] = useState<Appointment | null>(null), [service, setService] = useState('');
@@ -57,15 +104,16 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
  const dragCommand = useCommand(ctx.api);
  const [pendingMove, setPendingMove] = useState<{ appointment: Appointment; destination: Selection } | null>(null);
  const live = useCalendarLive(() => setRevision(n => n + 1));
- const cmd = useCommand(ctx.api), query = useSearchParams().toString();
+ const cmd = useCommand(ctx.api);
  const active = ctx.workspace.document.services.filter(s => !s.archived);
  const ready = Boolean(ctx.workspace.id && active.length && ctx.workspace.document.week.some(d => d.intervals.length));
  const load = useCallback((from: string, to: string, signal: AbortSignal) => ctx.api.call<CalendarRange>(`/v1/provider/calendar/range?from=${from}&to=${to}`, { signal, fresh: true }), [ctx.api]);
+ const linkedDay = useMemo(() => target.appointment && !target.request ? linkedDayRead(target.date, load) : null, [target, load]);
  // Cancellation history resolves notice links but must not cover a free slot.
  const loadSchedule = useCallback(async (from: string, to: string, signal: AbortSignal) => {
-  const range = await load(from, to, signal);
+  const range = await (linkedDay?.initialGrid(from, to) ?? load(from, to, signal));
   return { ...range, days: range.days.map(day => ({ ...day, appointments: day.appointments?.filter(a => a.status !== 'cancelled') })) };
- }, [load]);
+ }, [load, linkedDay]);
  async function reschedule(appointment: Appointment, destination: Selection) {
   setPendingMove({ appointment, destination }); setSaved('');
   const ok = await dragCommand.run(`/v1/provider/appointments/${appointment.id}/time`, { method: 'PATCH', version: appointment.version, body: { date: destination.date, start: destination.start } });
@@ -73,22 +121,35 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
   return ok;
  }
  function begin(s: Selection, mode: Editor = 'select', state: 'free' | 'closed' = 'free') {
-  rememberOpener(); cmd.clear(); setError(null); setSaved(''); setSelectedState(state); setSelection(s.start && !s.end ? { ...s, end: appointmentEnd(s.start, active[0]?.duration_minutes??30) } : s); setService(active[0]?.id ?? ''); setClientID(''); setEdited(false); setNewClient(false); setName(''); setPhone(''); setInvalidField(null); setEditor(mode);
+  disregardLink(); rememberOpener(); cmd.clear(); setError(null); setSaved(''); setSelectedState(state); setSelection(s.start && !s.end ? { ...s, end: appointmentEnd(s.start, active[0]?.duration_minutes??30) } : s); setService(active[0]?.id ?? ''); setClientID(''); setEdited(false); setNewClient(false); setName(''); setPhone(''); setInvalidField(null); setEditor(mode);
  }
  useEffect(() => {
-  const controller = new AbortController();
-  const q = new URLSearchParams(query), requested = q.get('date');
-  const d = requested && isDateKey(requested) ? requested : today(); setDate(d);
-  if (q.get('book') === '1') { const start = q.get('start') ?? ''; begin({ date: d, start: /^([01]\d|2[0-3]):[0-5]\d$/.test(start) ? start : '', end: '' }, 'book'); if(q.get('client'))setClientID(q.get('client')!); }
-  const id = q.get('appointment');
-  if (id) {
-   setAppointment(null); setEditor(null); setError(null); setSaved('');
-   void load(d, d, controller.signal).then(r => { if (controller.signal.aborted) return; const a = r.days[0]?.appointments?.find(a => a.id === id); if (a) { setAppointment(a); setSelection({ date: d, start: '', end: '' }); setEditor('detail'); } else setSaved('این نوبت در این روز پیدا نشد؛ ممکن است زمانش تغییر کرده باشد.'); }).catch(e => { if (!controller.signal.aborted) setError(e); });
+  if (target.request) return;
+  if (target.booking) {
+   begin({ date: target.date, start: target.start, end: '' }, 'book');
+   if (target.client) setClientID(target.client);
   }
-  return () => controller.abort();
- }, [query, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!linkedDay || !target.appointment) return;
+  const controller = new AbortController();
+  pendingLink.current = controller;
+  setAppointment(null); setEditor(null); setError(null); setSaved('');
+  void linkedDay.read().then(range => {
+   if (controller.signal.aborted) return;
+   const found = range.days.find(day => day.date === target.date)?.appointments?.find(a => a.id === target.appointment);
+   if (found) { setAppointment(found); setSelection({ date: target.date, start: '', end: '' }); setEditor('detail'); }
+   else setSaved('این نوبت در این روز پیدا نشد؛ ممکن است زمانش تغییر کرده باشد.');
+  }).catch(reason => {
+   // The range's own retry handles a shared read failure; show just one error.
+   if (!controller.signal.aborted && !linkedDay.isShared()) setError(reason);
+  });
+  return () => {
+   controller.abort();
+   if (pendingLink.current === controller) pendingLink.current = null;
+   linkedDay.reset();
+  };
+ }, [target, linkedDay]); // eslint-disable-line react-hooks/exhaustive-deps
  async function done(message: string, workspaceChanged = false) {
-  setEditor(null); setEdited(false); setSaved(message); setRevision(n => n + 1); setDate(selection.date);
+  setEditor(null); setEdited(false); setSaved(message); setRevision(n => n + 1); chooseDate(selection.date);
   if (workspaceChanged) try { ctx.setWorkspace(await ctx.api.call<Workspace>('/v1/provider/workspace', { fresh: true })); } catch (e) { if (e instanceof Error) setError(e); }
  }
  function invalid(message: string, selector: string, field: 'name' | 'phone' | null = null) {
@@ -139,7 +200,7 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
 
  useLeaveGuard(frozen||edited);
  const titles: Record<Editor, string> = { select: 'زمان انتخاب‌شده', book: 'نوبت دستی تازه', close: 'بستن زمان برای رزرو', open: 'بازکردن زمان برای رزرو', detail: 'جزئیات نوبت', move: 'جابجایی نوبت', cancel: 'لغو نوبت', progress: appointment?.status === 'confirmed' ? 'شروع خدمت' : 'پایان خدمت و ثبت دریافت' };
- const requestID = new URLSearchParams(query).get('request');
+ const requestID = target.request;
  if (requestID) return <BookingRequests key={requestID} id={requestID} api={ctx.api}/>;
  return <div className="calendar-workspace">
   <div className="calendar-workspace-heading">
@@ -156,7 +217,7 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
   <RequestState error={dragCommand.error}/>
   {dragCommand.unknown && pendingMove ? <Button disabled={dragCommand.busy} onClick={async () => { if (await reschedule(pendingMove.appointment, pendingMove.destination)) setRevision(n => n + 1); }}>بررسی نتیجهٔ جابجایی</Button> : null}
   {dragCommand.error && !dragCommand.unknown ? <Button variant="outline" onClick={() => { dragCommand.clear(); setPendingMove(null); setRevision(n => n + 1); }}>خواندن تقویم تازه</Button> : null}
-  {ctx.workspace.id ? <Schedule date={date} onDateChange={setDate} load={loadSchedule} revision={revision} management disabled={dragCommand.busy || dragCommand.unknown || cmd.busy || cmd.unknown} onReschedule={reschedule} onSelect={(s, state) => begin(s, 'select', state)} onAppointment={(a, d) => { rememberOpener(); cmd.clear(); setError(null); setAppointment(a); setCollected('0'); setEdited(false); setSelection({ date: d, start: '', end: '' }); setEditor('detail'); }}/>:null}
+  {ctx.workspace.id ? <Schedule date={date} onDateChange={chooseDate} load={loadSchedule} revision={revision} management disabled={dragCommand.busy || dragCommand.unknown || cmd.busy || cmd.unknown} onReschedule={reschedule} onSelect={(s, state) => begin(s, 'select', state)} onAppointment={(a, d) => { disregardLink(); rememberOpener(); cmd.clear(); setError(null); setAppointment(a); setCollected('0'); setEdited(false); setSelection({ date: d, start: '', end: '' }); setEditor('detail'); }}/>:null}
   <Dialog open={editor !== null} onOpenChange={open => { if (!open && !frozen && (!edited||window.confirm('تغییرات نوبت ذخیره نشده است. پنجره بسته شود؟'))) {setEditor(null);setEdited(false);} }}><DialogContent className="workspace-dialog" onCloseAutoFocus={event => {
    event.preventDefault();
    const target = opener.current;

@@ -108,6 +108,19 @@ test('real browser and PostgreSQL: request leaves slot open, business proposes, 
     expect(appointment.quote.due_now_rial).toBe('0');
     expect(await available(), 'Confirmed appointment must own the slot').toBe(false);
     expect(await customer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    const votePath = `/v1/customer/bookings/${done.booking_id}/rating`;
+    const initialVote = await json(await customer.request.get(votePath));
+    expect(initialVote).toMatchObject({ rating: null, version: 1, eligible: true });
+    expect((await owner.request.get(votePath)).status()).toBe(401);
+    await customer.getByRole('link', { name: 'مشاهدهٔ رسید نوبت', exact: true }).click();
+    await customer.getByRole('button', { name: 'امتیاز همین نوبت', exact: true }).click();
+    const rating = customer.getByRole('dialog', { name: 'امتیاز همین نوبت', exact: true });
+    await rating.getByRole('radio', { name: '۳ ستاره', exact: true }).check();
+    await rating.getByRole('button', { name: 'ثبت امتیاز نوبت', exact: true }).click();
+    await expect(rating).toBeHidden();
+    expect(await json(await customer.request.get(votePath))).toMatchObject({rating:{stars:3,version:2},eligible:true});
+    expect(await json(await customer.request.get(`/v1/public/businesses/${encodeURIComponent(workspace.username)}/reviews`))).toMatchObject({count:0,average:0});
   } finally {
     await customerContext.close();
     await providerContext.close();

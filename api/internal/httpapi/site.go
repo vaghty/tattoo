@@ -153,6 +153,16 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 			}
 			return branded // handler pins discovery to this site
 		}
+		if strings.HasPrefix(p, "/v1/customer/businesses/") {
+			parts := strings.Split(strings.TrimPrefix(p, "/v1/customer/businesses/"), "/")
+			if len(parts) >= 2 && len(parts) <= 5 && parts[1] == "comments" {
+				if !branded {
+					siteMissing(w, r)
+					return false
+				}
+				return a.siteUsername(w, r, site, parts[0])
+			}
+		}
 		if strings.HasPrefix(p, "/v1/customer/businesses/") && (strings.HasSuffix(p, "/quote") || strings.HasSuffix(p, "/review")) {
 			if !branded {
 				siteMissing(w, r)

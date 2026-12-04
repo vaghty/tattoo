@@ -63,7 +63,7 @@ async function addFixtureBlockedPhrase(browser: Browser, phrase: string) {
   }
 }
 
-test('real browser and PostgreSQL: customer with no booking can rate, owner hides only text, author withdraws', async ({ browser }) => {
+test('real browser and PostgreSQL: two independent comments without stars, owner text moderation leaves rating intact', async ({ browser }) => {
   const options = { baseURL: origin, viewport: { width: 390, height: 844 }, locale: 'fa-IR', serviceWorkers: 'block' as const };
   const ownerContext = await browser.newContext(options);
   const customerContext = await browser.newContext(options);
@@ -92,69 +92,81 @@ test('real browser and PostgreSQL: customer with no booking can rate, owner hide
     const username = encodeURIComponent(workspace.username);
     const reviewPath = `/v1/customer/businesses/${username}/review`;
     const listPath = `/v1/public/businesses/${username}/reviews`;
+    const commentPath = `/v1/customer/businesses/${username}/comments`;
+    const publicComments = `/v1/public/businesses/${username}/comments`;
     const summary = async () => data(await guest.request.get(listPath));
+    const comments = async () => data(await guest.request.get(publicComments));
     const ownReview = async () => data(await customer.request.get(reviewPath));
     const initial = await ownReview();
     expect(initial.review).toBeNull();
     expect((await summary()).count).toBe(0);
-    expect((await guest.request.put(reviewPath, { headers: mutation('no-session', 1), data: { rating: 5, comment } })).status()).toBe(401);
+    expect((await guest.request.put(reviewPath, { headers: mutation('no-session', 1), data: { rating: 5 } })).status()).toBe(401);
 
     if (runAdmin) {
       expect((await guest.request.get('/v1/admin/reviews/blocklist')).status()).toBe(403);
-      // Arabic Kaf/Yeh rather than the Persian letters entered by the admin.
-      const blocked = await customer.request.put(reviewPath, {
-        headers: mutation(customerCsrf, initial.version), data: { rating: 4, comment: 'كيف آزمايشي' },
+      const blocked = await customer.request.post(commentPath, {
+        headers: mutation(customerCsrf), data: { comment: 'كيف آزمايشي' },
       });
       expect(blocked.status()).toBe(400);
       expect((await blocked.json()).code).toBe('reviews.comment_blocked');
-      expect((await ownReview()).review).toBeNull();
     }
 
     await customer.goto('/business/@' + username);
     await customer.getByRole('tab', { name: 'نظرها', exact: true }).click();
-    const start = customer.getByRole('button', { name: 'ثبت نظر', exact: true });
-    const text = customer.getByRole('textbox', { name: 'متن نظر (اختیاری)', exact: true });
-    await expect(start.or(text)).toBeVisible();
-    if (await start.isVisible()) await start.click();
+    await customer.getByRole('button', { name: 'ثبت کامنت', exact: true }).click();
+    await customer.getByRole('textbox', { name: 'متن کامنت', exact: true }).fill(comment);
+    const submitted = customer.waitForResponse(r => r.url().endsWith('/comments') && r.request().method() === 'POST');
+    await customer.getByRole('button', { name: 'ارسال کامنت', exact: true }).click();
+    expect((await submitted).ok()).toBe(true);
+    const second = 'این کامنت دوم همین حساب است';
+    await data(await customer.request.post(commentPath, { headers: mutation(customerCsrf), data: { comment: second } }));
+    const saved = await comments();
+    expect(saved.count).toBe(2);
+    expect(saved.items.some((x: {comment:string}) => x.comment === comment)).toBe(true);
+    expect(saved.items.some((x: {comment:string}) => x.comment === second)).toBe(true);
+    expect((await summary()).count).toBe(0);
+
+    const editable = (await data(await customer.request.get(commentPath))).items.find((x: {comment:string}) => x.comment === comment);
+    if (runAdmin) {
+      const blockedEdit = await customer.request.patch(commentPath + '/' + editable.id, {
+        headers: mutation(customerCsrf, editable.version), data: { comment: 'كيف آزمايشي' },
+      });
+      expect(blockedEdit.status()).toBe(400);
+      expect((await blockedEdit.json()).code).toBe('reviews.comment_blocked');
+    }
+
+    await customer.getByRole('button', { name: 'امتیاز کلی بده', exact: true }).click();
     const fourStars = customer.getByRole('radio', { name: '۴ ستاره', exact: true });
     await fourStars.focus();
     await fourStars.press('Space');
     await expect(fourStars).toBeChecked();
-    await text.fill(comment);
-    const submitted = customer.waitForResponse(r => r.url().endsWith('/review') && r.request().method() === 'PUT');
+    const rated = customer.waitForResponse(r => r.url().endsWith('/review') && r.request().method() === 'PUT');
     await customer.getByRole('button', { name: 'ثبت امتیاز', exact: true }).click();
-    expect((await submitted).ok()).toBe(true);
-    const sent = await ownReview();
-    expect(sent.review).toMatchObject({ rating: 4, comment, verified_booking: false });
-    expect(await summary()).toMatchObject({ count: 1, average: 4, items: [{ rating: 4, comment, verified_booking: false }] });
+    expect((await rated).ok()).toBe(true);
+    const stars = await ownReview();
+    expect(stars.review).toMatchObject({ rating: 4, verified_booking: false });
+    expect(await summary()).toMatchObject({ count: 1, average: 4 });
+    expect((await comments()).count).toBe(2);
+
     await guest.goto('/business/@' + username);
     await guest.getByRole('tab', { name: 'نظرها', exact: true }).click();
     await expect(guest.getByText(comment, { exact: true })).toBeVisible();
     expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-    if (runAdmin) {
-      const blockedEdit = await customer.request.put(reviewPath, {
-        headers: mutation(customerCsrf, sent.version), data: { rating: 2, comment: 'كيف آزمايشي' },
-      });
-      expect(blockedEdit.status()).toBe(400);
-      expect((await blockedEdit.json()).code).toBe('reviews.comment_blocked');
-      expect((await summary()).average).toBe(4);
-    }
-
-    await owner.goto('/provider/profile/');
-    await owner.getByRole('button', { name: 'مدیریت نظرها', exact: true }).click();
-    await owner.getByRole('button', { name: 'پنهان‌کردن متن', exact: true }).click();
-    await owner.getByRole('textbox', { name: 'دلیل پنهان‌کردن متن', exact: true }).fill('حذف متن در آزمون مدیریت');
-    const moderated = owner.waitForResponse(r => r.url().endsWith('/hide') && r.request().method() === 'POST');
-    await owner.getByRole('button', { name: 'تأیید پنهان‌کردن', exact: true }).click();
-    expect((await moderated).ok()).toBe(true);
-    const hidden = await summary();
-    expect(hidden).toMatchObject({ count: 1, average: 4, items: [{ rating: 4, comment_hidden: true }] });
-    expect(JSON.stringify(hidden)).not.toContain(comment);
+    const moderation = `/v1/provider/comments/${editable.id}/hide`;
+    const items = (await data(await owner.request.get('/v1/provider/comments'))).items;
+    const ownerVersion = items.find((x:{id:string}) => x.id === editable.id).version;
+    await data(await owner.request.post(moderation, {
+      headers: mutation(ownerCsrf, ownerVersion), data: { reason: 'حذف متن در آزمون مدیریت' },
+    }));
+    expect(await summary()).toMatchObject({ count: 1, average: 4 });
+    expect(JSON.stringify(await comments())).not.toContain(comment);
+    expect(JSON.stringify(await comments())).toContain(second);
 
     const latest = await ownReview();
     expect((await customer.request.delete(reviewPath, { headers: mutation(customerCsrf, latest.version) })).ok()).toBe(true);
     expect(await summary()).toMatchObject({ count: 0, average: 0, items: [] });
+    expect(JSON.stringify(await comments())).toContain(second);
   } finally {
     await guestContext.close();
     await customerContext.close();

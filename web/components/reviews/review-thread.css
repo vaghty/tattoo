@@ -1,0 +1,7 @@
+.thread-content,.thread-items,.thread-composer { display:grid; gap:.68rem; min-width:0 }
+.thread-root { border-inline-start:3px solid var(--primary); padding:.5rem .7rem; background:var(--muted); border-radius:.4rem }
+.thread-items { margin:0; padding:0; list-style:none }
+.thread-item { display:grid; gap:.35rem; padding:.7rem; border:1px solid var(--border); border-radius:.7rem; min-width:0 }
+.thread-actions { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center }
+.thread-mention { color:var(--muted-foreground); overflow-wrap:anywhere }
+.thread-composer { border-block-start:1px solid var(--border); padding-block-start:.7rem }

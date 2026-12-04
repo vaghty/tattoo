@@ -74,9 +74,9 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	// Review writes and reads add five routes across the two user realms.
+	// Independently scoped comments, discussions and appointment rating operations supplement general ratings.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 129 || mutations != 71 {
+	if len(routes) != 145 || mutations != 83 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -107,8 +107,24 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 		{securityRoute{"GET", "/v1/customer/businesses/{username}/review", "customer"}, "getOwnBusinessReview"},
 		{securityRoute{"PUT", "/v1/customer/businesses/{username}/review", "customer"}, "saveOwnBusinessReview"},
 		{securityRoute{"DELETE", "/v1/customer/businesses/{username}/review", "customer"}, "withdrawOwnBusinessReview"},
-		{securityRoute{"GET", "/v1/provider/reviews", "provider"}, "listProviderBusinessReviews"},
-		{securityRoute{"POST", "/v1/provider/reviews/{id}/hide", "provider"}, "hideProviderReviewComment"},
+		{securityRoute{"GET", "/v1/customer/businesses/{username}/comments/{id}/replies", "customer"}, "listCustomerReviewReplies"},
+		{securityRoute{"POST", "/v1/customer/businesses/{username}/comments/{id}/replies", "customer"}, "createCustomerReviewReply"},
+		{securityRoute{"PATCH", "/v1/customer/businesses/{username}/comments/{id}/replies/{reply}", "customer"}, "editCustomerReviewReply"},
+		{securityRoute{"DELETE", "/v1/customer/businesses/{username}/comments/{id}/replies/{reply}", "customer"}, "deleteCustomerReviewReply"},
+		{securityRoute{"GET", "/v1/provider/comments/{id}/replies", "provider"}, "listProviderReviewReplies"},
+		{securityRoute{"POST", "/v1/provider/comments/{id}/replies", "provider"}, "createProviderReviewReply"},
+		{securityRoute{"PATCH", "/v1/provider/comments/{id}/replies/{reply}", "provider"}, "editProviderReviewReply"},
+		{securityRoute{"DELETE", "/v1/provider/comments/{id}/replies/{reply}", "provider"}, "deleteProviderReviewReply"},
+		{securityRoute{"POST", "/v1/provider/comments/{id}/replies/{reply}/hide", "provider"}, "hideProviderReviewReply"},
+		{securityRoute{"GET", "/v1/customer/businesses/{username}/comments", "customer"}, "listCustomerBusinessComments"},
+		{securityRoute{"POST", "/v1/customer/businesses/{username}/comments", "customer"}, "createCustomerBusinessComment"},
+		{securityRoute{"PATCH", "/v1/customer/businesses/{username}/comments/{id}", "customer"}, "editCustomerBusinessComment"},
+		{securityRoute{"DELETE", "/v1/customer/businesses/{username}/comments/{id}", "customer"}, "deleteCustomerBusinessComment"},
+		{securityRoute{"GET", "/v1/provider/comments", "provider"}, "listProviderBusinessComments"},
+		{securityRoute{"POST", "/v1/provider/comments/{id}/hide", "provider"}, "hideProviderBusinessComment"},
+		{securityRoute{"GET", "/v1/customer/bookings/{id}/rating", "customer"}, "getOwnBookingRating"},
+		{securityRoute{"PUT", "/v1/customer/bookings/{id}/rating", "customer"}, "saveOwnBookingRating"},
+		{securityRoute{"DELETE", "/v1/customer/bookings/{id}/rating", "customer"}, "deleteOwnBookingRating"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/details", "customer"}, "getCustomerPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/provider/bookings/{id}/details", "provider"}, "getProviderPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/calendar.ics", "customer"}, "downloadCustomerBookingCalendar"},

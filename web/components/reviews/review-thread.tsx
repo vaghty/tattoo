@@ -1,0 +1,152 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { RequestState } from "@/components/ui/request-state";
+import { Button } from "@/components/ui/button";
+import { useSession, type SessionAPI } from "@/components/auth/session-provider";
+import { CustomerAuth } from "@/components/booking/customer-auth";
+import { useCommand } from "@/components/provider/use-command";
+import { createClient, RequestError } from "@/lib/api/client";
+import type { BusinessComment, BusinessReviewReply, BusinessReviewThread } from "@/lib/api/contract";
+import { fa } from "./feed";
+import "./review-thread.css";
+
+type Props = { review: BusinessComment; username?: string; providerApi?: SessionAPI };
+
+export function ReviewThread(props: Props) {
+  const [open, setOpen] = useState(false);
+  const lock = useRef(false);
+  if (props.review.state !== "active") return null;
+  return <Dialog open={open} onOpenChange={state => { if (state || !lock.current) setOpen(state); }}>
+    <DialogTrigger asChild><Button type="button" variant="outline">گفت‌وگو</Button></DialogTrigger>
+    {open ? <ThreadDialog {...props} guard={lock}/> : null}
+  </Dialog>;
+}
+
+function ThreadDialog({ review, username, providerApi, guard }: Props & { guard: React.RefObject<boolean> }) {
+  const { session, profile, status, suspended, error } = useSession("customer");
+  const [login, setLogin] = useState(false);
+  useEffect(() => { if (!providerApi) void session.ensure(); }, [providerApi, session]);
+  const signed = Boolean(providerApi) || (status === "authenticated" && Boolean(profile) && !suspended);
+  return <DialogContent className="review-dialog thread-dialog"
+    onEscapeKeyDown={event => { if (guard.current) event.preventDefault(); }}
+    onPointerDownOutside={event => { if (guard.current) event.preventDefault(); }}>
+    <DialogTitle>گفت‌وگوی نظر</DialogTitle>
+    <DialogDescription>کسب‌وکار و مشتریان می‌توانند پاسخ بدهند. پاسخ‌ها امتیاز کسب‌وکار را تغییر نمی‌دهند.</DialogDescription>
+    {review.comment ? <blockquote className="thread-root review-comment" dir="auto">{review.comment}</blockquote> : null}
+    {!providerApi && error ? <RequestState error={error} retry={() => void session.ensure(true)}/> : null}
+    {!providerApi && login && !signed && status === "anonymous" && !suspended
+      ? <CustomerAuth allowUnnamed onReady={() => void session.ensure(true)}/> : null}
+    <ThreadContents key={providerApi ? "provider" : (signed ? profile?.id : "public")} review={review.id} username={username}
+      signed={signed} sessionApi={providerApi ?? session.api} provider={Boolean(providerApi)}
+      askLogin={!providerApi && !signed && !login ? () => setLogin(true) : undefined} guard={guard}/>
+  </DialogContent>;
+}
+
+const when = new Intl.DateTimeFormat("fa-IR", { dateStyle:"medium", timeZone:"Asia/Tehran" });
+function roleName(role: BusinessReviewReply["role"]) { return role === "provider" ? "کسب‌وکار" : "مشتری"; }
+type Task = { mode: "reply" | "edit" | "hide" | "delete"; item: BusinessReviewReply };
+function ThreadContents({ review, username, signed, sessionApi, provider, askLogin, guard }:{
+  review:string; username?:string; signed:boolean; sessionApi:SessionAPI; provider:boolean; askLogin?:()=>void;
+  guard:React.RefObject<boolean>;
+}) {
+  const [http] = useState(createClient);
+  const [committed, setCommitted] = useState("");
+  const [text, setText] = useState("");
+  const [task, setTask] = useState<Task | null>(null);
+  const [page, setPage] = useState<BusinessReviewThread | null>(null);
+  const [cursor, setCursor] = useState("");
+  const [epoch, setEpoch] = useState(0);
+  const [pending, setPending] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const focus = useRef<HTMLTextAreaElement>(null);
+  const base = provider ? "/v1/provider/comments/" + encodeURIComponent(review)
+    : "/v1/" + (signed ? "customer" : "public") + "/businesses/" + encodeURIComponent(username ?? "") + "/comments/" + encodeURIComponent(review);
+  const path = base + "/replies";
+  const command = useCommand(sessionApi);
+  const locked = command.busy || command.unknown;
+  const stale = command.error instanceof RequestError && command.error.code === "reviews.version_conflict";
+  const closed = error instanceof RequestError && error.status === 404;
+  const latest = useCallback(() => { setCursor(""); setEpoch(i=>i+1); }, []);
+  useEffect(() => () => http.dispose(), [http]);
+  useEffect(() => { guard.current = locked; return () => { guard.current = false; }; }, [guard, locked]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const url = path + "?" + new URLSearchParams({cursor});
+    const read = signed
+      ? sessionApi.call<BusinessReviewThread>(url, {signal:ctrl.signal,fresh:true})
+      : http.request<BusinessReviewThread>(url, {signal:ctrl.signal});
+    setPending(true); setError(null);
+    void read.then(data => { if (!ctrl.signal.aborted) setPage(data); })
+      .catch(error => { if (!ctrl.signal.aborted && error instanceof Error) {setError(error);setPage(null);} })
+      .finally(() => { if (!ctrl.signal.aborted) setPending(false); });
+    return () => ctrl.abort();
+  }, [sessionApi, http, path, cursor, epoch, signed]);
+  function begin(mode: Task["mode"], item: BusinessReviewReply) {
+    if (locked) return;
+    command.clear();setTask({mode,item});setText(mode === "edit" ? item.comment : "");
+    setCommitted("");
+    if (mode!=="delete") requestAnimationFrame(() => focus.current?.focus());
+  }
+  async function submit() {
+    if (!signed || closed) return;
+    const dest = task ? path + "/" + encodeURIComponent(task.item.id) : path;
+    let ok: boolean;
+    if (task?.mode === "hide") {
+      ok=await command.run(dest+"/hide", {method:"POST",version:task.item.version,body:{reason:text.trim()}});
+    } else if (task?.mode === "edit") {
+      ok=await command.run(dest, {method:"PATCH",version:task.item.version, body:{comment:text.trim()}});
+    } else if (task?.mode === "delete") {
+      ok=await command.run(dest, {method:"DELETE", version:task.item.version});
+    } else {
+      ok=await command.run(path, {method:"POST",body:{comment:text.trim(), ...(task?.mode==="reply" ? {reply_to_id:task.item.id} : {})}});
+    }
+    if (ok) {setTask(null);setText("");setCommitted("تغییر گفت‌وگو ثبت شد.");latest();}
+  }
+  return <div className="thread-content">
+    <RequestState pending={pending} error={error} retry={closed ? undefined : () => setEpoch(i=>i+1)}/>
+    {page ? <>
+      <p className="review-muted">{fa.format(page.count)} پاسخ فعال</p>
+      <ol className="thread-items" aria-label="پاسخ‌های نظر">
+        {page.items.map(item => <li className="thread-item" key={item.id} id={"thread-"+item.id}>
+          <div className="review-top">
+            <span className={item.role === "provider" ? "review-badge" : undefined}>{roleName(item.role)}{item.mine ? " (شما)" : ""}</span>
+            <time className="review-muted" dateTime={item.created_at}>{when.format(new Date(item.created_at))}</time>
+          </div>
+          {item.reply_to_id && item.reply_to_role ? <small className="thread-mention">در پاسخ به {roleName(item.reply_to_role)}</small> : null}
+          {item.state === "active" ? <p className="review-comment" dir="auto">{item.comment}</p>
+            : <p className="review-muted">{item.state === "hidden" ? "متن پاسخ پنهان شده است." : "این پاسخ حذف شده است."}</p>}
+          {signed && item.state === "active" ? <div className="thread-actions">
+            <Button type="button" variant="ghost" disabled={locked} onClick={() => begin("reply",item)}>پاسخ</Button>
+            {item.mine && item.version ? <>
+              <Button type="button" variant="ghost" disabled={locked} onClick={() => begin("edit",item)}>ویرایش پاسخ</Button>
+              <Button type="button" variant="ghost" disabled={locked} onClick={() => begin("delete",item)}>حذف پاسخ</Button>
+            </> : provider && item.version ? <Button type="button" variant="ghost" disabled={locked} onClick={() => begin("hide",item)}>پنهان‌کردن پاسخ</Button> : null}
+          </div> : null}
+        </li>)}
+      </ol>
+      {!page.items.length ? <p>هنوز پاسخی ثبت نشده است.</p> : null}
+      {(page.next_cursor || cursor) ? <div className="thread-actions">
+        {cursor && <Button variant="outline" type="button" disabled={pending || locked} onClick={latest}>تازه‌ترین پاسخ‌ها</Button>}
+        {page.next_cursor && <Button variant="outline" type="button" disabled={pending || locked} onClick={() => setCursor(page.next_cursor)}>پاسخ‌های قدیمی‌تر</Button>}
+      </div> : null}
+    </> : null}
+    {page && askLogin ? <Button type="button" onClick={askLogin}>ورود برای پاسخ</Button> : null}
+    {page && signed ? <form className="thread-composer" onSubmit={event => {event.preventDefault();void submit();}}>
+      {task?.mode === "reply" ? <p className="thread-mention">در حال پاسخ به {roleName(task.item.role)}</p> : null}
+      {task?.mode === "delete" ? <p>از حذف متن این پاسخ مطمئنی؟ جای آن در گفت‌وگو باقی می‌ماند.</p> :
+        <label className="review-field">{task?.mode === "hide" ? "دلیل پنهان‌کردن پاسخ" : "متن پاسخ"}
+          <textarea ref={focus} rows={3} maxLength={task?.mode === "hide" ? 500 : 1000} value={text}
+            onChange={event => setText(event.target.value)} disabled={locked}/>
+        </label>}
+      <RequestState error={command.error} retry={command.unknown ? () => void submit() : stale ? () => { command.clear();setTask(null);setText("");latest(); } : undefined}/>
+      <div className="thread-actions">
+        <Button type="submit" disabled={locked || stale || pending || (task?.mode !== "delete" && text.trim().length < (task?.mode === "hide" ? 8 : 1))}>
+          {task?.mode === "hide" ? "تأیید پنهان‌کردن پاسخ" : task?.mode === "delete" ? "تأیید حذف پاسخ" : task?.mode === "edit" ? "ذخیرهٔ پاسخ" : "ارسال پاسخ"}
+        </Button>
+        {task ? <Button type="button" variant="outline" disabled={locked} onClick={() => {command.clear();setTask(null);setText("");}}>انصراف</Button> : null}
+      </div>
+      {committed && <p role="status">{committed}</p>}
+    </form> : null}
+  </div>;
+}

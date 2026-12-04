@@ -47,8 +47,7 @@ type Mine struct {
 	Version int64 `json:"version"`
 }
 type Input struct {
-	Rating  int    `json:"rating"`
-	Comment string `json:"comment"`
+	Rating int `json:"rating"`
 }
 
 const completedVisit = `EXISTS(SELECT 1 FROM appointments a WHERE a.business_id=r.business_id AND a.customer_id=r.customer_id AND a.status='completed')`
@@ -103,8 +102,7 @@ func (s Store) List(ctx context.Context, handle string, owner int64, cursor stri
 			return out, err
 		}
 	}
-	rows, err := tx.Query(ctx, `SELECT r.id,r.rating,CASE WHEN r.comment_hidden THEN '' ELSE r.comment END,
-  r.comment_hidden,`+completedVisit+`,r.created_at,r.updated_at,r.version
+	rows, err := tx.Query(ctx, `SELECT r.id,r.rating,'',false,`+completedVisit+`,r.created_at,r.updated_at,r.version
   FROM business_reviews r WHERE business_id=$1 AND state='active'
    AND ($2::timestamptz IS NULL OR (created_at,id)<($2,$3))
   ORDER BY created_at DESC,id DESC LIMIT $4`, biz, before, cursor, pageSize+1)
@@ -141,7 +139,7 @@ func (s Store) Mine(ctx context.Context, handle string, customer int64) (out Min
 			return e
 		}
 		r := Item{}
-		e = tx.QueryRow(ctx, `SELECT r.id,r.rating,r.comment,r.comment_hidden,`+completedVisit+`,
+		e = tx.QueryRow(ctx, `SELECT r.id,r.rating,'',false,`+completedVisit+`,
    r.created_at,r.updated_at,r.version,r.state FROM business_reviews r WHERE r.business_id=$1 AND r.customer_id=$2`, biz, customer).Scan(&r.ID, &r.Rating, &r.Comment, &r.CommentHidden, &r.VerifiedBooking, &r.Created, &r.Updated, &r.Version, &r.State)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return nil
@@ -223,10 +221,10 @@ func (s Store) Change(ctx context.Context, handle, key string, customer, version
 	}
 	var value Input
 	if in != nil {
-		if in.Rating < 1 || in.Rating > 5 || !validText(in.Comment, 1000) {
+		if in.Rating < 1 || in.Rating > 5 {
 			return postgres.Result{}, ErrInvalid
 		}
-		value = Input{Rating: in.Rating, Comment: cleanComment(in.Comment)}
+		value = *in
 	}
 	body, _ := json.Marshal(struct {
 		Handle   string
@@ -266,57 +264,21 @@ func (s Store) Change(ctx context.Context, handle, key string, customer, version
 			}
 			// Do not turn a moderator-hidden row into a re-postable row by withdrawing.
 			_, e = tx.Exec(ctx, `UPDATE business_reviews SET state=CASE WHEN state='admin_hidden' THEN state ELSE 'withdrawn' END,
-      comment='',version=version+1,updated_at=clock_timestamp() WHERE id=$1`, id)
+      version=version+1,updated_at=clock_timestamp() WHERE id=$1`, id)
 			action = "withdraw"
 		} else {
-			if e = CheckComment(ctx, tx, value.Comment); e != nil {
-				return postgres.Result{}, e
-			}
 			if id == "" {
 				id = identity.NewID("rev")
-				_, e = tx.Exec(ctx, `INSERT INTO business_reviews(id,business_id,customer_id,rating,comment) VALUES($1,$2,$3,$4,$5)`, id, biz, customer, value.Rating, value.Comment)
+				_, e = tx.Exec(ctx, `INSERT INTO business_reviews(id,business_id,customer_id,rating) VALUES($1,$2,$3,$4)`, id, biz, customer, value.Rating)
 			} else {
-				_, e = tx.Exec(ctx, `UPDATE business_reviews SET rating=$2,comment=$3,state='active',version=version+1,
-      created_at=CASE WHEN state='withdrawn' THEN clock_timestamp() ELSE created_at END,updated_at=clock_timestamp() WHERE id=$1`, id, value.Rating, value.Comment)
+				_, e = tx.Exec(ctx, `UPDATE business_reviews SET rating=$2,state='active',version=version+1,
+      created_at=CASE WHEN state='withdrawn' THEN clock_timestamp() ELSE created_at END,updated_at=clock_timestamp() WHERE id=$1`, id, value.Rating)
 			}
 		}
 		if e != nil {
 			return postgres.Result{}, e
 		}
 		if e = audit(ctx, tx, id, "customer", customer, action, ""); e != nil {
-			return postgres.Result{}, e
-		}
-		return Result(version + 1)
-	})
-}
-
-func (s Store) HideComment(ctx context.Context, id, key string, owner, version int64, raw string) (postgres.Result, error) {
-	reason, ok := Reason(raw)
-	if !ok || version < 1 || !strings.HasPrefix(id, "rev_") || len(id) > 48 {
-		return postgres.Result{}, ErrInvalid
-	}
-	body, _ := json.Marshal(struct {
-		ID, Reason string
-		Version    int64
-	}{id, reason, version})
-	cmd := postgres.Command{Realm: "provider", ActorID: strconv.FormatInt(owner, 10), Operation: "review.hide_comment", Key: key, Body: body, Authorize: func(tx pgx.Tx) error {
-		var biz string
-		e := tx.QueryRow(ctx, `SELECT b.id FROM businesses b JOIN business_reviews r ON r.business_id=b.id WHERE b.owner_id=$1 AND r.id=$2 FOR SHARE OF b`, owner, id).Scan(&biz)
-		if errors.Is(e, pgx.ErrNoRows) {
-			return ErrMissing
-		}
-		return e
-	}}
-	return postgres.Execute(ctx, s.DB, cmd, func(tx pgx.Tx) (postgres.Result, error) {
-		tag, e := tx.Exec(ctx, `UPDATE business_reviews SET comment_hidden=true,version=version+1,updated_at=clock_timestamp()
-   WHERE id=$1 AND state='active' AND version=$2 AND comment<>'' AND NOT comment_hidden`, id, version)
-		if e != nil {
-			return postgres.Result{}, e
-		}
-		if tag.RowsAffected() != 1 {
-			return postgres.Result{}, ErrConflict
-		}
-		if e = audit(ctx, tx, id, "provider", owner, "hide_comment", reason); e != nil {
 			return postgres.Result{}, e
 		}
 		return Result(version + 1)

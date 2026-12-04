@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/reviews"
 )
 
@@ -94,7 +95,7 @@ func TestReviewModerationWithRestrictedRoleAndFreshMFA(t *testing.T) {
 		t.Fatal(e)
 	}
 	app := reviews.Store{DB: s.DB}
-	if _, e = app.Change(ctx, handle, identity.NewID("cmd"), customer, 1, &reviews.Input{Rating: 5, Comment: phrase}); !errors.Is(e, reviews.ErrBlocked) {
+	if e = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error { return reviews.CheckComment(ctx, tx, phrase) }); !errors.Is(e, reviews.ErrBlocked) {
 		t.Fatal("active admin rule not globally enforced", e)
 	}
 	if _, e = restricted.ReviewBlockRule(ctx, super, identity.NewID("cmd"), "test", 1, BlockRuleChange{ID: found.ID, Reason: rule.Reason}); !errors.Is(e, ErrConflict) {
@@ -103,7 +104,7 @@ func TestReviewModerationWithRestrictedRoleAndFreshMFA(t *testing.T) {
 	if _, e = restricted.ReviewBlockRule(ctx, super, identity.NewID("cmd"), "test", 2, BlockRuleChange{ID: found.ID, Reason: rule.Reason}); e != nil {
 		t.Fatal("toggle failed", e)
 	}
-	if _, e = app.Change(ctx, handle, identity.NewID("cmd"), customer, 1, &reviews.Input{Rating: 5, Comment: phrase}); e != nil {
+	if _, e = app.Change(ctx, handle, identity.NewID("cmd"), customer, 1, &reviews.Input{Rating: 5}); e != nil {
 		t.Fatal(e)
 	}
 	page, e := app.List(ctx, handle, 0, "")
@@ -128,7 +129,7 @@ func TestReviewModerationWithRestrictedRoleAndFreshMFA(t *testing.T) {
 	if e != nil || page.Count != 0 {
 		t.Fatal("whole star remains after full moderation", page, e)
 	}
-	if _, e = app.Change(ctx, handle, identity.NewID("cmd"), customer, 3, &reviews.Input{Rating: 5, Comment: "republish"}); !errors.Is(e, reviews.ErrConflict) {
+	if _, e = app.Change(ctx, handle, identity.NewID("cmd"), customer, 3, &reviews.Input{Rating: 5}); !errors.Is(e, reviews.ErrConflict) {
 		t.Fatal("admin moderation bypassed", e)
 	}
 	if _, e = s.DB.Exec(ctx, `UPDATE admin_sessions SET fresh_at=clock_timestamp()-interval '10 minutes' WHERE id=$1`, super.SessionID); e != nil {

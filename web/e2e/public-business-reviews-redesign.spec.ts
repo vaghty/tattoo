@@ -1,87 +1,99 @@
 import { expect, test } from "@playwright/test";
 import { premiumFixture } from "./helpers/premium-fixture";
 
-const fixed = { id:"rev_test", rating:4, comment:"نظر آزمایشی", comment_hidden:false, verified_booking:false,
-  created_at:"2026-11-22T09:00:00Z", updated_at:"2026-11-22T09:00:00Z", version:2, state:"active" };
+const fixed = { id:"cmt_test", comment:"نظر آزمایشی", verified_booking:false,
+  created_at:"2026-11-22T09:00:00Z", updated_at:"2026-11-22T09:00:00Z", version:1, state:"active" };
 
-test("mobile reviewer without a booking can repair a blocked comment, edit and withdraw it", async ({ page }) => {
+test("mobile customer can post multiple comments without rating, repair rejected text and reply", async ({ page }) => {
   await premiumFixture(page);
   await page.setViewportSize({ width:320, height:800 });
-  let review: typeof fixed | null = null;
-  let version = 1;
-  let reads = 0;
-  let failed = false;
-  await page.route("**/v1/public/businesses/arad/reviews?*", route => {
-    reads++;
-    return route.fulfill({ json:{ items:review ? [review] : [], count:review ? 1 : 0, average:review?.rating ?? 0, next_cursor:"" } });
-  });
-  await page.route("**/v1/customer/businesses/arad/review", async route => {
-    const method = route.request().method();
-    if (method === "GET") return route.fulfill({json:{ review, version }});
-    expect(route.request().headers()["if-match"]).toBe('"' + version + '"');
-    expect(route.request().headers()["idempotency-key"]).toBeTruthy();
-    if (method === "DELETE") {
-      review = null; version++;
-      return route.fulfill({json:{version}});
+  let items: (typeof fixed & {mine:boolean})[]=[];
+  let reads=0, failed=false;
+  await page.route(/\/v1\/public\/businesses\/arad\/reviews\?/,route=>route.fulfill({json:{items:[],count:0,average:0,next_cursor:""}}));
+  await page.route(/\/v1\/(public|customer)\/businesses\/arad\/comments(?:\?.*)?$/,async route=>{
+    if(route.request().method()==="GET"){
+      reads++;return route.fulfill({json:{items,count:items.length,next_cursor:""}});
     }
-    const input = route.request().postDataJSON();
-    if (!failed) {
-      failed = true;
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers()["idempotency-key"]).toBeTruthy();
+    const input=route.request().postDataJSON();
+    expect(Object.keys(input)).toEqual(["comment"]);
+    if(!failed){
+      failed=true;
       return route.fulfill({status:400,json:{code:"reviews.comment_blocked",message:"متن نظر قابل انتشار نیست. لطفاً آن را بازبینی کن."}});
     }
-    version++;
-    review = { ...fixed, ...input, version };
-    return route.fulfill({json:{version}});
+    const added={...fixed,id:"cmt_"+(items.length+1),comment:input.comment,mine:true};
+    items.unshift(added);return route.fulfill({json:{id:added.id,version:added.version}});
   });
+  const reply={id:"rpl_first",role:"provider",comment:"پاسخ رسمی",state:"active",created_at:fixed.created_at,updated_at:fixed.updated_at};
+  let replies:unknown[]=[reply];
+  await page.route(/\/v1\/customer\/businesses\/arad\/comments\/cmt_1\/replies(?:\?.*)?$/,async route=>{
+    if(route.request().method()==="GET")return route.fulfill({json:{items:replies,count:replies.length,next_cursor:""}});
+    expect(route.request().postDataJSON()).toEqual({comment:"پاسخ من",reply_to_id:reply.id});
+    const newReply={...reply,id:"rpl_second",role:"customer",comment:"پاسخ من",mine:true,version:1,reply_to_id:reply.id,reply_to_role:"provider"};
+    replies=[newReply,...replies];return route.fulfill({json:{id:newReply.id,version:1}});
+  });
+
   await page.goto("/business/@arad");
-  await expect(page.getByRole("tab", {name:"نظرها"})).toBeVisible();
+  const tab=page.getByRole("tab",{name:"نظرها"});
+  await expect(tab).toBeVisible();
   expect(reads).toBe(0);
-  await page.getByRole("tab", {name:"نظرها"}).click();
-  await expect(page.getByText("هنوز امتیازی ثبت نشده.", {exact:false})).toBeVisible();
-  await page.getByRole("button",{name:"ثبت نظر",exact:true}).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio",{name:"۴ ستاره"}).check();
-  await dialog.getByLabel("متن نظر (اختیاری)").fill("آزمون فیلتر");
-  await dialog.getByRole("button",{name:"ثبت امتیاز",exact:true}).click();
-  await expect(dialog.getByRole("alert")).toContainText("متن نظر قابل انتشار نیست");
-  await expect(dialog.getByLabel("متن نظر (اختیاری)")).toHaveValue("آزمون فیلتر");
-  await dialog.getByLabel("متن نظر (اختیاری)").fill("<b>نظر امن</b>");
-  await dialog.getByRole("button",{name:"ثبت امتیاز",exact:true}).click();
-  await expect(page.getByText("<b>نظر امن</b>", {exact:true})).toBeVisible();
+  await tab.click();
+  await expect(page.getByText("هنوز کامنتی ثبت نشده است.")).toBeVisible();
+  await page.getByRole("button",{name:"ثبت کامنت",exact:true}).click();
+  const field=page.getByLabel("متن کامنت");
+  const submit=page.getByRole("button",{name:"ارسال کامنت",exact:true});
+  await field.fill("آزمون فیلتر");
+  await submit.click();
+  await expect(page.getByRole("tabpanel",{name:"نظرها"}).getByRole("alert")).toContainText("متن نظر قابل انتشار نیست");
+  await expect(field).toHaveValue("آزمون فیلتر");
+  await field.fill("<b>کامنت امن</b>");
+  await submit.click();
+  const first=page.getByRole("article").filter({hasText:"<b>کامنت امن</b>"});
+  await expect(first).toContainText("<b>کامنت امن</b>");
+  await expect(first.locator("b")).toHaveCount(0);
   await expect(page.getByText("نوبت تأییدشده")).toHaveCount(0);
-  await page.getByRole("button",{name:"ثبت نظر",exact:true}).click();
-  await dialog.getByRole("radio",{name:"۵ ستاره"}).check();
-  await dialog.getByRole("button",{name:"ذخیرهٔ تغییرات",exact:true}).click();
-  await expect(page.locator(".review-summary")).toContainText("۵ از ۵");
-  await page.getByRole("button",{name:"ثبت نظر",exact:true}).click();
-  await dialog.getByRole("button",{name:"حذف نظر و امتیاز",exact:true}).click();
-  await dialog.getByRole("button",{name:"تأیید حذف نظر",exact:true}).click();
-  await expect(page.getByText("هنوز امتیازی ثبت نشده.", {exact:false})).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
+  await page.getByRole("button",{name:"ثبت کامنت",exact:true}).click();
+  await field.fill("کامنت جداگانه");
+  await submit.click();
+  await expect(page.getByText("کامنت جداگانه")).toBeVisible();
+  await expect(first).toBeVisible();
+  await first.getByRole("button",{name:"گفت‌وگو"}).click();
+  const dialog=page.getByRole("dialog",{name:"گفت‌وگوی نظر"});
+  await expect(dialog.getByText("پاسخ رسمی")).toBeVisible();
+  await dialog.getByRole("button",{name:"پاسخ",exact:true}).click();
+  await expect(dialog.getByLabel("متن پاسخ")).toBeFocused();
+  await dialog.getByLabel("متن پاسخ").fill("پاسخ من");
+  await dialog.getByRole("button",{name:"ارسال پاسخ",exact:true}).click();
+  await expect(dialog.getByText("در پاسخ به کسب‌وکار")).toBeVisible();
+  await expect(dialog.getByText("پاسخ من",{exact:true})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(first.getByRole("button",{name:"گفت‌وگو"})).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
-test("business owner hides the comment while the verified rating remains public", async ({ page }) => {
+test("business owner hides a comment with reason and version, removing its conversation entry", async ({page})=>{
   await premiumFixture(page);
   await page.setViewportSize({width:390,height:844});
-  let hidden = false;
-  await page.route("**/v1/provider/reviews?*", route => route.fulfill({json:{
-    items:[{...fixed, verified_booking:true, ...(hidden ? {comment:"",comment_hidden:true,version:3} : {})}],
-    count:1,average:4,next_cursor:"",
+  let hidden=false;
+  await page.route(/\/v1\/provider\/comments\?/,route=>route.fulfill({json:{
+    items:hidden?[]:[{...fixed,verified_booking:true}],count:hidden?0:1,next_cursor:"",
   }}));
-  await page.route("**/v1/provider/reviews/rev_test/hide", async route => {
-    expect(route.request().headers()["if-match"]).toBe('"2"');
+  await page.route("**/v1/provider/comments/cmt_test/hide",route=>{
+    expect(route.request().headers()["if-match"]).toBe('"1"');
+    expect(route.request().headers()["idempotency-key"]).toBeTruthy();
     expect(route.request().postDataJSON()).toEqual({reason:"دلیل آزمون ثبت‌شده"});
-    hidden = true;
-    return route.fulfill({json:{version:3}});
+    hidden=true;return route.fulfill({json:{id:fixed.id,version:2}});
   });
   await page.goto("/provider/profile/");
   await page.getByRole("button",{name:"مدیریت نظرها",exact:true}).click();
-  const dialog=page.getByRole("dialog");
-  await expect(dialog.getByText("نوبت تأییدشده")).toBeVisible();
-  await dialog.getByRole("button",{name:"پنهان‌کردن متن",exact:true}).click();
-  await dialog.getByLabel("دلیل پنهان‌کردن متن").fill("دلیل آزمون ثبت‌شده");
-  await dialog.getByRole("button",{name:"تأیید پنهان‌کردن",exact:true}).click();
-  await expect(dialog.getByText("متن این نظر پنهان شده است.",{exact:false})).toBeVisible();
-  await expect(dialog.getByText("نظر آزمایشی")).toHaveCount(0);
-  await expect(dialog.locator(".review-summary")).toContainText("۴ از ۵");
+  const panel=page.getByRole("dialog");
+  await expect(panel.getByText("نوبت تأییدشده")).toBeVisible();
+  await expect(panel.getByRole("button",{name:"گفت‌وگو"})).toBeVisible();
+  await panel.getByRole("button",{name:"پنهان‌کردن کامنت",exact:true}).click();
+  await panel.getByLabel("دلیل پنهان‌کردن کامنت").fill("دلیل آزمون ثبت‌شده");
+  await panel.getByRole("button",{name:"تأیید پنهان‌کردن کامنت",exact:true}).click();
+  await expect(panel.getByText("هنوز کامنتی ثبت نشده است.")).toBeVisible();
+  await expect(panel.getByRole("button",{name:"گفت‌وگو"})).toHaveCount(0);
+  await expect(panel.getByText("نظر آزمایشی")).toHaveCount(0);
 });

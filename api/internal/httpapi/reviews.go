@@ -21,6 +21,8 @@ func reviewFail(w http.ResponseWriter, r *http.Request, e error) {
 	switch {
 	case errors.Is(e, reviews.ErrMissing), errors.Is(e, shop.ErrMissing):
 		Fail(w, r, 404, "reviews.not_found", "نظر یا کسب‌وکار پیدا نشد.")
+	case errors.Is(e, reviews.ErrRatingIneligible):
+		Fail(w, r, 409, "reviews.appointment_ineligible", "فقط برای نوبت قطعی خودت می‌توانی امتیاز ثبت کنی.")
 	case errors.Is(e, reviews.ErrBlocked):
 		Fail(w, r, 400, "reviews.comment_blocked", "متن نظر قابل انتشار نیست. لطفاً آن را بازبینی کن.")
 	case errors.Is(e, reviews.ErrInvalid), errors.Is(e, postgres.ErrInvalidKey):
@@ -135,30 +137,32 @@ func (a Auth) RegisterReviews(mux *http.ServeMux) {
 			command(w, r, out, e)
 		})
 	}
-	mount("GET", "/v1/provider/reviews", "provider", func(w http.ResponseWriter, r *http.Request, user identity.Session) {
-		after, ok := cursor(w, r)
-		if !ok {
-			return
-		}
-		out, e := s.List(r.Context(), "", user.Principal, after)
+	appointment := "/v1/customer/bookings/{id}/rating"
+	mount("GET", appointment, "customer", func(w http.ResponseWriter, r *http.Request, user identity.Session) {
+		out, e := s.AppointmentRating(r.Context(), user.Principal, r.PathValue("id"))
 		if e != nil {
 			reviewFail(w, r, e)
 			return
 		}
 		JSON(w, 200, out)
 	})
-	mount("POST", "/v1/provider/reviews/{id}/hide", "provider", func(w http.ResponseWriter, r *http.Request, user identity.Session) {
-		v, ok := Version(w, r)
-		if !ok {
-			return
-		}
-		var in reviewReason
-		if !Decode(w, r, &in) {
-			return
-		}
-		out, e := s.HideComment(r.Context(), r.PathValue("id"), r.Header.Get("Idempotency-Key"), user.Principal, v, in.Reason)
-		command(w, r, out, e)
-	})
+	for _, method := range []string{"PUT", "DELETE"} {
+		mount(method, appointment, "customer", func(w http.ResponseWriter, r *http.Request, user identity.Session) {
+			version, ok := Version(w, r)
+			if !ok {
+				return
+			}
+			var in *reviews.AppointmentRatingInput
+			if method == "PUT" {
+				in = &reviews.AppointmentRatingInput{}
+				if !Decode(w, r, in) {
+					return
+				}
+			}
+			out, e := s.ChangeAppointmentRating(r.Context(), user.Principal, r.PathValue("id"), r.Header.Get("Idempotency-Key"), version, in)
+			command(w, r, out, e)
+		})
+	}
 }
 
 func (a *Admin) registerReviews(mount func(string, string, string, http.HandlerFunc)) {

@@ -62,3 +62,31 @@ Revision [456814c](https://github.com/vaghty/barbers/commit/456814c54e3c68b85257
 - This checkpoint predates the follow-up requirements that detach all
   comments from ratings and add discussion threads and per-booking ratings.
   It is not the final product design.
+
+## 4. Final product model: separate ratings, comments, and threads
+
+- [Reply threads, comment moderation and backfill](reply-threads.md).
+- [Individual rating for an owned confirmed appointment](appointment-ratings.md).
+- Migrations 059–060 preserve the prior review data, copy eligible legacy
+  comments into their independent stream, keep removed comments private, and
+  add an independent, versioned vote for each individual appointment.
+- The full Go race/vet suite and PostgreSQL migration replay passed. The
+  protected route inventory covered 145 owner/realm-bound routes and 83
+  mutations, including real sessions, wrong realm, CSRF, rule normalization,
+  independent comment writes, author/provider reply permissions, stale
+  versions, concurrent replay, and the per-appointment rating boundary.
+- Web export, 69 units, TypeScript, 176 contract operations and 29 route asset
+  budgets passed. Dedicated Chromium comments/thread and mobile profile
+  fixtures passed. Admin: 10 units, lint/types, the 20-route export, and
+  24 Chromium cases passed.
+- Four end-to-end Chromium journeys passed against the actual local app,
+  PostgreSQL and S3 emulator. They include adding a blocked phrase through the
+  actual admin UI running with a non-superuser DB role and authenticated TOTP;
+  rejecting normalized text during both comment creation and editing; two
+  comments before any stars; replies from a second customer and the owner;
+  comment hiding without changing stars; one independent vote from the
+  receipt of an owned confirmed booking; and regression of the original
+  handshake and shared service galleries.
+- A green fixture is not approval for production. No live PSP transaction,
+  message, storage migration or deployment occurred. Previously known GitHub
+  advisory and some browser-specific admin PWA gates are tracked separately.

@@ -2033,7 +2033,12 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["confirmed", "in_progress", "completed", "cancelled"]
+              "enum": [
+                "confirmed",
+                "in_progress",
+                "completed",
+                "cancelled"
+              ]
             }
           },
           {
@@ -8819,6 +8824,130 @@
           }
         }
       }
+    },
+    "/v1/provider/service-portfolios/{id}": {
+      "get": {
+        "operationId": "getProviderServicePortfolio",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePortfolio"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "editProviderServicePortfolio",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePortfolio"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicePortfolioEdit"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -9828,6 +9957,14 @@
               "image/png",
               "video/mp4"
             ]
+          },
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -9859,6 +9996,12 @@
           },
           "video_uploads": {
             "type": "boolean"
+          },
+          "service_portfolios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicePortfolio"
+            }
           }
         },
         "required": [
@@ -9883,6 +10026,14 @@
           },
           "caption": {
             "type": "string"
+          },
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -9900,6 +10051,14 @@
           },
           "archived": {
             "type": "boolean"
+          },
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -14300,6 +14459,54 @@
             ]
           }
         }
+      },
+      "ServicePortfolio": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "post_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "uniqueItems": true
+          },
+          "cover_post_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "post_ids"
+        ],
+        "additionalProperties": false
+      },
+      "ServicePortfolioEdit": {
+        "type": "object",
+        "properties": {
+          "post_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "uniqueItems": true
+          },
+          "cover_post_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "post_ids"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

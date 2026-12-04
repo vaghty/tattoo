@@ -74,9 +74,9 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	// Booking approval adds four realm-owned reads and three CSRF-protected commands.
+	// Service portfolio adds one owner-scoped read and one CSRF-protected command.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 122 || mutations != 67 {
+	if len(routes) != 124 || mutations != 68 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -102,6 +102,8 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 	}{
 		{securityRoute{"GET", "/v1/provider/appointments", "provider"}, "listProviderAppointments"},
 		{securityRoute{"GET", "/v1/provider/subscription", "provider"}, "getProviderSubscription"},
+		{securityRoute{"GET", "/v1/provider/service-portfolios/{id}", "provider"}, "getProviderServicePortfolio"},
+		{securityRoute{"PATCH", "/v1/provider/service-portfolios/{id}", "provider"}, "editProviderServicePortfolio"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/details", "customer"}, "getCustomerPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/provider/bookings/{id}/details", "provider"}, "getProviderPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/calendar.ics", "customer"}, "downloadCustomerBookingCalendar"},

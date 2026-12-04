@@ -1,8 +1,9 @@
 "use client";
 import "@/components/ui/setup-controls.css";
+import "./service-portfolio.css";
 import { useEffect, useRef, useState } from 'react';
 import { Archive, Trash2 } from 'lucide-react';
-import type { MediaAsset, MediaFeed, MediaItem } from '@/lib/api/contract';
+import type { MediaAsset, MediaFeed, MediaItem, ShopService } from '@/lib/api/contract';
 import type { ProviderContext } from './shell';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -11,20 +12,24 @@ import { commandKey, RequestError } from '@/lib/api/client';
 import { useCommand } from './use-command';
 import { useLeaveGuard } from './use-leave-guard';
 
-export type ProfileEdit = { kind: 'post' | 'story' | 'avatar'; item: MediaItem | null };
+export type ProfileEdit = { kind: 'post' | 'story' | 'avatar'; item: MediaItem | null; initialServiceID?:string };
 
 // Keep the upload and exact-command recovery state mounted until the dialog can
 // safely close. None of this editor is needed to read the provider's portfolio.
-export function ProfileEditor({ api, feed, edit, onClose, onSaved, restoreFocus }: {
- api: ProviderContext['api']; feed: MediaFeed; edit: ProfileEdit;
+export function ProfileEditor({ api, feed, edit, services, onClose, onSaved, restoreFocus }: {
+ api: ProviderContext['api']; feed: MediaFeed; edit: ProfileEdit; services: ShopService[];
  onClose: (refresh?: boolean) => void; onSaved: () => void; restoreFocus: () => void;
 }) {
  const field=useRef<HTMLTextAreaElement>(null),fileField=useRef<HTMLInputElement>(null);
  const editor=edit.kind,item=edit.item;
  const allowVideo=editor!=='avatar' && feed.video_uploads;
  const [caption,setCaption]=useState(item?.caption??''),[file,setFile]=useState<File|null>(null),[asset,setAsset]=useState<MediaAsset|null>(null),[uploading,setUploading]=useState(false),[uploadUnknown,setUploadUnknown]=useState(false),[error,setError]=useState<Error|null>(null),[deleting,setDeleting]=useState(false);
+ const oldServiceIDs=item?.service_ids??[];
+ const [serviceIDs,setServiceIDs]=useState<string[]>(()=>item?.service_ids??(edit.initialServiceID?[edit.initialServiceID]:[]));
+ const serviceChanged=serviceIDs.length!==oldServiceIDs.length||serviceIDs.some(id=>!oldServiceIDs.includes(id));
+ const linkable=services.filter(service=>!service.archived||oldServiceIDs.includes(service.id));
  const uploadKey=useRef(''),uploadLock=useRef(false),cmd=useCommand(api);
- const dirty=Boolean(file||caption!==(item?.caption??''));
+ const dirty=Boolean(file||caption!==(item?.caption??'')||serviceChanged);
  useLeaveGuard(uploading||uploadUnknown||dirty);
  const locked=uploading||cmd.busy||cmd.unknown||uploadUnknown,avatar=feed.avatar_media_id;
 
@@ -41,7 +46,7 @@ export function ProfileEditor({ api, feed, edit, onClose, onSaved, restoreFocus 
     catch(e){setUploadUnknown((e instanceof Error&&e.name==='AbortError')||(e instanceof RequestError&&(e.outcomeUnknown||e.code==='command.in_flight')));throw e}
    }
    if(!mediaID)throw new Error(allowVideo ? 'یک عکس یا ویدیوی MP4 انتخاب کن.' : 'یک تصویر JPEG یا PNG انتخاب کن.');
-   const success=editor==='avatar'?await cmd.run('/v1/provider/avatar',{method:'POST',body:{media_id:mediaID},version:feed.version}):item?await cmd.run(`/v1/provider/content/${item.id}`,{method:'PATCH',body:{caption,archived:item.archived},version:item.version}):await cmd.run('/v1/provider/content',{method:'POST',body:{media_id:mediaID,kind:editor,caption}});
+   const success=editor==='avatar'?await cmd.run('/v1/provider/avatar',{method:'POST',body:{media_id:mediaID},version:feed.version}):item?await cmd.run(`/v1/provider/content/${item.id}`,{method:'PATCH',body:{caption,archived:item.archived,...(serviceChanged?{service_ids:serviceIDs}:{})},version:item.version}):await cmd.run('/v1/provider/content',{method:'POST',body:{media_id:mediaID,kind:editor,caption,...(serviceIDs.length?{service_ids:serviceIDs}:{})}});
    if(success)onSaved();
   }catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ بارگذاری روشن نیست؛ همان درخواست را بررسی کن.'):e)}finally{uploadLock.current=false;setUploading(false)}
  }
@@ -82,6 +87,9 @@ export function ProfileEditor({ api, feed, edit, onClose, onSaved, restoreFocus 
       if(chosen&&editor==='avatar')void submit(chosen);
      }}/></label>}
      {editor!=='avatar'?<label>توضیح<textarea ref={field} maxLength={1000} rows={3} value={caption} onChange={event=>setCaption(event.target.value)} placeholder="دربارهٔ این محتوا بنویس…"/></label>:null}
+     {editor==='post'&&linkable.length ? <fieldset className="portfolio-service-picks"><legend>خدمات مرتبط</legend><p className="control-help">این نمونه‌کار هم در صفحهٔ پست‌ها می‌ماند و هم زیر هر خدمتی که انتخاب کنی دیده می‌شود.</p>
+      {linkable.map(service=><label key={service.id}><input type="checkbox" checked={serviceIDs.includes(service.id)} disabled={(service.archived||item?.archived)&&!oldServiceIDs.includes(service.id)} onChange={event=>setServiceIDs(ids=>event.target.checked?[...ids,service.id]:ids.filter(id=>id!==service.id))}/>{service.name}{service.archived?' (بایگانی)':''}</label>)}
+     </fieldset> : null}
     </fieldset>
     {cmd.unknown||uploadUnknown
      ? <Button type="submit" disabled={uploading||cmd.busy}>بررسی نتیجهٔ همان درخواست</Button>

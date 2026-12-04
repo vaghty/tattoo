@@ -120,6 +120,26 @@ func (a Auth) RegisterMedia(mux *http.ServeMux) {
 			command(w, r, out, e)
 		})
 	}
+	mount("GET", "service-portfolios/{id}", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		out, e := s.ServicePortfolio(r.Context(), a.Principal, r.PathValue("id"))
+		if e != nil {
+			mediaFail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+	mount("PATCH", "service-portfolios/{id}", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
+		v, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		var in media.ServicePortfolioEdit
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.SetServicePortfolio(r.Context(), a.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"), v, in)
+		command(w, r, out, e)
+	})
 	mount("POST", "avatar", func(w http.ResponseWriter, r *http.Request, a identity.Session) {
 		v, ok := Version(w, r)
 		if !ok {
@@ -247,6 +267,10 @@ func mediaFail(w http.ResponseWriter, r *http.Request, e error) {
 		status, code, message = 404, e.Error(), "این فایل یا صفحه در دسترس نیست. ابتدا مشخصات کسب‌وکار را ذخیره کنید."
 	case errors.Is(e, media.ErrStale):
 		status, code, message = 412, e.Error(), "محتوا تغییر کرده است. صفحه را تازه کنید."
+	case errors.Is(e, media.ErrPortfolioSelection):
+		status, code, message = 400, e.Error(), "فقط نمونه‌کارهای یکتا و خدمات فعال همین کسب‌وکار را انتخاب کن. کاور باید عکس باشد."
+	case errors.Is(e, media.ErrPortfolioLimit):
+		status, code, message = 409, e.Error(), "برای هر خدمت حداکثر ۱۲ نمونه‌کار می‌توانی انتخاب کنی."
 	case errors.Is(e, media.ErrQuota):
 		status, code, message = 409, e.Error(), "فضای رسانه پر شده است. می‌توانید محتوای قدیمی را حذف کنید."
 	case errors.Is(e, postgres.ErrInvalidKey), errors.Is(e, postgres.ErrKeyReused):

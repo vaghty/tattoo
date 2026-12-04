@@ -36,30 +36,34 @@ type Asset struct {
 	MIME   string `json:"mime,omitempty"`
 }
 type Content struct {
-	ID       string     `json:"id"`
-	MediaID  string     `json:"media_id"`
-	MIME     string     `json:"mime,omitempty"`
-	Kind     string     `json:"kind"`
-	Caption  string     `json:"caption"`
-	Archived bool       `json:"archived"`
-	Version  int64      `json:"version"`
-	Created  time.Time  `json:"created_at"`
-	Expires  *time.Time `json:"expires_at"`
+	ID         string     `json:"id"`
+	MediaID    string     `json:"media_id"`
+	MIME       string     `json:"mime,omitempty"`
+	Kind       string     `json:"kind"`
+	Caption    string     `json:"caption"`
+	Archived   bool       `json:"archived"`
+	Version    int64      `json:"version"`
+	Created    time.Time  `json:"created_at"`
+	Expires    *time.Time `json:"expires_at"`
+	ServiceIDs []string   `json:"service_ids,omitempty"`
 }
 type Feed struct {
-	Avatar       string    `json:"avatar_media_id"`
-	Version      int64     `json:"version"`
-	Items        []Content `json:"items"`
-	VideoUploads bool      `json:"video_uploads,omitempty"`
+	Avatar            string             `json:"avatar_media_id"`
+	Version           int64              `json:"version"`
+	Items             []Content          `json:"items"`
+	VideoUploads      bool               `json:"video_uploads,omitempty"`
+	ServicePortfolios []ServicePortfolio `json:"service_portfolios,omitempty"`
 }
 type Create struct {
-	MediaID string `json:"media_id"`
-	Kind    string `json:"kind"`
-	Caption string `json:"caption"`
+	MediaID    string   `json:"media_id"`
+	Kind       string   `json:"kind"`
+	Caption    string   `json:"caption"`
+	ServiceIDs []string `json:"service_ids,omitempty"`
 }
 type Edit struct {
-	Caption  string `json:"caption"`
-	Archived bool   `json:"archived"`
+	Caption    string    `json:"caption"`
+	Archived   bool      `json:"archived"`
+	ServiceIDs *[]string `json:"service_ids,omitempty"`
 }
 
 func validCaption(s string) bool {
@@ -189,7 +193,14 @@ func (s Store) Create(ctx context.Context, actor int64, key string, in Create) (
 			c.MIME = mime
 		}
 		e := tx.QueryRow(ctx, `INSERT INTO shop_content(id,business_id,media_id,kind,caption,expires_at) VALUES($1,$2,$3,$4,$5,CASE WHEN $4='story' THEN clock_timestamp()+interval '24 hours' END) RETURNING created_at,expires_at`, c.ID, biz, c.MediaID, c.Kind, c.Caption).Scan(&c.Created, &c.Expires)
-		return c, e
+		if e != nil {
+			return nil, e
+		}
+		if e = updatePostServices(ctx, tx, biz, c.ID, c.Kind, false, in.ServiceIDs); e != nil {
+			return nil, e
+		}
+		c.ServiceIDs = in.ServiceIDs
+		return c, nil
 	})
 }
 func (s Store) Edit(ctx context.Context, actor int64, key, id string, version int64, in Edit, remove bool) (postgres.Result, error) {
@@ -203,7 +214,9 @@ func (s Store) Edit(ctx context.Context, actor int64, key, id string, version in
 		Remove  bool
 	}{id, version, in, remove}, func(tx pgx.Tx, biz string) (any, error) {
 		var current int64
-		e := tx.QueryRow(ctx, `SELECT version FROM shop_content WHERE business_id=$1 AND id=$2`, biz, id).Scan(&current)
+		var kind string
+		var archived bool
+		e := tx.QueryRow(ctx, `SELECT version,kind,archived FROM shop_content WHERE business_id=$1 AND id=$2`, biz, id).Scan(&current, &kind, &archived)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return nil, ErrMissing
 		}
@@ -212,6 +225,16 @@ func (s Store) Edit(ctx context.Context, actor int64, key, id string, version in
 		}
 		if current != version {
 			return nil, ErrStale
+		}
+		if remove || archived != in.Archived {
+			if e = bumpPostPortfolios(ctx, tx, biz, id); e != nil {
+				return nil, e
+			}
+		}
+		if !remove && in.ServiceIDs != nil {
+			if e = updatePostServices(ctx, tx, biz, id, kind, in.Archived, *in.ServiceIDs); e != nil {
+				return nil, e
+			}
 		}
 		if remove {
 			_, e = tx.Exec(ctx, `DELETE FROM shop_content WHERE business_id=$1 AND id=$2`, biz, id)
@@ -255,20 +278,27 @@ func (s Store) Avatar(ctx context.Context, actor int64, key, id string, version 
 }
 func (s Store) Feed(ctx context.Context, actor int64, business string) (Feed, error) {
 	out := Feed{Version: 1, Items: []Content{}, VideoUploads: actor > 0 && s.WriteObjects}
+	tx, e := s.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if e != nil {
+		return out, e
+	}
+	defer tx.Rollback(ctx)
 	var biz string
-	e := s.DB.QueryRow(ctx, `SELECT id FROM businesses WHERE ($1>0 AND owner_id=$1) OR ($1=0 AND id=$2 AND published)`, actor, business).Scan(&biz)
+	e = tx.QueryRow(ctx, `SELECT id FROM businesses WHERE ($1>0 AND owner_id=$1) OR ($1=0 AND id=$2 AND published)`, actor, business).Scan(&biz)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return out, ErrMissing
 	}
 	if e != nil {
 		return out, e
 	}
-	e = s.DB.QueryRow(ctx, `SELECT COALESCE(avatar_media_id,''),version FROM shop_media_profile WHERE business_id=$1`, biz).Scan(&out.Avatar, &out.Version)
+	e = tx.QueryRow(ctx, `SELECT COALESCE(avatar_media_id,''),version FROM shop_media_profile WHERE business_id=$1`, biz).Scan(&out.Avatar, &out.Version)
 	if e != nil && !errors.Is(e, pgx.ErrNoRows) {
 		return out, e
 	}
-	rows, e := s.DB.Query(ctx, `SELECT c.id,c.media_id,CASE WHEN m.mime='video/mp4' THEN m.mime ELSE '' END,
-		c.kind,c.caption,c.archived,c.version,c.created_at,c.expires_at
+	rows, e := tx.Query(ctx, `SELECT c.id,c.media_id,CASE WHEN m.mime='video/mp4' THEN m.mime ELSE '' END,
+		c.kind,c.caption,c.archived,c.version,c.created_at,c.expires_at,
+        CASE WHEN $2>0 THEN ARRAY(SELECT l.service_id FROM service_portfolio_posts l
+        WHERE l.business_id=c.business_id AND l.post_id=c.id ORDER BY l.service_id) END
 		FROM shop_content c JOIN shop_media m ON (m.business_id,m.id)=(c.business_id,c.media_id)
 		WHERE c.business_id=$1 AND ($2>0 OR (NOT c.archived AND (c.expires_at IS NULL OR c.expires_at>clock_timestamp())))
 		ORDER BY c.created_at DESC,c.id DESC LIMIT 100`, biz, actor)
@@ -278,12 +308,22 @@ func (s Store) Feed(ctx context.Context, actor int64, business string) (Feed, er
 	defer rows.Close()
 	for rows.Next() {
 		var c Content
-		if e = rows.Scan(&c.ID, &c.MediaID, &c.MIME, &c.Kind, &c.Caption, &c.Archived, &c.Version, &c.Created, &c.Expires); e != nil {
+		if e = rows.Scan(&c.ID, &c.MediaID, &c.MIME, &c.Kind, &c.Caption, &c.Archived, &c.Version, &c.Created, &c.Expires, &c.ServiceIDs); e != nil {
 			return out, e
 		}
 		out.Items = append(out.Items, c)
 	}
-	return out, rows.Err()
+	if e = rows.Err(); e != nil {
+		return out, e
+	}
+	rows.Close()
+	if actor == 0 {
+		out.ServicePortfolios, e = publicServicePortfolios(ctx, tx, biz)
+		if e != nil {
+			return out, e
+		}
+	}
+	return out, tx.Commit(ctx)
 }
 
 type File struct {

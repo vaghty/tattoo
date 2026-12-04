@@ -69,6 +69,18 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
   const readVersion = useRef(0);
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
   const newContent = useRef<HTMLButtonElement>(null);
+  const startedFromService = useRef(false);
+
+  useEffect(() => {
+    if (!feed || startedFromService.current) return;
+    startedFromService.current = true;
+    const url = new URL(window.location.href);
+    const serviceID = url.searchParams.get('portfolio_service');
+    if (!serviceID || !document.services.some(service => service.id === serviceID && !service.archived)) return;
+    url.searchParams.delete('portfolio_service');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    setEditor({kind: 'post', item: null, initialServiceID:serviceID});
+  }, [feed, document.services]);
 
   const load = useCallback(async (fresh = false) => {
     if (!id) return;
@@ -191,7 +203,7 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
 
     {editor && feed
       ? <ProfileEditor key={editor.kind + ':' + (editor.item?.id ?? 'new')} api={api} feed={feed}
-        edit={editor} onClose={closeEditor} onSaved={() => {
+        edit={editor} services={document.services} onClose={closeEditor} onSaved={() => {
           closeEditor();
           setNotice('تغییرات ذخیره شد.');
           void load(true);

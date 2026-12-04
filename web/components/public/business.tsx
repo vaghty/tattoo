@@ -43,6 +43,7 @@ export function PublicBusiness() {
   const [calendarVisited, setCalendarVisited] = useState(false), [siteReady,setSiteReady] = useState(false);
   useEffect(()=>setSiteReady(true),[]);
   const [tab, setTab] = useState<Tab>('posts'), [notice, setNotice] = useState(''), [sticky, setSticky] = useState(false);
+  const [viewerService, setViewerService] = useState('');
   const [selected, setSelected] = useState<MediaItem | null>(null), [paused, setPaused] = useState(false), [hidden, setHidden] = useState(false);
   const [imageAttempt, setImageAttempt] = useState(0), [mediaReady, setMediaReady] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
@@ -54,6 +55,11 @@ export function PublicBusiness() {
   const services = shop?.document.services.filter(service => !service.archived) ?? [];
   const posts = feed?.items.filter(item => item.kind === 'post' && !item.archived) ?? [];
   const stories = feed?.items.filter(item => item.kind === 'story' && !item.archived) ?? [];
+  const postsByID = new Map(posts.map(post=>[post.id,post]));
+  const portfolios = new Map((feed?.service_portfolios??[]).map(gallery=>[gallery.service_id,gallery]));
+  const serviceName = services.find(service=>service.id===viewerService)?.name;
+  const servicePosts = (serviceID:string) => (portfolios.get(serviceID)?.post_ids??[]).flatMap(id=>postsByID.get(id)??[]);
+
   const chosenServices = services.filter(service => selectedServiceIds.includes(service.id));
   const selectedDuration = chosenServices.reduce((sum, service) => sum + service.duration_minutes, 0);
   const selectedPrice = chosenServices.reduce((sum, service) => sum + BigInt(service.price_rial), 0n);
@@ -62,7 +68,7 @@ export function PublicBusiness() {
   const bookingHref = canBook && shop?.username
     ? publicBookingURL(shop.username, selectedServiceIds.length ? { services: selectedServiceIds.join(',') } : {})
     : undefined;
-  const viewerItems = selected?.kind === 'story' ? stories : posts;
+  const viewerItems = selected?.kind === 'story' ? stories : viewerService ? servicePosts(viewerService) : posts;
   const selectedIndex = viewerItems.findIndex(item => item.id === selected?.id);
   const selectedVideo = selected?.mime === 'video/mp4';
 
@@ -130,7 +136,7 @@ export function PublicBusiness() {
   useEffect(() => {
     const restore = () => {
       const item = feed?.items.find(item => item.id === window.history.state?.vaghtyMedia && !item.archived) ?? null;
-      viewerHistory.current = Boolean(item); setSelected(item);
+      viewerHistory.current = Boolean(item); setViewerService(window.history.state?.vaghtyServiceGallery ?? ''); setSelected(item);
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
@@ -146,10 +152,10 @@ export function PublicBusiness() {
     swipe.current=null; setHolding(false); element.removeAttribute('data-dragging'); element.style.removeProperty('--media-drag');
   }
 
-  function openMedia(item: MediaItem, trigger: HTMLElement) {
+  function openMedia(item: MediaItem, trigger: HTMLElement, serviceID = '') {
     opener.current = trigger; viewerHistory.current = true;
-    window.history.pushState({ ...window.history.state, vaghtyMedia: item.id }, '', window.location.href);
-    setSelected(item);
+    window.history.pushState({ ...window.history.state, vaghtyMedia: item.id, vaghtyServiceGallery: serviceID }, '', window.location.href);
+    setViewerService(serviceID); setSelected(item);
   }
   function closeMedia() {
     setSelected(null);
@@ -254,8 +260,11 @@ export function PublicBusiness() {
                   {services.map(service => {
                     const active = selectedServiceIds.includes(service.id);
                     const offer = offerPrices[service.id];
+                    const gallery = portfolios.get(service.id);
+                    const galleryItems = servicePosts(service.id);
+                    const cover = gallery?.cover_post_id ? postsByID.get(gallery.cover_post_id) : undefined;
                     return <article key={service.id} data-selected={active}>
-                      <span className="business-service-icon"><Scissors size={20} aria-hidden="true"/></span>
+                      <span className="business-service-icon">{cover?.media_id ? <ProfileImage key={cover.media_id} id={cover.media_id} alt=""/> : <Scissors size={20} aria-hidden="true"/>}</span>
                       <div className="business-service-copy">
                         <h3>{service.name}</h3>
                         <p><Clock size={14} aria-hidden="true"/>{service.duration_minutes.toLocaleString('fa-IR')} دقیقه
@@ -269,6 +278,10 @@ export function PublicBusiness() {
                         onClick={() => setSelectedServiceIds(ids => active ? ids.filter(id => id !== service.id) : [...ids, service.id])}>
                         {active ? <Check size={17} aria-hidden="true"/> : <Plus size={17} aria-hidden="true"/>}
                         <span>{active ? 'انتخاب شد' : 'انتخاب'}</span>
+                      </button> : null}
+                      {galleryItems.length ? <button type="button" className="business-service-gallery" aria-label={'نمونه‌کارهای '+service.name}
+                        onClick={event=>openMedia(galleryItems[0],event.currentTarget,service.id)}>
+                        <Grid3X3 size={16} aria-hidden="true"/> نمونه‌کارها <span>{galleryItems.length.toLocaleString('fa-IR')}</span>
                       </button> : null}
                     </article>;
                   })}
@@ -300,7 +313,7 @@ export function PublicBusiness() {
     </main>
     {notice ? <p role="status" className="business-toast">{notice}</p> : null}
     <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) closeMedia(); }}><DialogContent className="business-viewer" data-variant="media" onCloseAutoFocus={event => { event.preventDefault(); opener.current?.focus(); }} onKeyDown={event => { if (event.target instanceof HTMLVideoElement) return; if (event.key === 'ArrowLeft' && selectedIndex < viewerItems.length - 1) setSelected(viewerItems[selectedIndex + 1]); if (event.key === 'ArrowRight' && selectedIndex > 0) setSelected(viewerItems[selectedIndex - 1]); }}>
-      <div className="business-viewer-heading"><DialogTitle>{shop?.document.name}</DialogTitle><span>{selected?.kind === 'story' ? 'استوری' : 'نمونه‌کار'}</span></div>
+      <div className="business-viewer-heading"><DialogTitle>{serviceName ? 'نمونه‌کارهای '+serviceName : shop?.document.name}</DialogTitle><span>{selected?.kind === 'story' ? 'استوری' : 'نمونه‌کار'}</span></div>
       <DialogDescription className="sr-only">{selected?.caption || 'رسانهٔ منتشرشده توسط کسب‌وکار'}</DialogDescription>
       {selected ? <>
         {selected.kind === 'story' && !selectedVideo ? <div className="business-story-progress" aria-hidden="true">{stories.map((item, index) => <span key={item.id} data-complete={index < selectedIndex}><i key={item.id + ':' + selected.id} data-active={index === selectedIndex} style={{ animationPlayState: paused || holding || hidden || !mediaReady ? 'paused' : 'running' }}/></span>)}</div> : null}

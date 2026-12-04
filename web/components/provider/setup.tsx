@@ -14,6 +14,7 @@ import type { ShopDocument, ShopService, Workspace } from '@/lib/api/contract';
 
 import dynamic from 'next/dynamic';
 const HoursFields = dynamic(() => import('./hours-fields').then(module => module.HoursFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن برنامهٔ کاری…" size="sm" minHeight={80}/>});
+const ServicePortfolioEditor = dynamic(() => import('./service-portfolio-editor').then(module => module.ServicePortfolioEditor), {ssr:false,loading:()=> <LoadingPanel label="در حال خواندن نمونه‌کارها…" size="sm" minHeight={80}/>});
 const ServiceFields = dynamic(() => import('./service-fields').then(module => module.ServiceFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن فرم خدمت…" size="sm" minHeight={80}/>});
 const UsernameEditor = dynamic(() => import('./username-editor').then(module=>module.UsernameEditor),{loading:()=> <LoadingPanel label="در حال آماده‌کردن آدرس صفحه…" size="sm" minHeight={80}/>});
 import { publicProfileURL } from '@/lib/public-site';
@@ -48,6 +49,10 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const [pending,setPending]=useState<{body:{document:ShopDocument;published:boolean};version:number;key:string}|null>(null);
  const [latest,setLatest]=useState<Workspace|null>(null);const [service,setService]=useState<ShopService|null>(null);const [serviceIndex,setServiceIndex]=useState(-1);
  const [serviceDirty,setServiceDirty]=useState(false);
+ const [portfolioOpen,setPortfolioOpen]=useState(false);
+ const [portfolioGuard,setPortfolioGuard]=useState<'ready'|'dirty'|'blocked'>('ready');
+ function closeService(){setService(null);setServiceDirty(false);setPortfolioOpen(false);setPortfolioGuard('ready');}
+
  const [usernameLocked,setUsernameLocked]=useState(false);
  const [customHours,setCustomHours]=useState(false);
  const [editingAddress,setEditingAddress]=useState(false);
@@ -62,7 +67,7 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  useEffect(()=>{if(error)focusProblem()},[error,busy]);
  useEffect(()=>{heading.current?.focus()},[step]);
  const dirty=JSON.stringify(draft)!==JSON.stringify(workspace.document)||published!==workspace.published;
- useLeaveGuard(dirty||busy||Boolean(pending)||serviceDirty||usernameLocked);
+ useLeaveGuard(dirty||busy||Boolean(pending)||serviceDirty||portfolioGuard!=='ready'||usernameLocked);
  function change(patch:Partial<ShopDocument>){setDraft(d=>({...d,...patch}));setSaved('');setError(null)}
  const checks=[detailsComplete(draft),draft.services.some(s=>!s.archived),draft.week.some(d=>d.intervals.length),Boolean(workspace.username)];
  const scheduleError=draft.week.map(day=>intervalError(day.intervals)).find(Boolean)||draft.exceptions.map(day=>intervalError(day.intervals)).find(Boolean);
@@ -128,6 +133,11 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   {saved&&!service?<p role="status" className="autosave-toast"><Check size={18}/>{saved}</p>:null}
   {!initial&&checkoutReturn&&workspace.id&&!dirty&&!busy&&!pending&&!latest&&!service?<div className="action-row"><Button asChild><Link href={checkoutReturn}>ادامهٔ خرید پرو <ArrowLeft size={16} aria-hidden="true"/></Link></Button></div>:null}
   {initial!=='services'||busy||dirty||pending||latest||error?<div className="save-bar"><span>{busy?'در حال ذخیره…':(dirty||usernameLocked)?'تغییرات هنوز ذخیره نشده‌اند':'همهٔ تغییرات ذخیره شده‌اند'}</span><div className="action-row">{!initial&&current>0?<Button variant="ghost" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current-1].id)}>مرحلهٔ قبل</Button>:null}{!initial&&current<steps.length-1?<Button disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current+1].id)}>ادامه<ArrowLeft size={16}/></Button>:<Button asChild variant="outline"><Link href="/provider/">رفتن به دفتر نوبت</Link></Button>}</div></div>:null}
-  <Dialog open={Boolean(service)} onOpenChange={open=>{if(busy||pending||latest)return;if(!open&&(!serviceDirty||window.confirm('تغییرات خدمت ذخیره نشده است. پنجره بسته شود؟'))){setService(null);setServiceDirty(false)}}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{error?<div className="autosave-toast autosave-error"><RequestState error={error}/></div>:null}{saved?<p role="status" className="autosave-toast">{saved}</p>:null}{pending&&!busy?<Button onClick={async()=>{if(await save(undefined,published,true)){setService(null);setServiceDirty(false)}}}>بررسی نتیجهٔ ذخیره</Button>:null}{latest?<div className="conflict-panel"><p>نسخهٔ تازه‌ای ثبت شده؛ پیش‌نویس خدمت نگه داشته شده است.</p><Button onClick={()=>{setWorkspace(latest);setDraft(copyJSON(latest.document));setLatest(null);setError(null)}}>ادامه با نسخهٔ تازه و پیش‌نویس خدمت</Button></div>:null}{service?<ServiceFields onDirtyChange={setServiceDirty} initial={service} editing={serviceIndex>=0} busy={busy||Boolean(pending)||Boolean(latest)} onSave={async (value,close)=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;const document={...draft,services};const result=await save(undefined,published,false,document);if(result){setServiceDirty(false);if(close)setService(null);else{const index=serviceIndex<0?services.length-1:serviceIndex;setServiceIndex(index);setService(result.document.services[index])}}return Boolean(result)}}/>:null}</DialogContent></Dialog>
+  <Dialog open={Boolean(service)} onOpenChange={open=>{if(busy||pending||latest||portfolioGuard==='blocked')return;if(!open&&(!(serviceDirty||portfolioGuard==='dirty')||window.confirm('تغییرات خدمت ذخیره نشده است. پنجره بسته شود؟')))closeService()}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{error?<div className="autosave-toast autosave-error"><RequestState error={error}/></div>:null}{saved?<p role="status" className="autosave-toast">{saved}</p>:null}{pending&&!busy?<Button onClick={async()=>{if(await save(undefined,published,true)&&portfolioGuard==='ready')closeService()}}>بررسی نتیجهٔ ذخیره</Button>:null}{latest?<div className="conflict-panel"><p>نسخهٔ تازه‌ای ثبت شده؛ پیش‌نویس خدمت نگه داشته شده است.</p><Button onClick={()=>{setWorkspace(latest);setDraft(copyJSON(latest.document));setLatest(null);setError(null)}}>ادامه با نسخهٔ تازه و پیش‌نویس خدمت</Button></div>:null}{service?<ServiceFields onDirtyChange={setServiceDirty} initial={service} editing={serviceIndex>=0} busy={busy||Boolean(pending)||Boolean(latest)} onSave={async (value,close)=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;const document={...draft,services};const result=await save(undefined,published,false,document);if(result){setServiceDirty(false);if(close&&portfolioGuard==='ready')closeService();else{const index=serviceIndex<0?services.length-1:serviceIndex;setServiceIndex(index);setService(result.document.services[index])}}return Boolean(result)}}/>:null}
+  {service?.id&&!service.archived && <div className="service-portfolio-entry">
+   {!portfolioOpen ? <Button type="button" variant="outline" disabled={busy||Boolean(pending)||Boolean(latest)} onClick={()=>setPortfolioOpen(true)}>نمونه‌کارهای این خدمت</Button>
+   :<ServicePortfolioEditor key={service.id} api={api} service={service} onGuardChange={setPortfolioGuard}/>}
+  </div>}
+  </DialogContent></Dialog>
  </div>;
 }

@@ -1040,6 +1040,110 @@
           "as_of"
         ],
         "additionalProperties": false
+      },
+      "ReviewBlockRule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "phrase": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "phrase",
+          "enabled",
+          "version"
+        ]
+      },
+      "ReviewBlocklist": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewBlockRule"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ReviewBlockRuleChange": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "phrase": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "enabled",
+          "reason"
+        ]
+      },
+      "ReviewModeration": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version"
+        ]
+      },
+      "ReviewCommandResult": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ReviewReason": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
       }
     }
   },
@@ -4987,6 +5091,246 @@
             "description": "Service unavailable"
           }
         }
+      }
+    },
+    "/v1/admin/reviews/blocklist": {
+      "get": {
+        "operationId": "adminReviewBlocklist",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewBlocklist"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Requires reviews.manage.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "adminChangeReviewBlockRule",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCommandResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Requires reviews.manage and recent MFA. If-Match 1 when adding. Saved comments are not retroactively altered.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewBlockRuleChange"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/reviews/{id}": {
+      "get": {
+        "operationId": "adminReviewForModeration",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewModeration"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Requires reviews.manage. No author or text disclosure.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/reviews/{id}/hide": {
+      "post": {
+        "operationId": "adminHideReview",
+        "responses": {
+          "200": {
+            "description": "Persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCommandResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Requires reviews.manage and recent MFA. Audit reason required; whole rating is removed from the aggregate.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReason"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     }
   }

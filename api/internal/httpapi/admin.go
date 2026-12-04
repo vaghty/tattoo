@@ -183,6 +183,7 @@ func (a *Admin) Register(mux *http.ServeMux) {
 		sub.HandleFunc(method+" /v1/admin"+path, a.protected(permission, h))
 	}
 	a.registerOfferControls(mount)
+	a.registerReviews(mount)
 	a.registerManagement(mount)
 	mount("GET", "/monitoring/overview", "observability.read", func(w http.ResponseWriter, r *http.Request) {
 		out, err := a.Service.Monitoring(r.Context(), adminPrincipal(r), RequestID(r.Context()), a.MonitoringEnabled)

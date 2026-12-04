@@ -17,6 +17,7 @@ const routes = [
   "outgoing",
   "inbox",
   "policies",
+  "reviews",
   "search",
   "activity",
   "system",

@@ -367,7 +367,7 @@
   top: calc(var(--profile-header) + env(safe-area-inset-top));
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding: 5px;
   border-block: 1px solid var(--border);

@@ -3,7 +3,7 @@
 import { Activity, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Copy, Grid3X3, ImageOff, Info, MapPin, Pause, Play, ListChecks, Plus, Scissors, UserRound, Share2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Copy, Grid3X3, ImageOff, Info, MapPin, Pause, Play, ListChecks, Plus, Scissors, UserRound, Share2, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { RequestState } from '@/components/ui/request-state';
@@ -18,11 +18,13 @@ import { getPublicSite, publicProfileURL, publicBookingURL, platformURL, absolut
 
 const PublicAvailability = dynamic(() => import('@/components/public/availability-calendar').then(m => m.PublicAvailability), { ssr: false, loading: () => <Skeleton label="در حال آماده‌کردن تقویم…"/> });
 const BusinessOffers = dynamic(() => import('@/components/offers/business').then(m=>m.BusinessOffers),{ssr:false});
+const BusinessReviews = dynamic(() => import('@/components/reviews/business-reviews').then(m=>m.BusinessReviews), { ssr:false, loading:()=> <Skeleton label="در حال باز کردن نظرها…"/> });
 const tabs = [
   { id: 'posts', label: 'نمونه‌کارها', Icon: Grid3X3 },
   { id: 'services', label: 'خدمات', Icon: ListChecks },
   { id: 'calendar', label: 'وقت‌های آزاد', Icon: CalendarDays },
   { id: 'info', label: 'اطلاعات', Icon: Info },
+  { id: 'reviews', label: 'نظرها', Icon: Star },
 ] as const;
 type Tab = typeof tabs[number]['id'];
 const tabFromHash = (): Tab => tabs.find(tab => '#'+tab.id === window.location.hash)?.id ?? 'posts';
@@ -304,6 +306,7 @@ export function PublicBusiness() {
                 onSelectServices={setSelectedServiceIds} onContinue={({serviceIds, date, start}) => window.location.assign(publicBookingURL(shop.username, { services: serviceIds.join(','), date, start }))}/>
                 : <div className="business-empty"><CalendarDays size={34} aria-hidden="true"/><h2>رزرو هنوز آماده نیست</h2><p>بعد از انتشار خدمات، زمان‌های قابل رزرو اینجا دیده می‌شوند.</p></div>}
             </div> : null}
+            {panel.id === 'reviews' && tab === 'reviews' && shop.username ? <BusinessReviews key={shop.username} username={shop.username}/> : null}
             {panel.id === 'info' ? <div className="business-details"><section className="business-location"><span className="business-detail-icon"><MapPin size={24}/></span><h2>اینجا پیدایمان کن</h2><p>{shop.document.address || 'نشانی هنوز ثبت نشده است.'}</p>{shop.document.neighborhood ? <small>{shop.document.neighborhood}</small> : null}{shop.document.address ? <Button variant="outline" onClick={() => void copyAddress()}><Copy size={16}/>کپی نشانی</Button> : null}{shop.document.address ? <a className="business-text-action" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(shop.document.address)} target="_blank" rel="noopener noreferrer">جست‌وجوی نشانی در نقشه<ChevronLeft size={16}/></a> : null}<div className="business-host"><UserRound size={20}/><div><span>ارائه‌دهنده</span><strong>{shop.document.owner_name || shop.document.name}</strong></div></div></section><section className="business-hours"><div className="business-section-heading"><h2>ساعت کاری معمول</h2><Clock size={20}/></div><dl>{weekdays.map(({ day, name }) => { const intervals = shop.document.week.find(item => item.day === day)?.intervals ?? []; return <div key={day} data-today={day===currentWeekday}><dt>{name}{day===currentWeekday ? ' · امروز' : ''}</dt><dd className={!intervals.length ? 'is-closed' : ''}>{intervals.length ? intervals.map(interval => <bdi key={interval.start}>{interval.start} – {interval.end}</bdi>) : 'تعطیل'}</dd></div>; })}</dl><p>برنامهٔ بعضی روزها ممکن است متفاوت باشد.</p><button className="business-text-action" onClick={() => changeTab('calendar')}>دیدن وقت‌های آزاد<ChevronLeft size={16}/></button></section></div> : null}
           </section></Activity>)}
         </div>

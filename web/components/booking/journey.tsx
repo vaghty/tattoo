@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 const BookingFunds=dynamic(()=>import('@/components/money/booking-funds').then(m=>m.BookingFunds),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن پرداخت…</p>});
 const ProviderReceipt=dynamic(()=>import('./provider-receipt').then(m=>m.ProviderReceipt),{ssr:false,loading:()=> <p role="status">در حال خواندن نوبت کسب‌وکار…</p>});
-const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست نوبت…</p>});
+const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست…</p>});
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useRef, useState } from 'react';
@@ -252,7 +252,7 @@ function Journey(){
  {!protectedBlocked&&step===3?<div className="booking-account-stage">
   {quote?<details className="booking-reviewed"><summary>خلاصهٔ نوبت · {persianDate(quote.date)} · <bdi>{quote.start}</bdi></summary><QuoteDetails quote={quote} tentative={quote.approval_required}/></details>:null}
   {readyToHold&&quote?<div className="booking-ready">
-   <p role="status"><ShieldCheck size={18} aria-hidden="true"/>{quote.approval_required ? 'پس از پاسخ کسب‌وکار، پیشنهاد نهایی را اینجا تأیید می‌کنی. زمان هنوز رزرو نشده است.' : 'شماره تأیید شد. خدمات و زمان انتخابی‌ات محفوظ‌اند.'}</p>
+   <p role="status"><ShieldCheck size={18} aria-hidden="true"/>{quote.approval_required ? 'زمان رزرو نشده. پس از پاسخ، پیشنهاد را تأیید کن.' : 'شماره تأیید شد. انتخابت محفوظ است.'}</p>
    {quote.approval_required && <label>یادداشت برای کسب‌وکار (اختیاری)<textarea rows={2} maxLength={300} disabled={busy||uncertain} value={requestNote} onChange={event=>setRequestNote(event.target.value.replace(/[\r\n]/g,' '))}/></label>}
    <div className="booking-footer">
     <div><strong>{persianDate(quote.date)} · <bdi>{quote.start}</bdi></strong><small>ثبت یا پرداخت هنوز انجام نشده</small></div>

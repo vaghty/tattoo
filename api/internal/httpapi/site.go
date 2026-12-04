@@ -153,12 +153,12 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 			}
 			return branded // handler pins discovery to this site
 		}
-		if strings.HasPrefix(p, "/v1/customer/businesses/") && strings.HasSuffix(p, "/quote") {
+		if strings.HasPrefix(p, "/v1/customer/businesses/") && (strings.HasSuffix(p, "/quote") || strings.HasSuffix(p, "/review")) {
 			if !branded {
 				siteMissing(w, r)
 				return false
 			}
-			name := strings.TrimSuffix(strings.TrimPrefix(p, "/v1/customer/businesses/"), "/quote")
+			name := strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(p, "/v1/customer/businesses/"), "/quote"), "/review")
 			return a.siteUsername(w, r, site, name)
 		}
 		if strings.HasPrefix(p, "/v1/customer/offers/") && strings.HasSuffix(p, "/view") {

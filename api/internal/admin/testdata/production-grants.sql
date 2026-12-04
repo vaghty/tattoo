@@ -19,3 +19,5 @@ GRANT SELECT ON marketing_referral_claims TO vaghty_admin_runtime;
 GRANT SELECT,UPDATE ON money_kyc TO vaghty_admin_runtime;
 GRANT SELECT ON subscription_policy_versions TO vaghty_admin_runtime;
 GRANT SELECT,INSERT ON subscription_grants TO vaghty_admin_runtime;
+GRANT SELECT, INSERT, UPDATE (enabled,version) ON review_blocklist TO vaghty_admin_runtime;
+GRANT SELECT (id,state,version), UPDATE (state,version,updated_at) ON business_reviews TO vaghty_admin_runtime;

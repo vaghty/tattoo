@@ -290,6 +290,11 @@ async function fixture(
           next_cursor: "",
           as_of: booking.created_at,
         });
+      if (path === "/v1/admin/management/stats")
+        return send({
+          customers: 12, providers: 5, active_agents: 2, bookings_total: 20,
+          paid_rial: "1200000", daily: [{ day: "2026-11-14", bookings: 12 }],
+        });
       if (path.endsWith("/policies"))
         return send({
           policy_version: "free-wallet-v1",
@@ -683,6 +688,14 @@ test("monitoring outage preserves empty metrics", async ({page}) => {
   await fixture(page);
   await page.goto("/monitoring/");
   await expect(page.getByText("دادهٔ پایش در دسترس نیست")).toBeVisible();
-  await expect(page.getByText("داده‌ای نیست", {exact:true})).toHaveCount(5);
+  const missingMetrics = [
+    "خطاهای ۵xx (درصد)", "درخواست در ثانیه", "صدک ۵۰ (ثانیه)", "صدک ۹۵ (ثانیه)", "صدک ۹۹ (ثانیه)",
+    "api-a", "api-b", "مصرف پردازنده (درصد)", "حافظهٔ در دسترس (درصد)", "فضای آزاد دیسک (درصد)",
+    "آخرین نمونهٔ پردازشگر",
+  ];
+  for (const label of missingMetrics) {
+    await expect(page.locator("dl > div").filter({has: page.getByText(label, {exact:true})}).locator("dd")).toHaveText("داده‌ای نیست");
+  }
+  await expect(page.getByText("داده‌ای نیست", {exact:true})).toHaveCount(missingMetrics.length);
   await page.screenshot({path:"test-results/monitoring-unavailable.png",fullPage:true});
 });

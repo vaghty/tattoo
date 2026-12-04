@@ -74,9 +74,9 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	// Service portfolio adds one owner-scoped read and one CSRF-protected command.
+	// Review writes and reads add five routes across the two user realms.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 124 || mutations != 68 {
+	if len(routes) != 129 || mutations != 71 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -104,6 +104,11 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 		{securityRoute{"GET", "/v1/provider/subscription", "provider"}, "getProviderSubscription"},
 		{securityRoute{"GET", "/v1/provider/service-portfolios/{id}", "provider"}, "getProviderServicePortfolio"},
 		{securityRoute{"PATCH", "/v1/provider/service-portfolios/{id}", "provider"}, "editProviderServicePortfolio"},
+		{securityRoute{"GET", "/v1/customer/businesses/{username}/review", "customer"}, "getOwnBusinessReview"},
+		{securityRoute{"PUT", "/v1/customer/businesses/{username}/review", "customer"}, "saveOwnBusinessReview"},
+		{securityRoute{"DELETE", "/v1/customer/businesses/{username}/review", "customer"}, "withdrawOwnBusinessReview"},
+		{securityRoute{"GET", "/v1/provider/reviews", "provider"}, "listProviderBusinessReviews"},
+		{securityRoute{"POST", "/v1/provider/reviews/{id}/hide", "provider"}, "hideProviderReviewComment"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/details", "customer"}, "getCustomerPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/provider/bookings/{id}/details", "provider"}, "getProviderPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/calendar.ics", "customer"}, "downloadCustomerBookingCalendar"},

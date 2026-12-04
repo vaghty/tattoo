@@ -7,6 +7,7 @@ import { Camera, CircleUserRound, ExternalLink, Grid3X3, ImagePlus, MapPin, Penc
 import type { MediaFeed, MediaItem } from '@/lib/api/contract';
 import { publicProfileURL } from '@/lib/public-site';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { LoadingPanel } from '@/components/ui/loading';
 import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,6 +24,7 @@ const ProfileEditor = dynamic(() => import('./profile-editor').then(module => mo
   loading: () => <LoadingPanel label="در حال باز کردن ویرایشگر…"/>,
 });
 
+const ProviderReviews = dynamic(() => import('@/components/reviews/provider-reviews').then(m => m.ProviderReviews), { ssr:false });
 type ContentKind = 'post' | 'story';
 const contentTabs = [
   { id: 'post', label: 'نمونه‌کارها', icon: Grid3X3 },
@@ -64,6 +66,7 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(Boolean(id));
   const [tab, setTab] = useState<ContentKind>('post');
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [editor, setEditor] = useState<ProfileEdit | null>(null);
   const [notice, setNotice] = useState('');
   const readVersion = useRef(0);
@@ -157,6 +160,7 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
 
       <div className="provider-profile-actions">
         <Button asChild variant="outline"><Link href="/provider/setup/"><Pencil size={16} aria-hidden="true"/>ویرایش صفحه</Link></Button>
+        <Dialog open={reviewOpen} onOpenChange={setReviewOpen}><DialogTrigger asChild><Button type="button" variant="outline">مدیریت نظرها</Button></DialogTrigger>{reviewOpen ? <ProviderReviews api={api}/> : null}</Dialog>
         {published ? <Button type="button" variant="outline" aria-expanded={sharing} aria-controls="provider-profile-share"
           aria-label="لینک رزرو و ابزار معرفی صفحه" onClick={() => setSharing(value => !value)}>
           <Share2 size={16} aria-hidden="true"/>اشتراک صفحه

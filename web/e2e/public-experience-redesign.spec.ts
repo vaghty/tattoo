@@ -50,6 +50,8 @@ for (const [width, colorScheme] of [[320, 'dark'], [768, 'light']] as const) {
     await expect(reserve).toBeInViewport();
     expect(await actions.evaluate(node => Boolean(node.nextElementSibling?.classList.contains('business-counts')))).toBe(true);
 
+    await expect(page.getByRole('tablist', {name:'بخش‌های صفحه'}).getByRole('tab')).toHaveCount(5);
+    await expect(page.getByRole('tab', {name:'نظرها', exact:true})).toBeVisible();
     const works = page.getByRole('tab', { name: 'نمونه‌کارها' });
     const services = page.getByRole('tab', { name: 'خدمات' });
     await works.focus();

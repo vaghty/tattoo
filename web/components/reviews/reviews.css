@@ -1,0 +1,19 @@
+.reviews-panel,.review-dialog,.review-items,.review-field { display:grid; gap:0.85rem; min-width:0 }
+.review-dialog { max-block-size:min(88dvh,52rem); overflow-y:auto; overscroll-behavior:contain }
+.review-top,.review-summary,.review-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0.65rem; justify-content:space-between }
+.review-summary { justify-content:flex-start; padding:.75rem; background:var(--muted); border-radius:.8rem }
+.review-summary svg,.review-top strong span { color:var(--primary) }
+.review-item,.review-confirm { border:1px solid var(--border); border-radius:.8rem; padding:.78rem; min-width:0 }
+.review-item { display:grid; gap:.45rem }
+.review-comment { overflow-wrap:anywhere; white-space:pre-wrap }
+.review-muted,.review-top time { color:var(--muted-foreground); font-size:.88rem }
+.review-badge { border:1px solid var(--border); background:var(--muted); border-radius:1rem; padding:.1rem .5rem; width:max-content; max-width:100% }
+.review-rating { margin-block:.8rem; border:0; padding:0 }
+.review-rating>div { display:flex; flex-wrap:wrap; gap:.18rem }
+.review-rating label { position:relative; display:grid; place-items:center; min-width:44px; min-height:44px; cursor:pointer; font-size:1.55rem }
+.review-rating label input { position:absolute; inset:0; opacity:0; cursor:pointer; margin:0; width:100%; height:100% }
+.review-rating label span { pointer-events:none; opacity:.42; color:var(--foreground) }
+.review-rating label[data-filled="true"] span { opacity:1; color:var(--primary) }
+.review-rating label:has(input:focus-visible) { outline:2px solid var(--ring); border-radius:.5rem }
+.review-field textarea { width:100%; min-width:0; padding:.7rem; border:1px solid var(--border); border-radius:.6rem; color:var(--foreground); background:var(--background) }
+.review-actions { margin-block:.65rem; justify-content:flex-start }

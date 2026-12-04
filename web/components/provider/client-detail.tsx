@@ -15,6 +15,7 @@ import { useCommand } from './use-command';
 import { useLeaveGuard } from './use-leave-guard';
 import './client-reports.css';
 import { ClientOffers } from '@/components/offers/crm';
+import { ClientLifecycleCard } from './client-lifecycle-card';
 
 const statusLabels: Record<string, string> = { confirmed: 'پیش رو', in_progress: 'در حال انجام', completed: 'انجام‌شده', cancelled: 'لغوشده' };
 const visitDate = (value: string | null) => value ? dateLabel(dateKey(new Date(value))) + '، ' + timeLabel(value) : 'هنوز ثبت نشده';
@@ -28,10 +29,19 @@ export function ClientDetail({ id, ctx, onClose, onChanged }: { id: string; ctx:
   const [detailError, setDetailError] = useState<Error | null>(null), [historyError, setHistoryError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true), [historyLoading, setHistoryLoading] = useState(true);
   const detailRead = useRef<AbortController | null>(null), historyRead = useRef<AbortController | null>(null);
+  const noteSection = useRef<HTMLFormElement>(null), historyTitle = useRef<HTMLHeadingElement>(null);
   const noteDirty = !!detail && note !== detail.private_note;
   const noteDirtyRef = useRef(false); noteDirtyRef.current = noteDirty;
   const cmd = useCommand(ctx.api), dirty = noteDirty || (!!detail && !!contact && JSON.stringify(contact) !== JSON.stringify({ name: detail.client.name, phone: detail.client.phone, profile: detail.profile ?? emptyClientProfile() }));
   useLeaveGuard(dirty);
+  const calendarGuard = cmd.unknown ? 'پیش از رفتن به تقویم، نتیجهٔ همان درخواست را بررسی کن.'
+    : cmd.busy || loading ? 'پیش از رفتن به تقویم، منتظر تکمیل این کار بمان.'
+    : dirty ? 'پیش از رفتن به تقویم، تغییرات پرونده را ذخیره کن یا کنار بگذار.'
+    : detailError ? 'پیش از رفتن به تقویم، پرونده را دوباره بخوان.' : null;
+  function jumpTo(element: HTMLElement | null) {
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView({ block: 'start' });
+  }
   const path = '/v1/provider/clients/' + encodeURIComponent(id);
   const loadDetail = useCallback(async (preserveNote = false) => {
     detailRead.current?.abort(); const controller = new AbortController(); detailRead.current = controller; setLoading(true); setDetailError(null);
@@ -57,7 +67,8 @@ export function ClientDetail({ id, ctx, onClose, onChanged }: { id: string; ctx:
     <DialogTitle className="dialog-title">{detail?.client.name || 'پروندهٔ مشتری'}</DialogTitle><DialogDescription>نام دلخواه، مشخصات و یادداشت‌ها فقط در دفتر تو هستند و حساب مشتری را تغییر نمی‌دهند.</DialogDescription>
     <RequestState error={detailError} retry={() => { if (!dirty || window.confirm('یادداشت ذخیره‌نشده با نسخهٔ تازه جایگزین شود؟')) void loadDetail(); }}/>
     {!detail && loading ? <Skeleton label="در حال خواندن پروندهٔ مشتری…"/> : null}
-    {detail ? <><div className="client-detail-identity"><a dir="ltr" href={'tel:' + detail.client.phone}>{detail.client.phone}</a>{detail.client.archived ? <span className="quiet-badge">بایگانی</span> : <Button asChild><Link href={'/provider/calendar/?book=1&client=' + encodeURIComponent(id)}>نوبت بعدی</Link></Button>}</div>
+    {detail ? <><ClientLifecycleCard detail={detail} blockNavigation={calendarGuard} onNote={() => jumpTo(noteSection.current)} onHistory={() => jumpTo(historyTitle.current)}/>
+      <div className="client-detail-identity"><a dir="ltr" href={'tel:' + detail.client.phone}>{detail.client.phone}</a>{detail.client.archived ? <span className="quiet-badge">بایگانی</span> : null}</div>
       <section className="client-contact-section" aria-labelledby="client-contact-title"><div className="client-contact-heading"><h2 id="client-contact-title">مشخصات مشتری</h2>{!contact ? <Button variant="outline" disabled={cmd.busy || cmd.unknown || loading} onClick={beginContact}>ویرایش مشخصات</Button> : null}</div>
         {contact ? <form onSubmit={event => { event.preventDefault(); void saveContact(); }}><fieldset disabled={cmd.busy || cmd.unknown || loading} className="field-grid">
           <label>نام در دفتر تو<input required maxLength={100} value={contact.name} onChange={event => setContact({ ...contact, name: event.target.value })}/></label>
@@ -79,11 +90,10 @@ export function ClientDetail({ id, ctx, onClose, onChanged }: { id: string; ctx:
           {detail.updated_at ? <div><dt>آخرین ویرایش پرونده</dt><dd>{visitDate(detail.updated_at)}</dd></div> : null}
         </dl>}{contactSaved && !detailError ? <p role="status">مشخصات مشتری ذخیره شد.</p> : null}
       </section>
-      <dl className="client-detail-facts"><div><dt>آخرین مراجعهٔ انجام‌شده</dt><dd>{visitDate(detail.last_visit)}</dd></div><div><dt>نوبت بعدی</dt><dd>{visitDate(detail.next_visit)}</dd></div><div><dt>مراجعهٔ انجام‌شده</dt><dd>{detail.completed_appointments.toLocaleString('fa-IR')}</dd></div><div><dt>دریافتی ثبت‌شدهٔ خدمات انجام‌شده</dt><dd>{money(detail.recorded_receipts_rial)}</dd></div></dl>
       <ClientOffers ctx={ctx} id={id} archived={detail.client.archived}/>
-      <form onSubmit={event => { event.preventDefault(); void save(); }} className="client-note-form"><label htmlFor="client-private-note">یادداشت خصوصی</label><textarea id="client-private-note" rows={4} value={note} disabled={!!contact || cmd.busy || cmd.unknown || loading} aria-describedby="client-note-help" onChange={event => { if (Array.from(event.target.value).length <= 2000) { setNote(event.target.value); setSaved(false); } }}/><p id="client-note-help" className="field-note">ترجیح مدل یا نکتهٔ لازم برای مراجعهٔ بعدی؛ تا ۲٬۰۰۰ نویسه. این یادداشت برای مشتری نمایش داده نمی‌شود.</p><p className="field-note">{Array.from(note).length.toLocaleString('fa-IR')} از ۲٬۰۰۰</p>{!contact ? <RequestState error={cmd.error}/> : null}<Button type="submit" loading={!contact && cmd.busy} disabled={!!contact || cmd.busy || loading || (!noteDirty && !cmd.unknown)}>{!contact && cmd.unknown ? 'بررسی همان درخواست ذخیره' : 'ذخیرهٔ یادداشت'}</Button>{cmd.error && !cmd.unknown && !contact ? <Button type="button" variant="outline" onClick={() => { if (!dirty || window.confirm('یادداشت ذخیره‌نشده با نسخهٔ تازه جایگزین شود؟')) { cmd.clear(); void loadDetail(); } }}>خواندن نسخهٔ تازه</Button> : null}{saved && !detailError ? <p role="status">یادداشت ذخیره شد.</p> : null}</form>
+      <form onSubmit={event => { event.preventDefault(); void save(); }} ref={noteSection} tabIndex={-1} aria-label="بخش یادداشت خصوصی" className="client-note-form client-lifecycle-target"><label htmlFor="client-private-note">یادداشت خصوصی</label><textarea id="client-private-note" rows={4} value={note} disabled={!!contact || cmd.busy || cmd.unknown || loading} aria-describedby="client-note-help" onChange={event => { if (Array.from(event.target.value).length <= 2000) { setNote(event.target.value); setSaved(false); } }}/><p id="client-note-help" className="field-note">ترجیح مدل یا نکتهٔ لازم برای مراجعهٔ بعدی؛ تا ۲٬۰۰۰ نویسه. این یادداشت برای مشتری نمایش داده نمی‌شود.</p><p className="field-note">{Array.from(note).length.toLocaleString('fa-IR')} از ۲٬۰۰۰</p>{!contact ? <RequestState error={cmd.error}/> : null}<Button type="submit" loading={!contact && cmd.busy} disabled={!!contact || cmd.busy || loading || (!noteDirty && !cmd.unknown)}>{!contact && cmd.unknown ? 'بررسی همان درخواست ذخیره' : 'ذخیرهٔ یادداشت'}</Button>{cmd.error && !cmd.unknown && !contact ? <Button type="button" variant="outline" onClick={() => { if (!dirty || window.confirm('یادداشت ذخیره‌نشده با نسخهٔ تازه جایگزین شود؟')) { cmd.clear(); void loadDetail(); } }}>خواندن نسخهٔ تازه</Button> : null}{saved && !detailError ? <p role="status">یادداشت ذخیره شد.</p> : null}</form>
     </> : null}
-    <section aria-labelledby="client-history-title"><h2 id="client-history-title">سوابق نوبت‌ها</h2><RequestState error={historyError} retry={() => void loadHistory(history.next_cursor && history.items.length ? history.next_cursor : '')}/>{historyLoading && !history.items.length ? <Skeleton label="در حال خواندن سوابق…"/> : null}
+    <section aria-labelledby="client-history-title"><h2 ref={historyTitle} tabIndex={-1} id="client-history-title" className="client-lifecycle-target">سوابق نوبت‌ها</h2><RequestState error={historyError} retry={() => void loadHistory(history.next_cursor && history.items.length ? history.next_cursor : '')}/>{historyLoading && !history.items.length ? <Skeleton label="در حال خواندن سوابق…"/> : null}
       <div className="client-history-list">{history.items.map(item => <article key={item.id}><div><strong>{item.service_name}</strong><span>{statusLabels[item.status] || item.status}</span></div><p>{visitDate(item.starts_at)}</p><p>قیمت خدمات: {money(item.price_rial)}{item.status === 'completed' ? <> · دریافتی ثبت‌شده: {money(item.collected_rial)}</> : null}</p>{item.payment_mode === 'mock' ? <p className="field-note">پرداخت آزمایشی؛ بدون دریافت بانکی</p> : null}<Link href={'/provider/calendar/?' + new URLSearchParams({ date: dateKey(new Date(item.starts_at)), appointment: item.id })}>جزئیات نوبت</Link></article>)}</div>
       {!historyLoading && !historyError && !history.items.length ? <p className="field-note">هنوز نوبت تأییدشده‌ای برای این مشتری ثبت نشده است.</p> : null}
       {history.next_cursor ? <Button variant="outline" disabled={historyLoading} onClick={() => void loadHistory(history.next_cursor)}>نوبت‌های بیشتر</Button> : null}

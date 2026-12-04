@@ -105,7 +105,7 @@ export function mobileCrossRoleContract(origin: string, exportDir: string) {
     if (workspace && path.endsWith('/reviews') && path.startsWith('/v1/public/')) return await send({ count: 0, average: 0, items: [] });
     if (path === `/v1/${realm}/auth/otp/request` && method === 'POST') {
       pending.set(actor, req.postDataJSON().phone);
-      return await send({ challenge_id: `test_${actor}`, test_mode: true, expires_at: responseDeadline(), resend_at: responseDeadline() });
+      return await send({ challenge_id: `test_${actor}`, test_mode: true, expires_at: responseDeadline(), resend_at: responseDeadline() }, 201);
     }
     if (path === `/v1/${realm}/auth/otp/verify` && method === 'POST') {
       const body = req.postDataJSON();

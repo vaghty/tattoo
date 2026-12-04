@@ -34,14 +34,16 @@ async function api<T>(page: Page, path: string, mutation?: Mutation): Promise<Br
   }, { path, method: mutation?.method ?? 'GET', headers, json: mutation ? JSON.stringify(mutation.data) : undefined });
 }
 
-function ok<T>(reply: BrowserReply<T>): T {
-  expect(reply.status, 'Fixture API command rejected: ' + JSON.stringify(reply.body)).toBe(200);
+function ok<T>(reply: BrowserReply<T>, status: 200 | 201 = 200): T {
+  expect(reply.status, 'Fixture API command rejected: ' + JSON.stringify(reply.body)).toBe(status);
   return reply.body;
 }
 
 async function seedSession(page: Page, realm: 'customer' | 'provider', name: string) {
   await page.goto('/privacy/');
-  const challenge = ok(await api<OTPChallenge>(page, `/v1/${realm}/auth/otp/request`, { method: 'POST', data: { phone: finiteNumber() } }));
+  const challenge = ok(await api<OTPChallenge>(page, `/v1/${realm}/auth/otp/request`, {
+    method: 'POST', data: { phone: finiteNumber() },
+  }), 201);
   expect(challenge.test_mode, 'Only the isolated mock-SMS environment is permitted for this test').toBe(true);
   const profile = ok(await api<AuthProfile>(page, `/v1/${realm}/auth/otp/verify`, {
     method: 'POST', data: { challenge_id: challenge.challenge_id, code: '123456' },

@@ -15,11 +15,11 @@ const headers = (csrf?: string, version?: number) => ({
 });
 async function login(request: APIRequestContext, realm: 'provider' | 'customer') {
   const challengeResult = await request.post(`/v1/${realm}/auth/otp/request`, { headers: headers(), data: { phone: '091' + String(randomInt(100_000_000)).padStart(8, '0') } });
-  expect(challengeResult.ok()).toBe(true);
+  expect(challengeResult.status(), 'OTP challenge creation returns HTTP 201').toBe(201);
   const challenge = await challengeResult.json() as { challenge_id: string; test_mode?: boolean };
   expect(challenge.test_mode, 'never continue outside the disposable OTP-test fixture').toBe(true);
   const verified = await request.post(`/v1/${realm}/auth/otp/verify`, { headers: headers(), data: { challenge_id: challenge.challenge_id, code: '123456' } });
-  expect(verified.ok()).toBe(true);
+  expect(verified.status(), 'OTP verification returns an authenticated profile').toBe(200);
   const profile = await verified.json() as { csrf_token: string; test_mode: boolean };
   expect(profile.test_mode).toBe(true);
   return profile.csrf_token;
@@ -64,7 +64,8 @@ test('committed comment and reply reach the real WebSocket and clickable mobile 
     } });
     expect(setup.ok()).toBe(true);
     const { username } = await setup.json() as { username: string };
-    expect(username).toMatch(/^[a-z][a-z0-9_]{2,29}$/);
+    // New workspaces use the public-site DNS label contract, including hyphens.
+    expect(username).toMatch(/^[a-z][a-z0-9-]{1,28}[a-z0-9]$/);
 
     const provider = await owner.newPage();
     const providerHints = receivedSocketHints(provider, 'provider');

@@ -99,6 +99,7 @@ export default function Account({realm}:{realm:Realm}) {
    {isProvider?<><section className="provider-account-identity" aria-label="اطلاعات خصوصی حساب">
     <h2><CircleUserRound size={20} aria-hidden="true"/>اطلاعات حساب</h2>{identityFields}
    </section><AccountPlan key={profile.id} api={session.api}/></>:identityFields}
+   {!isProvider?<Link href="/booking/?request=list">درخواست‌های نوبت من</Link>:null}
    {!isProvider?<Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>:null}
   </>:null}
   <AppearanceSettings/>

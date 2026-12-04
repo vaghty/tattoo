@@ -24,6 +24,12 @@ func (s Store) offerQuote(ctx context.Context, tx offers.Query, w Workspace, in 
 	if e != nil {
 		return q, offerPrice{}, e
 	}
+	if q.ApprovalRequired {
+		if in.OfferID != "" || in.Prepayment != "" {
+			return q, offerPrice{}, ErrApprovalPromotion
+		}
+		return q, offerPrice{}, nil
+	}
 	lines := make([]offers.Line, 0, len(q.Services))
 	for _, svc := range q.Services {
 		n, e := strconv.ParseInt(svc.Price, 10, 64)

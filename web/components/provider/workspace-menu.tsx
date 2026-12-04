@@ -15,6 +15,7 @@ const groups = [
     ['/provider/setup/', 'ویرایش صفحهٔ کسب‌وکار', PencilLine],
   ] },
   { title: 'مدیریت کسب‌وکار', links: [
+    ['/provider/calendar/?request=list', 'درخواست‌های نوبت', CalendarClock],
     ['/provider/calendar/history/', 'تاریخچهٔ نوبت‌ها', CalendarClock],
     ['/provider/clients/', 'مشتری‌ها', Users],
     ['/provider/hours/', 'ساعت کاری', Clock3],

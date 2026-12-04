@@ -23,14 +23,15 @@ export function ReviewStep({ quote, selectedOffer, prepayment, busy, onOffer, on
   const changed = String(rials) !== quote.prepayment_rial;
   const valid = /^\d+$/.test(prepayment) && rials >= Number(quote.deposit_rial) && rials <= Number(quote.total_rial);
   return <>
-    <QuoteDetails quote={quote}/>
-    {(quote.eligible_offers?.length ?? 0) > 1 && <label className="offer-field">انتخاب پیشنهاد
+    <QuoteDetails quote={quote} tentative={quote.approval_required}/>
+    {quote.approval_required && <p className="booking-policy">این رزرو به تأیید کسب‌وکار نیاز دارد. اکنون هزینه‌ای پرداخت نمی‌کنی و زمان رزرو نمی‌شود. مبلغ نهایی را قبل از پذیرش پیشنهاد می‌بینی.</p>}
+    {!quote.approval_required && (quote.eligible_offers?.length ?? 0) > 1 && <label className="offer-field">انتخاب پیشنهاد
       <select aria-label="انتخاب پیشنهاد" value={selectedOffer} disabled={busy} onChange={event => onOffer(event.target.value)}>
         <option value="">بهترین تخفیف به‌صورت خودکار</option>
         {quote.eligible_offers?.map(offer => <option key={offer.id} value={offer.id}>{offer.name} · {toman(offer.discount_rial)} تخفیف</option>)}
       </select>
     </label>}
-    {quote.total_rial !== quote.deposit_rial || changed ? <details className="booking-payment-options">
+    {!quote.approval_required && (quote.total_rial !== quote.deposit_rial || changed) ? <details className="booking-payment-options">
       <summary>تغییر مبلغ پیش‌پرداخت (اختیاری)</summary>
       <AmountInput label="پیش‌پرداخت دلخواه (تومان)" value={prepayment ? String(rials) : ''}
         onChange={value => onPrepayment(rialToTomanInput(value))}
@@ -40,13 +41,13 @@ export function ReviewStep({ quote, selectedOffer, prepayment, busy, onOffer, on
       <button className="text-action" disabled={busy} onClick={() => onEdit(0)}>تغییر خدمات</button>
       <button className="text-action" disabled={busy} onClick={() => onEdit(1)}>تغییر زمان</button>
     </div>
-    <p className="booking-policy">{quote.mock_payment
+    {!quote.approval_required && <p className="booking-policy">{quote.mock_payment
       ? 'پرداخت این نسخه آزمایشی است و مبلغی برداشت نمی‌شود.'
-      : 'پیش‌پرداخت بخشی از قیمت خدمات است؛ مانده در جزئیات نوبت مشخص است.'}</p>
+      : 'پیش‌پرداخت بخشی از قیمت خدمات است؛ مانده در جزئیات نوبت مشخص است.'}</p>}
     <div className="booking-footer">
-      <div><strong>{toman(quote.due_now_rial)}</strong><small>{quote.mock_payment ? 'مبلغ پرداخت آزمایشی' : 'پرداخت اکنون'}</small></div>
-      <Button disabled={busy || !valid} onClick={changed ? onReprice : onContinue}>
-        {busy ? 'در حال محاسبه…' : changed ? 'به‌روزرسانی مبلغ' : 'ادامه و تأیید شماره'}
+      <div><strong>{toman(quote.approval_required ? '0' : quote.due_now_rial)}</strong><small>{quote.approval_required ? 'هزینهٔ ارسال درخواست' : quote.mock_payment ? 'مبلغ پرداخت آزمایشی' : 'پرداخت اکنون'}</small></div>
+      <Button disabled={busy || (!quote.approval_required && !valid)} onClick={changed && !quote.approval_required ? onReprice : onContinue}>
+        {busy ? 'در حال محاسبه…' : changed && !quote.approval_required ? 'به‌روزرسانی مبلغ' : 'ادامه و تأیید شماره'}
       </Button>
     </div>
   </>;

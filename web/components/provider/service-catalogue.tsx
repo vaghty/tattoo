@@ -73,6 +73,7 @@ export function ServiceCatalogue({ standalone, services, onAdd, onEdit }: {
               <div className="service-catalogue-meta">
                 <span><Clock3 size={15} aria-hidden="true"/>{countLabel.format(item.duration_minutes)} دقیقه</span>
                 <span>{item.deposit_percent ? `بیعانه ${countLabel.format(item.deposit_percent)}٪` : 'بدون بیعانه'}</span>
+                {item.approval_required && <span>رزرو تأییددار</span>}
               </div>
               <Button type="button" variant="outline" size="sm" onClick={() => onEdit(item, index)}>
                 <Pencil size={15} aria-hidden="true"/>ویرایش<span className="sr-only"> {item.name}</span>

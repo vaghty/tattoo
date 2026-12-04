@@ -35,6 +35,7 @@ type QuoteInput struct {
 	Prepayment string   `json:"prepayment_rial,omitempty"`
 }
 type BookingQuote struct {
+	ApprovalRequired bool               `json:"approval_required,omitempty"`
 	Original         string             `json:"original_rial,omitempty"`
 	Discount         string             `json:"discount_rial,omitempty"`
 	AppliedOffer     *offers.Snapshot   `json:"applied_offer,omitempty"`
@@ -71,6 +72,7 @@ type CheckoutInput struct {
 	QuoteToken         string     `json:"quote_token"`
 }
 type CustomerBooking struct {
+	RequestID     string       `json:"booking_request_id,omitempty"`
 	ID            string       `json:"id"`
 	Status        string       `json:"status"`
 	Quote         BookingQuote `json:"quote"`
@@ -152,7 +154,7 @@ func (s Store) makeQuote(w Workspace, in QuoteInput, now time.Time) (BookingQuot
 	}
 	guarantee := int64(0)
 
-	q = BookingQuote{BusinessID: w.ID, Username: w.Username, BusinessName: w.Document.Name, Address: w.Document.Address, WorkspaceVersion: w.Version, Services: services, Date: in.Date, Start: in.Start, StartsAt: start, EndsAt: end, Duration: duration, Total: strconv.FormatInt(total, 10), Deposit: strconv.FormatInt(deposit, 10), Prepayment: strconv.FormatInt(prepayment, 10), Guarantee: strconv.FormatInt(guarantee, 10), DueNow: strconv.FormatInt(prepayment+guarantee, 10), Remaining: strconv.FormatInt(total-prepayment, 10), PolicyVersion: "free-wallet-v1", ExpiresAt: now.Add(10 * time.Minute), MockPayment: s.MockPayments}
+	q = BookingQuote{ApprovalRequired: approvalRequired(services), BusinessID: w.ID, Username: w.Username, BusinessName: w.Document.Name, Address: w.Document.Address, WorkspaceVersion: w.Version, Services: services, Date: in.Date, Start: in.Start, StartsAt: start, EndsAt: end, Duration: duration, Total: strconv.FormatInt(total, 10), Deposit: strconv.FormatInt(deposit, 10), Prepayment: strconv.FormatInt(prepayment, 10), Guarantee: strconv.FormatInt(guarantee, 10), DueNow: strconv.FormatInt(prepayment+guarantee, 10), Remaining: strconv.FormatInt(total-prepayment, 10), PolicyVersion: "free-wallet-v1", ExpiresAt: now.Add(10 * time.Minute), MockPayment: s.MockPayments}
 	return q, nil
 }
 
@@ -335,7 +337,7 @@ func overlapError(e error) error {
 func bookingRead(ctx context.Context, q query, customer int64, id string) (CustomerBooking, error) {
 	var b CustomerBooking
 	var raw []byte
-	e := q.QueryRow(ctx, `SELECT id,status,checkout,hold_expires_at,payment_mode,payment_status,created_at,starts_at,ends_at FROM appointments WHERE customer_id=$1 AND id=$2`, customer, id).Scan(&b.ID, &b.Status, &raw, &b.HoldExpiresAt, &b.PaymentMode, &b.PaymentStatus, &b.CreatedAt, &b.Quote.StartsAt, &b.Quote.EndsAt)
+	e := q.QueryRow(ctx, `SELECT id,status,checkout,hold_expires_at,payment_mode,payment_status,created_at,starts_at,ends_at,COALESCE((SELECT request_id FROM booking_request_history WHERE booking_id=$2 LIMIT 1),'') FROM appointments WHERE customer_id=$1 AND id=$2`, customer, id).Scan(&b.ID, &b.Status, &raw, &b.HoldExpiresAt, &b.PaymentMode, &b.PaymentStatus, &b.CreatedAt, &b.Quote.StartsAt, &b.Quote.EndsAt, &b.RequestID)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return b, ErrMissing
 	}
@@ -459,6 +461,9 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		if strings.Join(ids, ",") != strings.Join(in.Quote.ServiceIDs, ",") {
 			return postgres.Result{}, ErrQuote
 		}
+		if fresh.ApprovalRequired {
+			return postgres.Result{}, ErrApprovalRequired
+		}
 		if !s.MockPayments && !s.RealPayments && fresh.DueNow != "0" {
 			return postgres.Result{}, ErrPayment
 		}
@@ -497,30 +502,14 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		if activeHolds >= 3 {
 			return postgres.Result{}, ErrBookingUnavailable
 		}
-		id := identity.NewID("apt")
-		expiry := now.Add(5 * time.Minute)
-		mode := "none"
-		if fresh.DueNow != "0" {
-			mode = "mock"
-			if s.RealPayments {
-				mode = "wallet"
-			}
-		}
-		names := []string{}
-		for _, v := range accepted.Services {
-			names = append(names, v.Name)
-		}
-		snapshot, _ := json.Marshal(accepted)
-		services, _ := json.Marshal(accepted.Services)
-		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,customer_id,service_id,service_name,price_rial,starts_at,ends_at,status,services,checkout,quote_key,hold_expires_at,payment_mode,payment_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'held',$10,$11,$12,$13,$14,'pending')`, id, w.ID, clientID, customer, accepted.Services[0].ID, strings.Join(names, " + "), accepted.Total, accepted.StartsAt, accepted.EndsAt, services, snapshot, quoteKey, expiry, mode)
+		id, expiry, e := s.insertBookingHold(ctx, tx, customer, clientID, quoteKey, accepted, now.Add(5*time.Minute))
 		if e != nil {
-			return postgres.Result{}, overlapError(e)
+			return postgres.Result{}, e
 		}
 		if e = (offers.Store{DB: s.DB, Identity: s.Identity}).Reserve(ctx, tx, id, w.ID, clientID, pricing.Pricing, pricing.Facts); e != nil {
 			return postgres.Result{}, e
 		}
-		payload, _ := json.Marshal(map[string]string{"id": id})
-		if e = postgres.Enqueue(ctx, tx, "booking.hold_expire", "expire:"+id, payload, expiry); e != nil {
+		if e = scheduleBookingHoldExpiry(ctx, tx, id, expiry); e != nil {
 			return postgres.Result{}, e
 		}
 		if e = customerEvent(ctx, tx, customer, w.ID, "booking.held", id); e != nil {
@@ -530,6 +519,39 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		return customerResult(b, e)
 	})
 }
+
+// insertBookingHold is the one capacity-write path shared by instant and
+// approval booking. Its database exclusion constraints serialize both flows.
+func (s Store) insertBookingHold(ctx context.Context, tx pgx.Tx, customer int64, clientID, quoteKey string, quote BookingQuote, expiry time.Time) (string, time.Time, error) {
+	id := identity.NewID("apt")
+	mode := "none"
+	if quote.DueNow != "0" {
+		mode = "mock"
+		if s.RealPayments {
+			mode = "wallet"
+		}
+	}
+	names := make([]string, len(quote.Services))
+	for i, v := range quote.Services {
+		names[i] = v.Name
+	}
+	snapshot, err := json.Marshal(quote)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	services, err := json.Marshal(quote.Services)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,customer_id,service_id,service_name,price_rial,starts_at,ends_at,status,services,checkout,quote_key,hold_expires_at,payment_mode,payment_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'held',$10,$11,$12,$13,$14,'pending')`, id, quote.BusinessID, clientID, customer, quote.Services[0].ID, strings.Join(names, " + "), quote.Total, quote.StartsAt, quote.EndsAt, services, snapshot, quoteKey, expiry, mode)
+	return id, expiry, overlapError(err)
+}
+
+func scheduleBookingHoldExpiry(ctx context.Context, tx pgx.Tx, id string, expiry time.Time) error {
+	payload, _ := json.Marshal(map[string]string{"id": id})
+	return postgres.Enqueue(ctx, tx, "booking.hold_expire", "expire:"+id, payload, expiry)
+}
+
 func (s Store) ConfirmBooking(ctx context.Context, customer int64, key, id, outcome string) (postgres.Result, error) {
 	if outcome != "success" && outcome != "failure" {
 		return postgres.Result{}, ErrInvalid

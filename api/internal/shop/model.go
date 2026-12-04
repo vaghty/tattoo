@@ -39,12 +39,13 @@ type Exception struct {
 	Intervals []Interval `json:"intervals"`
 }
 type Service struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Price    string `json:"price_rial"`
-	Duration int    `json:"duration_minutes"`
-	Deposit  int    `json:"deposit_percent"`
-	Archived bool   `json:"archived"`
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Price            string `json:"price_rial"`
+	Duration         int    `json:"duration_minutes"`
+	Deposit          int    `json:"deposit_percent"`
+	Archived         bool   `json:"archived"`
+	ApprovalRequired bool   `json:"approval_required,omitempty"`
 }
 type Document struct {
 	Bio          string      `json:"bio,omitempty"`

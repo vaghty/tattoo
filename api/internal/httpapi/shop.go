@@ -252,6 +252,14 @@ func shopFail(w http.ResponseWriter, r *http.Request, e error) {
 		status, code, message = 409, "shop.username_taken", "این نام کاربری قبلاً انتخاب شده است."
 	case errors.Is(e, shop.ErrUsernameCooldown):
 		status, code, message = 429, "shop.username_cooldown", "نام کاربری را روزی یک بار می‌توانی تغییر بدهی."
+	case errors.Is(e, shop.ErrApprovalRequired):
+		status, code, message = 409, "booking.approval_required", "این خدمت به تأیید کسب‌وکار نیاز دارد. به جای رزرو فوری، درخواست نوبت بفرست."
+	case errors.Is(e, shop.ErrApprovalPromotion):
+		status, code, message = 409, "booking.approval_promotion", "مبلغ و بیعانه پس از پیشنهاد کسب‌وکار مشخص می‌شوند. تخفیف رزرو فوری برای این درخواست اعمال نمی‌شود."
+	case errors.Is(e, shop.ErrRequestClosed):
+		status, code, message = 409, "booking_request.closed", "این درخواست دیگر قابل تغییر نیست. وضعیت تازه را ببین."
+	case errors.Is(e, shop.ErrRequestLimit):
+		status, code, message = 429, "booking_request.limit", "تعداد درخواست‌ها یا پیشنهادها به سقف رسیده است. بعداً دوباره تلاش کن."
 	case errors.Is(e, shop.ErrQuote):
 		status, code, message = 409, "booking.quote_changed", "قیمت یا مدت خدمات تغییر کرده یا اعتبار جزئیات تمام شده. جزئیات تازه را بررسی کن."
 	case errors.Is(e, shop.ErrExpired):

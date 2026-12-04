@@ -17,11 +17,12 @@ import (
 )
 
 type Store struct {
-	DB               *pgxpool.Pool
-	RealPayments     bool
-	MockPayments     bool
-	NotificationMock bool
-	Identity         *identity.Service
+	BookingRequestTTL time.Duration
+	DB                *pgxpool.Pool
+	RealPayments      bool
+	MockPayments      bool
+	NotificationMock  bool
+	Identity          *identity.Service
 }
 type query interface {
 	QueryRow(context.Context, string, ...any) pgx.Row

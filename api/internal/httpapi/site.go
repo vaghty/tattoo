@@ -180,8 +180,18 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 		if p == "/v1/customer/bookings" && r.Method == "POST" {
 			return true
 		} // the handler checks body tenancy, then admission of new orders in the transaction
+		if p == "/v1/customer/booking-requests" && r.Method == "POST" {
+			if !branded {
+				siteMissing(w, r)
+				return false
+			}
+			return true // the handler binds username/quote to this host
+		}
 		var found bool
-		if strings.HasPrefix(p, "/v1/customer/bookings/") {
+		if strings.HasPrefix(p, "/v1/customer/booking-requests/") {
+			id := strings.Split(strings.TrimPrefix(p, "/v1/customer/booking-requests/"), "/")[0]
+			err = a.Shop.DB.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM booking_requests WHERE id=$1 AND business_id=$2 AND customer_id=$3)`, id, site.BusinessID, session.Principal).Scan(&found)
+		} else if strings.HasPrefix(p, "/v1/customer/bookings/") {
 			id := strings.Split(strings.TrimPrefix(p, "/v1/customer/bookings/"), "/")[0]
 			err = a.Shop.DB.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM appointments WHERE id=$1 AND business_id=$2 AND customer_id=$3)`, id, site.BusinessID, session.Principal).Scan(&found)
 		} else if strings.HasPrefix(p, "/v1/customer/payments/") && r.Method == "GET" {

@@ -1,0 +1,16 @@
+.handshake-panel{display:grid;gap:12px;min-width:0;max-width:680px;margin-inline:auto;width:100%;overflow-wrap:anywhere}
+.handshake-panel h1,.handshake-panel h2,.handshake-panel p,.handshake-panel dl{margin:0}
+.booking-main>.handshake-panel,.provider-requests{padding:16px}
+.handshake-heading,.handshake-actions,.handshake-timeline li{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.handshake-actions{justify-content:flex-start;margin-block:8px}
+.handshake-state{font-weight:700}
+.handshake-terms dl{display:grid;gap:6px;padding-block:6px}
+.handshake-terms dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;padding-block:5px;border-bottom:1px solid var(--border)}
+.handshake-terms dd{margin:0;font-weight:600}
+.handshake-note{white-space:pre-wrap}
+.handshake-list,.handshake-timeline ol{list-style:none;padding:0;margin:0}
+.handshake-list a{min-height:44px;display:grid;gap:3px;padding:8px 0;border-bottom:1px solid var(--border)}
+.handshake-timeline summary{padding-block:8px;cursor:pointer}
+.handshake-timeline li{padding-block:6px}
+.handshake-edit{display:grid;gap:10px;padding-block:8px}
+@media(min-width:640px){.handshake-terms dl{gap:8px}.handshake-edit{grid-template-columns:repeat(2,minmax(0,1fr))}}

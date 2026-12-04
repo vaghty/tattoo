@@ -74,9 +74,9 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 		}
 		return routes[i].path < routes[j].path
 	})
-	// Provider appointment history adds one owner-scoped, read-only operation.
+	// Booking approval adds four realm-owned reads and three CSRF-protected commands.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 115 || mutations != 64 {
+	if len(routes) != 122 || mutations != 67 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -106,6 +106,13 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 		{securityRoute{"GET", "/v1/provider/bookings/{id}/details", "provider"}, "getProviderPrivateBookingDetails"},
 		{securityRoute{"GET", "/v1/customer/bookings/{id}/calendar.ics", "customer"}, "downloadCustomerBookingCalendar"},
 		{securityRoute{"GET", "/v1/provider/bookings/{id}/calendar.ics", "provider"}, "downloadProviderBookingCalendar"},
+		{securityRoute{"GET", "/v1/customer/booking-requests", "customer"}, "listCustomerBookingRequests"},
+		{securityRoute{"GET", "/v1/customer/booking-requests/{id}", "customer"}, "getCustomerBookingRequest"},
+		{securityRoute{"POST", "/v1/customer/booking-requests/{id}/respond", "customer"}, "respondCustomerBookingRequest"},
+		{securityRoute{"GET", "/v1/provider/booking-requests", "provider"}, "listProviderBookingRequests"},
+		{securityRoute{"GET", "/v1/provider/booking-requests/{id}", "provider"}, "getProviderBookingRequest"},
+		{securityRoute{"POST", "/v1/provider/booking-requests/{id}/respond", "provider"}, "respondProviderBookingRequest"},
+		{securityRoute{"POST", "/v1/customer/booking-requests", "customer"}, "createCustomerBookingRequest"},
 		{securityRoute{"GET", "/v1/customer/notifications", "customer"}, "listCustomerNotifications"},
 		{securityRoute{"GET", "/v1/customer/notifications/stream", "customer"}, "streamCustomerNotifications"},
 		{securityRoute{"POST", "/v1/customer/notifications/read", "customer"}, "readCustomerNotifications"},

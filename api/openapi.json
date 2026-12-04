@@ -8426,10 +8426,604 @@
           }
         }
       }
+    },
+    "/v1/customer/booking-requests": {
+      "get": {
+        "operationId": "listCustomerBookingRequests",
+        "description": "Lists owned requests by creation time; no private notes in the list.",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted or authoritative booking request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error (stale commands return 409 with latest version and revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createCustomerBookingRequest",
+        "description": "Creates a tentative approval request without occupying capacity or charging.",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted or authoritative booking request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestCommand"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error (stale commands return 409 with latest version and revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequestInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/booking-requests/{id}": {
+      "get": {
+        "operationId": "getCustomerBookingRequest",
+        "description": "Read one owned request and its timeline.",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted or authoritative booking request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error (stale commands return 409 with latest version and revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/customer/booking-requests/{id}/respond": {
+      "post": {
+        "operationId": "respondCustomerBookingRequest",
+        "description": "Responds to the expected version. Only a customer accepting the exact latest revision can create a checkout hold.",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted or authoritative booking request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestCommand"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error (stale commands return 409 with latest version and revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequestAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/booking-requests": {
+      "get": {
+        "operationId": "listProviderBookingRequests",
+        "description": "Lists owned requests by creation time; no private notes in the list.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted or authoritative booking request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error (stale commands return 409 with latest version and revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/booking-requests/{id}": {
+      "get": {
+        "operationId": "getProviderBookingRequest",
+        "description": "Read one owned request and its timeline.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted or authoritative booking request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error (stale commands return 409 with latest version and revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/provider/booking-requests/{id}/respond": {
+      "post": {
+        "operationId": "respondProviderBookingRequest",
+        "description": "Responds to the expected version. Only a customer accepting the exact latest revision can create a checkout hold.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted or authoritative booking request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingRequestCommand"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error (stale commands return 409 with latest version and revision)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequestAction"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "BookingRequestInput": {
+        "type": "object",
+        "required": [
+          "username",
+          "quote",
+          "quote_token"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/QuoteInput"
+          },
+          "quote_token": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "BookingRequestAction": {
+        "type": "object",
+        "required": [
+          "action",
+          "version"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "accept",
+              "decline",
+              "cancel"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "date": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "total_rial": {
+            "type": "string"
+          }
+        }
+      },
+      "BookingRequestCommand": {
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "booking_id": {
+            "type": "string"
+          }
+        }
+      },
+      "BookingRequestEvent": {
+        "type": "object",
+        "required": [
+          "state",
+          "version",
+          "revision",
+          "actor",
+          "created_at"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "offered",
+              "accepted",
+              "payment_pending",
+              "payment_failed_retryable",
+              "confirmed",
+              "declined",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "provider",
+              "platform"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "booking_id": {
+            "type": "string"
+          }
+        }
+      },
+      "BookingRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "state",
+          "revision",
+          "expires_at",
+          "quote",
+          "timeline"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "offered",
+              "accepted",
+              "payment_pending",
+              "payment_failed_retryable",
+              "confirmed",
+              "declined",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/BookingQuote"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/BookingQuote"
+          },
+          "booking_id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingRequestEvent"
+            }
+          }
+        }
+      },
+      "BookingRequestPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingRequest"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
       "APIError": {
         "type": "object",
         "additionalProperties": false,
@@ -8756,6 +9350,9 @@
       "ShopService": {
         "type": "object",
         "properties": {
+          "approval_required": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -9423,6 +10020,9 @@
       "BookingQuote": {
         "type": "object",
         "properties": {
+          "approval_required": {
+            "type": "boolean"
+          },
           "business_id": {
             "type": "string"
           },
@@ -9542,6 +10142,9 @@
       "CustomerBooking": {
         "type": "object",
         "properties": {
+          "booking_request_id": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },

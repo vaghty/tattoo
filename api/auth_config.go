@@ -8,7 +8,9 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"vaghty.com/barbers/internal/campaign"
@@ -107,7 +109,11 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	if err != nil {
 		return nil, err
 	}
-	auth := &httpapi.Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, MockPayments: mockPayments, NotificationMock: environment != "production"}, Media: &media.Store{DB: db, Objects: objects, WriteObjects: objectWrites}, Origin: origin, Secure: u.Scheme == "https"}
+	requestHours, err := strconv.Atoi(env("BOOKING_REQUEST_RESPONSE_HOURS", "24"))
+	if err != nil || requestHours < 1 || requestHours > 72 {
+		return nil, errors.New("BOOKING_REQUEST_RESPONSE_HOURS must be an integer from 1 to 72")
+	}
+	auth := &httpapi.Auth{Service: service, Shop: &shop.Store{DB: db, Identity: service, MockPayments: mockPayments, BookingRequestTTL: time.Duration(requestHours) * time.Hour, NotificationMock: environment != "production"}, Media: &media.Store{DB: db, Objects: objects, WriteObjects: objectWrites}, Origin: origin, Secure: u.Scheme == "https"}
 	if enabled := os.Getenv("TENANT_SITES_ENABLED"); enabled != "" && enabled != "0" && enabled != "1" {
 		return nil, errors.New("TENANT_SITES_ENABLED must be 0 or 1")
 	} else if enabled == "1" {

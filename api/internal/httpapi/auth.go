@@ -47,6 +47,7 @@ func (a Auth) Register(mux *http.ServeMux) {
 	a.RegisterPlanInterest(mux)
 	a.RegisterClientReports(mux)
 	a.RegisterBooking(mux)
+	a.RegisterBookingRequests(mux)
 	a.RegisterOffers(mux)
 	a.RegisterNotifications(mux)
 	a.RegisterMedia(mux)

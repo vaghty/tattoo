@@ -91,7 +91,12 @@ export function PublicBusiness() {
       setSelectedServiceIds([...new Set((search.get('services') ?? '').split(','))].filter(id => workspace.document.services.some(service => service.id === id && !service.archived)));
       if (workspace.username) {
         loadedPath.current = '/v1/public/businesses/' + encodeURIComponent(workspace.username);
-        window.history.replaceState(null, '', (getPublicSite()?.tenant ? '/' : '/business/@' + encodeURIComponent(workspace.username)) + window.location.search + window.location.hash);
+        // The verified handle replaces the legacy lookup ID. Preserve service
+        // selection, campaign parameters and the open tab without retaining id.
+        const canonical = new URL(window.location.href);
+        canonical.pathname = getPublicSite()?.tenant ? '/' : '/business/@' + encodeURIComponent(workspace.username);
+        canonical.searchParams.delete('id');
+        window.history.replaceState(null, '', canonical.pathname + canonical.search + canonical.hash);
       }
       await loadMedia(workspace, controller.signal);
     } catch (cause) { if (!controller.signal.aborted && cause instanceof Error && cause.name !== 'AbortError') setError(cause); }

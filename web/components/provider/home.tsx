@@ -167,6 +167,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
       </div>
     </header>
 
+    {workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href="/provider/calendar/?request=list">درخواست‌های نوبت</Link>}
     <RequestState error={error} retry={() => void load(true)}/>
     {!live.online && <p className="dh-offline" role="status">آفلاین هستی. برای دیدن تغییرات تازه، دوباره به اینترنت وصل شو.</p>}
     {!data && loading && <Skeleton label="در حال دریافت برنامهٔ امروز…"/>}

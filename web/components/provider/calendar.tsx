@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import dynamic from 'next/dynamic';
+const BookingRequests=dynamic(()=>import('./booking-requests').then(m=>m.BookingRequests),{ssr:false,loading:()=> <LoadingPanel label="در حال آماده‌کردن درخواست‌ها…" size="sm"/>});
 const SlotOfferLink=dynamic(()=>import('@/components/offers/calendar-link').then(m=>m.SlotOfferLink),{ssr:false});
 const AppointmentSMSHistory=dynamic(()=>import('../money/sms-details').then(m=>m.AppointmentSMSHistory));
 const Schedule = dynamic(() => import('@/components/calendar/schedule').then(m => m.Schedule), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌کردن تقویم…" size="sm" minHeight={80}/> });
@@ -94,6 +95,8 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
  const frozen = cmd.busy || cmd.unknown;
  useLeaveGuard(frozen||edited);
  const titles: Record<Editor, string> = { select: 'زمان انتخاب‌شده', book: 'نوبت دستی تازه', close: 'بستن زمان برای رزرو', open: 'بازکردن زمان برای رزرو', detail: 'جزئیات نوبت', move: 'جابجایی نوبت', cancel: 'لغو نوبت', progress: appointment?.status === 'confirmed' ? 'شروع خدمت' : 'پایان خدمت و ثبت دریافت' };
+ const requestID = new URLSearchParams(query).get('request');
+ if (requestID) return <BookingRequests key={requestID} id={requestID} api={ctx.api}/>;
  return <div className="calendar-workspace">
   <div className="calendar-workspace-heading">
     <div><h1 ref={heading} tabIndex={-1}>تقویم نوبت‌ها</h1><div className={'calendar-connection ' + (live ? 'is-live' : '')}><i/>{live ? 'متصل' : 'تازه‌سازی هر ۳۰ ثانیه'}<span> · تهران</span></div></div>

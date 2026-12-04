@@ -157,7 +157,7 @@ func run() error {
 		workers.start(&workers.health.campaign, auth.Campaign != nil && auth.Campaign.Sender != nil, func(claims, attempts context.Context) { auth.Campaign.RunWorker(claims, attempts) })
 		workers.start(&workers.health.notices, auth.Notices != nil, func(claims, attempts context.Context) { auth.Notices.RunWorker(claims, attempts) })
 		workers.start(&workers.health.jobs, true, func(claims, attempts context.Context) {
-			handlers := map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob, "offers.tick": (offers.Store{DB: db, Identity: auth.Service}).Tick}
+			handlers := map[string]jobs.Handler{"booking.hold_expire": auth.Shop.ExpireBookingJob, "booking.request_expire": auth.Shop.ExpireBookingRequestJob, "offers.tick": (offers.Store{DB: db, Identity: auth.Service}).Tick}
 			if auth.Push != nil {
 				handlers["notification.push"] = auth.Push.Expand
 				handlers["notification.push.device"] = auth.Push.Deliver

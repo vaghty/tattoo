@@ -163,3 +163,107 @@ test('does not warm unvisited paths for a data-saver browser', async ({ page }) 
     expect(fixture.requests.filter(r => r.path === '/provider/calendar/')).toEqual([]);
   } finally { fixture.close(); }
 });
+
+type WarmHandoffFixture = {
+  pendingDelays: () => number[];
+  fire: (delay: number) => void;
+  counts: () => { current: number; waiting: number };
+  offer: () => void;
+  finishCurrent: () => void;
+};
+declare global { interface Window { fixtureWarm: WarmHandoffFixture } }
+
+test('warms the waiting release after a finishing old-worker batch without overlap', async ({ page }) => {
+  const fixture = await exportFixture();
+  try {
+    await page.addInitScript(() => {
+      // Only this isolated runtime document uses controlled timers/worker
+      // objects. Messages still travel over the browser's real MessageChannel.
+      const timers = new Map<number, { delay: number; run: () => void }>();
+      let timerId = 0;
+      Object.defineProperty(window, 'setTimeout', {
+        configurable: true, value: (handler: TimerHandler, delay = 0) => {
+          if (typeof handler !== 'function') throw new Error('Expected a callback');
+          timers.set(++timerId, { delay, run: () => { handler(); } });
+          return timerId;
+        },
+      });
+      Object.defineProperty(window, 'clearTimeout', {
+        configurable: true, value: (id?: number) => { if (id !== undefined) timers.delete(id); },
+      });
+      Object.defineProperty(navigator, 'connection', {
+        configurable: true, value: new EventTarget(),
+      });
+      const calls = { current: 0, waiting: 0 };
+      let oldReply: MessagePort | undefined;
+      const batch = { remaining: 0, failed: false };
+      const current = {
+        postMessage(message: { type: string }, [reply]: MessagePort[]) {
+          if (message.type !== 'vaghty-shell-warm') throw new Error('Unexpected message');
+          calls.current++;
+          oldReply = reply;
+        },
+      };
+      const waiting = Object.assign(new EventTarget(), {
+        postMessage(message: { type: string }, [reply]: MessagePort[]) {
+          if (message.type !== 'vaghty-shell-warm') throw new Error('Unexpected message');
+          calls.waiting++;
+          reply.postMessage(batch);
+          reply.close();
+        },
+      });
+      const registration = Object.assign(new EventTarget(), {
+        waiting: null as typeof waiting | null, installing: null, update: async () => {},
+      });
+      Object.defineProperty(navigator, 'serviceWorker', {
+        configurable: true,
+        value: Object.assign(new EventTarget(), { controller: current, register: async () => registration }),
+      });
+      window.fixtureWarm = {
+        pendingDelays: () => [...timers.values()].map(timer => timer.delay),
+        fire: delay => {
+          const timer = [...timers].find(([, value]) => value.delay === delay);
+          if (!timer) throw new Error('No fixture timer for ' + delay);
+          timers.delete(timer[0]);
+          timer[1].run();
+        },
+        counts: () => calls,
+        offer: () => {
+          registration.waiting = waiting;
+          registration.dispatchEvent(new Event('updatefound'));
+        },
+        finishCurrent: () => {
+          if (!oldReply) throw new Error('No old worker batch');
+          oldReply.postMessage(batch);
+          oldReply.close();
+        },
+      };
+    });
+    const isolated = fixture.origin + '/warm-handoff/';
+    await page.route(isolated, route => route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body><script src="/offline-runtime.js"></script></body></html>',
+    }));
+    const delays = () => page.evaluate(() => window.fixtureWarm.pendingDelays());
+    const counts = () => page.evaluate(() => window.fixtureWarm.counts());
+    const fire = (delay: number) => page.evaluate(value => window.fixtureWarm.fire(value), delay);
+    await page.goto(isolated);
+    await expect.poll(delays).toEqual([2200]);
+    await fire(2200);
+    await expect.poll(counts).toEqual({ current: 1, waiting: 0 });
+    await page.evaluate(() => window.fixtureWarm.offer());
+    await expect(page.locator('#app-update-status')).toContainText('نسخهٔ تازه آماده است');
+    await fire(1800);
+    expect(await counts()).toEqual({ current: 1, waiting: 0 });
+    expect(await delays()).toEqual([32000]);
+    await page.evaluate(() => window.fixtureWarm.finishCurrent());
+    await expect.poll(async () => (await delays()).includes(32000)).toBe(false);
+    expect(await delays(), 'Waiting release warm after old batch settled').toEqual([1800]);
+    await fire(1800);
+    await expect.poll(counts).toEqual({ current: 1, waiting: 1 });
+    await expect.poll(delays).toEqual([]);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await fire(1800);
+    expect(await counts()).toEqual({ current: 1, waiting: 1 });
+  } finally { fixture.close(); }
+});

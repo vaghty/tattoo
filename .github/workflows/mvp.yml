@@ -1,19 +1,24 @@
-name: Booking browser history A-B diagnostic
+name: Mobile booking slot second candidate A-B
 on:
   push:
     branches: ['test/marathon-booking-slots-20261205']
 permissions:
   contents: read
 jobs:
-  webkit:
+  intercepted:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     defaults:
       run:
         working-directory: web
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       PLAYWRIGHT_EXPORT: '1'
+      BROWSER: ${{ matrix.browser }}
       NO_COLOR: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -24,21 +29,44 @@ jobs:
         with:
           node-version: '24.22.0'
       - run: corepack enable && yarn install --immutable
-      - run: yarn playwright install --with-deps webkit
-      - name: Compare exact existing history test with same browser fixture
+      - run: yarn playwright install --with-deps "$BROWSER"
+      - name: Record synthetic state only when the unchanged history test fails
         run: |
-          for sha in a6a76bb6e5682be2000c838d30109f300fe4c45a ebb724c99b27d6fdc71d3aa0d604c7bd02fa7d97; do
-            echo "Testing runtime at $sha"
-            git show "$sha:web/components/booking/journey.tsx" > components/booking/journey.tsx
-            rm -rf .next out
-            yarn build
-            out="$RUNNER_TEMP/history-$sha.txt"
-            test_status=0
-            yarn playwright test --config playwright.existing.config.ts --browser webkit customer-booking.spec.ts --grep 'browser Back and Forward' --repeat-each=3 > "$out" 2>&1 || test_status=$?
-            cat "$out"
-            echo "Existing history test exit status: $test_status"
-            if [ "$test_status" -ne 0 ]; then
-              grep -Eq '^  [123] failed$' "$out"
-              grep -F 'await page.goBack();await expect(' "$out"
-            fi
-          done
+          cat >> e2e/customer-booking.spec.ts <<'DIAGNOSTIC'
+          test.afterEach(async ({page},info) => {
+            if (!info.title.includes('browser Back and Forward') || info.status === info.expectedStatus) return;
+            try {
+              console.log('History state at failure:', JSON.stringify(await page.evaluate(() => ({
+                location: location.pathname + location.search, historyLength: history.length,
+                currentStage: history.state?.vaghtyBookingStep ?? null,
+                heading: document.querySelector('h1')?.textContent ?? null
+              }))));
+            } catch (error) { console.log('History state unavailable:', error); }
+          });
+          DIAGNOSTIC
+      - name: Repeat baseline browser-history assertion on WebKit
+        if: matrix.browser == 'webkit'
+        run: |
+          git show a6a76bb6e5682be2000c838d30109f300fe4c45a:web/components/booking/journey.tsx > components/booking/journey.tsx
+          yarn build
+          out="$RUNNER_TEMP/history-baseline.txt"
+          status=0
+          yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'browser Back and Forward' --repeat-each=5 > "$out" 2>&1 || status=$?
+          cat "$out"
+          echo "Baseline history status: $status"
+          if [ "$status" -ne 0 ]; then
+            grep -Eq '^  [1-5] failed$' "$out"
+            grep -F 'await page.goBack();await expect(' "$out"
+          fi
+      - name: Candidate exact export and contracts
+        run: |
+          git show "$GITHUB_SHA:web/components/booking/journey.tsx" > components/booking/journey.tsx
+          rm -rf .next out
+          yarn test && yarn build && yarn typecheck && yarn verify
+      - name: Candidate repeats identical slow fixture
+        run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'mobile can go back while availability is stalled' --repeat-each=3
+      - name: Candidate repeats browser-history assertion on WebKit
+        if: matrix.browser == 'webkit'
+        run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'browser Back and Forward' --repeat-each=5
+      - name: Candidate customer booking regressions
+        run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts

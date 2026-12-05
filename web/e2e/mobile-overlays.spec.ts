@@ -132,3 +132,47 @@ test('sheet reduces its scrolling area when the mobile keyboard inset grows', as
   await expect(dialog.getByRole('button', { name: 'بستن', exact: true })).toBeInViewport();
   await expect(contact).toHaveValue('نام نمونه');
 });
+
+async function dragGrip(page: Page, handle: Locator, x: number, y: number) {
+  const box = (await handle.boundingBox())!;
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + x, start.y + y, { steps: 4 });
+  await page.mouse.up();
+}
+
+for (const [width, motion] of [[320, 'reduce'], [390, 'no-preference']] as const) {
+  test('mobile sheet ignores incidental grip drags at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 465 });
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto('/provider/');
+    const opener = page.getByRole('button', { name: 'تنظیمات و مدیریت' });
+    await opener.tap();
+    const sheet = page.getByRole('dialog', { name: 'تنظیمات و مدیریت' });
+    const grip = sheet.getByRole('button', { name: 'بستن پنجره', exact: true });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute('dir', 'rtl');
+    const before = (await sheet.boundingBox())!.y;
+
+    // Mouse exercises real pointer capture in both engines; touch taps still
+    // verify the same control here. Physical touch drag requires a device.
+    for (const [x, y] of [[30, 0], [0, -18], [0, 24]]) {
+      await dragGrip(page, grip, x, y);
+      await expect(sheet, 'incidental drag must not close the sheet: ' + x + ',' + y).toHaveAttribute('data-state', 'open', { timeout: 750 });
+      await expect.poll(async () => (await sheet.boundingBox())?.y).toBeCloseTo(before, 0);
+    }
+    await dragGrip(page, grip, 0, 112);
+    await expect(sheet).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await opener.tap();
+    await grip.tap();
+    await expect(sheet).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await opener.tap();
+    await grip.focus();
+    await page.keyboard.press('Space');
+    await expect(sheet).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+}

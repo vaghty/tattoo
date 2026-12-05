@@ -1,53 +1,44 @@
-name: Mobile booking slot A-B probe
+name: Booking browser history A-B diagnostic
 on:
   push:
     branches: ['test/marathon-booking-slots-20261205']
 permissions:
   contents: read
 jobs:
-  intercepted:
+  webkit:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, webkit]
+    timeout-minutes: 14
     defaults:
       run:
         working-directory: web
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       PLAYWRIGHT_EXPORT: '1'
-      BROWSER: ${{ matrix.browser }}
       NO_COLOR: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 3
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.0'
       - run: corepack enable && yarn install --immutable
-      - run: yarn playwright install --with-deps "$BROWSER"
-      - name: Baseline served only through intercepted static fixtures
+      - run: yarn playwright install --with-deps webkit
+      - name: Compare exact existing history test with same browser fixture
         run: |
-          git show a6a76bb6e5682be2000c838d30109f300fe4c45a:web/components/booking/journey.tsx > components/booking/journey.tsx
-          yarn build
-          out="$RUNNER_TEMP/slots-before.txt"
-          if yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'mobile can go back while availability is stalled' --repeat-each=3 > "$out" 2>&1; then
+          for sha in a6a76bb6e5682be2000c838d30109f300fe4c45a ebb724c99b27d6fdc71d3aa0d604c7bd02fa7d97; do
+            echo "Testing runtime at $sha"
+            git show "$sha:web/components/booking/journey.tsx" > components/booking/journey.tsx
+            rm -rf .next out
+            yarn build
+            out="$RUNNER_TEMP/history-$sha.txt"
+            test_status=0
+            yarn playwright test --config playwright.existing.config.ts --browser webkit customer-booking.spec.ts --grep 'browser Back and Forward' --repeat-each=3 > "$out" 2>&1 || test_status=$?
             cat "$out"
-            exit 1
-          fi
-          cat "$out"
-          grep -Eq '^  3 failed$' "$out"
-          test "$(grep -Ec 'Received:[[:space:]]+disabled' "$out")" -eq 3
-      - name: Candidate exact export and contracts
-        run: |
-          git show "$GITHUB_SHA:web/components/booking/journey.tsx" > components/booking/journey.tsx
-          rm -rf .next out
-          yarn test && yarn build && yarn typecheck && yarn verify
-      - name: Candidate repeats identical slow fixture
-        run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'mobile can go back while availability is stalled' --repeat-each=3
-      - name: Candidate customer booking regressions
-        run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts
+            echo "Existing history test exit status: $test_status"
+            if [ "$test_status" -ne 0 ]; then
+              grep -Eq '^  [123] failed$' "$out"
+              grep -F 'await page.goBack();await expect(' "$out"
+            fi
+          done

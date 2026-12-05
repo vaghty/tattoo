@@ -1,20 +1,15 @@
-name: Offline worker handoff comparison
+name: Offline navigation WebKit diagnostic
 on:
   push:
     branches: [test/marathon-pwa-warm-20261205]
 permissions:
   contents: read
 jobs:
-  offline:
+  webkit:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, webkit]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
-      PWA_ENGINE: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -23,13 +18,23 @@ jobs:
         with:
           node-version: '24.22.0'
       - run: corepack enable
-      - name: Pinned static export checks
+      - name: Build old and candidate exports with exact runtime and SW hashes
         working-directory: web
-        run: yarn install --immutable && yarn test && yarn build && yarn typecheck && yarn verify
-      - name: Install browser
+        run: |
+          yarn install --immutable
+          yarn build
+          cmp out/offline-runtime.js public/offline-runtime.js
+          mv out "$RUNNER_TEMP/new"
+          git show ffb4b360f7ce4e08e576744bca1f53aa67e13ce1:web/public/offline-runtime.js > public/offline-runtime.js
+          yarn build
+          cmp out/offline-runtime.js public/offline-runtime.js
+          mv out "$RUNNER_TEMP/old"
+          echo "Fixture digests:"
+          sha256sum "$RUNNER_TEMP"/{old,new}/{offline-runtime.js,sw.js}
+      - name: Install WebKit
         working-directory: web
-        run: yarn playwright install --with-deps "$PWA_ENGINE"
-      - name: Compare exact old runtime then exercise all offline shell tests
+        run: yarn playwright install --with-deps webkit
+      - name: Match existing case and probe real loopback disconnect without browser emulation
         working-directory: web
         run: |
           set -o pipefail
@@ -39,16 +44,18 @@ jobs:
             workers: 1, retries: 0, timeout: 90000, reporter: 'list',
             use: { serviceWorkers: 'allow', locale: 'fa-IR', timezoneId: 'Asia/Tehran' } });
           EOF
-          cp out/offline-runtime.js "$RUNNER_TEMP/candidate-offline-runtime.js"
-          git show ffb4b360f7ce4e08e576744bca1f53aa67e13ce1:web/public/offline-runtime.js > out/offline-runtime.js
-          echo "Old offline runtime gzip bytes: $(gzip -nc out/offline-runtime.js | wc -c)"
-          echo "Candidate offline runtime gzip bytes: $(gzip -nc "$RUNNER_TEMP/candidate-offline-runtime.js" | wc -c)"
-          if yarn playwright test --config playwright.pwa-handoff.config.ts --browser "$PWA_ENGINE" --repeat-each=3 --grep "warms the waiting release" | tee "$RUNNER_TEMP/old.log"; then
-            echo "Old runtime unexpectedly passed" >&2
-            exit 1
-          fi
-          grep -E '3 failed' "$RUNNER_TEMP/old.log"
-          test "$(grep -c 'Error: Waiting release warm after old batch settled' "$RUNNER_TEMP/old.log")" -eq 3
-          cp "$RUNNER_TEMP/candidate-offline-runtime.js" out/offline-runtime.js
-          yarn playwright test --config playwright.pwa-handoff.config.ts --browser "$PWA_ENGINE" --repeat-each=3 --grep "warms the waiting release"
-          yarn playwright test --config playwright.pwa-handoff.config.ts --browser "$PWA_ENGINE"
+          compare() {
+            local label="$1" fixture="$2" reps="$3" code=0
+            echo "=== $label ($reps repeats) ==="
+            PLAYWRIGHT_EXPORT_DIR="$RUNNER_TEMP/$fixture" yarn playwright test --config playwright.pwa-handoff.config.ts --browser webkit --repeat-each="$reps" --grep 'loads the Persian app shell' | tee "$RUNNER_TEMP/$label.log" || code=$?
+            test "$code" -le 1
+            grep -E "Running $reps tests" "$RUNNER_TEMP/$label.log"
+            grep -E '[0-9]+ (passed|failed)($| \()' "$RUNNER_TEMP/$label.log" | tail -n 2
+          }
+          compare old-emulated old 3
+          compare new-emulated new 3
+          # Scratch source only: leave real socket shutdown, all offline UI,
+          # credentialless cache, no API/payment storage and recovery checks intact.
+          sed -i '/await context.setOffline(true);/d; /await context.setOffline(false);/d' e2e/offline-shell.spec.ts
+          compare old-origin-only old 2
+          compare new-origin-only new 2

@@ -7,7 +7,7 @@ const CustomBookingRequest=dynamic(()=>import('./custom-request').then(m=>m.Cust
 const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست…</p>});
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, CalendarDays, Clock, MapPin, Scissors, ShieldCheck } from 'lucide-react';
 const TimeStep = dynamic(() => import('./time-step').then(module => module.TimeStep), { loading: () => <Skeleton label="در حال آماده‌سازی ساعت‌ها…"/> });
@@ -51,19 +51,21 @@ function Journey(){
  const [shop,setShop]=useState<PublicWorkspace|null>(null),[ids,setIDs]=useState<string[]>([]),[date,setDate]=useState(today),[start,setStart]=useState(''),[slots,setSlots]=useState<{start:string;end:string}[]>([]),[quote,setQuote]=useState<Quote|null>(null),[booking,setBooking]=useState<Booking|null>(null),[step,setStep]=useState(0),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState<Error|null>(null),[now,setNow]=useState(Date.now()),[reload,setReload]=useState(0),[slotsRevision,setSlotsRevision]=useState(0),[receiptAuth,setReceiptAuth]=useState(false),[draftReady,setDraftReady]=useState(false),[prepayment,setPrepayment]=useState(''),[protectedBlocked,setProtectedBlocked]=useState(false);
  const [readyAccount,setReadyAccount]=useState(''),[requestNote,setRequestNote]=useState('');
  const [availabilityKey,setAvailabilityKey]=useState('');
+ const [availabilityLoading,setAvailabilityLoading]=useState(false);
  const readyFocus=useRef('');
  const [slotNotice,setSlotNotice]=useState('');
  const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
  const uncertain=error instanceof RequestError&&(error.outcomeUnknown||error.code==='command.in_flight');
  useLeaveGuard(busy||uncertain,()=>lock.current||uncertain);
- useEffect(()=>{
-  if(receiptID||booking||!handle||step>3)return;
+ const recordStage=useCallback((next:number)=>{
+  if(receiptID||booking||!handle||next>3)return;
   const marker=window.history.state?.vaghtyBookingStep;
-  if(marker?.business===handle&&marker.step===step)return;
-  const state={...window.history.state,vaghtyBookingStep:{business:handle,step}};
+  if(marker?.business===handle&&marker.step===next)return;
+  const state={...window.history.state,vaghtyBookingStep:{business:handle,step:next}};
   if(!stageHistory.current){window.history.replaceState(state,'');stageHistory.current=true}
   else window.history.pushState(state,'');
- },[handle,receiptID,booking,step]);
+ },[handle,receiptID,booking]);
+ useEffect(()=>{recordStage(step)},[recordStage,step]);
  useEffect(()=>{
   if(receiptID||booking)return;
   const back=(event:PopStateEvent)=>{const marker=event.state?.vaghtyBookingStep;if(marker?.business!==handle||!Number.isInteger(marker.step)||marker.step<0||marker.step>3)return;
@@ -128,19 +130,20 @@ function Journey(){
  const channel='BroadcastChannel' in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=e=>{if(e.data?.realm==='customer')refresh()};document.addEventListener('visibilitychange',refresh);window.addEventListener('barbers-session',changed);return()=>{active=false;receiptRead.current?.abort();channel?.close();document.removeEventListener('visibilitychange',refresh);window.removeEventListener('barbers-session',changed)}},[receiptID,observesSession]); // eslint-disable-line react-hooks/exhaustive-deps
  const idsKey=ids.join(',');
  const requestedAvailability = JSON.stringify([handle,date,idsKey,slotsRevision]);
- const availabilityBusy = step===1 && (busy || (availabilityKey!==requestedAvailability && !error));
- const liveSlots = availabilityKey===requestedAvailability ? slots : [];
+ const availabilityBusy = step===1 && (availabilityLoading || busy || (availabilityKey!==requestedAvailability && !error));
+ const liveSlots = !availabilityLoading && availabilityKey===requestedAvailability ? slots : [];
  useEffect(()=>{
   if(step!==1||!handle||!idsKey)return;
   const controller=new AbortController();
-  setBusy(true);setError(null);
+  // A read may be cancelled by Back without occupying the booking command lock.
+  setAvailabilityLoading(true);setError(null);
   void api.request<{slots:{start:string;end:string}[]}>('/v1/public/businesses/'+encodeURIComponent(handle)+'/availability?date='+date+'&services='+encodeURIComponent(idsKey),{signal:controller.signal})
    .then(v=>{
     if(controller.signal.aborted)return;
     setSlots(v.slots);setAvailabilityKey(requestedAvailability);
    })
    .catch(e=>{if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)})
-   .finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+   .finally(()=>{if(!controller.signal.aborted)setAvailabilityLoading(false)});
   return()=>controller.abort();
  },[api,step,handle,date,idsKey,requestedAvailability]);
  async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError(null);try{await action()}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{lock.current=false;setBusy(false)}}
@@ -246,7 +249,11 @@ function Journey(){
       <strong>{toman(subtotal)}</strong>
       <small>{ids.length ? `${duration.toLocaleString('fa-IR')} دقیقه · ${ids.length.toLocaleString('fa-IR')} خدمت` : 'هنوز خدمتی انتخاب نشده'}</small>
      </div>
-     <Button disabled={!ids.length} onClick={() => setStep(1)}>انتخاب زمان</Button>
+     <Button disabled={!ids.length} onClick={() => {
+        // Record this entry in the user gesture, before asynchronous availability work.
+        recordStage(1);
+        setStep(1);
+      }}>انتخاب زمان</Button>
     </div> : <p className="client-empty"><Scissors size={25} aria-hidden="true"/>فعلاً خدمتی برای رزرو در دسترس نیست.</p>}
   </> : null}
  {step===1 ? <>

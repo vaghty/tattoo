@@ -51,6 +51,7 @@ function Journey(){
  const [shop,setShop]=useState<PublicWorkspace|null>(null),[ids,setIDs]=useState<string[]>([]),[date,setDate]=useState(today),[start,setStart]=useState(''),[slots,setSlots]=useState<{start:string;end:string}[]>([]),[quote,setQuote]=useState<Quote|null>(null),[booking,setBooking]=useState<Booking|null>(null),[step,setStep]=useState(0),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState<Error|null>(null),[now,setNow]=useState(Date.now()),[reload,setReload]=useState(0),[slotsRevision,setSlotsRevision]=useState(0),[receiptAuth,setReceiptAuth]=useState(false),[draftReady,setDraftReady]=useState(false),[prepayment,setPrepayment]=useState(''),[protectedBlocked,setProtectedBlocked]=useState(false);
  const [readyAccount,setReadyAccount]=useState(''),[requestNote,setRequestNote]=useState('');
  const [availabilityKey,setAvailabilityKey]=useState('');
+ const [availabilityLoading,setAvailabilityLoading]=useState(false);
  const readyFocus=useRef('');
  const [slotNotice,setSlotNotice]=useState('');
  const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
@@ -128,19 +129,20 @@ function Journey(){
  const channel='BroadcastChannel' in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=e=>{if(e.data?.realm==='customer')refresh()};document.addEventListener('visibilitychange',refresh);window.addEventListener('barbers-session',changed);return()=>{active=false;receiptRead.current?.abort();channel?.close();document.removeEventListener('visibilitychange',refresh);window.removeEventListener('barbers-session',changed)}},[receiptID,observesSession]); // eslint-disable-line react-hooks/exhaustive-deps
  const idsKey=ids.join(',');
  const requestedAvailability = JSON.stringify([handle,date,idsKey,slotsRevision]);
- const availabilityBusy = step===1 && (busy || (availabilityKey!==requestedAvailability && !error));
- const liveSlots = availabilityKey===requestedAvailability ? slots : [];
+ const availabilityBusy = step===1 && (availabilityLoading || busy || (availabilityKey!==requestedAvailability && !error));
+ const liveSlots = !availabilityLoading && availabilityKey===requestedAvailability ? slots : [];
  useEffect(()=>{
   if(step!==1||!handle||!idsKey)return;
   const controller=new AbortController();
-  setBusy(true);setError(null);
+  // A read may be cancelled by Back without occupying the booking command lock.
+  setAvailabilityLoading(true);setError(null);
   void api.request<{slots:{start:string;end:string}[]}>('/v1/public/businesses/'+encodeURIComponent(handle)+'/availability?date='+date+'&services='+encodeURIComponent(idsKey),{signal:controller.signal})
    .then(v=>{
     if(controller.signal.aborted)return;
     setSlots(v.slots);setAvailabilityKey(requestedAvailability);
    })
    .catch(e=>{if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)})
-   .finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+   .finally(()=>{if(!controller.signal.aborted)setAvailabilityLoading(false)});
   return()=>controller.abort();
  },[api,step,handle,date,idsKey,requestedAvailability]);
  async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError(null);try{await action()}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{lock.current=false;setBusy(false)}}

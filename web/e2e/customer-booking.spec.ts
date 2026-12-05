@@ -286,3 +286,49 @@ test('mobile can go back while availability is stalled and refresh the same day 
     expect(writes).toEqual([]);
   } finally { release(); }
 });
+
+for (const mode of ['native', 'native-after-marker', 'dom-history', 'native-slow-quote', 'dom-slow-quote'] as const) {
+ test('history diagnosis '+mode, async ({page}) => {
+  await page.addInitScript(() => {
+   const audit: unknown[]=[];
+   (window as Window & { __bookingHistoryAudit?: unknown[] }).__bookingHistoryAudit=audit;
+   const marker=(value: any)=>value?.vaghtyBookingStep?.step ?? null;
+   const tag=(label: string, value?: any)=>audit.push({label,t:Math.round(performance.now()),length:history.length,step:marker(history.state),arg:marker(value),active:navigator.userActivation?.isActive,sticky:navigator.userActivation?.hasBeenActive});
+   for (const method of ['pushState','replaceState'] as const) {
+    const original=history[method];
+    history[method]=function(...args: Parameters<History[typeof method]>) {
+     tag(method+':start',args[0]);
+     original.apply(this,args);
+     tag(method+':end',args[0]);
+    };
+   }
+   window.addEventListener('popstate',event=>tag('pop', event.state));
+   document.addEventListener('click',event=>{const target=event.target instanceof Element?event.target.closest('button,a,input'):null;tag('click('+event.isTrusted+'):'+(target?.textContent?.trim().slice(0,40)||target?.nodeName||''))},true);
+  });
+  const slow=mode.endsWith('slow-quote');
+  const native=mode.startsWith('native');
+  const calls=await setup(page);
+  if(slow) await page.route('**/v1/public/businesses/*/quote',async route=>{
+   await new Promise(resolve=>setTimeout(resolve,11_000));
+   await route.fallback();
+  });
+  try {
+   await selectAndReview(page);
+   if(mode==='native-after-marker') await expect.poll(()=>page.evaluate(()=>history.state?.vaghtyBookingStep?.step)).toBe(2);
+   if(native) await page.goBack(); else await page.evaluate(()=>history.back());
+   await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible({timeout:1500});
+   await expect(page.locator('.booking-footer strong').first()).toHaveText('10:00');
+   if(native) await page.goBack(); else await page.evaluate(()=>history.back());
+   await expect(page.getByRole('heading',{name:'چه خدماتی می‌خواهی؟',exact:true})).toBeVisible({timeout:1500});
+   const box=page.getByRole('checkbox');
+   await expect(box.nth(0)).toBeChecked();
+   await expect(box.nth(1)).toBeChecked();
+   if(native) await page.goForward(); else await page.evaluate(()=>history.forward());
+   await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible({timeout:1500});
+   if(native) await page.goForward(); else await page.evaluate(()=>history.forward());
+   await expect(page.getByRole('heading',{name:'جزئیات نوبت',exact:true})).toBeVisible({timeout:1500});
+   expect(calls.filter(path=>path.endsWith('/quote'))).toHaveLength(1);
+   expect(calls.some(path=>path.startsWith('/v1/customer/'))).toBe(false);
+  } finally {console.log('HISTORY '+mode+' '+JSON.stringify(await page.evaluate(()=>({audit:(window as Window & { __bookingHistoryAudit?: unknown[] }).__bookingHistoryAudit,heading:document.querySelector('h1')?.textContent,pathname:location.pathname}))));}
+ });
+}

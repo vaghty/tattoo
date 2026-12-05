@@ -69,8 +69,17 @@ test('opening the date selector needs no calendar API; repeated openings use its
  await expect(calendar.getByRole('combobox',{name:'ماه تقویم'})).toBeVisible();
  await page.keyboard.press('Escape');
  await expect(calendar).toHaveCount(0);await expect(trigger).toBeFocused();
- const requestKeys:string[]=[];page.on('request',req=>{if(req.resourceType()==='script')requestKeys.push(req.url());});
+ const requestKeys: string[] = [];
+ const origin = new URL(page.url()).origin;
+ page.on('request', req => {
+  if(req.resourceType() !== 'script') return;
+  const url = new URL(req.url());
+  // The root PWA loader starts on a timer, independently of date selection.
+  if(url.origin === origin && url.pathname === '/offline-runtime.js' && !url.search) return;
+  requestKeys.push(req.url());
+ });
  await trigger.click();
+ await expect(calendar.getByRole('grid')).toBeVisible();
  await page.getByRole('heading',{name:'تقویم نوبت‌ها'}).click();
  await expect(calendar).toHaveCount(0);
  expect(f.reads.length).toBe(start);expect(requestKeys).toEqual([]);

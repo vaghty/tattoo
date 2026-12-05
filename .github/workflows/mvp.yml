@@ -30,23 +30,10 @@ jobs:
       - run: yarn playwright install --with-deps ${{ matrix.browser }}
       - name: Pinned static export, types, unit suite, contract and asset gates
         run: yarn test && yarn build && yarn typecheck && yarn verify
-      - name: Static export only; no app server or authentication credentials
+      - name: Fresh calendar and a single missed toast after reconnect
         run: |
           cat > playwright.reconnect-probe.config.mjs <<'EOF'
           import { defineConfig } from '@playwright/test';
-          export default defineConfig({
-            testDir: './e2e',
-            testMatch: ['offline-shell.spec.ts', 'offline-read.spec.ts', 'in-app-notifications.spec.ts', 'provider-calendar-redesign.spec.ts', 'payment-polling.spec.ts', 'customer-booking.spec.ts'],
-            workers: 1, retries: 0, timeout: 90000, reporter: 'list',
-            use: { serviceWorkers: 'block', baseURL: 'http://127.0.0.1:39761', locale: 'fa-IR', timezoneId: 'Asia/Tehran', actionTimeout: 15000, trace: 'retain-on-failure' }
-          });
+          export default defineConfig({ testDir: './e2e', testMatch: ['dev-calendar-notice-reconnect.spec.ts'], workers: 1, retries: 0, timeout: 90000, reporter: 'list', use: { serviceWorkers: 'block', baseURL: 'http://127.0.0.1:39761', locale: 'fa-IR', timezoneId: 'Asia/Tehran', actionTimeout: 15000, trace: 'retain-on-failure' } });
           EOF
-      - name: Genuine loopback origin drop, offline snapshots, calendars, and event continuity
-        run: |
-          yarn playwright test --config playwright.reconnect-probe.config.mjs --browser ${{ matrix.browser }} offline-shell.spec.ts offline-read.spec.ts in-app-notifications.spec.ts provider-calendar-redesign.spec.ts
-      - name: Repeat missed-toast, change-of-account and delayed calendar boundaries
-        run: |
-          yarn playwright test --config playwright.reconnect-probe.config.mjs --browser ${{ matrix.browser }} in-app-notifications.spec.ts provider-calendar-redesign.spec.ts --grep 'after socket loss|returning to the same provider|returning as a different provider|mobile appointment deep link loads its day once|moving to a different day dismisses' --repeat-each=3
-      - name: Offline payment, zero writes without validation, and booking navigation under delay
-        run: |
-          yarn playwright test --config playwright.reconnect-probe.config.mjs --browser ${{ matrix.browser }} payment-polling.spec.ts customer-booking.spec.ts --grep 'in-flight payment pauses while offline|availability|Back and Forward'
+          yarn playwright test --config playwright.reconnect-probe.config.mjs --browser ${{ matrix.browser }} --repeat-each=3

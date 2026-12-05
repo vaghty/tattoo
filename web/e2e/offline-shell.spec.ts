@@ -171,7 +171,7 @@ type WarmHandoffFixture = {
   offer: () => void;
   finishCurrent: () => void;
 };
-type WarmWindow = Window & { fixtureWarm: WarmHandoffFixture };
+declare global { interface Window { fixtureWarm: WarmHandoffFixture } }
 
 test('warms the waiting release after a finishing old-worker batch without overlap', async ({ page }) => {
   const fixture = await exportFixture();
@@ -219,7 +219,7 @@ test('warms the waiting release after a finishing old-worker batch without overl
         configurable: true,
         value: Object.assign(new EventTarget(), { controller: current, register: async () => registration }),
       });
-      (window as WarmWindow).fixtureWarm = {
+      window.fixtureWarm = {
         pendingDelays: () => [...timers.values()].map(timer => timer.delay),
         fire: delay => {
           const timer = [...timers].find(([, value]) => value.delay === delay);
@@ -244,19 +244,19 @@ test('warms the waiting release after a finishing old-worker batch without overl
       contentType: 'text/html; charset=utf-8',
       body: '<!doctype html><html lang="fa" dir="rtl"><head></head><body><script src="/offline-runtime.js"></script></body></html>',
     }));
-    const delays = () => page.evaluate(() => (window as WarmWindow).fixtureWarm.pendingDelays());
-    const counts = () => page.evaluate(() => (window as WarmWindow).fixtureWarm.counts());
-    const fire = (delay: number) => page.evaluate(value => (window as WarmWindow).fixtureWarm.fire(value), delay);
+    const delays = () => page.evaluate(() => window.fixtureWarm.pendingDelays());
+    const counts = () => page.evaluate(() => window.fixtureWarm.counts());
+    const fire = (delay: number) => page.evaluate(value => window.fixtureWarm.fire(value), delay);
     await page.goto(isolated);
     await expect.poll(delays).toEqual([2200]);
     await fire(2200);
     await expect.poll(counts).toEqual({ current: 1, waiting: 0 });
-    await page.evaluate(() => (window as WarmWindow).fixtureWarm.offer());
+    await page.evaluate(() => window.fixtureWarm.offer());
     await expect(page.locator('#app-update-status')).toContainText('نسخهٔ تازه آماده است');
     await fire(1800);
     expect(await counts()).toEqual({ current: 1, waiting: 0 });
     expect(await delays()).toEqual([32000]);
-    await page.evaluate(() => (window as WarmWindow).fixtureWarm.finishCurrent());
+    await page.evaluate(() => window.fixtureWarm.finishCurrent());
     await expect.poll(async () => (await delays()).includes(32000)).toBe(false);
     expect(await delays(), 'Waiting release warm after old batch settled').toEqual([1800]);
     await fire(1800);

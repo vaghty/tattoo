@@ -80,6 +80,12 @@ export function checkoutURL(selection: Pick<CheckoutSelection, 'offer' | 'invite
   return '/provider/subscription/' + (query.size ? '?' + query.toString() : '');
 }
 
+// The return trip to public pricing must not discard an active checkout invite.
+export function pricingURL(selection: Pick<CheckoutSelection, 'invite'>) {
+  const invite = normalizeReferral(selection.invite);
+  return '/pricing/' + (invite ? '?' + new URLSearchParams({ ref: invite }).toString() : '');
+}
+
 export function checkoutSetupURL(selection: CheckoutSelection) {
   const query = selectionQuery(selection);
   query.set('return', 'pro');

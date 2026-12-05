@@ -97,6 +97,12 @@ SELECT 'counts', jsonb_build_object(
 SELECT 'media', count(*), COALESCE(sum(octet_length(data)),0),
        md5(COALESCE(string_agg(md5(data), '' ORDER BY id),''))
 FROM shop_media;
+SELECT CASE WHEN EXISTS (
+  SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('shop_media')
+  AND attname = 'object_key' AND NOT attisdropped
+) THEN $sql$SELECT 'object_media', EXISTS (SELECT 1 FROM shop_media WHERE object_key IS NOT NULL)::int$sql$
+  ELSE $sql$SELECT 'object_media', 0$sql$ END
+\gexec
 SELECT 'migration', name, checksum FROM schema_migrations ORDER BY name;
 ROLLBACK;
 SQL

@@ -75,6 +75,7 @@ for (const width of [320, 768]) {
     await page.getByRole('link', { name: 'انتخاب مدت و خرید پرو' }).click();
     await expect(page).toHaveURL(/\/provider\/subscription\/\?offer=pro-1m-v1&ref=partner-ard$/);
     await expect(page.getByText('معرفی از لینک دعوت اعمال شد.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'مقایسهٔ طرح پایه و پرو' })).toHaveAttribute('href', '/pricing/?ref=partner-ard');
     await expect(page.getByRole('radio')).toHaveCount(6);
     await expect(page.locator('#subscription-referral-code')).toHaveCount(0);
     await page.getByRole('radio', { name: /^۳ ماه/ }).check();

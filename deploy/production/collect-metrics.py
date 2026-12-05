@@ -9,7 +9,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / ".release/backup-metrics"
 PROJECTS = {
-    "vaghty-barbers": ("app", "admin", "api-a", "api-b", "admin-a", "admin-b", "postgres", "redis", "finance-maintenance"),
+    "vaghty-barbers": ("app", "admin", "api-a", "api-b", "admin-a", "admin-b", "postgres", "redis", "worker", "finance-maintenance"),
     "vaghty-owners": ("worker", "finance-maintenance"),
     "vaghty-observe": ("prometheus", "alloy", "grafana", "loki", "tempo", "node-exporter"),
 }
@@ -22,6 +22,42 @@ SELECT count(*) FILTER (WHERE state='queued'), count(*) FILTER (WHERE state='run
        count(*) FILTER (WHERE state='dead'),
        COALESCE(EXTRACT(epoch FROM now()-min(available_at) FILTER (WHERE state='queued' AND available_at<=now()))::bigint,0)
 FROM jobs WHERE state IN ('queued','running','dead');
+ROLLBACK;
+"""
+
+
+# Only fixed queue types, counts and ages leave PostgreSQL. This runs separately
+# from the DB/generic-job collector so a schema mismatch doesn't hide its signals.
+BUSINESS_QUEUES = ("payment", "outgoing", "sms_event", "sms_notice", "campaign_recipient")
+BUSINESS_QUEUE_SQL = """
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '2s';
+WITH queue_names(queue) AS (
+    VALUES ('payment'), ('outgoing'), ('sms_event'), ('sms_notice'), ('campaign_recipient')
+), work(queue, state, since) AS (
+    -- 'ready' payment sessions can be intentionally waiting for the customer.
+    SELECT 'payment', state, created_at FROM money_payments
+        WHERE state IN ('created','requesting','verifying','review')
+    UNION ALL
+    SELECT 'outgoing', state, created_at FROM money_outgoing
+        WHERE state IN ('created','submitting','pending','review')
+    UNION ALL
+    SELECT 'sms_event', state, created_at FROM sms_notification_events
+        WHERE state IN ('pending','review')
+    UNION ALL
+    SELECT 'sms_notice', state, created_at FROM sms_notices
+        WHERE state IN ('queued','submitting','accepted','review')
+    UNION ALL
+    SELECT 'campaign_recipient', state, created_at FROM sms_recipients
+        WHERE state IN ('queued','submitting','accepted','review')
+)
+SELECT q.queue,
+       count(*) FILTER (WHERE w.state <> 'review'),
+       COALESCE(GREATEST(0, EXTRACT(epoch FROM now()-min(w.since)
+           FILTER (WHERE w.state <> 'review'))::bigint), 0),
+       count(*) FILTER (WHERE w.state = 'review')
+FROM queue_names q LEFT JOIN work w ON w.queue=q.queue
+GROUP BY q.queue;
 ROLLBACK;
 """
 
@@ -67,6 +103,28 @@ def postgres():
     return [f"vaghty_{k} {int(v)}" for k, v in zip(keys, "|".join(rows).split("|"), strict=True)]
 
 
+
+def business_queues():
+    rows = docker("exec", "-i", "vaghty-barbers-postgres-1", "psql", "-XqAt", "-v",
+                  "ON_ERROR_STOP=1", "-U", "vaghty", "-d", "vaghty",
+                  stdin=BUSINESS_QUEUE_SQL).splitlines()
+    by_queue = {}
+    for row in rows:
+        queue, pending, oldest, review = row.split("|")
+        if queue not in BUSINESS_QUEUES or queue in by_queue:
+            raise ValueError("Unexpected business queue")
+        values = tuple(map(int, (pending, oldest, review)))
+        if min(values) < 0:
+            raise ValueError("Negative business queue metric")
+        by_queue[queue] = values
+    if by_queue.keys() != set(BUSINESS_QUEUES):
+        raise ValueError("Incomplete business queue metrics")
+    return [f'vaghty_business_queue_{metric}{{queue="{queue}"}} {value}'
+            for queue in BUSINESS_QUEUES
+            for metric, value in zip(("pending", "oldest_pending_seconds", "review"),
+                                     by_queue[queue], strict=True)]
+
+
 def redis():
     info = docker("exec", "vaghty-barbers-redis-1", "redis-cli", "--raw", "INFO", "memory", "stats")
     values = dict(line.split(":", 1) for line in info.splitlines() if ":" in line)
@@ -75,7 +133,7 @@ def redis():
 
 if __name__ == "__main__":
     lines = []
-    for collect in (containers, postgres, redis):
+    for collect in (containers, postgres, business_queues, redis):
         try:
             lines.extend(collect())
             up = 1

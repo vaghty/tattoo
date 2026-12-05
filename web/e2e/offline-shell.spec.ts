@@ -242,7 +242,7 @@ test('warms the waiting release after a finishing old-worker batch without overl
     const isolated = fixture.origin + '/warm-handoff/';
     await page.route(isolated, route => route.fulfill({
       contentType: 'text/html; charset=utf-8',
-      body: '<!doctype html><html lang="fa" dir="rtl"><head></head><body><script src="/offline-runtime.js"></script></body></html>',
+      body: '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body><script src="/offline-runtime.js"></script></body></html>',
     }));
     const delays = () => page.evaluate(() => window.fixtureWarm.pendingDelays());
     const counts = () => page.evaluate(() => window.fixtureWarm.counts());

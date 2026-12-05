@@ -32,6 +32,7 @@ jobs:
       - name: Compare exact old runtime then exercise all offline shell tests
         working-directory: web
         run: |
+          set -o pipefail
           cat > playwright.pwa-handoff.config.ts <<'EOF'
           import { defineConfig } from '@playwright/test';
           export default defineConfig({ testDir: './e2e', testMatch: ['offline-shell.spec.ts'],

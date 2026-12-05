@@ -18,8 +18,9 @@ function startOffline(registration) {
   const eligible = () => !document.hidden && navigator.onLine !== false &&
     !connection?.saveData && !['2g', 'slow-2g'].includes(connection?.effectiveType || '');
   const schedule = (ms) => { clearTimeout(timer); timer = setTimeout(() => { void warm(); }, ms); };
+  const warmTarget = () => registration.waiting || sw.controller;
   async function warm() {
-    const target = registration.waiting || sw.controller;
+    const target = warmTarget();
     if (storageLimited || running || !eligible() || !target || target === completed) return;
     running = true;
     try {
@@ -30,7 +31,7 @@ function startOffline(registration) {
           storageLimited = true; return;
         }
       }
-      if (!eligible()) return;
+      if (!eligible() || warmTarget() !== target) return;
       const progress = await new Promise(resolve => {
         const { port1, port2 } = new MessageChannel();
         const finish = value => {
@@ -41,12 +42,22 @@ function startOffline(registration) {
         try { target.postMessage({ type: 'vaghty-shell-warm' }, [port2]); }
         catch { port2.close(); finish(); }
       });
+      if (warmTarget() !== target) return;
       const remaining = progress?.remaining;
       if (remaining === 0) { completed = target; return; }
       if (remaining === undefined) { if (++failures < 3) schedule(60_000); return; }
       if (progress?.failed) { if (++failures < 3) schedule(25_000); }
       else { failures = 0; schedule(350); }
-    } finally { running = false; }
+    } finally {
+      running = false;
+      const next = warmTarget();
+      // An update/activation timer can expire while the old worker is busy.
+      // Let the new target start with its own attempt budget, never in parallel.
+      if (next && next !== target) {
+        failures = 0;
+        if (!storageLimited && eligible()) schedule(1800);
+      }
+    }
   }
   function updateHint() {
     if (!registration.waiting || banner) return;

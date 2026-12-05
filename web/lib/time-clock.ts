@@ -1,7 +1,7 @@
 export const timeDigits = (value: string) => value.replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
 export function parseClock(value: string): string | null {
- const normalized = timeDigits(value.trim());
- const match = normalized.match(/^(\d{1,2}):(\d{2})$/);
+ const normalized = timeDigits(value.trim()).replace(/[：٫]/g, ':');
+ const match = normalized.match(/^(\d{1,2}):(\d{2})$/) ?? normalized.match(/^(\d{2})(\d{2})$/);
  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
  return match[1].padStart(2, '0') + ':' + match[2];
 }

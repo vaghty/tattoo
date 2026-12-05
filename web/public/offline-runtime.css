@@ -1,0 +1,14 @@
+#app-update-status {
+  position: fixed;
+  z-index: 45;
+  inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+  inset-inline-start: max(.75rem, env(safe-area-inset-right));
+  max-width: min(28rem, calc(100vw - 1.5rem));
+  padding: .5rem .75rem;
+  color: var(--warning-ink);
+  background: var(--warning-bg);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  font-size: .75rem;
+  pointer-events: none;
+}

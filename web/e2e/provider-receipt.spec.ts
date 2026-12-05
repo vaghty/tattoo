@@ -25,6 +25,8 @@ async function fixture(page: Page, options: { anonymous?: boolean; detailStatus?
   ]);
   let actor = options.anonymous ? '' : 'provider-a', reads = 0;
   const requests: { path: string; method: string }[] = [];
+  const sockets: string[] = [];
+  page.on('websocket', socket => { const url = new URL(socket.url()); if (url.pathname.startsWith('/v1/')) sockets.push(url.pathname); });
   page.on('request', request => { const url = new URL(request.url()); if (url.pathname.startsWith('/v1/')) requests.push({ path: url.pathname, method: request.method() }); });
   await page.route('**/v1/provider/profile', route => actor
     ? route.fulfill({ json: { id: actor, realm: 'provider', name: 'صاحب سالن', phone: '+989120000000', version: 1, csrf_token: 'fixture-provider', memberships: [] } })
@@ -36,7 +38,7 @@ async function fixture(page: Page, options: { anonymous?: boolean; detailStatus?
     if (owner !== 'provider-a' || options.detailStatus) return route.fulfill({ status: options.detailStatus ?? 404, json: { code: 'shop.missing', message: 'این نوبت برای حساب فعلی در دسترس نیست.', request_id: 'fixture' } });
     return route.fulfill({ json: receipt });
   });
-  return { requests, switchActor: () => { actor = 'provider-b'; }, revoke: () => { actor = ''; }, detailReads: () => reads };
+  return { requests, sockets, switchActor: () => { actor = 'provider-b'; }, revoke: () => { actor = ''; }, detailReads: () => reads };
 }
 
 for (const theme of ['light', 'dark'] as const) test(`provider notice opens its receipt at 320px ${theme} without workspace or customer calls`, async ({ page }, info) => {
@@ -80,11 +82,14 @@ for (const query of [
   '?realm=staff&id=apt_obligation', '?realm=&id=apt_obligation',
   '?realm=provider&realm=customer&id=apt_obligation', '?realm=provider&id=apt_obligation&id=other',
   '?realm=provider&business=arad', '?realm=provider&id=../private',
+  '?realm=customer&id=apt_obligation&id=other', '?realm=customer&id=',
 ]) test(`invalid receipt query ${query} does not enter a customer or provider journey`, async ({ page }) => {
-  const { requests } = await fixture(page);
+  const { requests, sockets } = await fixture(page);
   await page.goto('/booking/' + query);
   await expect(page.getByRole('heading', { name: 'پیوند نوبت معتبر نیست', exact: true })).toBeVisible();
+  await page.waitForLoadState('networkidle');
   expect(requests).toEqual([]);
+  expect(sockets).toEqual([]);
 });
 
 test('account replacement removes the old provider receipt before rechecking ownership', async ({ page }) => {

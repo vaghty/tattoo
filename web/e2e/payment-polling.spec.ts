@@ -5,6 +5,8 @@ import { extname, resolve } from 'node:path';
 async function fixture(page: Page) {
   test.skip(process.env.PLAYWRIGHT_EXPORT !== '1', 'Export-only intercepted APIs.');
   await page.clock.install();
+  const sockets: string[] = [];
+  page.on('websocket', socket => { const url = new URL(socket.url()); if (url.pathname.startsWith('/v1/')) sockets.push(url.pathname); });
   const state = { payment: 'ready', errors: 0, delay: false, reads: 0, delayProfile: false, profileReads: 0 };
   let release = () => {};
   const held = new Promise<void>(done => { release = done; });
@@ -34,7 +36,15 @@ async function fixture(page: Page) {
     }
     throw new Error('Unexpected fixture API: ' + path);
   });
-  return { state, release, releaseProfile };
+  return { state, release, releaseProfile, sockets };
+}
+
+async function blockOriginProbe(page: Page) {
+  // A false navigator flag is only a hint; a real simulated outage also fails
+  // the same-origin HEAD probe. Keep the payment stub counting attempted reads.
+  await page.route('**/logo.svg', route =>
+    route.request().method() === 'HEAD' ? route.abort('internetdisconnected') : route.fallback(),
+  );
 }
 
 async function open(page: Page, ready = true) {
@@ -50,6 +60,7 @@ for (const status of ['paid', 'failed']) {
     expect(f.state.reads).toBe(1);
     await page.clock.runFor(120000);
     expect(f.state.reads).toBe(1);
+    expect(f.sockets).toEqual([]);
   });
 }
 
@@ -91,10 +102,7 @@ test('payment read errors back off to a bounded delay then stop at a terminal re
 test('known offline payments pause and revalidate on reconnect', async ({ page }) => {
   const f = await fixture(page);
   await open(page);
-  // A false navigator flag alone can still mean the origin is reachable.
-  await page.route('**/logo.svg', route =>
-    route.request().method() === 'HEAD' ? route.abort('internetdisconnected') : route.fallback(),
-  );
+  await blockOriginProbe(page);
   await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); window.dispatchEvent(new Event('offline')); });
   await page.clock.runFor(60000);
   expect(f.state.reads).toBe(1);
@@ -119,11 +127,11 @@ test('initial offline payment offers recovery without starting a read', async ({
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
   const f = await fixture(page);
-  // A true origin outage must also fail the reachability probe. navigator.onLine
-  // alone is an unreliable mobile hint and the app intentionally overrides it.
-  await page.route('**/logo.svg', route => route.request().method() === 'HEAD' ? route.abort() : route.fallback());
+  await blockOriginProbe(page);
   await open(page, false);
   await expect(page.locator('.money-payment').getByRole('alert')).toContainText('آفلاین هستی');
+  await expect(page.locator('.money-payment .money-amount')).not.toBeVisible();
+  await expect(page.getByRole('link', { name: /درگاه امن پرداخت/ })).toHaveCount(0);
   await page.screenshot({path:info.outputPath('payment-initial-offline-390.png'),fullPage:true,animations:'disabled'});
   await page.clock.runFor(60000);
   expect(f.state.reads).toBe(0);
@@ -151,10 +159,15 @@ for (const mode of ['offline', 'hidden']) {
     const f = await fixture(page); f.state.delay = true;
     await open(page, false);
     await expect.poll(() => f.state.reads).toBe(1);
+    if (mode === 'offline') await blockOriginProbe(page);
     await page.evaluate(value => {
       if(value==='offline') { Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}); window.dispatchEvent(new Event('offline')); }
       else { Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'hidden'}); Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); document.dispatchEvent(new Event('visibilitychange')); }
     }, mode);
+    if (mode === 'offline') {
+      await expect(page.locator('.connection-banner')).toBeVisible();
+      await expect(page.locator('.money-payment').getByRole('alert')).toContainText('آفلاین هستی');
+    }
     await page.clock.runFor(30000);
     expect(f.state.reads).toBe(1);
     f.state.delayProfile = true;

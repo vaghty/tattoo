@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { ConnectionStatus } from '@/components/ui/connection-status';
+import { AppExperienceMount } from '@/components/ui/app-experience';
 import PWA from "./pwa";
 import "./globals.css";
 import { SessionProvider } from '@/components/auth/session-provider';
-import { ViewportObserver } from '@/components/ui/viewport';
 import "./experience.css";
-import { AppearanceRuntime } from '@/components/ui/appearance';
 import { appearanceBootstrap } from '@/lib/appearance';
 
 export const metadata: Metadata = {
@@ -27,9 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main">رفتن به محتوای اصلی</a>
         <PWA />
         <script dangerouslySetInnerHTML={{__html:"setTimeout(function(){var n=document.getElementById('startup-recovery');if(n)n.hidden=false},12000)"}}/>
-        <SessionProvider><ConnectionStatus/>{children}</SessionProvider>
-        <AppearanceRuntime/>
-        <ViewportObserver/>
+        <SessionProvider><AppExperienceMount/>{children}</SessionProvider>
       </body>
     </html>
   );

@@ -8,9 +8,11 @@ import {
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { AccountSwitch } from '@/components/auth/account-switch';
 
+const accountGroup = 'حساب و صفحه';
 const groups = [
-  { title: 'حساب و صفحه', links: [
+  { title: accountGroup, links: [
     ['/provider/account/', 'حساب و تنظیمات', Settings2],
     ['/provider/setup/', 'ویرایش صفحهٔ کسب‌وکار', PencilLine],
   ] },
@@ -43,12 +45,15 @@ export function WorkspaceMenu({ active }: { active: string }) {
       <DialogDescription>ابزارهای کسب‌وکار و تنظیمات حساب.</DialogDescription>
       {groups.map(({ title, links }) => <nav key={title} aria-label={title} className="provider-menu-group">
         <h3>{title}</h3>
-        <ul>{links.map(([href, label, Icon]) => <li key={href}>
+        <ul>
+          {open && title === accountGroup ? <AccountSwitch current="provider" onNavigate={() => setOpen(false)}/> : null}
+          {links.map(([href, label, Icon]) => <li key={href}>
           <Link href={href} prefetch={false} onNavigate={() => setOpen(false)} aria-current={active === href ? 'page' : undefined}>
             <Icon size={20} aria-hidden="true"/><span>{label}</span>
             <ChevronLeft size={17} aria-hidden="true"/>
           </Link>
-        </li>)}</ul>
+        </li>)}
+        </ul>
       </nav>)}
       <section className="provider-menu-group" aria-labelledby="provider-appearance-group">
         <h3 id="provider-appearance-group">ظاهر و راهنما</h3>

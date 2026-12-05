@@ -31,6 +31,8 @@ export type Options = {
   csrf?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
+  // Server's public actor, not a local actor selector or a credential.
+  onReadOwner?: (id: string | null) => void;
 };
 
 // A wrapper instance belongs to one mounted realm session. It holds no durable
@@ -55,7 +57,7 @@ export function createClient(fetcher: typeof fetch = fetch) {
   // the request burst, mutation, logout or realm-client lifetime. Explicit abort
   // signals stay independent so one consumer never cancels another consumer.
   function request<T>(path: string, options: Options = {}): Promise<T> {
-    if ((options.method ?? 'GET') !== 'GET' || options.signal) return perform<T>(path, options);
+    if ((options.method ?? 'GET') !== 'GET' || options.signal || options.onReadOwner) return perform<T>(path, options);
     const key = JSON.stringify([path, options.csrf ?? '', options.timeoutMs ?? 15000, readGeneration]);
     const existing = reads.get(key);
     if (existing) return existing.then(value => copyJSON(value) as T);
@@ -86,6 +88,7 @@ export function createClient(fetcher: typeof fetch = fetch) {
     const { signal } = controller;
     active.add(controller);
     const headers: Record<string, string> = { Accept: "application/json" };
+    if (!mutation && options.onReadOwner) headers['X-Vaghty-View'] = 'summary';
     const multipart = typeof FormData !== "undefined" && options.body instanceof FormData;
     if (options.body !== undefined && !multipart) headers["Content-Type"] = "application/json";
     if (options.csrf) headers["X-CSRF-Token"] = options.csrf;
@@ -115,6 +118,7 @@ export function createClient(fetcher: typeof fetch = fetch) {
         }, retry && /^\d+$/.test(retry) ? Number(retry) : null, mutation && response.status >= 500);
       }
       if (!mutation && ownReadGeneration !== readGeneration) throw new DOMException("Data changed during read", "AbortError");
+      if (!mutation) options.onReadOwner?.(response.headers.get('X-Vaghty-View-Owner'));
       return body as T;
     } catch (error) {
       if (ownGeneration !== generation || options.signal?.aborted || (!mutation && ownReadGeneration !== readGeneration)) throw new DOMException("Request discarded", "AbortError");

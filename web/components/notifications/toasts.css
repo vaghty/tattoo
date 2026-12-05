@@ -1,0 +1,62 @@
+.in-app-notifications {
+  position: fixed;
+  inset-block-start: max(74px, calc(env(safe-area-inset-top, 0px) + 60px));
+  inset-inline-end: max(12px, env(safe-area-inset-left, 0px));
+  inline-size: min(390px, calc(100dvw - 24px));
+  z-index: 45;
+  pointer-events: none;
+}
+.in-app-notification-stack { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.in-app-notification {
+  display: flex;
+  align-items: flex-start;
+  min-inline-size: 0;
+  background: var(--card);
+  color: var(--card-foreground, var(--foreground));
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  box-shadow: 0 10px 24px #0002, 0 3px 6px #0001;
+  pointer-events: auto;
+  animation: in-app-notification-in 170ms ease-out;
+}
+.in-app-notification-link {
+  min-inline-size: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 17px;
+  padding: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.in-app-notification-link > svg { flex: 0 0 auto; color: var(--muted-foreground); }
+.in-app-notification-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  block-size: 36px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.in-app-notification-copy { display: grid; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
+.in-app-notification-copy small,
+.in-app-notification-copy > span { font-size: .79rem; color: var(--muted-foreground); line-height: 1.65; }
+.in-app-notification-copy strong { font-size: .88rem; line-height: 1.65; }
+.in-app-notification-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  block-size: 44px;
+  margin: 2px 0;
+  border-radius: 13px;
+  color: var(--muted-foreground);
+}
+.in-app-notification-link:focus-visible, .in-app-notification-close:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@keyframes in-app-notification-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 430px) {
+  .in-app-notification-stack { max-block-size: min(255px, 42dvh); overflow-y: auto; overscroll-behavior: contain; }
+  .in-app-notification-link { padding-inline: 8px; gap: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .in-app-notification { animation: none; } }

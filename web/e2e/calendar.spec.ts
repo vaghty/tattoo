@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
-import { addDays } from '../components/calendar/model';
+import { addDays, visibleDates } from '../components/calendar/model';
 import { dateLabel, today } from '../lib/format';
 const date = addDays(today(), 1);
 test.beforeEach(async ({ page }) => {
@@ -64,7 +64,27 @@ for (const width of [320, 390, 1280]) test(`calendar day week month and inline c
  expect(geometry.gridHeight).toBeGreaterThan(geometry.viewport * .45);
  expect(geometry.gridWidth).toBeGreaterThanOrEqual(geometry.mainWidth - 1);
  await page.screenshot({ path: info.outputPath(`calendar-day-${width}.png`), fullPage: true });
- await page.getByRole('button', { name: 'هفته', exact: true }).click(); await expect(page.locator('.schedule-column')).toHaveCount(7);
+ await page.getByRole('button', { name: 'هفته', exact: true }).click(); await expect(page.locator('.schedule-column')).toHaveCount(width <= 760 ? 1 : 7);
+ if (width <= 760) {
+  const days = page.getByRole('group', {name:'روزهای هفته'}).getByRole('button');
+  await expect(days).toHaveCount(7);
+  for (const day of await days.all()) await expect(day).toBeInViewport();
+  const target = days.nth(1);
+  await target.click();
+  await expect(target).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.schedule-column')).toHaveAttribute('data-date',visibleDates(date,'week')[1]);
+  await target.press('ArrowLeft');
+  await expect(days.nth(2)).toBeFocused();
+  await expect(days.nth(2)).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'هفته',exact:true})).toHaveAttribute('aria-pressed','true');
+  expect(await page.locator('.schedule-scroll').evaluate(el=>el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.getByRole('button',{name:'بازهٔ بعدی',exact:true}).click();
+  await expect(days.nth(2)).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'بازهٔ قبلی',exact:true}).click();
+  await days.nth(visibleDates(date,'week').indexOf(date)).click();
+ } else {
+  await expect(page.getByRole('group',{name:'روزهای هفته'})).toHaveCount(0);
+ }
  await expect.poll(() => page.locator('.schedule-scroll').evaluate(el => el.scrollTop)).toBeGreaterThan(0);
  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
  await page.screenshot({ path: info.outputPath(`calendar-week-${width}.png`), fullPage: true });
@@ -76,6 +96,24 @@ for (const width of [320, 390, 1280]) test(`calendar day week month and inline c
  await page.getByRole('button', { name: 'ثبت نوبت', exact: true }).click(); await expect(page.getByRole('status').filter({ hasText: 'نوبت ثبت شد.' })).toBeVisible();
  expect(writes[0].body).toMatchObject({ date, start: '09:00', end: '09:30', new_client: { name: 'مشتری حضوری', phone: '09123334455' } });
 });
+test('weekly layout adapts when a narrow provider viewport widens',async({page})=>{
+ await page.setViewportSize({width:390,height:844}); const writes=await fixture(page);await page.goto('/provider/calendar/?date='+date);
+ const week=page.getByRole('button',{name:'هفته',exact:true});
+ await week.click();
+ const strip=page.getByRole('group',{name:'روزهای هفته'});
+ await expect(strip.getByRole('button')).toHaveCount(7);
+ await strip.getByRole('button').last().click();
+ await expect(page.locator('.schedule-column')).toHaveAttribute('data-date',visibleDates(date,'week')[6]);
+ await page.setViewportSize({width:1280,height:900});
+ await expect(strip).toHaveCount(0);
+ await expect(page.locator('.schedule-column')).toHaveCount(7);
+ await page.setViewportSize({width:390,height:844});
+ await expect(strip.getByRole('button').last()).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.schedule-column')).toHaveAttribute('data-date',visibleDates(date,'week')[6]);
+ await expect(week).toHaveAttribute('aria-pressed','true');
+ expect(writes).toHaveLength(0);
+});
+
 test('provider closes selected range and manages appointment with keyboard', async ({ page }) => {
  const writes = await fixture(page); await page.goto('/provider/calendar/?date=' + date); await freeSelection(page);
  await page.getByRole('button', { name: 'بستن بازه' }).click(); await page.getByRole('button', { name: 'تأیید بستن بازه' }).click();

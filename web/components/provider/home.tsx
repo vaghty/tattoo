@@ -11,12 +11,15 @@ import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RequestError } from '@/lib/api/client';
 import type { Appointment, ProviderHome as HomeData } from '@/lib/api/contract';
+import { dateKey } from '@/lib/format';
 import { tomanAmount } from '@/lib/money-format';
 import { absolutePublicURL, publicProfileURL } from '@/lib/public-site';
 import { clock, minute } from '@/components/calendar/model';
 import { useProviderLive } from './live';
 import { dateLabel, ProviderGate, timeLabel, today, type ProviderContext } from './shell';
 import { useCalendarLive } from './use-calendar-live';
+import { TodayCustomRequests } from './today-custom-requests';
+import { needsFollowUp, planToday } from './today-agenda';
 import './home.css';
 
 const numerals = new Intl.NumberFormat('fa-IR');
@@ -54,9 +57,39 @@ export function HomeScreen({ guest }: { guest?: React.ReactNode }) {
   </ProviderGate>;
 }
 
+function useTodayClock() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function tick() {
+      clearTimeout(timer);
+      if (document.visibilityState === 'hidden') return;
+      const time = Date.now();
+      setNow(time);
+      // Appointment and free-slot boundaries are minute-based. A tick does not fetch.
+      timer = setTimeout(tick, 60_000 - (time % 60_000));
+    }
+    tick();
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    window.addEventListener('pageshow', tick);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+      window.removeEventListener('pageshow', tick);
+    };
+  }, []);
+  return now;
+}
+
 function Home({ ctx }: { ctx: ProviderContext }) {
   const { api, setWorkspace, workspace } = ctx;
-  const [data, setData] = useState(() => api.peek<HomeData>('/v1/provider/home?date=' + today()));
+  const now = useTodayClock();
+  const date = dateKey(new Date(now));
+  const dayRef = useRef(date);
+  const [snapshot, setSnapshot] = useState(() => api.peek<HomeData>('/v1/provider/home?date=' + today()));
+  const data = snapshot?.date === date ? snapshot : null;
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
   const [shareStatus, setShareStatus] = useState('');
@@ -71,21 +104,23 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     }
     running.current = true;
     const generation = ++epoch.current;
+    const requestedDay = today();
     setLoading(true);
     try {
-      const result = await api.call<HomeData>('/v1/provider/home?date=' + today(), { fresh });
-      if (mounted.current && generation === epoch.current) {
-        setData(result);
+      const result = await api.call<HomeData>('/v1/provider/home?date=' + requestedDay, { fresh });
+      if (mounted.current && generation === epoch.current && requestedDay === today()) {
+        if (result.date !== requestedDay) throw new Error('برنامهٔ دریافت‌شده مربوط به امروز نیست.');
+        setSnapshot(result);
         if (result.workspace) setWorkspace(result.workspace);
         setError(null);
       }
     } catch (cause) {
       if (mounted.current && generation === epoch.current && cause instanceof Error && cause.name !== 'AbortError') {
-        setError(cause);
         if (cause instanceof RequestError && (cause.status === 401 || cause.status === 403)) {
-          setData(null);
+          setSnapshot(null);
           if (cause.status === 401) window.dispatchEvent(new Event('barbers-provider-revalidate'));
         }
+        if (requestedDay === today()) setError(cause);
       }
     } finally {
       running.current = false;
@@ -104,6 +139,12 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     void load();
     return () => { mounted.current = false; epoch.current++; };
   }, [load]);
+  useEffect(() => {
+    if (dayRef.current === date) return;
+    dayRef.current = date;
+    setError(null);
+    void load(true);
+  }, [date, load]);
 
   const publicHref = workspace.published && workspace.username ? publicProfileURL(workspace.username, workspace.public_url) : null;
   async function share() {
@@ -121,31 +162,25 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     }
   }
 
-  const currentDay = today();
-  const date = data?.date ?? currentDay;
-  const now = Date.now();
   const ready = Boolean(workspace.id && workspace.document.services.some(service => !service.archived) && workspace.document.week.some(day => day.intervals.length));
-  const newBookingHref = ready ? calendarHref(currentDay, undefined, '') : newWorkspaceHref;
+  const newBookingHref = ready ? calendarHref(date, undefined, '') : newWorkspaceHref;
   const isStale = !live.online || Boolean(error);
   const isLive = live.connected && !isStale;
   let freshness = 'در حال دریافت';
   if (data) freshness = isStale ? 'آخرین اطلاعات' : isLive ? 'به‌روز' : 'آخرین دریافت';
   else if (isStale) freshness = 'در دسترس نیست';
-  const appointments = [...(data?.calendar.appointments ?? [])].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
-  const active = appointments.filter(appointment => appointment.status === 'confirmed' || appointment.status === 'in_progress');
-  const next = active.find(appointment => appointment.status === 'in_progress')
-    ?? active.find(appointment => Date.parse(appointment.ends_at) >= now)
-    ?? active[0];
+  const { timeline, remaining, next } = planToday(data?.calendar.appointments ?? [], now);
+  const nextNeedsFollowUp = next ? needsFollowUp(next, now) : false;
   // Reclip a retained snapshot at the same five-minute boundary as the API.
   const earliestSlot = clock((Math.floor(minute(localClock.format(now)) / 5) + 1) * 5);
-  const slots = date === currentDay ? (data?.calendar.free ?? []).flatMap(slot => {
+  const slots = (data?.calendar.free ?? []).flatMap(slot => {
     const start = slot.start < earliestSlot ? earliestSlot : slot.start;
     return start < slot.end ? [{ ...slot, start }] : [];
-  }) : [];
+  });
   const freeMinutes = slots.reduce((minutes, slot) => minutes + minute(slot.end) - minute(slot.start), 0);
   const emptyNextHeading = data?.summary.completed ? 'کار امروزت انجام شده'
     : !ready ? 'دفترت را آمادهٔ رزرو کن'
-    : appointments.length ? 'نوبت پیش‌رویی برای امروز نداری' : 'امروز هنوز نوبتی نداری';
+    : timeline.length ? 'نوبت پیش‌رویی برای امروز نداری' : 'امروز هنوز نوبتی نداری';
 
   return <div className="provider-dashboard dh-home">
     <header className="dh-topline">
@@ -168,6 +203,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     </header>
 
     {workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href="/provider/calendar/?request=list">درخواست‌های نوبت</Link>}
+    {workspace.id&&workspace.published&&<TodayCustomRequests api={api}/>}
     <RequestState error={error} retry={() => void load(true)}/>
     {!live.online && <p className="dh-offline" role="status">آفلاین هستی. برای دیدن تغییرات تازه، دوباره به اینترنت وصل شو.</p>}
     {!data && loading && <Skeleton label="در حال دریافت برنامهٔ امروز…"/>}
@@ -175,7 +211,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     {data && <>
       <section className="dh-next" aria-labelledby="next-heading">
         <div className="dh-next-top">
-          <span className="dh-next-tag"><Clock3 size={16} aria-hidden="true"/>{next?.status === 'in_progress' ? 'در حال انجام' : next ? (Date.parse(next.ends_at) < now ? 'زمان نوبت گذشته' : 'نوبت بعدی') : 'برنامهٔ امروز'}</span>
+          <span className="dh-next-tag" data-follow-up={nextNeedsFollowUp || undefined}><Clock3 size={16} aria-hidden="true"/>{nextNeedsFollowUp ? 'نیاز به پیگیری' : next?.status === 'in_progress' ? 'در حال انجام' : next ? 'نوبت بعدی' : 'برنامهٔ امروز'}</span>
           <Link href={calendarHref(date)}>تقویم امروز<ArrowLeft size={16} aria-hidden="true"/></Link>
         </div>
         {next ? <>
@@ -207,7 +243,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
       </section>
 
       <div className="dh-columns">
-        <TodayAgenda date={date} appointments={appointments} active={active}/>
+        <TodayAgenda date={date} now={now} appointments={timeline} active={remaining}/>
         <div className="dh-side-column">
           <section className="dh-overview" aria-label="خلاصهٔ امروز">
             {([
@@ -268,7 +304,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
   </div>;
 }
 
-function TodayAgenda({ date, appointments, active }: { date: string; appointments: Appointment[]; active: Appointment[] }) {
+function TodayAgenda({ date, now, appointments, active }: { date: string; now: number; appointments: Appointment[]; active: Appointment[] }) {
   const [filter, setFilter] = useState<'active' | 'all'>('active');
   const visible = filter === 'active' ? active : appointments;
 
@@ -282,20 +318,24 @@ function TodayAgenda({ date, appointments, active }: { date: string; appointment
       <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>همهٔ نوبت‌ها</button>
     </div>
     {visible.length ? <ul className="dh-agenda-list">
-      {visible.map(appointment => <li key={appointment.id}>
-        <Link className={`dh-appointment dh-appointment-${appointment.status}`} href={calendarHref(date, appointment.id)}>
-          <div className="dh-appointment-time">
-            <time dateTime={appointment.starts_at}>{timeLabel(appointment.starts_at)}</time>
-            <time dateTime={appointment.ends_at}>{timeLabel(appointment.ends_at)}</time>
-          </div>
-          <div className="dh-appointment-info">
-            <h3>{appointment.client_name}</h3>
-            <p>{appointment.service_name}</p>
-          </div>
-          <span className={`dh-status dh-status-${appointment.status}`}>{labels[appointment.status]}</span>
-          <ArrowLeft size={16} aria-hidden="true" className="dh-row-arrow"/>
-        </Link>
-      </li>)}
+      {visible.map(appointment => {
+        const followUp = needsFollowUp(appointment, now);
+        const label = followUp ? (appointment.status === 'in_progress' ? 'پایان ثبت نشده' : 'زمان گذشته') : labels[appointment.status];
+        return <li key={appointment.id}>
+          <Link className={`dh-appointment dh-appointment-${appointment.status}`} href={calendarHref(date, appointment.id)}>
+            <div className="dh-appointment-time">
+              <time dateTime={appointment.starts_at}>{timeLabel(appointment.starts_at)}</time>
+              <time dateTime={appointment.ends_at}>{timeLabel(appointment.ends_at)}</time>
+            </div>
+            <div className="dh-appointment-info">
+              <h3>{appointment.client_name}</h3>
+              <p>{appointment.service_name}</p>
+            </div>
+            <span className={`dh-status dh-status-${appointment.status}`} data-follow-up={followUp || undefined}>{label}</span>
+            <ArrowLeft size={16} aria-hidden="true" className="dh-row-arrow"/>
+          </Link>
+        </li>;
+      })}
     </ul> : <div className="dh-quiet-empty">
       <span><CalendarDays size={23} aria-hidden="true"/></span>
       <h3>{filter === 'active' && appointments.length ? 'نوبت باقی‌مانده‌ای نداری' : 'هنوز نوبتی نداری'}</h3>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Activity, useEffect, useRef, useState } from 'react';
 import { Wallet } from 'lucide-react';
 import { useSession } from '@/components/auth/session-provider';
+import { OfflineReadPanel, useOfflineRead } from '@/components/auth/offline-read-panel';
 import { CustomerShell } from '@/components/customer-shell';
 import { CustomerAuth } from '@/components/booking/customer-auth';
 import { Button } from '@/components/ui/button';
@@ -25,9 +26,12 @@ export function useMoneyCommand(api:MoneyAPI){
  async function retry<T>(){const request=pending.current;if(request)return run<T>(request.path,request.options.body)}
  return {run,retry,busy,error,unknown,setError};
 }
-export function CustomerGate({children,title='کیف پول من'}:{children:(api:MoneyAPI)=>React.ReactNode;title?:string}){
+export function CustomerGate({children,title='کیف پول من',renderOffline}:{children:(api:MoneyAPI)=>React.ReactNode;title?:string;renderOffline?:(retry:()=>void)=>React.ReactNode}){
  const {session,status,profile,suspended,error}=useSession('customer');useEffect(()=>{void session.ensure()},[session]);
- return <CustomerShell title={title}><div className="money-customer"><RequestState error={error} retry={()=>void session.ensure(true)}/>{status==='unknown'||suspended?<Skeleton label="در حال بررسی حساب…"/>:null}{status==='anonymous'?<Activity mode={suspended?'hidden':'visible'}><section className="money-card"><h2>حساب مشتری</h2><CustomerAuth onReady={()=>void session.ensure(true)}/></section></Activity>:status==='authenticated'&&profile?<Activity key={'customer:'+profile.id} mode={suspended?'hidden':'visible'}>{children(session.api)}</Activity>:status!=='unknown'&&!suspended?<Button onClick={()=>void session.ensure(true)}>بررسی دوباره</Button>:null}</div></CustomerShell>;
+ const offline=useOfflineRead(session);
+ const preview=offline.unavailable&&status!=='anonymous';
+ const retryOffline=()=>void session.resume();
+ return <CustomerShell title={title}>{preview&&(renderOffline?renderOffline(retryOffline):<OfflineReadPanel page="/wallet/" realm="customer" values={offline.values} retry={retryOffline}/>)}<Activity mode={preview?'hidden':'visible'}><div className="money-customer"><RequestState error={error} retry={()=>void session.ensure(true)}/>{status==='unknown'||suspended?<Skeleton label="در حال بررسی حساب…"/>:null}{status==='anonymous'?<Activity mode={suspended?'hidden':'visible'}><section className="money-card"><h2>حساب مشتری</h2><CustomerAuth onReady={()=>void session.ensure(true)}/></section></Activity>:status==='authenticated'&&profile?<Activity key={'customer:'+profile.id} mode={suspended?'hidden':'visible'}>{children(session.api)}</Activity>:status!=='unknown'&&!suspended?<Button onClick={()=>void session.ensure(true)}>بررسی دوباره</Button>:null}</div></Activity></CustomerShell>;
 }
 export function MoneyInput({label,value,onChange,min='0',disabled=false,unit='تومان'}:{unit?:string;label:string;value:string;onChange:(v:string)=>void;min?:string;disabled?:boolean}){return <label className="money-field">{label}<span><input inputMode="numeric" dir="ltr" value={value} onChange={e=>onChange(digits(e.target.value).replace(/[^0-9]/g,''))} min={min} maxLength={10} disabled={disabled}/><small>{unit}</small></span></label>}
 export function paymentLink(id:string,realm:string,launch=false){return '/payment/?realm='+realm+'&id='+encodeURIComponent(id)+(launch?'&start=1':'')}

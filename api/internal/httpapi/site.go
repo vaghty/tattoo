@@ -190,7 +190,7 @@ func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publics
 		if p == "/v1/customer/bookings" && r.Method == "POST" {
 			return true
 		} // the handler checks body tenancy, then admission of new orders in the transaction
-		if p == "/v1/customer/booking-requests" && r.Method == "POST" {
+		if (p == "/v1/customer/booking-requests" || p == "/v1/customer/booking-requests/custom") && r.Method == "POST" {
 			if !branded {
 				siteMissing(w, r)
 				return false

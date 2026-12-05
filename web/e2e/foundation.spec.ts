@@ -31,7 +31,7 @@ for (const width of [320, 390, 1280]) {
 
 test.describe("production service worker", () => {
   test.use({ serviceWorkers: "allow" });
-  test("production worker caches only generic offline document", async ({ page, context }) => {
+  test("production worker never caches private API data or payment documents", async ({ page, context }) => {
     await page.goto("/landing/");
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await page.reload();
@@ -43,9 +43,10 @@ test.describe("production service worker", () => {
       const entries = await Promise.all(names.map(async name => (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)));
       return entries.flat();
     });
-    expect(cached).toEqual(["/offline.html"]);
+    expect(cached).toContain("/offline.html");
+    expect(cached.some(path => path.startsWith("/v1/") || path.startsWith("/payment/") || path.startsWith("/unsubscribe/"))).toBe(false);
     await context.setOffline(true);
-    await page.goto("/booking/?id=unavailable");
+    await page.goto("/payment/?id=unavailable");
     await expect(page.locator("body")).toContainText("اتصال");
     await context.setOffline(false);
   });

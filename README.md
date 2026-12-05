@@ -205,6 +205,7 @@ after login. See [provider features and recovery](docs/provider.md) and
 from public staging; real-device HTTPS and handset acceptance remain open.
 
 Customer profile and booking implementation: [setup, behavior and validation](docs/customer-booking.md).
+Provider/custom booking: [standalone custom requests](docs/booking-portfolio-reviews/custom-booking.md) and [mobile weekly calendar](docs/booking-portfolio-reviews/mobile-calendar.md).
 
 Provider address-book import and private client details: [behavior, API and rollout](docs/client-contacts.md).
 

@@ -5,12 +5,13 @@ process.env.PLAYWRIGHT_EXPORT = '1';
 export default defineConfig({
   testDir: './e2e',
   testMatch: [
+    'offline-read.spec.ts',
     'provider-*-redesign.spec.ts', 'provider-navigation.spec.ts',
     'public-experience.spec.ts', 'public-*-redesign.spec.ts',
     'premium.spec.ts', 'profile-editor.spec.ts', 'appointment-history.spec.ts',
     'appearance.spec.ts', 'share-kit.spec.ts', 'tenant-sites.spec.ts',
     'pro-commerce.spec.ts', 'campaign-recovery.spec.ts',
-    'home.spec.ts', 'calendar.spec.ts', 'setup.spec.ts', 'refinement.spec.ts', 'session.spec.ts',
+    'home.spec.ts', 'calendar.spec.ts', 'custom-booking.spec.ts', 'setup.spec.ts', 'refinement.spec.ts', 'session.spec.ts',
     'pricing-catalogue.spec.ts', 'subscription-status.spec.ts', 'payment-polling.spec.ts',
     'customer-booking.spec.ts', 'booking-funds-recovery.spec.ts', 'provider-receipt.spec.ts',
     'client-reports.spec.ts', 'client-search.spec.ts', 'contact-import.spec.ts',

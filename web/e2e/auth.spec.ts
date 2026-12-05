@@ -5,7 +5,8 @@ async function signIn(page:Page,realm:'customer'|'provider',number:string){
   // Customer API isolation remains covered; the public login is provider-only.
   await page.goto('/landing/');
   const requested=await page.request.post('/v1/customer/auth/otp/request',{headers:{Origin:'http://127.0.0.1:18080'},data:{phone:number}});
-  const challenge=await requested.json();
+  expect(requested.status()).toBe(201);
+  const challenge=await requested.json();expect(challenge.test_mode).toBe(true);
   const verified=await page.request.post('/v1/customer/auth/otp/verify',{headers:{Origin:'http://127.0.0.1:18080'},data:{challenge_id:challenge.challenge_id,code:'123456'}});expect(verified.status()).toBe(200);
   await page.goto('/account/');
  }else{
@@ -30,8 +31,21 @@ for(const realm of ['customer','provider'] as const){
   await page.getByLabel('نام و نام خانوادگی').fill(name);await page.getByLabel('نام و نام خانوادگی').blur();
   await expect(page.getByRole('status')).toContainText('نام ذخیره شد');
   await page.reload();await expect(page.getByLabel('نام و نام خانوادگی')).toHaveValue(name);
-  const cookies=await context.cookies();expect(cookies.find(c=>c.name===`${realm}_session`)?.httpOnly).toBe(true);
-  expect(await page.evaluate(()=>Object.keys(localStorage))).toEqual([]);
+  const cookies=await context.cookies();
+  for(const kind of ['session','refresh'])expect(cookies.find(c=>c.name===`${realm}_${kind}`)?.httpOnly).toBe(true);
+  // A realm-scoped UUID invalidates stale views across tabs. It is not a session credential.
+  const key=`vaghty-session-event:${realm}`;
+  const storage=await page.evaluate(signalKey=>({
+   localKeys:Object.keys(localStorage),
+   sessionKeys:Object.keys(sessionStorage),
+   validSignal:/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(localStorage.getItem(signalKey)??''),
+   visibleCookieNames:document.cookie.split(';').map(cookie=>cookie.trim().split('=')[0]),
+  }),key);
+  expect(storage.localKeys).toEqual([key]);
+  expect(storage.sessionKeys).toEqual([]);
+  expect(storage.validSignal).toBe(true);
+  expect(storage.visibleCookieNames).not.toContain(`${realm}_session`);
+  expect(storage.visibleCookieNames).not.toContain(`${realm}_refresh`);
   const other=realm==='customer'?'provider':'customer';
   expect((await page.request.get(`/v1/${other}/profile`)).status()).toBe(401);
   await page.screenshot({path:testInfo.outputPath(`${realm}-account.png`),fullPage:true});

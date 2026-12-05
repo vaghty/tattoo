@@ -1,0 +1,35 @@
+.client-lifecycle {
+  display: grid;
+  gap: .75rem;
+  margin-block: .85rem;
+  padding: clamp(.7rem, 3vw, 1.1rem);
+  border: 1px solid var(--feature-line);
+  border-radius: var(--radius-surface);
+  background: var(--feature);
+  color: var(--feature-ink);
+}
+.client-lifecycle-intro h2 { margin: 0; font-size: 1.05rem; }
+.client-lifecycle-intro p,
+.client-lifecycle-primary p { color: var(--feature-muted); font-size: .82rem; line-height: 1.75; margin-block: .25rem 0; }
+.client-lifecycle-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr));
+  gap: .4rem;
+  margin: 0;
+}
+.client-lifecycle-facts > div {
+  padding: .48rem .58rem;
+  min-inline-size: 0;
+  background: var(--card);
+  color: var(--card-foreground);
+  border-radius: .65rem;
+}
+.client-lifecycle-facts dt { color: var(--muted-foreground); font-size: .76rem; line-height: 1.55; }
+.client-lifecycle-facts dd { margin: .2rem 0 0; font-size: .85rem; line-height: 1.65; font-weight: 650; overflow-wrap: anywhere; }
+.client-lifecycle-primary { display: grid; gap: .15rem; }
+.client-lifecycle-primary > :is(a, button) { inline-size: 100%; }
+.client-lifecycle-shortcuts { display: flex; flex-wrap: wrap; gap: .45rem; }
+.client-lifecycle-shortcuts > button { flex: 1 1 7.5rem; min-inline-size: 0; text-align: center; }
+.client-lifecycle :is(a, button) { min-block-size: 44px; height: auto; white-space: normal; }
+.client-detail .client-lifecycle-target:focus { outline: 2px solid var(--ring); outline-offset: 3px; }
+.client-detail .client-lifecycle-target { scroll-margin-block: .65rem; }

@@ -44,3 +44,52 @@
 @media (prefers-reduced-motion: reduce) {
   .customer-nav-pending { animation: none; }
 }
+
+/* Customer secondary navigation preserves the four primary bottom tabs. */
+.customer-shell .app-header-notifications {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.customer-menu-trigger, .customer-menu-placeholder {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.customer-menu-trigger {
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.customer-menu-trigger:hover,
+.customer-menu-links a:hover { background: var(--muted); }
+.customer-menu-trigger:focus-visible,
+.customer-menu-links a:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+.customer-menu-links ul { list-style: none; padding: 0; margin: 0; }
+.customer-menu-links a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  gap: 10px;
+  border-radius: 9px;
+  padding-inline: 10px;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.customer-menu-links a span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.customer-menu-links a svg { flex: none; color: var(--muted-foreground); }
+.customer-menu-links a[aria-current='page'] { background: var(--accent); color: var(--accent-foreground); }
+.customer-menu-links a[aria-current='page'] svg { color: currentColor; }
+
+@media (max-width: 400px) {
+  .customer-shell .app-header-identity { gap: 7px; }
+  .customer-shell .app-header-identity h1 { padding-inline-start: 7px; }
+}

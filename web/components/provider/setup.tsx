@@ -66,6 +66,18 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  function focusProblem(){requestAnimationFrame(()=>{const empty=Array.from(editor.current?.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('[data-required="true"]')||[]).find(field=>!field.value.trim());((error instanceof RequestError?lastField.current:null)||empty||lastField.current||editor.current?.querySelector<HTMLElement>('input,textarea,button'))?.focus()})}
  useEffect(()=>{if(error)focusProblem()},[error,busy]);
  useEffect(()=>{heading.current?.focus()},[step]);
+ // Silently adopt newer revisions only if the previous form was pristine.
+ // Otherwise use the existing explicit conflict flow, never a delayed autosave.
+ const previousWorkspace=useRef(workspace);
+ useEffect(()=>{
+  const previous=previousWorkspace.current;
+  if(previous.id===workspace.id&&previous.version===workspace.version)return;
+  previousWorkspace.current=workspace;
+  const matches=(target:Workspace)=>JSON.stringify(draft)===JSON.stringify(target.document)&&published===target.published;
+  if(matches(workspace))return;
+  if(!matches(previous)||busy||pending||service||serviceDirty||portfolioGuard!=='ready'||usernameLocked){setLatest(workspace);return}
+  setDraft(copyJSON(workspace.document));setPublished(workspace.published);
+ },[workspace,draft,published,busy,pending,service,serviceDirty,portfolioGuard,usernameLocked]);
  const dirty=JSON.stringify(draft)!==JSON.stringify(workspace.document)||published!==workspace.published;
  useLeaveGuard(dirty||busy||Boolean(pending)||serviceDirty||portfolioGuard!=='ready'||usernameLocked);
  function change(patch:Partial<ShopDocument>){setDraft(d=>({...d,...patch}));setSaved('');setError(null)}

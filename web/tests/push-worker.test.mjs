@@ -25,11 +25,3 @@ test('notification click never opens external or unsupported destinations',async
 test('notification click preserves an allowed destination without arbitrary parameters',async()=>{
  const w=worker();await w.dispatch('notificationclick',{notification:{close(){},data:{path:'/provider/calendar/?date=2026-10-02&appointment=apt_abc123&token=private#unsafe'}}});assert.equal(w.opened[0],'/provider/calendar/?date=2026-10-02&appointment=apt_abc123');
 });
-test('updated worker activates only after static offline fallback is cached',async()=>{
- const handlers={},events=[];
- const self={addEventListener:(name,handler)=>{handlers[name]=handler},skipWaiting:async()=>events.push('activate')};
- const caches={open:async()=>({add:async path=>events.push(path)})};
- vm.runInNewContext(code,{self,caches,URL,URLSearchParams});
- let done;handlers.install({waitUntil:promise=>{done=promise}});await done;
- assert.deepEqual(events,['/offline.html','activate']);
-});

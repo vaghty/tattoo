@@ -3,10 +3,11 @@ import dynamic from 'next/dynamic';
 const BookingReceipt=dynamic(()=>import('./booking-receipt').then(m=>m.BookingReceipt),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن رسید…</p>});
 const BookingFunds=dynamic(()=>import('@/components/money/booking-funds').then(m=>m.BookingFunds),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن پرداخت…</p>});
 const ProviderReceipt=dynamic(()=>import('./provider-receipt').then(m=>m.ProviderReceipt),{ssr:false,loading:()=> <p role="status">در حال خواندن نوبت کسب‌وکار…</p>});
+const CustomBookingRequest=dynamic(()=>import('./custom-request').then(m=>m.CustomBookingRequest),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن درخواست…</p>});
 const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست…</p>});
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, CalendarDays, Clock, MapPin, Scissors, ShieldCheck } from 'lucide-react';
 const TimeStep = dynamic(() => import('./time-step').then(module => module.TimeStep), { loading: () => <Skeleton label="در حال آماده‌سازی ساعت‌ها…"/> });
@@ -16,6 +17,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { RequestState } from '@/components/ui/request-state';
 import { createClient, commandKey, RequestError } from '@/lib/api/client';
 import { authClient, csrf } from '@/lib/api/auth';
+import { bookingReceiptRealm } from '@/lib/booking-receipt-query';
 import type { AuthProfile, BookingRequestCommand, Workspace } from '@/lib/api/contract';
 import type { Booking, Quote, QuoteInput } from './types';
 const QuoteDetails = dynamic(() => import('./quote-details').then(module => module.QuoteDetails), { loading: () => <Skeleton label="در حال دریافت جزئیات نوبت…"/> });
@@ -30,9 +32,13 @@ const titles=['چه خدماتی می‌خواهی؟','چه زمانی برای�
 type PublicWorkspace=Workspace&{username?:string};
 export function BookingJourney(){
  const search=useSearchParams(),id=search.get('id')??'';
- if(search.getAll('realm').length>1||(search.has('realm')&&search.get('realm')!=='customer'))return <ProviderReceipt query={search.toString()}/>;
+ if(bookingReceiptRealm(search)!=='customer')return <ProviderReceipt query={search.toString()}/>;
  const request=search.get('request');
  if(request&&!id)return <RequestReceipt key={request} id={request}/>;
+ if(search.get('custom')==='1'&&!request&&!id){
+  const handle=search.get('business')??getPublicSite()?.username??'';
+  return <CustomBookingRequest key={handle} handle={handle}/>;
+ }
  return <Journey key={id?'receipt:'+id:'business:'+(search.get('business')??getPublicSite()?.username??'')}/>;
 }
 function Journey(){
@@ -45,12 +51,15 @@ function Journey(){
  const [shop,setShop]=useState<PublicWorkspace|null>(null),[ids,setIDs]=useState<string[]>([]),[date,setDate]=useState(today),[start,setStart]=useState(''),[slots,setSlots]=useState<{start:string;end:string}[]>([]),[quote,setQuote]=useState<Quote|null>(null),[booking,setBooking]=useState<Booking|null>(null),[step,setStep]=useState(0),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState<Error|null>(null),[now,setNow]=useState(Date.now()),[reload,setReload]=useState(0),[slotsRevision,setSlotsRevision]=useState(0),[receiptAuth,setReceiptAuth]=useState(false),[draftReady,setDraftReady]=useState(false),[prepayment,setPrepayment]=useState(''),[protectedBlocked,setProtectedBlocked]=useState(false);
  const [readyAccount,setReadyAccount]=useState(''),[requestNote,setRequestNote]=useState('');
  const [availabilityKey,setAvailabilityKey]=useState('');
+ const [availabilityLoading,setAvailabilityLoading]=useState(false);
  const readyFocus=useRef('');
  const [slotNotice,setSlotNotice]=useState('');
  const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
  const uncertain=error instanceof RequestError&&(error.outcomeUnknown||error.code==='command.in_flight');
  useLeaveGuard(busy||uncertain,()=>lock.current||uncertain);
- useEffect(()=>{
+ // Commit the stage marker before the browser can display the new stage.
+ // A following native Back must start at the stage the user is looking at.
+ useLayoutEffect(()=>{
   if(receiptID||booking||!handle||step>3)return;
   const marker=window.history.state?.vaghtyBookingStep;
   if(marker?.business===handle&&marker.step===step)return;
@@ -122,19 +131,20 @@ function Journey(){
  const channel='BroadcastChannel' in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=e=>{if(e.data?.realm==='customer')refresh()};document.addEventListener('visibilitychange',refresh);window.addEventListener('barbers-session',changed);return()=>{active=false;receiptRead.current?.abort();channel?.close();document.removeEventListener('visibilitychange',refresh);window.removeEventListener('barbers-session',changed)}},[receiptID,observesSession]); // eslint-disable-line react-hooks/exhaustive-deps
  const idsKey=ids.join(',');
  const requestedAvailability = JSON.stringify([handle,date,idsKey,slotsRevision]);
- const availabilityBusy = step===1 && (busy || (availabilityKey!==requestedAvailability && !error));
- const liveSlots = availabilityKey===requestedAvailability ? slots : [];
+ const availabilityBusy = step===1 && (availabilityLoading || busy || (availabilityKey!==requestedAvailability && !error));
+ const liveSlots = !availabilityLoading && availabilityKey===requestedAvailability ? slots : [];
  useEffect(()=>{
   if(step!==1||!handle||!idsKey)return;
   const controller=new AbortController();
-  setBusy(true);setError(null);
+  // A read may be cancelled by Back without occupying the booking command lock.
+  setAvailabilityLoading(true);setError(null);
   void api.request<{slots:{start:string;end:string}[]}>('/v1/public/businesses/'+encodeURIComponent(handle)+'/availability?date='+date+'&services='+encodeURIComponent(idsKey),{signal:controller.signal})
    .then(v=>{
     if(controller.signal.aborted)return;
     setSlots(v.slots);setAvailabilityKey(requestedAvailability);
    })
    .catch(e=>{if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)})
-   .finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+   .finally(()=>{if(!controller.signal.aborted)setAvailabilityLoading(false)});
   return()=>controller.abort();
  },[api,step,handle,date,idsKey,requestedAvailability]);
  async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError(null);try{await action()}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{lock.current=false;setBusy(false)}}

@@ -73,8 +73,10 @@ const cacheContents = async (page: Page): Promise<Record<string, string[]>> => p
 const active = (page: Page) => expect.poll(() =>
   page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
-test('loads the Persian app shell and client navigation offline, never stores API or payment', async ({ page, context }) => {
+test('loads the Persian app shell and client navigation offline, never stores API or payment', async ({ page, context, browserName }) => {
   const fixture = await exportFixture();
+  const apiStatus = () => page.evaluate(() =>
+    fetch('/v1/ready', { cache: 'no-store' }).then(response => response.status, () => 'network-error'));
   try {
     await context.addCookies([{ name: 'fixture-private', value: 'probe-only', url: fixture.origin }]);
     await page.goto(fixture.origin + '/landing/');
@@ -87,9 +89,14 @@ test('loads the Persian app shell and client navigation offline, never stores AP
     expect(stored.some(path => path.startsWith('/v1/') || path.startsWith('/payment/') || path.startsWith('/unsubscribe/'))).toBe(false);
     expect(fixture.requests.filter(r => r.path === '/provider/calendar/' && r.destination !== 'document')
       .map(r => r.cookie)).toEqual(['']);
-    await page.evaluate(() => fetch('/v1/ready').then(response => response.json()));
+    expect(await apiStatus()).toBe(200);
     fixture.disconnect();
-    await context.setOffline(true);
+    // Playwright's pinned WebKit rejects even literal worker responses under
+    // context offline emulation (microsoft/playwright#42775). Real socket
+    // failure remains enabled for all engines, and the uncached API must fail.
+    const emulateOffline = browserName !== 'webkit';
+    if (emulateOffline) await context.setOffline(true);
+    expect(await apiStatus()).toBe('network-error');
     await page.getByRole('link', { name: 'پیدا کردن آرایشگاه', exact: true }).click();
     await expect(page).toHaveURL(fixture.origin + '/discover/');
     await expect(page.getByRole('heading', { level: 1, name: 'آرایشگاه‌ها' })).toBeVisible();
@@ -97,20 +104,33 @@ test('loads the Persian app shell and client navigation offline, never stores AP
     await page.getByRole('link', { name: 'حساب من', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'حساب من' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-fixture-navigation', 'same-document');
-    await page.goto(fixture.origin + '/landing/');
-    await page.getByRole('button', { name: 'امتحان رزرو نمونه' }).click();
+    // Keep the poster on screen until an explicit tap. With the normal
+    // observer, scrolling to the button can replace it before the click.
+    // Apply this only to new documents after the cache is fully warmed.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', {
+        configurable: true, value: { saveData: true },
+      });
+    });
+    const cachedLanding = await page.goto(fixture.origin + '/landing/');
+    expect(await cachedLanding?.headerValue('x-vaghty-shell')).toBe(fixture.revision);
+    await expect(page.locator('html')).toHaveAttribute('data-offline-runtime', '');
+    await page.getByRole('button', { name: 'امتحان رزرو نمونه' }).tap();
     await expect(page.getByRole('button', { name: 'رزرو نوبت نمونه' })).toBeVisible();
     const response = await page.goto(fixture.origin + '/help/');
     expect(await response?.headerValue('x-vaghty-shell')).toBe(fixture.revision);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    expect(await page.evaluate(() => fetch('/v1/ready').then(() => false, () => true))).toBe(true);
+    expect(await apiStatus()).toBe('network-error');
     await page.goto(fixture.origin + '/payment/?id=unavailable');
     await expect(page.getByRole('heading', { name: /تا اتصال دوباره/ })).toBeVisible();
+    const afterOutage = (await cacheContents(page))[name];
+    expect(afterOutage.some(path => path.startsWith('/v1/') || path.startsWith('/payment/') || path.startsWith('/unsubscribe/'))).toBe(false);
     fixture.reconnect();
-    await context.setOffline(false);
+    if (emulateOffline) await context.setOffline(false);
     const restored = await page.goto(fixture.origin + '/help/');
     expect(restored?.ok()).toBe(true);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await apiStatus()).toBe(200);
   } finally { fixture.close(); }
 });
 

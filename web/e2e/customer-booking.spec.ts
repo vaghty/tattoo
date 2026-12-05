@@ -286,3 +286,41 @@ test('mobile can go back while availability is stalled and refresh the same day 
     expect(writes).toEqual([]);
   } finally { release(); }
 });
+
+test('mobile review heading and browser history commit together after the quote', async ({page}) => {
+ await page.setViewportSize({width:320,height:640});
+ const calls=await setup(page);
+ let release!: () => void;
+ let didRequestQuote=false;
+ const gate=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/v1/public/businesses/*/quote', async route=>{
+  didRequestQuote=true;
+  await gate;
+  await route.fallback();
+ });
+ await page.addInitScript(() => {
+  const committed: (number|null)[]=[];
+  (window as Window & { bookingReviewMarkers?: (number|null)[] }).bookingReviewMarkers=committed;
+  let previous: string|undefined|null;
+  new MutationObserver(()=>{
+   const title=document.getElementById('booking-title')?.textContent;
+   if(title==='جزئیات نوبت'&&previous!==title) committed.push(history.state?.vaghtyBookingStep?.step??null);
+   previous=title;
+  }).observe(document,{subtree:true,childList:true,characterData:true});
+ });
+ try {
+  await page.goto('/booking/?business=arad_barber&services=hair');
+  await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();
+  await page.getByRole('button',{name:'مرور اولین ساعت'}).click();
+  await expect.poll(()=>didRequestQuote).toBe(true);
+  await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible();
+  release();
+  await expect(page.getByRole('heading',{name:'جزئیات نوبت',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>(window as Window & {bookingReviewMarkers?: (number|null)[]}).bookingReviewMarkers)).toEqual([2]);
+  await page.goBack();
+  await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible();
+  await expect(page.locator('.booking-footer strong')).toHaveText('10:00');
+  expect(calls.filter(path=>path.endsWith('/quote'))).toHaveLength(1);
+  expect(calls.some(path=>path.startsWith('/v1/customer/'))).toBe(false);
+ } finally {release()}
+});

@@ -7,7 +7,7 @@ const CustomBookingRequest=dynamic(()=>import('./custom-request').then(m=>m.Cust
 const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست…</p>});
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, CalendarDays, Clock, MapPin, Scissors, ShieldCheck } from 'lucide-react';
 const TimeStep = dynamic(() => import('./time-step').then(module => module.TimeStep), { loading: () => <Skeleton label="در حال آماده‌سازی ساعت‌ها…"/> });
@@ -57,7 +57,9 @@ function Journey(){
  const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
  const uncertain=error instanceof RequestError&&(error.outcomeUnknown||error.code==='command.in_flight');
  useLeaveGuard(busy||uncertain,()=>lock.current||uncertain);
- useEffect(()=>{
+ // Commit the stage marker before the browser can display the new stage.
+ // A following native Back must start at the stage the user is looking at.
+ useLayoutEffect(()=>{
   if(receiptID||booking||!handle||step>3)return;
   const marker=window.history.state?.vaghtyBookingStep;
   if(marker?.business===handle&&marker.step===step)return;

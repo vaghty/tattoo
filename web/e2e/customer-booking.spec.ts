@@ -236,3 +236,53 @@ test('changing dates never exposes a slow previous-day slot as the first availab
   await expect(page.locator('.booking-details')).toContainText('12:00');
  }finally{release()}
 });
+
+test('mobile can go back while availability is stalled and refresh the same day on return', async ({page}) => {
+  await page.setViewportSize({width:320,height:640});
+  const calls = await setup(page);
+  const writes: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if(path.startsWith('/v1/') && request.method() !== 'GET' && request.method() !== 'HEAD') writes.push(path);
+  });
+  const dates: string[] = [];
+  let release!: () => void, finish!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const firstHandled = new Promise<void>(resolve => { finish = resolve; });
+  await page.route('**/availability?*', async route => {
+    dates.push(new URL(route.request().url()).searchParams.get('date') ?? '');
+    const first = dates.length === 1;
+    if (first) await gate;
+    try {
+      await route.fulfill({json:{slots:[first?{start:'10:00',end:'10:30'}:{start:'12:00',end:'12:30'}]}});
+    } catch (error) {
+      // The first browser request is intentionally cancelled by leaving the step.
+      if (!first) throw error;
+    } finally { if (first) finish(); }
+  });
+
+  try {
+    await page.goto('/booking/?business=arad_barber&services=hair');
+    const chooseTime = page.getByRole('button',{name:'انتخاب زمان',exact:true});
+    await chooseTime.click();
+    await expect.poll(() => dates.length).toBe(1);
+    await expect(page.getByText('در حال بررسی زمان‌های آزاد…')).toBeVisible();
+    await expect(page.getByRole('button',{name:/مرور اولین ساعت|دیدن جزئیات/})).toBeDisabled();
+
+    const back = page.getByRole('button',{name:'بازگشت',exact:true});
+    await expect(back).toBeEnabled({timeout:3000});
+    await back.click();
+    await expect(page.getByRole('heading',{name:'چه خدماتی می‌خواهی؟',exact:true})).toBeVisible();
+    await expect(page.getByRole('checkbox').first()).toBeChecked();
+    expect(dates).toHaveLength(1);
+
+    await chooseTime.click();
+    await expect(page.getByRole('button',{name:/12:00/})).toBeVisible();
+    release();
+    await firstHandled;
+    await expect(page.getByRole('button',{name:/10:00/})).toHaveCount(0);
+    expect(dates).toEqual([dates[0], dates[0]]);
+    expect(calls.filter(path => path === '/v1/public/businesses/arad_barber')).toHaveLength(1);
+    expect(writes).toEqual([]);
+  } finally { release(); }
+});

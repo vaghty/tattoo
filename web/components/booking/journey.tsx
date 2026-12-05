@@ -131,16 +131,17 @@ function Journey(){
  const availabilityBusy = step===1 && (busy || (availabilityKey!==requestedAvailability && !error));
  const liveSlots = availabilityKey===requestedAvailability ? slots : [];
  useEffect(()=>{
+  // Public availability belongs to this time selection, not the command lock.
+  setAvailabilityKey('');
   if(step!==1||!handle||!idsKey)return;
   const controller=new AbortController();
-  setBusy(true);setError(null);
+  setError(null);
   void api.request<{slots:{start:string;end:string}[]}>('/v1/public/businesses/'+encodeURIComponent(handle)+'/availability?date='+date+'&services='+encodeURIComponent(idsKey),{signal:controller.signal})
    .then(v=>{
     if(controller.signal.aborted)return;
     setSlots(v.slots);setAvailabilityKey(requestedAvailability);
    })
-   .catch(e=>{if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)})
-   .finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+   .catch(e=>{if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)});
   return()=>controller.abort();
  },[api,step,handle,date,idsKey,requestedAvailability]);
  async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError(null);try{await action()}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{lock.current=false;setBusy(false)}}

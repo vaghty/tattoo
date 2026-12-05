@@ -16,6 +16,17 @@ type ContentProps = React.ComponentProps<typeof Primitive.Content> & {
   allowBackdropClose?: boolean;
 };
 
+type SheetGesture = { x: number; y: number; intent?: 'down' | 'other' };
+
+function trackDrag(gesture: SheetGesture, x: number, y: number) {
+  const sideways = Math.abs(x - gesture.x);
+  const down = y - gesture.y;
+  if (!gesture.intent && Math.max(sideways, Math.abs(down)) > 6) {
+    gesture.intent = down > sideways ? 'down' : 'other';
+  }
+  return gesture.intent === 'down' ? Math.max(0, down) : 0;
+}
+
 export function DialogContent({
   allowBackdropClose = true, className, children, ref,
   onPointerDownOutside, onOpenAutoFocus, onCloseAutoFocus, ...props
@@ -23,7 +34,7 @@ export function DialogContent({
   const panel = React.useRef<HTMLDivElement>(null);
   const close = React.useRef<HTMLButtonElement>(null);
   const opener = React.useRef<HTMLElement | null>(null);
-  const gesture = React.useRef<{ start: number; offset: number } | null>(null);
+  const gesture = React.useRef<SheetGesture | null>(null);
   const skipClick = React.useRef(false);
 
   const setPanel = React.useCallback<React.RefCallback<HTMLDivElement>>(node => {
@@ -79,23 +90,26 @@ export function DialogContent({
           onPointerDown={event => {
             if (!event.isPrimary || event.button !== 0) return;
             skipClick.current = false;
-            gesture.current = { start: event.clientY, offset: 0 };
+            gesture.current = { x: event.clientX, y: event.clientY };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={event => {
             const active = gesture.current;
             if (!active || !event.isPrimary || !panel.current) return;
-            active.offset = Math.max(0, event.clientY - active.start);
+            const offset = trackDrag(active, event.clientX, event.clientY);
+            if (active.intent !== 'down') return;
             panel.current.classList.remove('sheet-settling');
             panel.current.classList.add('sheet-dragging');
-            panel.current.style.setProperty('--sheet-offset', `${Math.min(320, active.offset * .8)}px`);
+            panel.current.style.setProperty('--sheet-offset', `${Math.min(320, offset * .8)}px`);
           }}
           onPointerUp={event => {
             const active = gesture.current;
             if (!active || !event.isPrimary) return;
-            skipClick.current = active.offset > 6;
+            const offset = trackDrag(active, event.clientX, event.clientY);
+            // Capture can make the browser dispatch a click even after a sideways drag.
+            skipClick.current = Boolean(active.intent);
             // Swipe uses the same guarded close request as the existing X and Escape.
-            if (active.offset > 90) close.current?.click();
+            if (offset > 90) close.current?.click();
             settle();
           }}
           onPointerCancel={settle}

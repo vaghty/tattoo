@@ -7,7 +7,7 @@ const CustomBookingRequest=dynamic(()=>import('./custom-request').then(m=>m.Cust
 const RequestReceipt=dynamic(()=>import('./request-receipt').then(m=>m.RequestReceipt),{ssr:false,loading:()=> <p role="status">در حال دریافت درخواست…</p>});
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, CalendarDays, Clock, MapPin, Scissors, ShieldCheck } from 'lucide-react';
 const TimeStep = dynamic(() => import('./time-step').then(module => module.TimeStep), { loading: () => <Skeleton label="در حال آماده‌سازی ساعت‌ها…"/> });
@@ -57,14 +57,15 @@ function Journey(){
  const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
  const uncertain=error instanceof RequestError&&(error.outcomeUnknown||error.code==='command.in_flight');
  useLeaveGuard(busy||uncertain,()=>lock.current||uncertain);
- useEffect(()=>{
-  if(receiptID||booking||!handle||step>3)return;
+ const recordStage=useCallback((next:number)=>{
+  if(receiptID||booking||!handle||next>3)return;
   const marker=window.history.state?.vaghtyBookingStep;
-  if(marker?.business===handle&&marker.step===step)return;
-  const state={...window.history.state,vaghtyBookingStep:{business:handle,step}};
+  if(marker?.business===handle&&marker.step===next)return;
+  const state={...window.history.state,vaghtyBookingStep:{business:handle,step:next}};
   if(!stageHistory.current){window.history.replaceState(state,'');stageHistory.current=true}
   else window.history.pushState(state,'');
- },[handle,receiptID,booking,step]);
+ },[handle,receiptID,booking]);
+ useEffect(()=>{recordStage(step)},[recordStage,step]);
  useEffect(()=>{
   if(receiptID||booking)return;
   const back=(event:PopStateEvent)=>{const marker=event.state?.vaghtyBookingStep;if(marker?.business!==handle||!Number.isInteger(marker.step)||marker.step<0||marker.step>3)return;
@@ -248,7 +249,11 @@ function Journey(){
       <strong>{toman(subtotal)}</strong>
       <small>{ids.length ? `${duration.toLocaleString('fa-IR')} دقیقه · ${ids.length.toLocaleString('fa-IR')} خدمت` : 'هنوز خدمتی انتخاب نشده'}</small>
      </div>
-     <Button disabled={!ids.length} onClick={() => setStep(1)}>انتخاب زمان</Button>
+     <Button disabled={!ids.length} onClick={() => {
+        // Record this entry in the user gesture, before asynchronous availability work.
+        recordStage(1);
+        setStep(1);
+      }}>انتخاب زمان</Button>
     </div> : <p className="client-empty"><Scissors size={25} aria-hidden="true"/>فعلاً خدمتی برای رزرو در دسترس نیست.</p>}
   </> : null}
  {step===1 ? <>

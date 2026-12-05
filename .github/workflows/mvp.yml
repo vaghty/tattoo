@@ -1,4 +1,4 @@
-name: Mobile booking slot second candidate A-B
+name: Mobile booking slot navigation validation
 on:
   push:
     branches: ['test/marathon-booking-slots-20261205']
@@ -44,20 +44,6 @@ jobs:
             } catch (error) { console.log('History state unavailable:', error); }
           });
           DIAGNOSTIC
-      - name: Repeat baseline browser-history assertion on WebKit
-        if: matrix.browser == 'webkit'
-        run: |
-          git show a6a76bb6e5682be2000c838d30109f300fe4c45a:web/components/booking/journey.tsx > components/booking/journey.tsx
-          yarn build
-          out="$RUNNER_TEMP/history-baseline.txt"
-          status=0
-          yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'browser Back and Forward' --repeat-each=5 > "$out" 2>&1 || status=$?
-          cat "$out"
-          echo "Baseline history status: $status"
-          if [ "$status" -ne 0 ]; then
-            grep -Eq '^  [1-5] failed$' "$out"
-            grep -F 'await page.goBack();await expect(' "$out"
-          fi
       - name: Candidate exact export and contracts
         run: |
           git show "$GITHUB_SHA:web/components/booking/journey.tsx" > components/booking/journey.tsx
@@ -67,6 +53,6 @@ jobs:
         run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'mobile can go back while availability is stalled' --repeat-each=3
       - name: Candidate repeats browser-history assertion on WebKit
         if: matrix.browser == 'webkit'
-        run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'browser Back and Forward' --repeat-each=5
+        run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts --grep 'browser Back and Forward' --repeat-each=10
       - name: Candidate customer booking regressions
         run: yarn playwright test --config playwright.existing.config.ts --browser "$BROWSER" customer-booking.spec.ts

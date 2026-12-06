@@ -102,3 +102,16 @@ exclusion, deterministic equal-distance order, exact inclusion at the
 radius boundary, and capped inputs/results. This in-memory reference is
 not the indexed production SQL query; no callers, coordinates, GPS or
 browser map were enabled.
+
+Extension-free pilot proof: reviewed fixture postgres-spatial-fixture.sql ran
+on a fresh local PostgreSQL 17 database using 20,007 synthetic records and
+rolled back. The default planner chose the partial built-in point GiST
+index, returned both expected visible candidates (including one exactly
+on the box edge) and excluded draft/moved/unpublished/outside candidates.
+This is selection in an axis-aligned bounding box, **not geodesic distance,
+real geography, a production load benchmark, or an active extension**.
+For a limited pilot, an explicitly bounded box/filter can produce SQL
+candidates for exact post-filter/ranking, preserving no-extension rollout.
+Prove geographic envelope containment, maximum candidate admission and
+agreed accuracy before adopting it; use approved PostGIS once available for
+authoritative boundary membership and spheroidal national distance.

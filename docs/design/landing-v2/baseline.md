@@ -20,8 +20,27 @@ were created from the exact base in a landing-only Git repository. The source
 and Android worktrees were not modified. Full applications, hosted CI,
 live mutations and deployment were not run.
 
-Independent A00 source and export-only baseline checks are in progress.
+Independent A00 source and export-only baseline findings follow.
 Earlier exact-main static builds used Node 24.22.3 (CI pins 24.22.0); fresh
 baseline asset/route extraction and synthetic Firefox checks are tracked
 separately. Do not equate manmade fixture evidence with live availability,
 release pricing, real device performance or accessibility certification.
+
+## A00 accepted baseline snapshot
+
+- [Route, session and commercial review](evidence/a00/A00-route-session-commercial.md),
+  [media/demo](evidence/a00/A00-media-demo.md),
+  [CSS/theme and shared consumers](evidence/a00/A00-styles-cross-route.md).
+  The earlier plan's 1,352 entries counted 1,206 files plus 146 tree entries.
+- [Browser baseline](evidence/a00/browser.md): 37 recorded Firefox fixture
+  passes, no skips. [All 29 route budgets](evidence/a00/gzip-all-routes.json).
+  Go, admin and web units were not rerun by this fixture.
+- Landing 150,197/17,618/14,608 and pricing 163,147/18,993/5,018 gzip
+  JS/CSS/HTML bytes, both below tolerated caps but above some nominal caps.
+  The exact baseline already exceeds the unchanged tolerance-inclusive JS
+  limits at /login/ (+170 B) and /discover/ (+271 B).
+  These are not landing regressions and remain release gates. The separate
+  Android-related compatibility branch is not included.
+- December Basic is free under the current repository contract; Pro checkout
+  is gated. Fix obsolete FAQ interest-registration invite without changing
+  the legacy withdraw-only flow. Real payment and certification not verified.

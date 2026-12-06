@@ -7,35 +7,40 @@
   "plan_sha256": "24287beb3ebd18e118ced898323cddf2e9ea09f18d88b67ce867c2dcf43ae5ea",
   "notes": [
     "A09 verifies A10 integration by explicit §4 cross-stage condition; no cycle.",
-    "Proposed owners are roles, not claims of work started. A00 actual owners assigned. No independently verified task yet."
+    "Roles are named at dispatch, not evidence of work started. For A00 commit denotes the exact source SHA reviewed."
   ],
   "tasks": [
     {
       "id": "A00",
-      "owner": "engineering_lead, pr_gate, Dot",
+      "owner": "engineering_lead, pr_gate and two source specialists",
       "dependencies": [],
-      "status": "in_progress",
+      "status": "verified",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/**"
       ],
       "acceptance": "Confirm current main, exact worktree isolation, repo instructions, source and CI interfaces, pricing/trust, current route/visual/test/bundle baselines and open changes.",
       "branch": "feat/landing-v2",
-      "commit": null,
+      "commit": "55fad60e5fd166213747be0413f266515a4f653a",
       "reviewer": "Dot",
       "test_commands": [
-        "source + exact static baseline"
+        "git rev-parse HEAD HEAD^{tree}",
+        "node measure.mjs <export> <budgets>",
+        "unshare -Urn yarn exec playwright test -c playwright.landing-a00.local.config.ts"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/baseline.md",
+        "docs/design/landing-v2/evidence/a00/browser.md"
+      ],
       "blockers": []
     },
     {
       "id": "A01",
-      "owner": "copy specialist",
+      "owner": "marketing_kit",
       "dependencies": [
         "A00"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/content-matrix.md"
@@ -52,11 +57,11 @@
     },
     {
       "id": "A02",
-      "owner": "UX specialist",
+      "owner": "provider_ui",
       "dependencies": [
         "A00"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/design-system.md"
@@ -73,11 +78,11 @@
     },
     {
       "id": "A03",
-      "owner": "QA specialist",
+      "owner": "pr_gate",
       "dependencies": [
         "A00"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/evidence/a03/**"

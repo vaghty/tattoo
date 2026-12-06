@@ -1,0 +1,527 @@
+{
+  "tolerance_bytes": 2048,
+  "routes": {
+    "/": {
+      "measured": {
+        "js_gz": 151507,
+        "css_gz": 18707,
+        "html_gz": 15215
+      },
+      "budget": {
+        "js_gz": 159470,
+        "css_gz": 19072,
+        "html_gz": 14977
+      },
+      "nominal_delta": {
+        "js_gz": -7963,
+        "css_gz": -365,
+        "html_gz": 238
+      },
+      "within_gate": true
+    },
+    "/landing/": {
+      "measured": {
+        "js_gz": 149691,
+        "css_gz": 18707,
+        "html_gz": 15384
+      },
+      "budget": {
+        "js_gz": 149100,
+        "css_gz": 19000,
+        "html_gz": 14977
+      },
+      "nominal_delta": {
+        "js_gz": 591,
+        "css_gz": -293,
+        "html_gz": 407
+      },
+      "within_gate": true
+    },
+    "/booking/": {
+      "measured": {
+        "js_gz": 166622,
+        "css_gz": 16039,
+        "html_gz": 3533
+      },
+      "budget": {
+        "js_gz": 166000,
+        "css_gz": 18207,
+        "html_gz": 2209
+      },
+      "nominal_delta": {
+        "js_gz": 622,
+        "css_gz": -2168,
+        "html_gz": 1324
+      },
+      "within_gate": true
+    },
+    "/login/": {
+      "measured": {
+        "js_gz": 162792,
+        "css_gz": 13074,
+        "html_gz": 3454
+      },
+      "budget": {
+        "js_gz": 161350,
+        "css_gz": 15920,
+        "html_gz": 2192
+      },
+      "nominal_delta": {
+        "js_gz": 1442,
+        "css_gz": -2846,
+        "html_gz": 1262
+      },
+      "within_gate": true
+    },
+    "/account/": {
+      "measured": {
+        "js_gz": 142976,
+        "css_gz": 13074,
+        "html_gz": 3322
+      },
+      "budget": {
+        "js_gz": 156202,
+        "css_gz": 15920,
+        "html_gz": 2353
+      },
+      "nominal_delta": {
+        "js_gz": -13226,
+        "css_gz": -2846,
+        "html_gz": 969
+      },
+      "within_gate": true
+    },
+    "/provider/account/": {
+      "measured": {
+        "js_gz": 142976,
+        "css_gz": 13074,
+        "html_gz": 3552
+      },
+      "budget": {
+        "js_gz": 156202,
+        "css_gz": 15920,
+        "html_gz": 2404
+      },
+      "nominal_delta": {
+        "js_gz": -13226,
+        "css_gz": -2846,
+        "html_gz": 1148
+      },
+      "within_gate": true
+    },
+    "/provider/": {
+      "measured": {
+        "js_gz": 171960,
+        "css_gz": 19562,
+        "html_gz": 3687
+      },
+      "budget": {
+        "js_gz": 180652,
+        "css_gz": 19072,
+        "html_gz": 2999
+      },
+      "nominal_delta": {
+        "js_gz": -8692,
+        "css_gz": 490,
+        "html_gz": 688
+      },
+      "within_gate": true
+    },
+    "/provider/setup/": {
+      "measured": {
+        "js_gz": 185984,
+        "css_gz": 20124,
+        "html_gz": 3797
+      },
+      "budget": {
+        "js_gz": 185000,
+        "css_gz": 18207,
+        "html_gz": 2987
+      },
+      "nominal_delta": {
+        "js_gz": 984,
+        "css_gz": 1917,
+        "html_gz": 810
+      },
+      "within_gate": true
+    },
+    "/provider/calendar/": {
+      "measured": {
+        "js_gz": 164123,
+        "css_gz": 16549,
+        "html_gz": 3641
+      },
+      "budget": {
+        "js_gz": 185000,
+        "css_gz": 22000,
+        "html_gz": 2956
+      },
+      "nominal_delta": {
+        "js_gz": -20877,
+        "css_gz": -5451,
+        "html_gz": 685
+      },
+      "within_gate": true
+    },
+    "/provider/calendar/history/": {
+      "measured": {
+        "js_gz": 167933,
+        "css_gz": 20913,
+        "html_gz": 3754
+      },
+      "budget": {
+        "js_gz": 185000,
+        "css_gz": 22000,
+        "html_gz": 2956
+      },
+      "nominal_delta": {
+        "js_gz": -17067,
+        "css_gz": -1087,
+        "html_gz": 798
+      },
+      "within_gate": true
+    },
+    "/provider/clients/": {
+      "measured": {
+        "js_gz": 166049,
+        "css_gz": 17213,
+        "html_gz": 3705
+      },
+      "budget": {
+        "js_gz": 175719,
+        "css_gz": 15920,
+        "html_gz": 2930
+      },
+      "nominal_delta": {
+        "js_gz": -9670,
+        "css_gz": 1293,
+        "html_gz": 775
+      },
+      "within_gate": true
+    },
+    "/provider/services/": {
+      "measured": {
+        "js_gz": 185984,
+        "css_gz": 20124,
+        "html_gz": 3810
+      },
+      "budget": {
+        "js_gz": 185000,
+        "css_gz": 18207,
+        "html_gz": 3014
+      },
+      "nominal_delta": {
+        "js_gz": 984,
+        "css_gz": 1917,
+        "html_gz": 796
+      },
+      "within_gate": true
+    },
+    "/provider/hours/": {
+      "measured": {
+        "js_gz": 185984,
+        "css_gz": 20124,
+        "html_gz": 3797
+      },
+      "budget": {
+        "js_gz": 185000,
+        "css_gz": 18207,
+        "html_gz": 3018
+      },
+      "nominal_delta": {
+        "js_gz": 984,
+        "css_gz": 1917,
+        "html_gz": 779
+      },
+      "within_gate": true
+    },
+    "/provider/profile/": {
+      "measured": {
+        "js_gz": 169336,
+        "css_gz": 17940,
+        "html_gz": 3713
+      },
+      "budget": {
+        "js_gz": 178650,
+        "css_gz": 15920,
+        "html_gz": 2951
+      },
+      "nominal_delta": {
+        "js_gz": -9314,
+        "css_gz": 2020,
+        "html_gz": 762
+      },
+      "within_gate": true
+    },
+    "/business/": {
+      "measured": {
+        "js_gz": 179936,
+        "css_gz": 17016,
+        "html_gz": 3587
+      },
+      "budget": {
+        "js_gz": 181000,
+        "css_gz": 20000,
+        "html_gz": 2421
+      },
+      "nominal_delta": {
+        "js_gz": -1064,
+        "css_gz": -2984,
+        "html_gz": 1166
+      },
+      "within_gate": true
+    },
+    "/discover/": {
+      "measured": {
+        "js_gz": 163944,
+        "css_gz": 15109,
+        "html_gz": 4585
+      },
+      "budget": {
+        "js_gz": 162400,
+        "css_gz": 15920,
+        "html_gz": 2670
+      },
+      "nominal_delta": {
+        "js_gz": 1544,
+        "css_gz": -811,
+        "html_gz": 1915
+      },
+      "within_gate": true
+    },
+    "/wallet/": {
+      "measured": {
+        "js_gz": 176092,
+        "css_gz": 22120,
+        "html_gz": 4304
+      },
+      "budget": {
+        "js_gz": 190000,
+        "css_gz": 22000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -13908,
+        "css_gz": 120,
+        "html_gz": 304
+      },
+      "within_gate": true
+    },
+    "/payment/": {
+      "measured": {
+        "js_gz": 174939,
+        "css_gz": 20871,
+        "html_gz": 3729
+      },
+      "budget": {
+        "js_gz": 190000,
+        "css_gz": 22000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -15061,
+        "css_gz": -1129,
+        "html_gz": -271
+      },
+      "within_gate": true
+    },
+    "/provider/money/": {
+      "measured": {
+        "js_gz": 176092,
+        "css_gz": 22120,
+        "html_gz": 3810
+      },
+      "budget": {
+        "js_gz": 190000,
+        "css_gz": 22000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -13908,
+        "css_gz": 120,
+        "html_gz": -190
+      },
+      "within_gate": true
+    },
+    "/provider/campaigns/": {
+      "measured": {
+        "js_gz": 174764,
+        "css_gz": 19678,
+        "html_gz": 3751
+      },
+      "budget": {
+        "js_gz": 190000,
+        "css_gz": 22000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -15236,
+        "css_gz": -2322,
+        "html_gz": -249
+      },
+      "within_gate": true
+    },
+    "/unsubscribe/": {
+      "measured": {
+        "js_gz": 153893,
+        "css_gz": 15463,
+        "html_gz": 3529
+      },
+      "budget": {
+        "js_gz": 190000,
+        "css_gz": 22000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -36107,
+        "css_gz": -6537,
+        "html_gz": -471
+      },
+      "within_gate": true
+    },
+    "/pricing/": {
+      "measured": {
+        "js_gz": 162440,
+        "css_gz": 19213,
+        "html_gz": 5331
+      },
+      "budget": {
+        "js_gz": 161300,
+        "css_gz": 18000,
+        "html_gz": 16000
+      },
+      "nominal_delta": {
+        "js_gz": 1140,
+        "css_gz": 1213,
+        "html_gz": -10669
+      },
+      "within_gate": true
+    },
+    "/help/": {
+      "measured": {
+        "js_gz": 148342,
+        "css_gz": 18505,
+        "html_gz": 7440
+      },
+      "budget": {
+        "js_gz": 160000,
+        "css_gz": 18000,
+        "html_gz": 16000
+      },
+      "nominal_delta": {
+        "js_gz": -11658,
+        "css_gz": 505,
+        "html_gz": -8560
+      },
+      "within_gate": true
+    },
+    "/privacy/": {
+      "measured": {
+        "js_gz": 148342,
+        "css_gz": 18505,
+        "html_gz": 6062
+      },
+      "budget": {
+        "js_gz": 160000,
+        "css_gz": 18000,
+        "html_gz": 16000
+      },
+      "nominal_delta": {
+        "js_gz": -11658,
+        "css_gz": 505,
+        "html_gz": -9938
+      },
+      "within_gate": true
+    },
+    "/terms/": {
+      "measured": {
+        "js_gz": 148342,
+        "css_gz": 18505,
+        "html_gz": 6131
+      },
+      "budget": {
+        "js_gz": 160000,
+        "css_gz": 18000,
+        "html_gz": 16000
+      },
+      "nominal_delta": {
+        "js_gz": -11658,
+        "css_gz": 505,
+        "html_gz": -9869
+      },
+      "within_gate": true
+    },
+    "/provider/reports/": {
+      "measured": {
+        "js_gz": 168819,
+        "css_gz": 21180,
+        "html_gz": 3771
+      },
+      "budget": {
+        "js_gz": 185000,
+        "css_gz": 20000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -16181,
+        "css_gz": 1180,
+        "html_gz": -229
+      },
+      "within_gate": true
+    },
+    "/offers/": {
+      "measured": {
+        "js_gz": 184882,
+        "css_gz": 20678,
+        "html_gz": 4284
+      },
+      "budget": {
+        "js_gz": 190000,
+        "css_gz": 22000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -5118,
+        "css_gz": -1322,
+        "html_gz": 284
+      },
+      "within_gate": true
+    },
+    "/provider/offers/": {
+      "measured": {
+        "js_gz": 186652,
+        "css_gz": 21024,
+        "html_gz": 3915
+      },
+      "budget": {
+        "js_gz": 190000,
+        "css_gz": 22000,
+        "html_gz": 4000
+      },
+      "nominal_delta": {
+        "js_gz": -3348,
+        "css_gz": -976,
+        "html_gz": -85
+      },
+      "within_gate": true
+    },
+    "/provider/subscription/": {
+      "measured": {
+        "js_gz": 164681,
+        "css_gz": 15957,
+        "html_gz": 3817
+      },
+      "budget": {
+        "js_gz": 165000,
+        "css_gz": 19000,
+        "html_gz": 5000
+      },
+      "nominal_delta": {
+        "js_gz": -319,
+        "css_gz": -3043,
+        "html_gz": -1183
+      },
+      "within_gate": true
+    }
+  }
+}

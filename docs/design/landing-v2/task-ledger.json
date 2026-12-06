@@ -111,7 +111,7 @@
         "A01",
         "A02"
       ],
-      "status": "in_progress",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/frame.tsx",
@@ -119,12 +119,14 @@
       ],
       "acceptance": "Responsive shared frame, semantic navigation, keyboard and anchor offsets; pricing/help unaffected.",
       "branch": "feat/landing-v2-frame",
-      "commit": null,
-      "reviewer": "QA specialist",
+      "commit": "dabeb43bd9f2a4ca97f5fbdf860bd5e0cbead9ea",
+      "reviewer": "engineering_lead, Dot",
       "test_commands": [
         "scoped static frame and shared route fixtures"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a10/iteration-notes.md"
+      ],
       "blockers": []
     },
     {
@@ -134,7 +136,7 @@
         "A01",
         "A02"
       ],
-      "status": "review",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/sections/{hero,benefits,daily-workflow,customer-relationships,getting-started,faq,closing,booking-proof}.tsx",
@@ -143,11 +145,13 @@
       "acceptance": "Readable Persian RTL hero/outcome/workflow/CRM/setup/FAQ/closing, mobile proof and theme parity, no auth/session changes.",
       "branch": "feat/landing-v2-sections",
       "commit": "413473bf934afbff65a1d15d82d31bd8447b744a",
-      "reviewer": "UX specialist",
+      "reviewer": "engineering_lead, Dot",
       "test_commands": [
         "static markup, responsive screenshots and relevant browser fixtures"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a10/iteration-notes.md"
+      ],
       "blockers": []
     },
     {
@@ -157,7 +161,7 @@
         "A01",
         "A02"
       ],
-      "status": "in_progress",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/product-poster.tsx",
@@ -171,12 +175,14 @@
       ],
       "acceptance": "Distinct local responsive static proof, loading/keyboard/focus behavior, no demo HTTP writes, no real booking semantics.",
       "branch": "feat/landing-v2-demo",
-      "commit": null,
-      "reviewer": "QA specialist",
+      "commit": "876601a4c37ebe6350f0bb3713c819fbdfa41d78",
+      "reviewer": "engineering_lead, Dot",
       "test_commands": [
         "fixture CPU/transfer; click, keyboard, JS-off/retry/write checks"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a10/iteration-notes.md"
+      ],
       "blockers": []
     },
     {
@@ -187,7 +193,7 @@
         "A02",
         "A03"
       ],
-      "status": "review",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/session-actions.tsx",
@@ -196,11 +202,13 @@
       "acceptance": "All verified, pending, error, offline/signed-out and dual-realm personas, safe login and no-JS paths; remove no logic or redundant work without proof.",
       "branch": "feat/landing-v2-session",
       "commit": "8b5a6411476526fc57e92322333ef6607f1e6ae7",
-      "reviewer": "security reviewer",
+      "reviewer": "engineering_lead, Dot",
       "test_commands": [
         "dedupe and persona tests with strictly synthetic APIs"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a10/iteration-notes.md"
+      ],
       "blockers": []
     },
     {
@@ -210,7 +218,7 @@
         "A01",
         "A02"
       ],
-      "status": "review",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/sections/pricing-summary.tsx",
@@ -219,16 +227,18 @@
       "acceptance": "Truthful pricing/trust and links, unchanged noindex/canonical behavior where applicable, social preview; no entitlement changes.",
       "branch": "feat/landing-v2-trust-seo",
       "commit": "8ac793547be78926ca509c990ea91d53bdcd327e",
-      "reviewer": "commercial reviewer",
+      "reviewer": "engineering_lead, Dot",
       "test_commands": [
         "static metadata/copy and pricing failure golden fixtures"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a10/iteration-notes.md"
+      ],
       "blockers": []
     },
     {
       "id": "A09",
-      "owner": "performance specialist",
+      "owner": "Dot",
       "dependencies": [
         "A03",
         "A04",
@@ -238,7 +248,7 @@
         "A08",
         "A10"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/evidence/a09/**"
@@ -246,12 +256,14 @@
       "acceptance": "On exact A10 build measure all budgets and transfer, cold 3–5 samples, LCP/CLS/save-data/slow network, safe instrumentation only if approved; schema-only fallback.",
       "branch": "feat/landing-v2-performance",
       "commit": null,
-      "reviewer": "independent perf reviewer",
+      "reviewer": "independent performance reviewer",
       "test_commands": [
         "yarn verify; comparable measured browser/transfer lab; field and Iran unknown unless measured"
       ],
       "evidence_paths": [],
-      "blockers": []
+      "blockers": [
+        "Exact final comparable throttled/browser/representative network and field evidence not complete"
+      ]
     },
     {
       "id": "A10",
@@ -263,19 +275,29 @@
         "A07",
         "A08"
       ],
-      "status": "planned",
+      "status": "verified",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
-        "web/components/marketing/home.tsx"
+        "web/components/marketing/home.tsx",
+        "web/e2e/marketing.spec.ts",
+        "web/components/landing.css",
+        "web/components/marketing/articles.css"
       ],
       "acceptance": "Integrate reviewed sections/primitives without Android overlap; exact tree, static builds, preserved root behavior and existing export checks.",
       "branch": "feat/landing-v2-integration",
-      "commit": null,
-      "reviewer": "integration reviewer",
+      "commit": "d026d69f1c53dc92be683017fd3c37bf22952601",
+      "reviewer": "engineering_lead, pr_gate",
       "test_commands": [
-        "yarn typecheck; yarn test; yarn build; yarn verify; static integration"
+        "yarn test",
+        "yarn build",
+        "yarn typecheck",
+        "yarn verify",
+        "yarn exec playwright test -c playwright.local.config.ts"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a10/iteration-notes.md",
+        "docs/design/landing-v2/evidence/a10/all-route-gzip.json"
+      ],
       "blockers": []
     },
     {
@@ -303,11 +325,11 @@
     },
     {
       "id": "A12",
-      "owner": "independent security/commercial",
+      "owner": "engineering_lead",
       "dependencies": [
         "A10"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/evidence/a12/**"

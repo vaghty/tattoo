@@ -42,7 +42,7 @@ test.describe('static first impression', () => {
   test.use({ javaScriptEnabled: false });
   test('hero shows a useful labelled poster and a working start link without JavaScript', async ({ page }) => {
     await exported(page); await page.goto('/landing/');
-    await expect(page.locator('.mkt-hero h1')).toContainText('نمونه‌کارت را نشان بده');
+    await expect(page.locator('.mkt-hero h1')).toContainText('وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.');
     await expect(page.locator('.mkt-hero .mkt-poster')).toBeVisible();
     await expect(page.locator('.mkt-hero .mkt-poster')).toContainText('صفحهٔ نمایشی');
     await expect(page.locator('.mkt-hero .loading-skeleton')).toHaveCount(0);
@@ -314,7 +314,7 @@ for (const width of [320, 390, 430]) test(`mobile first impression and complete 
   expect(photoBox.y + photoBox.height).toBeLessThanOrEqual(serviceBox.y);
   await page.screenshot({ path: info.outputPath('hero-mobile-' + width + '.png'), animations: 'disabled' });
   for (const control of [page.locator('.mkt-header .theme-toggle'), page.locator('.mkt-header .mkt-login')]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.locator('.mkt-hero').getByRole('link', { name: 'دیدن رزرو نمونه' }).click();
+  await page.locator('.mkt-hero').getByRole('link', { name: 'رزرو نمونه را امتحان کن' }).click();
   const demo = page.locator('.profile-stage'); await expect(demo).toBeVisible();
   for (const control of await demo.locator('.profile-top button, .profile-tabs button, .demo-counts button').all()) {
     const box = (await control.boundingBox())!; expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
@@ -346,7 +346,7 @@ test('mobile account menu keeps its full accessible name and stays within the sc
   await expect(page.locator('.mkt-header a[href^="/login/"]')).toHaveCount(0);
 });
 
-test('a failed demo download retains the poster and can be retried without reloading', async ({ page }) => {
+test('a failed demo download retains the static walkthrough and can be retried without reloading', async ({ page }) => {
   await exported(page); await anonymous(page); await page.setViewportSize({ width: 390, height: 700 });
   const scripts = new Set<string>();
   page.on('request', request => { if (request.resourceType() === 'script') scripts.add(new URL(request.url()).pathname); });
@@ -356,7 +356,7 @@ test('a failed demo download retains the poster and can be retried without reloa
   await page.route('**/_next/static/chunks/*.js', route => fail && !initial.has(new URL(route.request().url()).pathname) ? route.abort() : route.fallback());
   await page.locator('#demo').scrollIntoViewIfNeeded();
   await expect(page.locator('#demo').getByRole('alert')).toContainText('پیش‌نمایش آماده نشد');
-  await expect(page.locator('#demo .mkt-poster')).toBeVisible();
+  await expect(page.locator('#demo [data-demo-walkthrough]')).toBeVisible();
   fail = false; await page.getByRole('button', { name: 'تلاش دوبارهٔ پیش‌نمایش' }).click();
   await expect(page.locator('.profile-stage .post-grid button')).toHaveCount(6);
 });

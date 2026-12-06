@@ -7,3 +7,6 @@
 
 @media(max-width:760px){.mkt-basic-summary{grid-template-columns:1fr;gap:20px;padding:24px}.mkt-catalogue{margin-block:32px 40px}.mkt-future-plan{grid-template-columns:1fr;gap:20px}.mkt-term .mkt-term-price{font-size:26px}.mkt-term .mkt-term-period,.mkt-term .mkt-term-bonus{font-size:14px}.mkt-launch-note{padding:20px}}
 .mkt-legacy-interest{margin-block:24px 40px;padding:20px 24px;border:1px solid var(--border);border-radius:14px;background:var(--card);font-size:14px}.mkt-legacy-interest summary{min-height:44px;display:list-item;align-content:center;font-weight:650;cursor:pointer}.mkt-legacy-interest>p{color:var(--muted-foreground);margin-block:12px 20px}.mkt-legacy-interest .mkt-plan-actions{max-width:360px;margin-top:0}
+
+/* The error action must not translate while the visitor is pressing Retry. */
+.mkt-catalogue .request-state { animation: none; }

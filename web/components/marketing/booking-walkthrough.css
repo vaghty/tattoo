@@ -1,0 +1,67 @@
+.mkt-booking-walkthrough {
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 15px;
+}
+.mkt-walkthrough-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block-end: 14px;
+}
+.mkt-walkthrough-heading strong { font-size: 18px; }
+.mkt-walkthrough-heading span,
+.mkt-walkthrough-note,
+.mkt-walkthrough-steps small,
+.mkt-walkthrough-steps p,
+.mkt-walkthrough-steps dt {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.mkt-walkthrough-steps { display: grid; gap: 8px; }
+.mkt-walkthrough-steps li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+.mkt-walkthrough-steps li > span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-radius: 50%;
+  font-weight: 700;
+}
+.mkt-walkthrough-steps small { display: block; }
+.mkt-walkthrough-steps dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.mkt-walkthrough-steps dd { font-weight: 650; }
+.mkt-walkthrough-note { margin-block-start: 14px; }
+.deferred-demo[data-demo-state]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: 20px;
+}
+.mkt-demo-noscript {
+  display: block;
+  margin-block-start: 12px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+@media (scripting: none) {
+  .deferred-demo[data-demo-state] { min-height: 0; }
+}

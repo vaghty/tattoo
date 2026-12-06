@@ -1,0 +1,217 @@
+{
+  "utc": "2026-12-06T18:51:45.985425+00:00",
+  "vantage": "public DoH from cloud; not Iran ISP",
+  "queries": {
+    "google:vaghty.com:A": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "vaghty.com.",
+          "type": 1,
+          "TTL": 300,
+          "data": "104.21.18.2"
+        },
+        {
+          "name": "vaghty.com.",
+          "type": 1,
+          "TTL": 300,
+          "data": "172.67.178.247"
+        }
+      ],
+      "Comment": "Response from 108.162.194.42."
+    },
+    "google:vaghty.com:AAAA": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "vaghty.com.",
+          "type": 28,
+          "TTL": 300,
+          "data": "2606:4700:3031::ac43:b2f7"
+        },
+        {
+          "name": "vaghty.com.",
+          "type": 28,
+          "TTL": 300,
+          "data": "2606:4700:3034::6815:1202"
+        }
+      ],
+      "Comment": "Response from 108.162.195.142."
+    },
+    "google:vaghty.com:NS": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "vaghty.com.",
+          "type": 2,
+          "TTL": 21600,
+          "data": "itzel.ns.cloudflare.com."
+        },
+        {
+          "name": "vaghty.com.",
+          "type": 2,
+          "TTL": 21600,
+          "data": "lamar.ns.cloudflare.com."
+        }
+      ],
+      "Comment": "Response from 108.162.194.42."
+    },
+    "google:vaghty.com:DS": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "vaghty.com.",
+          "type": 43,
+          "TTL": 21600,
+          "data": "2371 13 2 345E24F7737C66C49049BBD662C6F97C531B78E42C228DC24862D989905C1612"
+        }
+      ],
+      "Comment": "Response from 192.42.93.30."
+    },
+    "google:www.vaghty.com:A": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "www.vaghty.com.",
+          "type": 1,
+          "TTL": 300,
+          "data": "104.21.18.2"
+        },
+        {
+          "name": "www.vaghty.com.",
+          "type": 1,
+          "TTL": 300,
+          "data": "172.67.178.247"
+        }
+      ],
+      "Comment": "Response from 162.159.44.142."
+    },
+    "google:www.vaghty.com:AAAA": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "www.vaghty.com.",
+          "type": 28,
+          "TTL": 300,
+          "data": "2606:4700:3034::6815:1202"
+        },
+        {
+          "name": "www.vaghty.com.",
+          "type": 28,
+          "TTL": 300,
+          "data": "2606:4700:3031::ac43:b2f7"
+        }
+      ],
+      "Comment": "Response from 172.64.35.142."
+    },
+    "google:api.vaghty.com:A": {
+      "Status": 2,
+      "AD": false,
+      "Comment": "DNSSEC validation failure. Check http://dnsviz.net/d/api.vaghty.com/dnssec/ and http://dnssec-debugger.verisignlabs.com/api.vaghty.com for errors",
+      "extended_dns_errors": [
+        {
+          "info_code": 10,
+          "extra_text": "For vaghty.com/soa"
+        }
+      ]
+    },
+    "google:api.vaghty.com:AAAA": {
+      "Status": 2,
+      "AD": false,
+      "Comment": "DNSSEC validation failure. Check http://dnsviz.net/d/api.vaghty.com/dnssec/ and http://dnssec-debugger.verisignlabs.com/api.vaghty.com for errors",
+      "extended_dns_errors": [
+        {
+          "info_code": 10,
+          "extra_text": "For vaghty.com/soa"
+        }
+      ]
+    },
+    "google:admin.vaghty.com:A": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "admin.vaghty.com.",
+          "type": 1,
+          "TTL": 300,
+          "data": "104.21.18.2"
+        },
+        {
+          "name": "admin.vaghty.com.",
+          "type": 1,
+          "TTL": 300,
+          "data": "172.67.178.247"
+        }
+      ],
+      "Comment": "Response from 108.162.195.142."
+    },
+    "google:admin.vaghty.com:AAAA": {
+      "Status": 2,
+      "AD": false,
+      "Comment": "DNSSEC validation failure. Check http://dnsviz.net/d/admin.vaghty.com/dnssec/ and http://dnssec-debugger.verisignlabs.com/admin.vaghty.com for errors",
+      "extended_dns_errors": [
+        {
+          "info_code": 10,
+          "extra_text": "For vaghty.com/soa"
+        }
+      ]
+    },
+    "google:vaghty-audit-wildcard-7fm3p.vaghty.com:A": {
+      "Status": 0,
+      "AD": true,
+      "Comment": "Response from o.ns.arvancdn.ir.(162.159.38.42)."
+    },
+    "google:vaghty-audit-wildcard-7fm3p.vaghty.com:AAAA": {
+      "Status": 0,
+      "AD": true,
+      "Comment": "Response from 172.64.34.42."
+    },
+    "cloudflare:vaghty.com:A": {
+      "Status": 0,
+      "AD": true,
+      "Answer": [
+        {
+          "name": "vaghty.com",
+          "type": 1,
+          "TTL": 300,
+          "data": "104.21.18.2"
+        },
+        {
+          "name": "vaghty.com",
+          "type": 1,
+          "TTL": 300,
+          "data": "172.67.178.247"
+        }
+      ],
+      "Comment": [
+        "EDE(23): Network Error"
+      ]
+    },
+    "verisign:vaghty.com": {
+      "secureDNS": {
+        "delegationSigned": true,
+        "dsData": [
+          {
+            "keyTag": 2371,
+            "algorithm": 13,
+            "digestType": 2,
+            "digest": "345E24F7737C66C49049BBD662C6F97C531B78E42C228DC24862D989905C1612"
+          }
+        ]
+      },
+      "nameservers": [
+        "ITZEL.NS.CLOUDFLARE.COM",
+        "K.NS.ARVANCDN.IR",
+        "LAMAR.NS.CLOUDFLARE.COM",
+        "NS1.VAGHTY.COM",
+        "O.NS.ARVANCDN.IR"
+      ]
+    }
+  }
+}

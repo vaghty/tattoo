@@ -1,0 +1,270 @@
+[
+  {
+    "name": "image-advisory",
+    "conclusion": "success",
+    "steps": [
+      [
+        "Set up job",
+        "success"
+      ],
+      [
+        "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Build pinned images",
+        "success"
+      ],
+      [
+        "Install verified Trivy",
+        "success"
+      ],
+      [
+        "Toolchain and runtime advisory gates",
+        "success"
+      ],
+      [
+        "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+        "success"
+      ],
+      [
+        "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Complete job",
+        "success"
+      ]
+    ]
+  },
+  {
+    "name": "browser-compatibility (webkit)",
+    "conclusion": "success",
+    "steps": [
+      [
+        "Set up job",
+        "success"
+      ],
+      [
+        "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "success"
+      ],
+      [
+        "Run corepack enable",
+        "success"
+      ],
+      [
+        "Run yarn install --immutable && yarn build",
+        "success"
+      ],
+      [
+        "Run yarn install --immutable && yarn build",
+        "success"
+      ],
+      [
+        "Run yarn playwright install --with-deps webkit",
+        "success"
+      ],
+      [
+        "Run yarn playwright test --config playwright.existing.config.ts --browser webkit pricing-catalogue.spec.ts subscription-status.spec.ts",
+        "success"
+      ],
+      [
+        "Run yarn playwright test --browser webkit pwa.spec.ts",
+        "success"
+      ],
+      [
+        "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "success"
+      ],
+      [
+        "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Complete job",
+        "success"
+      ]
+    ]
+  },
+  {
+    "name": "verify",
+    "conclusion": "success",
+    "steps": [
+      [
+        "Set up job",
+        "success"
+      ],
+      [
+        "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "success"
+      ],
+      [
+        "Run actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff",
+        "success"
+      ],
+      [
+        "Pinned Yarn",
+        "success"
+      ],
+      [
+        "Run make install",
+        "success"
+      ],
+      [
+        "Run docker compose -f compose.test.yaml up -d --wait",
+        "success"
+      ],
+      [
+        "Verify restore of booking deposits and funding allocations",
+        "success"
+      ],
+      [
+        "Go integration and race tests",
+        "success"
+      ],
+      [
+        "Run python3 scripts/test_dev.py && python3 scripts/test_release.py",
+        "success"
+      ],
+      [
+        "Go advisory gate",
+        "success"
+      ],
+      [
+        "Frontend checks",
+        "success"
+      ],
+      [
+        "Admin checks",
+        "success"
+      ],
+      [
+        "Python contract and admin environment checks",
+        "success"
+      ],
+      [
+        "Browser setup",
+        "success"
+      ],
+      [
+        "Recreate disposable stores before real mobile journeys",
+        "success"
+      ],
+      [
+        "Mobile end-to-end journeys against isolated PostgreSQL and WebSocket",
+        "success"
+      ],
+      [
+        "Recreate disposable stores before full browser acceptance",
+        "success"
+      ],
+      [
+        "Browser acceptance with real test API and static UI fixtures",
+        "success"
+      ],
+      [
+        "Development effect replay acceptance",
+        "success"
+      ],
+      [
+        "Admin browser acceptance",
+        "success"
+      ],
+      [
+        "Admin dependency advisory gate",
+        "success"
+      ],
+      [
+        "Dependency advisory gate",
+        "success"
+      ],
+      [
+        "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+        "skipped"
+      ],
+      [
+        "Run docker compose -f compose.test.yaml down",
+        "success"
+      ],
+      [
+        "Post Run actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff",
+        "success"
+      ],
+      [
+        "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "success"
+      ],
+      [
+        "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Complete job",
+        "success"
+      ]
+    ]
+  },
+  {
+    "name": "browser-compatibility (firefox)",
+    "conclusion": "success",
+    "steps": [
+      [
+        "Set up job",
+        "success"
+      ],
+      [
+        "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "success"
+      ],
+      [
+        "Run corepack enable",
+        "success"
+      ],
+      [
+        "Run yarn install --immutable && yarn build",
+        "success"
+      ],
+      [
+        "Run yarn install --immutable && yarn build",
+        "success"
+      ],
+      [
+        "Run yarn playwright install --with-deps firefox",
+        "success"
+      ],
+      [
+        "Run yarn playwright test --config playwright.existing.config.ts --browser firefox pricing-catalogue.spec.ts subscription-status.spec.ts",
+        "success"
+      ],
+      [
+        "Run yarn playwright test --browser firefox pwa.spec.ts",
+        "success"
+      ],
+      [
+        "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "success"
+      ],
+      [
+        "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "success"
+      ],
+      [
+        "Complete job",
+        "success"
+      ]
+    ]
+  }
+]

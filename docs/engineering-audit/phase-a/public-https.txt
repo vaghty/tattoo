@@ -1,0 +1,5 @@
+admin.vaghty.com http=200 verify=0 method=HEAD end=3.081440
+www.vaghty.com http=308 verify=0 method=HEAD end=3.388892
+vaghty-audit-wildcard-7fm3p.vaghty.com http=503 verify=0 method=HEAD end=3.398005
+vaghty.com http=200 verify=0 method=HEAD end=3.413582
+api.vaghty.com http=404 verify=0 method=HEAD end=3.579108

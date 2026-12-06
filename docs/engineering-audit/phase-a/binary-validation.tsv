@@ -1,0 +1,70 @@
+path	structural_check	dimensions_or_header	provenance_note
+admin/public/apple-touch-icon.png	image parsed and decoded	PNG 180x180	Repository screenshot or application icon; licensing not inferred.
+admin/public/fonts/lalezar-arabic.woff2	woff2 header/length verified	woff2	See in-tree font license files; no legal review.
+admin/public/fonts/vazirmatn-arabic.woff2	woff2 header/length verified	woff2	See in-tree font license files; no legal review.
+admin/public/icon-192.png	image parsed and decoded	PNG 192x192	Repository screenshot or application icon; licensing not inferred.
+admin/public/icon-512.png	image parsed and decoded	PNG 512x512	Repository screenshot or application icon; licensing not inferred.
+admin/public/icon-maskable-512.png	image parsed and decoded	PNG 512x512	Repository screenshot or application icon; licensing not inferred.
+docs/admin-v2/screenshots/business-workspace.png	image parsed and decoded	PNG 1280x2453	Repository screenshot or application icon; licensing not inferred.
+docs/admin-v2/screenshots/mobile-dark.png	image parsed and decoded	PNG 390x911	Repository screenshot or application icon; licensing not inferred.
+docs/admin-v2/screenshots/monitoring-unavailable.png	image parsed and decoded	PNG 1280x784	Repository screenshot or application icon; licensing not inferred.
+docs/design/booking-mobile.png	image parsed and decoded	PNG 390x844	Repository screenshot or application icon; licensing not inferred.
+docs/design/today-mobile.png	image parsed and decoded	PNG 390x1422	Repository screenshot or application icon; licensing not inferred.
+docs/gtm-v1/evidence/landing-desktop.png	image parsed and decoded	PNG 1280x5878	Repository screenshot or application icon; licensing not inferred.
+docs/gtm-v1/evidence/landing-mobile.png	image parsed and decoded	PNG 390x8031	Repository screenshot or application icon; licensing not inferred.
+docs/gtm-v1/evidence/pricing-tablet.png	image parsed and decoded	PNG 768x2234	Repository screenshot or application icon; licensing not inferred.
+web/public/fonts/lalezar-arabic.woff2	woff2 header/length verified	woff2	See in-tree font license files; no legal review.
+web/public/fonts/vazirmatn-arabic.woff2	woff2 header/length verified	woff2	See in-tree font license files; no legal review.
+web/public/icon-192.png	image parsed and decoded	PNG 192x192	Repository screenshot or application icon; licensing not inferred.
+web/public/icon-512.png	image parsed and decoded	PNG 512x512	Repository screenshot or application icon; licensing not inferred.
+web/public/images/landing/barber-192.avif	image parsed and decoded	AVIF 192x192	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/barber-192.webp	image parsed and decoded	WEBP 192x192	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/barber-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/barber-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/barber-96.avif	image parsed and decoded	AVIF 96x96	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/barber-96.webp	image parsed and decoded	WEBP 96x96	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/beard-320.avif	image parsed and decoded	AVIF 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/beard-320.webp	image parsed and decoded	WEBP 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/beard-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/beard-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/beard-960.avif	image parsed and decoded	AVIF 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/beard-960.webp	image parsed and decoded	WEBP 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/crop-320.avif	image parsed and decoded	AVIF 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/crop-320.webp	image parsed and decoded	WEBP 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/crop-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/crop-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/crop-960.avif	image parsed and decoded	AVIF 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/crop-960.webp	image parsed and decoded	WEBP 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/curls-320.avif	image parsed and decoded	AVIF 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/curls-320.webp	image parsed and decoded	WEBP 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/curls-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/curls-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/curls-960.avif	image parsed and decoded	AVIF 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/curls-960.webp	image parsed and decoded	WEBP 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/fade-320.avif	image parsed and decoded	AVIF 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/fade-320.webp	image parsed and decoded	WEBP 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/fade-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/fade-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/fade-960.avif	image parsed and decoded	AVIF 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/fade-960.webp	image parsed and decoded	WEBP 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/scissor-320.avif	image parsed and decoded	AVIF 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/scissor-320.webp	image parsed and decoded	WEBP 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/scissor-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/scissor-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/scissor-960.avif	image parsed and decoded	AVIF 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/scissor-960.webp	image parsed and decoded	WEBP 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/studio-320.avif	image parsed and decoded	AVIF 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/studio-320.webp	image parsed and decoded	WEBP 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/studio-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/studio-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/studio-960.avif	image parsed and decoded	AVIF 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/studio-960.webp	image parsed and decoded	WEBP 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/taper-320.avif	image parsed and decoded	AVIF 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/taper-320.webp	image parsed and decoded	WEBP 320x320	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/taper-640.avif	image parsed and decoded	AVIF 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/taper-640.webp	image parsed and decoded	WEBP 640x640	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/taper-960.avif	image parsed and decoded	AVIF 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/landing/taper-960.webp	image parsed and decoded	WEBP 960x960	See landing asset credits if present; ownership not inferred.
+web/public/images/marketing/garden.webp	image parsed and decoded	WEBP 941x755	Prior PR #3 describes in-house generated art.
+web/public/images/marketing/hours.webp	image parsed and decoded	WEBP 941x755	Prior PR #3 describes in-house generated art.
+web/public/images/marketing/ribbon.webp	image parsed and decoded	WEBP 941x755	Prior PR #3 describes in-house generated art.

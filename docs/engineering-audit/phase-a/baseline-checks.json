@@ -1,0 +1,110 @@
+{
+  "baseline": "b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1",
+  "environment": {
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "yarn": "4.18.0",
+    "postgres": "17.12 local throwaway loopback",
+    "mode": "synthetic only; no real PSP/SMS; no production host access"
+  },
+  "checks": {
+    "admin-checks": {
+      "start": "2026-12-06T18:53:03Z",
+      "command": "sh command=-c command=cd\\ admin\\ \\&\\&\\ yarn\\ typecheck\\ \\&\\&\\ yarn\\ lint\\ \\&\\&\\ yarn\\ test\\ \\&\\&\\ yarn\\ build\\ \\&\\&\\ yarn\\ verify ",
+      "exit": 0,
+      "duration_seconds": 36
+    },
+    "browser-install": {
+      "start": "2026-12-06T18:53:12Z",
+      "command": "sh command=-c command=cd\\ web\\ \\&\\&\\ yarn\\ playwright\\ install\\ chromium ",
+      "exit": 1,
+      "duration_seconds": 16
+    },
+    "go-advisory": {
+      "start": "2026-12-06T18:53:12Z",
+      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ run\\ golang.org/x/vuln/cmd/govulncheck@v1.9.0\\ ./... ",
+      "exit": 0,
+      "duration_seconds": 22
+    },
+    "go-dependencies": {
+      "start": "2026-12-06T18:51:28Z",
+      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ mod\\ download ",
+      "exit": 0,
+      "duration_seconds": 7
+    },
+    "go-integration": {
+      "start": "2026-12-06T18:51:35Z",
+      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ test\\ -count=1\\ -json\\ ./... ",
+      "exit": 0,
+      "duration_seconds": 137,
+      "test_and_subtest_events": {
+        "pass": 1297,
+        "skip": 1
+      },
+      "skipped_fixture_tests": [
+        "vaghty.com/barbers/internal/httpapi TestMinIOMediaMigrationAndVideo"
+      ]
+    },
+    "go-race-coverage": {
+      "start": "2026-12-06T18:54:07Z",
+      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ test\\ -race\\ -count=1\\ -json\\ -coverprofile=../../../vaghty-master/evidence/runs/go-coverage.out\\ ./... ",
+      "test_and_subtest_events": {
+        "pass": 1111,
+        "skip": 1
+      },
+      "skipped_fixture_tests": [
+        "vaghty.com/barbers/internal/httpapi TestMinIOMediaMigrationAndVideo"
+      ],
+      "status": "in-progress-do-not-claim-pass"
+    },
+    "make-build": {
+      "start": "2026-12-06T18:52:20Z",
+      "command": "make command=build ",
+      "exit": 0,
+      "duration_seconds": 32
+    },
+    "make-install-retry": {
+      "start": "2026-12-06T18:51:19Z",
+      "command": "make command=install ",
+      "exit": 0,
+      "duration_seconds": 61
+    },
+    "make-install": {
+      "start": "2026-12-06T18:50:49Z",
+      "command": "make command=install ",
+      "exit": 2,
+      "duration_seconds": 0
+    },
+    "make-test-e2e": {
+      "start": "2026-12-06T18:54:35Z",
+      "command": "make command=test-e2e ",
+      "status": "stopped-not-certified",
+      "reason": "Stock harness starts the app. .agent/CONTEXT.md reserves full application browser integration for CI or an explicitly operator-started app. Exact-SHA GitHub CI is independent evidence."
+    },
+    "make-test": {
+      "start": "2026-12-06T18:53:12Z",
+      "command": "make command=test ",
+      "exit": 0,
+      "duration_seconds": 19,
+      "scope": "Web unit + Go non-DB suite; DB coverage reported in go-integration"
+    },
+    "make-typecheck": {
+      "start": "2026-12-06T18:52:52Z",
+      "command": "make command=typecheck ",
+      "exit": 0,
+      "duration_seconds": 10
+    },
+    "make-verify": {
+      "start": "2026-12-06T18:53:02Z",
+      "command": "make command=verify ",
+      "exit": 0,
+      "duration_seconds": 1
+    },
+    "make-vet": {
+      "start": "2026-12-06T18:53:52Z",
+      "command": "make command=vet ",
+      "exit": 0,
+      "duration_seconds": 15
+    }
+  }
+}

@@ -1,0 +1,115 @@
+path,status,format_check
+.github/workflows/mvp.yml,pass,YAML syntax; not Compose expansion
+admin/.yarnrc.yml,pass,YAML syntax; not Compose expansion
+admin/components.json,pass,JSON parse
+admin/deploy/compose.yaml,pass,YAML syntax; not Compose expansion
+admin/docs/openapi.json,pass,JSON parse
+admin/package.json,pass,JSON parse
+admin/public/logo.svg,pass,XML parse and SVG document root
+admin/scripts/environment.py,pass,Python AST parse; not imported or executed
+admin/scripts/setup.py,pass,Python AST parse; not imported or executed
+admin/tests/test_environment.py,pass,Python AST parse; not imported or executed
+admin/tsconfig.json,pass,JSON parse
+admin/yarn.lock,registered,verified separately by immutable install / Go modules
+api/go.sum,registered,verified separately by immutable install / Go modules
+api/openapi.json,pass,JSON parse
+compose.dev.yaml,pass,YAML syntax; not Compose expansion
+compose.finance.yaml,pass,YAML syntax; not Compose expansion
+compose.monitoring.yaml,pass,YAML syntax; not Compose expansion
+compose.server.yaml,pass,YAML syntax; not Compose expansion
+compose.test.yaml,pass,YAML syntax; not Compose expansion
+compose.yaml,pass,YAML syntax; not Compose expansion
+deploy/activate-payments.sh,pass,bash -n
+deploy/certbot-ipv4.py,pass,Python AST parse; not imported or executed
+deploy/compose.payment-tests.yaml,pass,YAML syntax; not Compose expansion
+deploy/configure-mirror.sh,pass,bash -n
+deploy/minio/api-overlay.yaml,pass,YAML syntax; not Compose expansion
+deploy/minio/backup.sh,pass,bash -n
+deploy/minio/compose.yaml,pass,YAML syntax; not Compose expansion
+deploy/minio/create-credentials.sh,pass,bash -n
+deploy/minio/init.sh,pass,bash -n
+deploy/monitoring/alerts.test.yaml,pass,YAML syntax; not Compose expansion
+deploy/monitoring/alerts.yaml,pass,YAML syntax; not Compose expansion
+deploy/monitoring/dashboard.json,pass,JSON parse
+deploy/monitoring/grafana/dashboards/default.yaml,pass,YAML syntax; not Compose expansion
+deploy/monitoring/grafana/datasources/default.yaml,pass,YAML syntax; not Compose expansion
+deploy/monitoring/loki.yaml,pass,YAML syntax; not Compose expansion
+deploy/monitoring/prometheus.yaml,pass,YAML syntax; not Compose expansion
+deploy/monitoring/tempo.yaml,pass,YAML syntax; not Compose expansion
+deploy/production/backup-crypto.sh,pass,bash -n
+deploy/production/backup.sh,pass,bash -n
+deploy/production/check.sh,pass,bash -n
+deploy/production/collect-metrics.py,pass,Python AST parse; not imported or executed
+deploy/production/compose.yaml,pass,YAML syntax; not Compose expansion
+deploy/production/handoff-owners.sh,pass,bash -n
+deploy/production/monitoring-stage.yaml,pass,YAML syntax; not Compose expansion
+deploy/production/nginx/render-upstreams.sh,pass,bash -n
+deploy/production/nginx/switch-pools.sh,pass,bash -n
+deploy/production/nginx/verify-nginx.py,pass,Python AST parse; not imported or executed
+deploy/production/owners-network.yaml,pass,YAML syntax; not Compose expansion
+deploy/production/restore-drill.sh,pass,bash -n
+deploy/production/retain-backups.py,pass,Python AST parse; not imported or executed
+deploy/production/roll-replicas.sh,pass,bash -n
+deploy/production/test_collect_metrics.py,pass,Python AST parse; not imported or executed
+deploy/production/verify-replicas.py,pass,Python AST parse; not imported or executed
+deploy/production/watchdog.sh,pass,bash -n
+deploy/setup-https.sh,pass,bash -n
+docs/audit-2026-11-09/backend-docs-manifest.json,pass,JSON parse
+docs/audit-2026-11-09/document-coverage.json,pass,JSON parse
+docs/audit-2026-11-09/evidence/artifact-secret-scan.json,pass,JSON parse
+docs/audit-2026-11-09/evidence/audit-probes.jsonl,pass,JSON lines parsed: 18
+docs/audit-2026-11-09/evidence/deployment.json,pass,JSON parse
+docs/audit-2026-11-09/evidence/go-summary.json,pass,JSON parse
+docs/audit-2026-11-09/evidence/go-tests.jsonl,pass,JSON lines parsed: 3661
+docs/audit-2026-11-09/evidence/monitoring-diagnostics.json,pass,JSON parse
+docs/audit-2026-11-09/evidence/restore.json,pass,JSON parse
+docs/audit-2026-11-09/finance-doc-manifest.json,pass,JSON parse
+docs/audit-2026-11-09/frontend-document-coverage.json,pass,JSON parse
+docs/design/landing-assets.json,pass,JSON parse
+docs/gtm-v1/state.json,pass,JSON parse
+docs/kavenegar/state.json,pass,JSON parse
+docs/launch-2026-11-21/evidence/P0-RESTORE.sh,pass,bash -n
+docs/v1.0/analytics/attribution-touch.schema.json,pass,JSON parse
+docs/v1.0/analytics/browser-batch.schema.json,pass,JSON parse
+docs/v1.0/analytics/browser-event.schema.json,pass,JSON parse
+docs/v1.0/analytics/campaign-registry.json,pass,JSON parse
+docs/v1.0/analytics/consent-session.schema.json,pass,JSON parse
+docs/v1.0/analytics/domain-transition.schema.json,pass,JSON parse
+docs/v1.0/analytics/event-catalogue.json,pass,JSON parse
+docs/v1.0/analytics/kpi-map.json,pass,JSON parse
+docs/v1.0/analytics/measurement-policy.json,pass,JSON parse
+docs/v1.0/analytics/openapi.draft.json,pass,JSON parse
+docs/v1.0/evidence/V1-02-advisories.json,pass,JSON parse
+docs/v1.0/evidence/dependency-audit-2026-10-17.jsonl,pass,JSON lines parsed: 13
+docs/v1.0/state.json,pass,JSON parse
+docs/vandar/sources.json,pass,JSON parse
+scripts/backup.sh,pass,bash -n
+scripts/build-release-images.sh,pass,bash -n
+scripts/deploy-server.sh,pass,bash -n
+scripts/dev-auth.sh,pass,bash -n
+scripts/dev.py,pass,Python AST parse; not imported or executed
+scripts/e2e-s3-fixture.py,pass,Python AST parse; not imported or executed
+scripts/finance.py,pass,Python AST parse; not imported or executed
+scripts/provision-admin-db.sh,pass,bash -n
+scripts/release.sh,pass,bash -n
+scripts/smoke.py,pass,Python AST parse; not imported or executed
+scripts/test-build-release-images.sh,pass,bash -n
+scripts/test-server.sh,pass,bash -n
+scripts/test-subscription-inventory.sh,pass,bash -n
+scripts/test_analytics_contract.py,pass,Python AST parse; not imported or executed
+scripts/test_dev.py,pass,Python AST parse; not imported or executed
+scripts/test_production_backup.py,pass,Python AST parse; not imported or executed
+scripts/test_release.py,pass,Python AST parse; not imported or executed
+web/.yarnrc.yml,pass,YAML syntax; not Compose expansion
+web/components.json,pass,JSON parse
+web/deploy/deploy.sh,pass,bash -n
+web/deploy/release.sh,pass,bash -n
+web/package.json,pass,JSON parse
+web/perf-budgets.json,pass,JSON parse
+web/public/images/cut-classic.svg,pass,XML parse and SVG document root
+web/public/images/cut-fade.svg,pass,XML parse and SVG document root
+web/public/images/shop.svg,pass,XML parse and SVG document root
+web/public/logo.svg,pass,XML parse and SVG document root
+web/public/theme-icons.svg,pass,XML parse and SVG document root
+web/tsconfig.json,pass,JSON parse
+web/yarn.lock,registered,verified separately by immutable install / Go modules

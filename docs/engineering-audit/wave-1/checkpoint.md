@@ -142,3 +142,8 @@ release gates remain governed by the master specification and detailed ledger.
 A successful fixture or an unchanged accessor does not close an entire work
 package. No DNS, flags, PSP/SMS, billing, production records or credentials
 were changed.
+
+C02 / CORE-07 has a verified [Pro write-order slice](c02-pro-owner-serialization.md),
+not full package acceptance. It aligns checkout and settlement with the
+existing workspace owner guard on a synthetic fixture; broader concurrency,
+refund/expiry ordering, and production checks remain open.

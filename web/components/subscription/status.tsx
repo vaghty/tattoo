@@ -9,7 +9,7 @@ import { RequestState } from '@/components/ui/request-state';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import type { ProviderSubscription } from '@/lib/api/contract';
 import { money } from '@/lib/money-format';
-import { checkoutSetupURL, checkoutURL, opaqueResourceID, readCheckoutSelection, subscriptionInstant as instant, type CheckoutSelection } from '@/lib/subscription';
+import { checkoutSetupURL, checkoutURL, opaqueResourceID, pricingURL, readCheckoutSelection, subscriptionInstant as instant, type CheckoutSelection } from '@/lib/subscription';
 import { ProCheckout } from './checkout';
 import { PlanComparison } from './plan-comparison';
 import { usePublicPlans } from './use-public-plans';
@@ -103,7 +103,7 @@ function StatusContent({ api, selection }: { api: SessionAPI; selection: Checkou
         {activeUntil ? <p>پایان اشتراک پرو: <time dateTime={activeUntil}>{instant(activeUntil)}</time></p>
           : data.effective && data.effective_until ? <p>پایان دسترسی ثبت‌شده: <time dateTime={data.effective_until}>{instant(data.effective_until)}</time></p> : null}
         {!salesAvailable ? <p className="subscription-admission">{data.status === 'no_business' && data.sales_enabled ? 'برای خرید پرو، اول کسب‌وکارت را ثبت کن.' : admissionCopy[data.admission_reason]}</p> : null}</div>
-        <div className="subscription-actions">{data.status === 'no_business' ? <Button asChild><a href={setupURL}>تکمیل اطلاعات کسب‌وکار</a></Button> : null}<Button asChild variant="outline"><a href="/pricing/">مقایسهٔ طرح پایه و پرو</a></Button><Button variant="outline" onClick={() => setAttempt(value => value + 1)}>به‌روزرسانی وضعیت اشتراک</Button></div>
+        <div className="subscription-actions">{data.status === 'no_business' ? <Button asChild><a href={setupURL}>تکمیل اطلاعات کسب‌وکار</a></Button> : null}<Button asChild variant="outline"><a href={pricingURL(selection)}>مقایسهٔ طرح پایه و پرو</a></Button><Button variant="outline" onClick={() => setAttempt(value => value + 1)}>به‌روزرسانی وضعیت اشتراک</Button></div>
       </section>
       {data.checkout_enabled && plans.loading ? <LoadingPanel label="در حال دریافت دوره‌های پرو…" minHeight={100}/> : null}
       {data.checkout_enabled ? <RequestState error={plans.error} retry={plans.retry}/> : null}

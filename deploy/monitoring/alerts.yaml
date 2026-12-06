@@ -46,3 +46,24 @@ groups:
         for: 5m
         labels: {severity: warning}
         annotations: {summary: "A durable job is dead or a ready job is delayed"}
+      - alert: VaghtyBusinessQueueStalled
+        # Outgoing settlement and delivery receipts may legitimately take longer.
+        expr: |
+          vaghty_business_queue_oldest_pending_seconds{queue=~"payment|sms_event"} > 900
+          or vaghty_business_queue_oldest_pending_seconds{queue=~"outgoing|sms_notice|campaign_recipient"} > 7200
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "A business queue has stale pending work; check the worker and vendor before retrying"}
+      - alert: VaghtyBusinessQueueNeedsReview
+        expr: vaghty_business_queue_review > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "A business queue has unresolved items requiring review"}
+      - alert: VaghtyPairedMediaBackupStale
+        expr: |
+          (absent(vaghty_backup_media_last_verified_timestamp_seconds)
+           or time() - vaghty_backup_media_last_verified_timestamp_seconds > 30 * 3600)
+          and on() (vaghty_backup_media_required == 1)
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Required paired database and media backup is missing or older than 30 hours"}

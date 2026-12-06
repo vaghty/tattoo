@@ -128,4 +128,11 @@ class ReleaseTests(unittest.TestCase):
   self.assertEqual(state['admin'],'vaghty-admin:previous')
   self.assertEqual((root/'.env').read_text(),original)
 
+class ProductionAuditTests(unittest.TestCase):
+ def test_backup_and_collector_contracts(self):
+  for script in ('scripts/test_production_backup.py', 'deploy/production/test_collect_metrics.py'):
+   with self.subTest(script=script):
+    result=subprocess.run([sys.executable,'-B',script],cwd=ROOT,text=True,capture_output=True,timeout=60)
+    self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
 if __name__=='__main__': unittest.main()

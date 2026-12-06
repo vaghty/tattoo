@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkoutReturnFromSetup, parsePlanCatalogue, proDurations, proVersion, readCheckoutSelection } from '../lib/subscription.ts';
+import { checkoutReturnFromSetup, parsePlanCatalogue, pricingURL, proDurations, proVersion, readCheckoutSelection } from '../lib/subscription.ts';
 
 const payload = {
  catalogue_version: proVersion, sales_enabled: true, terms: [{ id:'basic-free', plan:'basic', paid_months:0, price_rial:'0' },
@@ -31,4 +31,10 @@ test('recognizes invalid and repeated links without retaining unsafe data', ()=>
  assert.equal(checkoutReturnFromSetup(new URLSearchParams('ref=Partner-One&return=pro&offer=pro-9m-v1&next=external')),
   '/provider/subscription/?offer=pro-9m-v1&ref=partner-one');
  assert.equal(checkoutReturnFromSetup(new URLSearchParams('return=/payment/?confirmed=1')), '');
+});
+
+test('returning to pricing retains only a valid normalized referral', ()=>{
+ assert.equal(pricingURL({invite:'Partner-One'}), '/pricing/?ref=partner-one');
+ assert.equal(pricingURL({invite:'https://example.com/'}), '/pricing/');
+ assert.equal(pricingURL({invite:''}), '/pricing/');
 });

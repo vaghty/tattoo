@@ -71,8 +71,11 @@ for (const width of [320, 768]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' });
     const data = await fixture(page);
-    await page.goto('/provider/subscription/?ref=partner-ard');
+    await page.goto('/pricing/?ref=partner-ard');
+    await page.getByRole('link', { name: 'انتخاب مدت و خرید پرو' }).click();
+    await expect(page).toHaveURL(/\/provider\/subscription\/\?offer=pro-1m-v1&ref=partner-ard$/);
     await expect(page.getByText('معرفی از لینک دعوت اعمال شد.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'مقایسهٔ طرح پایه و پرو' })).toHaveAttribute('href', '/pricing/?ref=partner-ard');
     await expect(page.getByRole('radio')).toHaveCount(6);
     await expect(page.locator('#subscription-referral-code')).toHaveCount(0);
     await page.getByRole('radio', { name: /^۳ ماه/ }).check();
@@ -91,18 +94,19 @@ for (const width of [320, 768]) {
   });
 }
 
-test('existing invite remains through OTP and setup without signup attribution', async ({ page }) => {
+test('pricing invite remains through OTP and setup without signup attribution', async ({ page }) => {
   const data = await fixture(page, { anonymous: true, onboarding: true });
-  await page.goto('/login/?ref=partner-ard');
-  await expect(page).toHaveURL(/\/provider\/subscription\/\?ref=partner-ard$/);
+  await page.goto('/pricing/?ref=partner-ard');
+  await page.getByRole('link', { name: 'انتخاب مدت و خرید پرو' }).click();
+  await expect(page).toHaveURL(/\/provider\/subscription\/\?offer=pro-1m-v1&ref=partner-ard$/);
   await page.getByRole('link', { name: 'ورود به حساب کسب‌وکار' }).click();
   await page.getByLabel('شمارهٔ موبایل').fill('09121234567');
   await page.getByRole('button', { name: 'دریافت کد ورود' }).click();
   await page.getByLabel('کد شش‌رقمی').fill('123456');
 
-  await expect(page).toHaveURL(/\/provider\/subscription\/\?ref=partner-ard$/);
+  await expect(page).toHaveURL(/\/provider\/subscription\/\?offer=pro-1m-v1&ref=partner-ard$/);
   await page.getByRole('link', { name: 'تکمیل اطلاعات کسب‌وکار' }).click();
-  await expect(page).toHaveURL(/\/provider\/setup\/\?ref=partner-ard&return=pro$/);
+  await expect(page).toHaveURL(/\/provider\/setup\/\?offer=pro-1m-v1&ref=partner-ard&return=pro$/);
   await page.getByLabel('نام آرایشگاه (ضروری)', { exact: true }).fill('آرایشگاه آراد');
   await page.getByLabel('شهر و محله (ضروری)').fill('تهران، یوسف‌آباد');
   await page.getByLabel('آدرس دقیق (ضروری)').fill('خیابان اول، پلاک ۱۲');
@@ -110,6 +114,16 @@ test('existing invite remains through OTP and setup without signup attribution',
   await page.getByRole('link', { name: 'ادامهٔ خرید پرو' }).click();
   await expect(page.getByText('معرفی از لینک دعوت اعمال شد.')).toBeVisible();
   expect(data.legacy).toEqual([]);
+  expect(data.writes).toEqual([]);
+});
+
+test('pricing does not silently forward malformed or duplicate referral parameters', async ({ page }) => {
+  const data = await fixture(page);
+  await page.goto('/pricing/?ref=partner-ard&ref=another-partner');
+  await expect(page.getByText('این لینک دعوت معتبر نیست. می‌توانی بدون آن ادامه بدهی.')).toBeVisible();
+  await page.getByRole('link', { name: 'ادامهٔ خرید پرو بدون لینک دعوت' }).click();
+  await expect(page).toHaveURL(/\/provider\/subscription\/\?offer=pro-1m-v1$/);
+  await expect(page.getByText('معرفی از لینک دعوت اعمال شد.')).toHaveCount(0);
   expect(data.writes).toEqual([]);
 });
 

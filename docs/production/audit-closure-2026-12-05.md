@@ -1,0 +1,22 @@
+# Audit closure and release evidence
+
+Baseline: `bca953d7d62bf7231b297182838e20ae97c1358c`, audited on 2026-12-05. This checklist covers the follow-up to the project audit; it is not an approval, production inventory, or change to commercial or privacy policy. Keep dated evidence in the existing operator evidence store. Record an owner, evidence and go/no-go for every item. Record aggregates and sanitized IDs only.
+
+## Candidate regression gates
+
+- **F01, referral attribution:** start with the agent-generated pricing URL. Check signed-in purchase and new provider login/setup. Verify the approved referral appears at checkout, valid link attribution survives payment, invalid and repeated parameters are not silently attributed, and manual code still works where no link applies. Test first eligible capture and renewal against the isolated payment fixture. If past production orders might be affected, send only a read-only, per-order reconciliation proposal to Finance; no bulk credits or replay based on traffic attribution.
+- **F02, paired recovery:** if object-only storage is enabled or planned, check the installed schedule and the paired backup signal. Rehearse a failure after the database archive, then restore a completed pair to a separate database and fresh bucket with sending and payment disabled. Check object checksums, app retrieval, credentials recovery, recovery time and oldest recoverable point. Do not prune database media copies or expand object-only writes on database-only backup evidence. See [media recovery](../media.md).
+- **F03/F04, reconciliation and detection:** prove a failed classification write and later retry using isolated data and the simulator. Record alert firing and recovery for ageing payment, outgoing, SMS and campaign work, stale data and media loss. Prove an off-host owner receives a routed warning; a local rule evaluation is not delivery. Confirm scheduled reconciliation still operates for previously accepted work when admission is closed.
+
+## Operator and founder gates
+
+| Audit | Evidence or decision needed | Go/no-go |
+|---|---|---|
+| F05 Production and recovery | Actual running source SHA and app/admin digests; migration inventory/checksums; one worker and finance owner where applicable; pending money operations; independent encrypted paired restore with separate key custody; tested compatible binary and routing rollback. | No candidate promotion on an unknown live baseline. No backup durability claim from the same host alone. |
+| F06 Capacity | Isolated load/soak with separate counts for connected users, active requests and RPS. Include authenticated streams, mobile reconnect burst, Redis unavailable and one replica unavailable. Capture p95/p99, 5xx/503, booking correctness, PostgreSQL usage and queue age. Agree traffic mix and pass targets first. | No 1,000-user or uptime claim without measured evidence; no live load testing under this checklist. |
+| F07 Money and vendor admission | Name reconciliation owner and approval authority. Verify merchant limits, exact Rial totals, success/failure/unknown capture and stopped-admission recovery. Keep the 24-month term off until its exact merchant limit is confirmed. | No rollout flag change on CI or simulator evidence alone. |
+| F08 Pro economics | Founder confirmation of commission rate and pilot scope; actual SMS and PSP unit economics; approved refund/reversal process for future sales. | No pricing, commission, ledger or historical obligation changes based on this checklist. |
+| F09 Staff and privacy | Verify production role/RLS and staff MFA/network/recovery in the appropriate environment. Approve a privacy contact, intake and response procedure, and retention by data type. | No permission weakening, invented public contact or unsupported deletion promise. |
+| F10 Handsets and pilot | Confirm barber-first or broader scope and cohort. Check consenting physical devices/carriers, background/resume, tenant DNS/TLS and apex receipt recovery. | No multi-staff/multi-branch claims or widened cohort without product and implementation evidence. |
+
+Use the [operations runbook](OPERATIONS.md) for controlled releases and the [Pro checklist](../pro-commerce/release.md) for admission and rollback. Stopping new sales must leave existing receipts, inquiry and settlement recovery available. Do not copy fixture credentials or real customer data into release records.

@@ -64,6 +64,10 @@ checkpoint; the original task and acceptance ledger are unchanged.
   events passed including five existing controls, no skips. All finances
   were synthetic; this does not certify external bank reconciliation.
 
+## Provider composer privacy follow-up
+
+[Dismissal fix and checks](j01-composer-dismissal.md): closing an unfinished media draft no longer uploads or publishes it. The original browser test showed an intercepted upload; all 12 affected export fixtures passed after the fix. This does not close the overall media or physical-device gate.
+
 ## Financial evidence readiness
 
 E04 adds an explicit operator JSON diagnostic only. Collections and outgoing

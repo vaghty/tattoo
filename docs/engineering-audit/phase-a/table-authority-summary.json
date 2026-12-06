@@ -1,0 +1,26 @@
+{
+  "revision": "b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1",
+  "ddl_sha256": "e5109c290a6de15483f07a37c874eca13c99307ccf67fafdf8654ae9565a8365",
+  "tables": 125,
+  "columns": 866,
+  "foreign_keys": 154,
+  "primary_keys": 125,
+  "uniques": 58,
+  "exclusion_constraints": 2,
+  "column_table_checks": 222,
+  "indexes": 80,
+  "rls_enabled": 29,
+  "rls_forced": 27,
+  "policies": 50,
+  "trigger_anchors": 72,
+  "tables_with_at_least_one_runtime_sql_locator": 120,
+  "tables_without_runtime_sql_locator": [
+    "business_hostnames",
+    "customer_notifications",
+    "sms_consent_audit",
+    "sms_installation",
+    "subscription_catalogue_versions"
+  ],
+  "explicit_logical_associations": 12,
+  "tables_with_combined_sql_or_nonliteral_or_DDL_source_context": 125
+}

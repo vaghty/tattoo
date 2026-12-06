@@ -5,7 +5,7 @@
 **Pinned commit:** [`b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1`](https://github.com/vaghty/barbers/commit/b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1)  
 **Tree:** `610cec0294d5f928ab8ea0386bea5d3b4494930c`  
 **Commit description:** Merge PR #3, Pro custom subdomains and Vaghty marketing studio.  
-**Status:** Phase A in progress. The original source review below is retained as historical context. See §12 for verified discovery, open evidence and wave gates. No production certification.
+**Status:** Phase A discovery accounted for, with explicit limitations and external gates. The original source review below is retained as historical context. See §12 for verified discovery, open evidence and wave gates. No production certification.
 
 ---
 
@@ -452,11 +452,11 @@ below are explicit coverage, not an assurance of correctness.
 
 | Gate | Verified at this checkpoint | Still open |
 |---|---|---|
-| A01 | Latest remote `dev` matched the pinned commit. Native private git fetch lacked credentials; exact GitHub blob bytes, file modes, the tree and the signed commit object were reconstructed and independently hash-matched in a shallow local checkout. `git rev-parse HEAD`: `b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1`; `git write-tree`: `610cec0294d5f928ab8ea0386bea5d3b4494930c`; `git ls-files -z`: 1,224. Zero blob mismatches. | All paths are accounted for: **1,116 full semantic reviews**, 10 partial, 29 structural-only, 69 binary integrity/format checks, 0 inventory-only. Do not equate SHA match, syntax pass, a source excerpt, or image decoding with a full review. Native authenticated history and unresolved licensing provenance are not certified. |
+| A01 | Latest remote `dev` matched the pinned commit. Native private git fetch lacked credentials; exact GitHub blob bytes, file modes, the tree and the signed commit object were reconstructed and independently hash-matched in a shallow local checkout. `git rev-parse HEAD`: `b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1`; `git write-tree`: `610cec0294d5f928ab8ea0386bea5d3b4494930c`; `git ls-files -z`: 1,224. Zero blob mismatches. | All paths are accounted for: **1,116 full semantic reviews**, 8 partial, 31 structural-only, 69 binary integrity/format checks, 0 inventory-only. Do not equate SHA match, syntax pass, a source excerpt, or image decoding with a full review. Native authenticated history and unresolved licensing provenance are not certified. |
 | A02 | Reviewed authority for Basic/Pro, money, scheduling/tenant identity, offline views and release scope. Domain and route maps are linked below. | Finish semantic, authorization and data-flow coverage for the remaining files, then reconcile every public or staff route, query, mutation and journey. |
 | A03 | Exact-commit [dev CI](https://github.com/vaghty/barbers/actions/runs/47678494618) passed all four jobs. New local immutable install, build, type-check, tests, vet, export verification and admin checks passed. New local Pg17.12 suite passed 1,297 test/subtest events; MinIO migration/video fixture skipped. | Exact local Chromium download failed; stock browser suite not certified locally (repository requires CI/operator-started app). Isolated browser observations are separately recorded, never a stand-in for the prescribed toolchain. Build image SBOM and realistic load/recovery remain unverified. Local race result: 1,297 passing test/subtest events, 55.2% statements, original single MinIO skip explicitly retained; separately passed using the CI Moto-compatible fake. See the baseline check table. |
 | A04 | Fresh public cloud Google and Cloudflare answers authenticate the apex; registry DS presents algorithm 13. Verisign still lists mixed delegation while validated child NS answers name Cloudflare only. Google API A/AAAA and admin AAAA returned SERVFAIL; random wildcard A/AAAA returned no validated address. Public proxy HEAD reached apex/admin, redirected www, returned API root 404 and wildcard 503. | **blocked-external** for authorized live host configuration and logs, origin/wildcard certificate chain, Iranian ISP access without VPN, vendor activity, offline restore custody and live release sign-off. Public edge responses are not origin TLS or carrier evidence. No live settings changed. |
-| A05 | Verified findings and high-risk hypotheses are separated below and in the reviewed risk register. | Keep P0s open until scoped tests prove fixes or exact missing evidence is supplied. Whole Phase A gate is **not closed**. |
+| A05 | Verified findings and high-risk hypotheses are separated below and in the reviewed risk register. | Keep P0s open until scoped tests prove fixes or exact missing evidence is supplied. All baseline sources are accounted for; the unrestricted/live acceptance gates are **not closed**. |
 
 ### Newly verified findings and sequence
 
@@ -532,13 +532,13 @@ All remaining rows have an explicit classification in the file ledger.
 A generated/source-derived index, test inventory, local race pass or partial
 provider probe is never silently promoted to full acceptance.
 
-- **Additional source-only verification queue:** past request receipt routing
+- **Receipt routing reproduced in an isolated fixture:** past request receipt routing
   can enter the new-booking redirect when a tenant lapses; the dispatcher
   checks only the appointment `id` and not the owned `request` mode
   (`api/main.go:336–360,466–473`, `api/internal/httpapi/site.go:200–206`).
-  Verify normal request receipts on inactive/unpublished hosts and preserve
-  intended custom booking mode on canonical redirects. No private records
-  were accessed. The agent wallet GET, not the overview GET, is the one
+  A Go overlay on the ordinary tenant fixture returned a 307 that dropped
+  the request selector on lapse and another 307 that dropped custom mode
+  on the apex redirect. No private records were accessed. The agent wallet GET, not the overview GET, is the one
   with conditional wallet provisioning or earned-internal-credit posting.
 - [Staff contract structure](engineering-audit/phase-a/admin-contract-structural-summary.json)
   has 43 documented operations and 31 named schemas (226 local references
@@ -549,5 +549,37 @@ provider probe is never silently promoted to full acceptance.
   distinguish code inventory from execution and applicable permissions.
 - An [audit-branch-only CI job](../.github/workflows/phase-a-sbom.yml) is
   configured to build the pinned baseline runtime/admin images and publish
-  CycloneDX plus advisory evidence. It does not merge or deploy. **Do not
-  treat it as an SBOM result until its outputs have been verified.**
+  CycloneDX plus advisory evidence. [Run 47689824801](https://github.com/vaghty/barbers/actions/runs/47689824801)
+  and the concurrent [audit-branch CI](https://github.com/vaghty/barbers/actions/runs/47689824735)
+  failed before steps started; GitHub reported all included organization
+  Actions minutes consumed. No SBOM was verified and no billing was changed.
+
+
+### Phase A handoff: development proceeds without hosted CI
+
+At the owner's direction, isolated Wave 1 development proceeds without GitHub
+Actions. That does not change any acceptance target and does not authorize
+a merge or release. The exact baseline passed earlier CI; a new implementation
+commit must not inherit that green status. Use isolated negative controls,
+race, review and explicit unexecuted cases for the current candidate.
+Missing live access and image evidence remain recorded as blocked-external.
+
+- [Final per-path classification](engineering-audit/phase-a/phase-a-coverage-status.json)
+  explains why deliberately partial sources are not represented as fully
+  reviewed. Archived generated outputs and contract registries have
+  structural, not runtime conformance, evidence.
+- [Schema authority](engineering-audit/phase-a/table-authority-map.md),
+  [SQL call boundaries](engineering-audit/phase-a/api-sql-boundaries.md),
+  [route-to-journey map](engineering-audit/phase-a/route-journey-boundaries.md),
+  [main OpenAPI contract](engineering-audit/phase-a/main-openapi-review.md)
+  and [job boundaries](engineering-audit/phase-a/job-producer-consumer-map.md)
+  expose unresolved manual cases. Per-row data are available as compressed
+  JSON Lines alongside these references.
+- The first dependency-ready local work is D05 (reject a move after the
+  original appointment start without writing the new slot or financial
+  fields) and the existing owned request receipt routing regression in
+  FSEC04/D06. Preserve the existing transaction order, tenant admission,
+  quote price, return origin and recovery boundaries. These slices do not
+  close C01/C02/D02/E04 or a full Wave 1 gate on their own.
+
+See also the [85-row risk register summary](engineering-audit/phase-a/risk-summary.md).

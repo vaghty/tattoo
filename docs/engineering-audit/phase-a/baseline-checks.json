@@ -161,6 +161,27 @@
       "other_errors_per_run": 0,
       "persisted_rows_per_run": 1,
       "scope": "One Go process, two separate 8-connection pools, synthetic DB; no app replica or real users."
+    },
+    "receipt-routing-regression": {
+      "command": "go test -count=1 -overlay <fixture.json> . -run ^TestTenantSitesHostIdentityPublicationAndRecovery$",
+      "exit": 1,
+      "duration_seconds": 3,
+      "expected_red": true,
+      "observed": {
+        "lapsed_tenant_request_receipt": "307 dropped request selector",
+        "canonical_apex_custom_booking": "307 dropped custom selector"
+      },
+      "fixture": "Disposable PostgreSQL, synthetic customer and no live origin"
+    },
+    "audit_branch_sbom": {
+      "run_id": 47689824801,
+      "outcome": "failed before any test steps executed; no SBOM artifact verified",
+      "billing_signal": "GitHub organization 100% quota notice; owner said continue without GitHub Actions",
+      "scope": "No spending or live settings changed"
+    },
+    "audit_branch_mvp": {
+      "run_id": 47689824735,
+      "outcome": "failed before any steps executed; not an unsuccessful software test assertion"
     }
   }
 }

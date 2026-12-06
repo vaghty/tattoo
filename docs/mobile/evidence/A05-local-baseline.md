@@ -22,3 +22,40 @@ before any Android implementation. Integrated real server/browser tests,
 native Android build, on-device storage, field benchmarking, actual Iran
 carrier behavior and release approvals were **not run**. A05 is not accepted
 by this preparatory evidence.
+
+## Separate exact-main compatibility candidate
+
+No edits were made directly to `main`. The candidate moves synchronous,
+provider-independent checkout link parsing to a leaf module (existing public
+exports and callback rules preserved), lets Discover import its existing money
+formatter without the formatting barrel, and fixes the stopped-payment
+**fixture** without changing production polling. Neither static budget nor
+the old failure record was changed.
+
+The synthetic paid poll fixture now advances the same total 120 seconds in
+5-second steps after observing the paid DOM and amount. It also checks two
+ordinary periodic session refreshes complete, so a large fake-clock step
+cannot turn an unrelated auth refresh timeout into a route remount. The
+assertion remains four payment reads; this is not evidence of duplicate
+charges in production. The reviewed standalone polling fixture passed eight
+repeat runs; all eleven affected polling cases passed separately.
+
+| Unchanged budget | Untouched baseline | Candidate build 1 | Candidate build 2 |
+|---|---:|---:|---:|
+| Login JavaScript gzip (163,398 B) | 163,568 B | 163,142 B | 163,141 B |
+| Discover JavaScript gzip (164,448 B) | 164,719 B | 164,424 B | 164,423 B |
+
+Two clean local static exports passed `yarn verify`, including the contract
+check and route budgets. The Discover margin is only 24–25 bytes. These byte
+measurements are not browser field metrics or mobile performance. No Android
+binary or handset measurement and no live service, signing, or deployment.
+A01/G0 and A05 device/release acceptance are not cleared.
+
+Published compatibility candidate
+[`d033267`](https://github.com/vaghty/barbers/commit/d03326747cd2670f082edddb25dbc918613c50b2),
+tree `0665eb6b30f7776f243940786d6d7bdce45a982a`. The tested seven-file
+tree matches the fetched GitHub tree. Exact candidate: **42/42 Firefox
+static-export cases**, with zero skips and no retries, across OTP/legacy
+referrals, paid/failed polling, Pro checkout, public RTL views, and offline
+reads. **99/99 web unit tests** passed with zero skips, and typecheck passed.
+The Firefox fixtures intercept APIs; no app process or hosted CI ran.

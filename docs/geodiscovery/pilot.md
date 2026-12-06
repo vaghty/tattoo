@@ -162,3 +162,19 @@ candidate overflow. Pure checks exercise 3,240 boundary bearings. This is
 not a production query-plan assurance: verify index use under the deployed
 role, dense-box latency and SQL cancellation before adding any HTTP route.
 No map, tiles, actual coordinates, geolocation requests, or polygons enabled.
+
+## Query plan under the restricted role
+
+An exact-query comparison used 20,003 synthetic pins (two opted-in hits, one
+hidden draft at the same point, and 20,000 outside). PostgreSQL 17 applied the
+geometric filter as a true GiST bound under the fixture administrator, but
+not under the application role: naming an index in the plan did not imply
+a useful index condition. Without a geometric bound the restricted fixture
+touched about 80,000 shared blocks, with 38–40 ms in two warm local runs.
+Using inclusive numeric latitude/longitude comparisons let the restricted
+role apply both bounds inside the index, while preserving unchanged RLS,
+the sphere post-filter and the same two hits. The comparative fixture saw 19
+buffer hits, not a production workload result. Migration 067 replaces the
+now-unused expression index with the numeric index; the exact candidate
+test asserts the range conditions, not just the index name or wall time.
+Measure representative city-density and pooled prepared plans separately.

@@ -34,6 +34,17 @@ type NearbyPin struct {
 	DistanceMeters float64
 }
 
+const nearbyCandidateSQL = `
+		SELECT p.business_id,p.latitude,p.longitude,p.revision
+		FROM business_location_pins p JOIN businesses b ON b.id=p.business_id
+		WHERE b.published AND p.public_at=p.revision AND p.latitude IS NOT NULL
+		  AND p.approved_publication_epoch IS NOT NULL
+		  AND p.approved_publication_epoch=b.geo_publication_epoch
+		  AND p.longitude BETWEEN $1::float8 AND $3::float8
+		  AND p.latitude BETWEEN $2::float8 AND $4::float8
+		LIMIT $5
+	`
+
 // FindNearby is an internal, no-HTTP candidate. If the enclosing box is too
 // dense to rank exactly within the candidate budget, fail rather than truncate.
 func (s PinStore) FindNearby(ctx context.Context, center Point, radius float64, limit int) ([]NearbyPin, error) {
@@ -50,15 +61,7 @@ func (s PinStore) FindNearby(ctx context.Context, center Point, radius float64, 
 	if _, err := tx.Exec(ctx, `SELECT set_config('vaghty.realm','geo_directory',true)`); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT p.business_id,p.latitude,p.longitude,p.revision
-		FROM business_location_pins p JOIN businesses b ON b.id=p.business_id
-		WHERE b.published AND p.public_at=p.revision AND p.latitude IS NOT NULL
-		  AND p.approved_publication_epoch IS NOT NULL
-		  AND p.approved_publication_epoch=b.geo_publication_epoch
-		  AND point(p.longitude,p.latitude) <@ box(point($1::float8,$2::float8),point($3::float8,$4::float8))
-		LIMIT $5
-	`, west, south, east, north, maxNearbyCandidates+1)
+	rows, err := tx.Query(ctx, nearbyCandidateSQL, west, south, east, north, maxNearbyCandidates+1)
 	if err != nil {
 		return nil, err
 	}

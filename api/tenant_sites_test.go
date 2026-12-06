@@ -261,13 +261,15 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	t.Run("canonical redirect preserves only the custom selector", func(t *testing.T) {
 		assertBookingRedirect(t, apex, "/booking/?business="+a.name+"&custom=1&return=%2Faccount%2F", host,
 			"business="+a.name+"&custom=1")
+		assertBookingRedirect(t, apex, "/booking/?business="+a.name+"&request=&custom=1", host,
+			"business="+a.name+"&custom=1")
 		for _, query := range []string{"custom=0", "custom=", "custom=1&custom=1", "custom=1&custom=0"} {
 			assertBookingRedirect(t, apex, "/booking/?business="+a.name+"&"+query, host, "business="+a.name)
 		}
 	})
 	t.Run("receipt and ambiguous selectors are not rewritten as new intake", func(t *testing.T) {
 		for _, query := range []string{
-			"request=" + requestA, "request=list", "request=", "request=" + requestA + "&request=" + requestB,
+			"request=" + requestA, "request=list", "request=&request=", "request=" + requestA + "&request=" + requestB,
 			"id=" + a.booking + "&request=" + requestA, "id=", "id=&id=" + a.booking,
 			"realm=provider", "realm=customer&realm=customer",
 		} {
@@ -358,6 +360,8 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 		assertRequestRecovery(t, host)
 		assertBookingRedirect(t, host, "/booking/?business="+a.name+"&custom=1&return=%2Faccount%2F", apex,
 			"business="+newName+"&custom=1")
+		assertBookingRedirect(t, host, "/booking/?business="+newName+"&request=", apex,
+			"business="+newName)
 	})
 	if _, err = db.Exec(ctx, `UPDATE businesses SET published=false WHERE id=$1`, a.id); err != nil {
 		t.Fatal(err)
@@ -372,9 +376,11 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	}
 	t.Run("unpublished tenant receipt and closed intake", func(t *testing.T) {
 		assertRequestRecovery(t, host)
-		r := request("GET", host, "/booking/?business="+newName+"&custom=1", "", "", nil)
-		if r.Code != http.StatusNotFound || r.Header().Get("Location") != "" {
-			t.Errorf("unpublished business retained public intake: status=%d", r.Code)
+		for _, query := range []string{"custom=1", "request="} {
+			r := request("GET", host, "/booking/?business="+newName+"&"+query, "", "", nil)
+			if r.Code != http.StatusNotFound || r.Header().Get("Location") != "" {
+				t.Errorf("unpublished business retained public intake (%s): status=%d", query, r.Code)
+			}
 		}
 	})
 	w = request("GET", "vaghty.test", "/v1/payments/return?id="+a.payment+"&return=https://evil.test", "", "", nil)

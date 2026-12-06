@@ -468,7 +468,12 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 // (even invalid ones) stay in the original shell for client validation; the
 // existing tenant and customer/owner API checks still authorize each read.
 func isPublicBookingIntake(query url.Values) bool {
-	if query.Has("id") || query.Has("request") || len(query["business"]) > 1 {
+	if query.Has("id") || len(query["business"]) > 1 {
+		return false
+	}
+	// The booking page treats one empty request value as absent.
+	request := query["request"]
+	if len(request) > 1 || (len(request) == 1 && request[0] != "") {
 		return false
 	}
 	realm := query["realm"]

@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, CalendarDays, Clock, MapPin, Scissors, ShieldCheck } from 'lucide-react';
 const TimeStep = dynamic(() => import('./time-step').then(module => module.TimeStep), { loading: () => <Skeleton label="در حال آماده‌سازی ساعت‌ها…"/> });
+import { bookingPrepaymentOverride } from './prepayment';
 const ReviewStep = dynamic(() => import('./review-step').then(module => module.ReviewStep), { loading: () => <Skeleton label="در حال دریافت جزئیات نوبت…"/> });
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -151,9 +152,12 @@ function Journey(){
  const services=shop?.document.services.filter(s=>!s.archived)??[],chosen=services.filter(s=>ids.includes(s.id)),duration=chosen.reduce((n,s)=>n+s.duration_minutes,0),subtotal=chosen.reduce((n,s)=>n+Number(s.price_rial),0);
  function edit(next:number){if(busy||uncertain)return;setReadyAccount('');setError(null);setQuote(null);setPrepayment('');intent.current=null;setStep(next)}
  const approvalChoice = chosen.some(service => service.approval_required);
- const input:QuoteInput={service_ids:ids,date,start,...(!approvalChoice&&selectedOffer?{offer_id:selectedOffer}:{}),...(!approvalChoice&&prepayment!==''?{prepayment_rial:String(Number(prepayment)*10)}:{})};
+ // The server computes the signed default when no override is supplied.
+ // An explicit override is a different contract (whole Toman only).
+ const prepaymentOverride=quote&&!approvalChoice&&(step===2||step===3)?bookingPrepaymentOverride(prepayment,quote):undefined;
+ const input:QuoteInput={service_ids:ids,date,start,...(!approvalChoice&&selectedOffer?{offer_id:selectedOffer}:{}),...(prepaymentOverride!==undefined?{prepayment_rial:prepaymentOverride}:{})};
  async function priced(body:QuoteInput){const epoch=sessionEpoch.current;if(csrf('customer')){privatePricing.current=true;try{const q=await customer.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});if(epoch!==sessionEpoch.current)throw new DOMException('Account changed','AbortError');return q}catch(e){if(!(e instanceof RequestError)||e.status!==401)throw e}finally{privatePricing.current=false}}const {offer_id,...publicBody}=body;void offer_id;const q=await api.request<Quote>('/v1/public/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body:publicBody});if(epoch!==sessionEpoch.current)throw new DOMException('Account changed','AbortError');return q}
- function review(picked?:string){const chosenStart=picked||start;if(!chosenStart)return;if(picked)setStart(picked);void run(async()=>{try{const q=await priced({...input,start:chosenStart});setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current=null;setStep(2)}catch(e){if(e instanceof RequestError&&e.status===409){setStart('');setQuote(null);setStep(1);setSlotsRevision(value=>value+1);setSlotNotice('این زمان دیگر آزاد نیست؛ ساعت دیگری انتخاب کن.');return}throw e}})}
+ function review(picked?:string){const chosenStart=picked||start;if(!chosenStart)return;if(picked)setStart(picked);void run(async()=>{try{const q=await priced({...input,start:chosenStart});setQuote(q);setPrepayment(q.prepayment_rial);intent.current=null;setStep(2)}catch(e){if(e instanceof RequestError&&e.status===409){setStart('');setQuote(null);setStep(1);setSlotsRevision(value=>value+1);setSlotNotice('این زمان دیگر آزاد نیست؛ ساعت دیگری انتخاب کن.');return}throw e}})}
  function hold(){void run(async()=>{
   if(!quote||!readyAccount||customerID.current!==readyAccount||protectedBlocked)return;
   const epoch=sessionEpoch.current;
@@ -164,7 +168,7 @@ function Journey(){
    if(approval)delete body.offer_id;
    const q=await customer.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});
    if(epoch!==sessionEpoch.current)return;
-   setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));
+   setQuote(q);setPrepayment(q.prepayment_rial);
    if(Boolean(q.approval_required)!==Boolean(approval)){setStep(2);return}
    intent.current={key:commandKey(),body:{username:handle,quote:body,quote_token:q.token,...(approval&&requestNote.trim()?{note:requestNote.trim()}:{})}};
   }
@@ -258,8 +262,8 @@ function Journey(){
   <TimeStep {...{duration, date, start, error, review}} setDate={value=>{setDate(value);setSlotNotice('')}} setStart={value=>{setStart(value);setSlotNotice('')}} busy={availabilityBusy} slots={liveSlots}/>
  </> : null}
  {step===2 && quote ? <ReviewStep quote={quote} busy={busy} selectedOffer={selectedOffer} prepayment={prepayment}
-   onOffer={offerID => {setSelectedOffer(offerID);void run(async()=>{const body:QuoteInput={service_ids:ids,date,start,...(offerID?{offer_id:offerID}:{})};const q=await priced(body);setQuote(q);setPrepayment(String(Number(q.prepayment_rial)/10));intent.current=null})}}
-   onPrepayment={setPrepayment} onEdit={edit} onReprice={review} onContinue={()=>setStep(3)}/> : null}
+   onOffer={offerID => {setSelectedOffer(offerID);void run(async()=>{const body:QuoteInput={service_ids:ids,date,start,...(offerID?{offer_id:offerID}:{})};const q=await priced(body);setQuote(q);setPrepayment(q.prepayment_rial);intent.current=null})}}
+   onPrepayment={setPrepayment} onEdit={edit} onReprice={()=>review()} onContinue={()=>setStep(3)}/> : null}
  {!protectedBlocked&&step===3?<div className="booking-account-stage">
   {quote?<details className="booking-reviewed"><summary>خلاصهٔ نوبت · {persianDate(quote.date)} · <bdi>{quote.start}</bdi></summary><QuoteDetails quote={quote} tentative={quote.approval_required}/></details>:null}
   {readyToHold&&quote?<div className="booking-ready">

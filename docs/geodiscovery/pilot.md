@@ -115,3 +115,26 @@ candidates for exact post-filter/ranking, preserving no-extension rollout.
 Prove geographic envelope containment, maximum candidate admission and
 agreed accuracy before adopting it; use approved PostGIS once available for
 authoritative boundary membership and spheroidal national distance.
+
+## Private pin storage checkpoint
+
+Provisional migration 065 is additive (064 remains reserved for Favorites).
+Only the authenticated provider's workspace can read its own saved draft or
+mutate it. PostgreSQL RLS uses existing provider scope; the Go boundary also
+checks ownership explicitly, including on idempotent replay. Moving a pin
+invalidates consent, revoke advances its version, and removal clears both
+coordinates but preserves the version tombstone. Every state change is
+versioned; approval is explicit and requires a published workspace.
+Idempotent results contain only revision and approval, never coordinates.
+Approval is not public visibility: there is no public projection or feature
+flag/client in this checkpoint. Before public routing, define unpublish and
+republish consent semantics and refuse stale cached results after revoke.
+Removal does not imply immediate deletion from existing database backups.
+
+Disposable PostgreSQL integration exercises the store under a synthetic
+non-superuser, NOBYPASSRLS application role including unscoped reads,
+other providers, revoked/moved/removed drafts, failed stale approval,
+one winning concurrent edit, and idempotent replay. No production role or
+grants were changed or verified. The first run exposed that this table
+must use the existing workspace RLS scope; the fixture then checked replay
+as equivalent JSON (PostgreSQL JSONB does not preserve key order).

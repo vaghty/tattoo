@@ -24,7 +24,9 @@
       "start": "2026-12-06T18:53:12Z",
       "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ run\\ golang.org/x/vuln/cmd/govulncheck@v1.9.0\\ ./... ",
       "exit": 0,
-      "duration_seconds": 22
+      "duration_seconds": 22,
+      "findings_reached": 0,
+      "findings_in_required_modules_not_reached": 2
     },
     "go-dependencies": {
       "start": "2026-12-06T18:51:28Z",
@@ -46,16 +48,19 @@
       ]
     },
     "go-race-coverage": {
-      "start": "2026-12-06T18:54:07Z",
-      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ test\\ -race\\ -count=1\\ -json\\ -coverprofile=../../../vaghty-master/evidence/runs/go-coverage.out\\ ./... ",
+      "command": "go test -p 1 -race -count=1 -json -coverprofile=<temporary-file> ./... (from api/)",
+      "exit": 0,
+      "duration_seconds": 178,
       "test_and_subtest_events": {
-        "pass": 1111,
+        "pass": 1297,
         "skip": 1
       },
       "skipped_fixture_tests": [
         "vaghty.com/barbers/internal/httpapi TestMinIOMediaMigrationAndVideo"
       ],
-      "status": "in-progress-do-not-claim-pass"
+      "aggregate_statement_coverage_percent": 55.2,
+      "go_version": "1.26.11",
+      "postgres_version": "17.12"
     },
     "make-build": {
       "start": "2026-12-06T18:52:20Z",
@@ -73,7 +78,8 @@
       "start": "2026-12-06T18:50:49Z",
       "command": "make command=install ",
       "exit": 2,
-      "duration_seconds": 0
+      "duration_seconds": 0,
+      "reason": "Initial build workspace environment could not write default Yarn storage; retry used isolated writable storage."
     },
     "make-test-e2e": {
       "start": "2026-12-06T18:54:35Z",
@@ -105,6 +111,56 @@
       "command": "make command=vet ",
       "exit": 0,
       "duration_seconds": 15
+    },
+    "storage-fixture-with-moto": {
+      "test": "TestMinIOMediaMigrationAndVideo",
+      "exit": 0,
+      "duration_seconds": 13,
+      "passing_tests": 1,
+      "backend": "pinned local Moto 5.2.6 S3 fake, PostgreSQL 17.12, real AWS/MinIO not tested",
+      "scope": "Go race; replay, private media, MP4 range, expiry, checksum and logical copy/prune"
+    },
+    "admin-static-fallback": {
+      "command": "Admin Playwright export-only fixture with explicit synthetic loopback",
+      "chromium": "158.0.8127.0 (substitute; not pinned 151)",
+      "pass": 32,
+      "exit": 0,
+      "duration_seconds": 47
+    },
+    "web-static-firefox": {
+      "scope": "Pinned Firefox selected export-only fixtures",
+      "pass": 40,
+      "fail": 0
+    },
+    "web-static-chromium": {
+      "scope": "Fallback Chromium 158 selected export-only fixtures",
+      "pass": 81,
+      "fail": 1,
+      "failed": "offline-shell reconnect navigation: null response; not seen in exact-SHA CI"
+    },
+    "web-static-webkit": {
+      "scope": "Selected export-only checks",
+      "pass_before_stop": 2,
+      "pass_claim": false,
+      "reason": "Stopped on an unexpected third-party trust-badge image request; no full run."
+    },
+    "isolated-sql-restore-loopback": {
+      "script": "docs/launch-2026-11-21/evidence/P0-RESTORE.sh",
+      "exit": 0,
+      "duration_seconds": 2,
+      "dump_bytes": 429168,
+      "scope": "Same SQL and synthetic comparisons; local loopback substitution for Docker paths/socket. No real data, key escrow, off-host or object store."
+    },
+    "phase-a-capacity": {
+      "test": "TestPhaseA100SameSlotStoreBaseline",
+      "exit": 0,
+      "runs": 3,
+      "attempts_per_run": 100,
+      "expected_conflicts_per_run": 99,
+      "successes_per_run": 1,
+      "other_errors_per_run": 0,
+      "persisted_rows_per_run": 1,
+      "scope": "One Go process, two separate 8-connection pools, synthetic DB; no app replica or real users."
     }
   }
 }

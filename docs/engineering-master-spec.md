@@ -452,9 +452,9 @@ below are explicit coverage, not an assurance of correctness.
 
 | Gate | Verified at this checkpoint | Still open |
 |---|---|---|
-| A01 | Latest remote `dev` matched the pinned commit. Native private git fetch lacked credentials; exact GitHub blob bytes, file modes, the tree and the signed commit object were reconstructed and independently hash-matched in a shallow local checkout. `git rev-parse HEAD`: `b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1`; `git write-tree`: `610cec0294d5f928ab8ea0386bea5d3b4494930c`; `git ls-files -z`: 1,224. Zero blob mismatches. | All paths are accounted for: **377 full semantic reviews**, 196 partial, 38 structural-only, 69 binary integrity/format checks, 544 inventory-only. Do not equate SHA match, syntax pass, a source excerpt, or image decoding with a full review. Native authenticated history and unresolved licensing provenance are not certified. |
+| A01 | Latest remote `dev` matched the pinned commit. Native private git fetch lacked credentials; exact GitHub blob bytes, file modes, the tree and the signed commit object were reconstructed and independently hash-matched in a shallow local checkout. `git rev-parse HEAD`: `b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1`; `git write-tree`: `610cec0294d5f928ab8ea0386bea5d3b4494930c`; `git ls-files -z`: 1,224. Zero blob mismatches. | All paths are accounted for: **1,116 full semantic reviews**, 10 partial, 29 structural-only, 69 binary integrity/format checks, 0 inventory-only. Do not equate SHA match, syntax pass, a source excerpt, or image decoding with a full review. Native authenticated history and unresolved licensing provenance are not certified. |
 | A02 | Reviewed authority for Basic/Pro, money, scheduling/tenant identity, offline views and release scope. Domain and route maps are linked below. | Finish semantic, authorization and data-flow coverage for the remaining files, then reconcile every public or staff route, query, mutation and journey. |
-| A03 | Exact-commit [dev CI](https://github.com/vaghty/barbers/actions/runs/47678494618) passed all four jobs. New local immutable install, build, type-check, tests, vet, export verification and admin checks passed. New local Pg17.12 suite passed 1,297 test/subtest events; MinIO migration/video fixture skipped. | Exact local Chromium download failed; stock browser suite not certified locally (repository requires CI/operator-started app). Isolated browser observations are separately recorded, never a stand-in for the prescribed toolchain. Build image SBOM and realistic load/recovery remain unverified. For local race and later evidence see the baseline check table. |
+| A03 | Exact-commit [dev CI](https://github.com/vaghty/barbers/actions/runs/47678494618) passed all four jobs. New local immutable install, build, type-check, tests, vet, export verification and admin checks passed. New local Pg17.12 suite passed 1,297 test/subtest events; MinIO migration/video fixture skipped. | Exact local Chromium download failed; stock browser suite not certified locally (repository requires CI/operator-started app). Isolated browser observations are separately recorded, never a stand-in for the prescribed toolchain. Build image SBOM and realistic load/recovery remain unverified. Local race result: 1,297 passing test/subtest events, 55.2% statements, original single MinIO skip explicitly retained; separately passed using the CI Moto-compatible fake. See the baseline check table. |
 | A04 | Fresh public cloud Google and Cloudflare answers authenticate the apex; registry DS presents algorithm 13. Verisign still lists mixed delegation while validated child NS answers name Cloudflare only. Google API A/AAAA and admin AAAA returned SERVFAIL; random wildcard A/AAAA returned no validated address. Public proxy HEAD reached apex/admin, redirected www, returned API root 404 and wildcard 503. | **blocked-external** for authorized live host configuration and logs, origin/wildcard certificate chain, Iranian ISP access without VPN, vendor activity, offline restore custody and live release sign-off. Public edge responses are not origin TLS or carrier evidence. No live settings changed. |
 | A05 | Verified findings and high-risk hypotheses are separated below and in the reviewed risk register. | Keep P0s open until scoped tests prove fixes or exact missing evidence is supplied. Whole Phase A gate is **not closed**. |
 
@@ -499,3 +499,55 @@ change or as rollout permission.
 - [Local commands and results](engineering-audit/phase-a/baseline-checks.json), [exact-commit CI job/step results](engineering-audit/phase-a/ci-47678494618-jobs.json).
 - [Route-contract map](engineering-audit/phase-a/routes-contract.jsonl), [finance and jobs](engineering-audit/phase-a/finance-and-jobs-map.md), [operations](engineering-audit/phase-a/operations-map.md), [profile route parity](engineering-audit/phase-a/profile-route-parity.json).
 - [Public DNS observations](engineering-audit/phase-a/public-dns.json), [public HTTPS observations](engineering-audit/phase-a/public-https.txt). No production secrets or customer data were used.
+
+### Supplemental evidence at this checkpoint
+
+- [Additional isolated verification](engineering-audit/phase-a/isolated-verification.md):
+  three 100-way same-slot attempts across two independent PG pools, exactly
+  one winner and one persisted capacity record in each; SQL restore fixture
+  passed on loopback. Off-host restore, multiple application replicas and
+  capacity SLO remain open.
+- [Data and scheduling map](engineering-audit/phase-a/data-scheduling-map.md),
+  [API and staff map](engineering-audit/phase-a/api-staff-map.md),
+  [web scope](engineering-audit/phase-a/web-journeys-map.md), and
+  [package dependencies](engineering-audit/phase-a/package-dependencies.tsv).
+- Runtime-observed on synthetic local source only: a full-price fractional
+  Rial default left the review step disabled
+  ([fixture](engineering-audit/phase-a/fractional-booking-check.json));
+  closing a dirty provider media composer invoked upload/publish code without
+  explicit save ([fixture](engineering-audit/phase-a/media-close-check.json)).
+  No real payment, upload or publication occurred. An additional
+  [source trace](engineering-audit/phase-a/review-dialog-source-trace.md)
+  tracks dialog close routes that discard an in-memory retry reference.
+- Ops source mismatch: `docs/production/OPERATIONS.md:123–145` cites
+  `deploy/production/release.sh` and `deploy/production/rollback.sh`, which
+  are absent in the pinned tree. Confirm a tested, current release path
+  with the operator; no inferred replacement command has run.
+- GitHub reported classic protection off for `dev`; effective organization
+  rulesets could not be established through the available read endpoint.
+  Do not claim required-merge enforcement or change repository settings on
+  that evidence alone.
+
+All remaining rows have an explicit classification in the file ledger.
+A generated/source-derived index, test inventory, local race pass or partial
+provider probe is never silently promoted to full acceptance.
+
+- **Additional source-only verification queue:** past request receipt routing
+  can enter the new-booking redirect when a tenant lapses; the dispatcher
+  checks only the appointment `id` and not the owned `request` mode
+  (`api/main.go:336–360,466–473`, `api/internal/httpapi/site.go:200–206`).
+  Verify normal request receipts on inactive/unpublished hosts and preserve
+  intended custom booking mode on canonical redirects. No private records
+  were accessed. The agent wallet GET, not the overview GET, is the one
+  with conditional wallet provisioning or earned-internal-credit posting.
+- [Staff contract structure](engineering-audit/phase-a/admin-contract-structural-summary.json)
+  has 43 documented operations and 31 named schemas (226 local references
+  resolve); 13 non-login operations omit an explicit security declaration
+  in this document. This is a documentation gap, not proof of missing
+  runtime authorization. [Staff journeys](engineering-audit/phase-a/staff-journeys.md)
+  and [browser fixture source scope](engineering-audit/phase-a/browser-fixture-scope.md)
+  distinguish code inventory from execution and applicable permissions.
+- An [audit-branch-only CI job](../.github/workflows/phase-a-sbom.yml) is
+  configured to build the pinned baseline runtime/admin images and publish
+  CycloneDX plus advisory evidence. It does not merge or deploy. **Do not
+  treat it as an SBOM result until its outputs have been verified.**

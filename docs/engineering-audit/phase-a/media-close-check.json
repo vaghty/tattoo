@@ -1,0 +1,1 @@
+{"confirmed":true,"dirtyCloseInvokedOnly":true,"writesAttemptedOnStub":[{"pathname":"/v1/provider/media","method":"POST"},{"pathname":"/v1/provider/content","method":"POST","kind":"post"}],"noNetwork":true}

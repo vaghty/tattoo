@@ -1,0 +1,49 @@
+name: Phase A baseline image SBOM
+on:
+  push:
+    branches:
+      - audit/engineering-master-phase-a
+    paths:
+      - .github/workflows/phase-a-sbom.yml
+permissions:
+  contents: read
+jobs:
+  image-sbom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1
+          persist-credentials: false
+      - name: Build pinned baseline runtime images
+        run: |
+          test "$(git rev-parse HEAD)" = b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1
+          docker build --build-arg RELEASE_ID=b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1 --tag barbers-audit:runtime .
+          docker build -f admin/Dockerfile --tag barbers-audit:admin .
+      - name: Install verified Trivy
+        run: |
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.76.0/trivy_0.76.0_Linux-64bit.tar.gz --output "$RUNNER_TEMP/trivy.tar.gz"
+          printf '%s  %s\n' e24b1c51293c1b15e4ba8d45bbc7891ba053f90278ec2698f3562c993e145fe7 "$RUNNER_TEMP/trivy.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$RUNNER_TEMP/trivy.tar.gz" --directory "$RUNNER_TEMP" trivy
+      - name: Record and validate image SBOMs and advisories
+        run: |
+          set -euo pipefail
+          mkdir phase-a-image-evidence
+          git rev-parse HEAD > phase-a-image-evidence/baseline-sha.txt
+          for image in runtime admin; do
+            docker image inspect "barbers-audit:${image}" --format '{{.Id}}' > "phase-a-image-evidence/${image}.image-id"
+            "$RUNNER_TEMP/trivy" image --no-progress --format cyclonedx --output "phase-a-image-evidence/${image}.cdx.json" "barbers-audit:${image}"
+            jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "phase-a-image-evidence/${image}.cdx.json"
+            "$RUNNER_TEMP/trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --format json --output "phase-a-image-evidence/${image}.advisories.json" "barbers-audit:${image}"
+            jq -e '.Results | type == "array"' "phase-a-image-evidence/${image}.advisories.json"
+            printf '%s high/critical results: ' "$image"
+            jq '[.Results[]?.Vulnerabilities[]?] | length' "phase-a-image-evidence/${image}.advisories.json"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: phase-a-baseline-image-evidence
+          path: phase-a-image-evidence/
+          if-no-files-found: warn
+          retention-days: 7

@@ -68,6 +68,10 @@ checkpoint; the original task and acceptance ledger are unchanged.
 
 [Dismissal fix and checks](j01-composer-dismissal.md): closing an unfinished media draft no longer uploads or publishes it. The original browser test showed an intercepted upload; all 12 affected export fixtures passed after the fix. This does not close the overall media or physical-device gate.
 
+## Exact prepayment review and disabled push planning
+
+[Exact-Rial review and hold](g05-exact-rial-booking-review.md) passed 22 browser fixtures; actual odd-Rial wallet/gateway funding remains outside this scoped change. [FCM preflight](fcm-disabled-preflight.md) identifies setup and the route/activation gates, but no credentials or push provider were accessed and remote delivery remains unchanged.
+
 ## Financial evidence readiness
 
 E04 adds an explicit operator JSON diagnostic only. Collections and outgoing

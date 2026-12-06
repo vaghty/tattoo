@@ -60,10 +60,10 @@ export function ProfileEditor({ api, feed, edit, services, onClose, onSaved, res
  const mediaURL=mediaID ? `/v1/provider/media/${encodeURIComponent(mediaID)}` : undefined;
  const isVideo=(item?.mime??asset?.mime)==='video/mp4';
  return <Dialog open onOpenChange={open=>{
-  if (!open && !locked) {
-   if (dirty) void submit();
-   else onClose();
-  }
+  if (open || locked || uploadLock.current) return;
+  // Dismissing an editor is never consent to upload or publish.
+  if (dirty && !window.confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره بسته شود؟')) return;
+  onClose();
  }}>
   <DialogContent className="workspace-dialog" allowBackdropClose={!dirty && !locked && !deleting} onCloseAutoFocus={event => {
    event.preventDefault();

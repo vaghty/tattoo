@@ -86,6 +86,11 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
   expect(f.uploads).toHaveLength(2);
   expect(f.uploads[0].key).toBeTruthy(); expect(f.uploads[1].key).toBe(f.uploads[0].key);
   expect(f.uploads.every(upload => upload.hasFile && upload.contentType.startsWith('multipart/form-data; boundary='))).toBe(true);
+  await dialog.getByRole('button', { name: 'بستن', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(retry).toBeVisible();
+  expect(f.uploads).toHaveLength(2);
+  expect(f.commands).toHaveLength(1);
   await page.screenshot({ path: info.outputPath('profile-create-unknown-390.png'), fullPage: true });
 
   await retry.click();
@@ -98,6 +103,52 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
   expect(f.commands[0].key).not.toBe(f.uploads[0].key);
   expect(f.creates()).toBe(1); expect(f.feed.items).toHaveLength(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('closing a dirty media composer only offers to discard and never publishes', async ({ page }) => {
+  const f = await fixture(page, 'create');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/provider/profile/');
+  const opener = page.getByRole('button', { name: 'نمونه‌کار تازه', exact: true });
+  await opener.click();
+  const dialog = page.getByRole('dialog'), caption = dialog.getByRole('textbox', { name: 'توضیح', exact: true });
+  await dialog.getByLabel('انتخاب عکس').setInputFiles({ name: 'portfolio.png', mimeType: 'image/png', buffer: image });
+  await caption.fill('نمونه‌کار منتشرنشده');
+
+  const prompts: string[] = [];
+  let discard = false;
+  page.on('dialog', async confirmation => {
+    prompts.push(confirmation.message());
+    if (discard) await confirmation.accept();
+    else await confirmation.dismiss();
+  });
+  const close = dialog.getByRole('button', { name: 'بستن', exact: true });
+  await close.click();
+  // Count either signal so that the original accidental upload fails immediately.
+  await expect.poll(() => prompts.length + f.uploads.length).toBe(1);
+  expect(f.uploads).toHaveLength(0);
+  expect(f.commands).toHaveLength(0);
+  expect(prompts[0]).toContain('ذخیره نشده');
+  await expect(caption).toHaveValue('نمونه‌کار منتشرنشده');
+
+  const overlay = await page.locator('.app-dialog-overlay').boundingBox();
+  const panel = await dialog.boundingBox();
+  expect(overlay).not.toBeNull();
+  expect(panel!.y).toBeGreaterThan(overlay!.y + 4);
+  await page.mouse.click(overlay!.x + 4, overlay!.y + 4);
+  await expect(dialog).toBeVisible();
+  expect(prompts).toHaveLength(1);
+  expect(f.uploads).toHaveLength(0);
+  expect(f.commands).toHaveLength(0);
+
+  discard = true;
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect(prompts).toHaveLength(2);
+  expect(f.uploads).toHaveLength(0);
+  expect(f.commands).toHaveLength(0);
+  expect(f.feed.items).toHaveLength(0);
 });
 
 test('existing content deletion retries the original DELETE and version after a lost response', async ({ page }) => {

@@ -66,7 +66,7 @@ type Vandar struct {
 func (v Vandar) call(ctx context.Context, method, endpoint string, body any, out any) error {
 	if v.Wait != nil {
 		if e := v.Wait(ctx, method); e != nil {
-			return e
+			return errors.Join(errGatewayNotSent, e)
 		}
 	}
 	raw, e := json.Marshal(body)
@@ -88,7 +88,7 @@ func (v Vandar) call(ctx context.Context, method, endpoint string, body any, out
 		if v.TokenSource != nil {
 			token, e = v.TokenSource(ctx)
 			if e != nil {
-				return ErrUnavailable
+				return errors.Join(errGatewayNotSent, ErrUnavailable)
 			}
 		}
 		req.Header.Set("Authorization", "Bearer "+token)

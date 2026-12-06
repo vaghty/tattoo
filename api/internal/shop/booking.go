@@ -432,7 +432,7 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		// Preserve already-created receipts when branding expires, but never
 		// admit a new tenant booking from a stale browser or quote.
 		if in.ExpectedBusinessID != "" {
-			eligible, err := proSiteEligible(ctx, tx, w.ID)
+			eligible, err := activeTenantAdmission(ctx, tx, w.ID)
 			if err != nil {
 				return postgres.Result{}, err
 			}
@@ -626,8 +626,12 @@ func (s Store) ConfirmBooking(ctx context.Context, customer int64, key, id, outc
 
 // A keyed address digest provides bounded anonymous preview access without storing IPs.
 func (s Store) PublicBookingRate(ctx context.Context, address string) (bool, error) {
-	key := s.Identity.SignBookingQuote([]byte("public-rate:" + address))
+	return s.bookingRate(ctx, "public-rate:"+address, 120)
+}
+
+func (s Store) bookingRate(ctx context.Context, scope string, limit int) (bool, error) {
+	key := s.Identity.SignBookingQuote([]byte(scope))
 	var count int
 	e := s.DB.QueryRow(ctx, `WITH cleanup AS (DELETE FROM public_booking_rates WHERE (key,window_start) IN (SELECT key,window_start FROM public_booking_rates WHERE window_start<clock_timestamp()-interval '2 minutes' ORDER BY window_start LIMIT 100 FOR UPDATE SKIP LOCKED)) INSERT INTO public_booking_rates(key,window_start) VALUES($1,date_trunc('minute',clock_timestamp())) ON CONFLICT(key,window_start) DO UPDATE SET requests=public_booking_rates.requests+1 RETURNING requests`, []byte(key)).Scan(&count)
-	return count <= 120, e
+	return count <= limit, e
 }

@@ -15,7 +15,9 @@ ARG RELEASE_ID=local
 LABEL org.opencontainers.image.revision=$RELEASE_ID
 COPY admin/deploy/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /admin/.build/headers.conf /etc/nginx/admin-headers.conf
+COPY --from=build /admin/.build/csp-map.conf /etc/nginx/admin-csp-map.conf
 COPY --from=build /admin/out /usr/share/nginx/html
 USER nginx
+RUN nginx -t
 EXPOSE 8080
 ENTRYPOINT ["nginx", "-g", "daemon off;"]

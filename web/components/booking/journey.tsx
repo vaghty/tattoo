@@ -190,7 +190,7 @@ function Journey(){
  },[loading,protectedBlocked,readyAccount,readyToHold]);
  const shopUnavailable = step===0&&!shop&&!receiptID&&!loading&&(!handle||error instanceof RequestError&&error.status===404);
 
- const username=quote?.username??shop?.username??handle,publicURL=username?publicProfileURL(username, shop?.public_url):receiptID?platformURL('/wallet/'):'/';
+ const username=quote?.username??shop?.username??handle,publicURL=username?publicProfileURL(username, shop?.public_url, shop?.public_subdomain):receiptID?platformURL('/wallet/'):'/';
  const viewEpoch=sessionEpoch.current;
  const complete=booking&&['confirmed','in_progress','completed'].includes(booking.status);
  const receiptTitle=booking?.status==='completed'?'نوبت انجام شد':booking?.status==='in_progress'?'نوبت در حال انجام است':booking?.status==='cancelled'?'نوبت لغو شده است':complete?titles[5]:'وضعیت نوبت';

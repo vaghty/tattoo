@@ -64,29 +64,56 @@ func (s *Store) Process(ctx context.Context, kind, id string) error {
 	default:
 		return ErrInvalid
 	}
-	if e != nil && errors.Is(e, ErrConflict) {
-		table, key := "money_payments", "id"
-		if kind == "outgoing" {
-			table = "money_outgoing"
-		}
-		if kind == "kyc" {
-			table = "money_kyc"
-			key = "provider_id::text"
-		}
-		_, _ = s.DB.Exec(ctx, `UPDATE `+table+` SET state='review',error_code='external.mismatch' WHERE `+key+`=$1 AND state NOT IN ('paid','failed','settled','partial','verified','rejected')`, id)
+	if e == nil {
+		return nil
 	}
-	if e != nil {
-		// Only fixed diagnostics are persisted; never upstream errors or payloads.
+	return classifyWorkerFailure(ctx, kind, id, e, func(ctx context.Context, query, id string) error {
+		_, err := conn.Exec(ctx, query, id)
+		return err
+	})
+}
+
+var errWorkerClassification = errors.New("financial operation classification could not be persisted")
+
+const workerClassificationTimeout = time.Second
+
+// Classify a failed attempt while its existing advisory lock is still held.
+// The attempt deadline can already have elapsed, so this is a fresh, short
+// budget used only for one local write, never for another vendor request.
+func classifyWorkerFailure(ctx context.Context, kind, id string, operationErr error, exec func(context.Context, string, string) error) error {
+	var query string
+	if errors.Is(operationErr, ErrConflict) {
+		const update = " SET state='review',error_code='external.mismatch' WHERE "
+		const guard = " AND state NOT IN ('paid','failed','settled','partial','verified','rejected')"
 		switch kind {
 		case "payment":
-			_, _ = s.DB.Exec(ctx, `UPDATE money_payments SET error_code='verification.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('paid','failed','review')`, id)
+			query = "UPDATE money_payments" + update + "id=$1" + guard
 		case "outgoing":
-			_, _ = s.DB.Exec(ctx, `UPDATE money_outgoing SET error_code='settlement.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('settled','partial','failed','review')`, id)
+			query = "UPDATE money_outgoing" + update + "id=$1" + guard
 		case "kyc":
-			_, _ = s.DB.Exec(ctx, `UPDATE money_kyc SET error_code='identity.pending',updated_at=clock_timestamp() WHERE provider_id::text=$1 AND state='pending'`, id)
+			query = "UPDATE money_kyc" + update + "provider_id::text=$1" + guard
+		}
+	} else {
+		switch kind {
+		case "payment":
+			query = `UPDATE money_payments SET error_code='verification.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('paid','failed','review')`
+		case "outgoing":
+			query = `UPDATE money_outgoing SET error_code='settlement.pending',updated_at=clock_timestamp() WHERE id=$1 AND state NOT IN ('settled','partial','failed','review')`
+		case "kyc":
+			query = `UPDATE money_kyc SET error_code='identity.pending',updated_at=clock_timestamp() WHERE provider_id::text=$1 AND state='pending'`
 		}
 	}
-	return e
+	if query == "" {
+		return operationErr
+	}
+
+	persist, cancel := context.WithTimeout(context.WithoutCancel(ctx), workerClassificationTimeout)
+	defer cancel()
+	if err := exec(persist, query, id); err != nil {
+		// Do not return or log driver errors, which may contain row details.
+		return errors.Join(operationErr, errWorkerClassification)
+	}
+	return operationErr
 }
 
 func recordAttempt(ctx context.Context, conn *pgxpool.Conn, kind, id string) error {
@@ -206,7 +233,8 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 			e = s.Process(c, w.kind, w.id)
 			cancel()
 			if e != nil {
-				slog.Warn("financial operation awaiting reconciliation", "kind", w.kind, "id", w.id)
+				slog.Warn("financial operation awaiting reconciliation", "kind", w.kind, "id", w.id,
+					"classification_write_failed", errors.Is(e, errWorkerClassification))
 			}
 		}
 		if len(items) > 0 {

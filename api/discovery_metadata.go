@@ -17,7 +17,7 @@ import (
 const sitemapPageSize = 1000
 const sitemapMaxPages = 100 // Explicit capacity guard: never silently truncate.
 const sitemapNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
-const sitemapApexPublished = `published AND (NOT $1 OR username !~ $2 OR username=ANY($3) OR NOT vaghty_pro_site_eligible(id))`
+const sitemapApexPublished = `published AND (NOT $1 OR COALESCE(vaghty_public_subdomain(id),'') = '')`
 
 type sitemapLocation struct {
 	Location string `xml:"loc"`
@@ -98,7 +98,7 @@ func registerDiscoveryMetadata(mux *http.ServeMux, a *httpapi.Auth) {
 		defer cancel()
 		var count int
 		// Bounded counting still distinguishes overflow from an empty catalogue.
-		e := a.Shop.DB.QueryRow(ctx, `SELECT count(*) FROM (SELECT id FROM businesses WHERE `+sitemapApexPublished+` LIMIT $4) b`, a.Sites != nil, publicsite.UsernamePattern(), publicsite.ReservedUsernames(), sitemapMaxPages*sitemapPageSize+1).Scan(&count)
+		e := a.Shop.DB.QueryRow(ctx, `SELECT count(*) FROM (SELECT id FROM businesses WHERE `+sitemapApexPublished+` LIMIT $2) b`, a.Sites != nil, sitemapMaxPages*sitemapPageSize+1).Scan(&count)
 		if e != nil || count > sitemapMaxPages*sitemapPageSize {
 			unavailable(w, r)
 			return
@@ -134,7 +134,7 @@ func registerDiscoveryMetadata(mux *http.ServeMux, a *httpapi.Auth) {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		rows, e := a.Shop.DB.Query(ctx, `SELECT username FROM businesses WHERE `+sitemapApexPublished+` ORDER BY id LIMIT $4 OFFSET $5`, a.Sites != nil, publicsite.UsernamePattern(), publicsite.ReservedUsernames(), sitemapPageSize, (page-1)*sitemapPageSize)
+		rows, e := a.Shop.DB.Query(ctx, `SELECT username FROM businesses WHERE `+sitemapApexPublished+` ORDER BY id LIMIT $2 OFFSET $3`, a.Sites != nil, sitemapPageSize, (page-1)*sitemapPageSize)
 		if e != nil {
 			unavailable(w, r)
 			return

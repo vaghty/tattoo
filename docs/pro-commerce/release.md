@@ -5,12 +5,14 @@ Operational guide for the separate, default-closed Pro catalogue. See [policy an
 ## Before admission
 
 - Rehearse all migrations and restore against an isolated production-like fixture. Compare pending Vandar operations, paid, complimentary and historical subscription periods, commission obligations and purchased SMS balances before and after the migration.
-- Confirm the configured merchant and PSP contract accept all published order totals, including **237,600,000 Rial**. Resolve reconciliation ownership, refund approvals and reversal/hold policy for affiliate earnings before allowing withdrawable affiliate commission. Confirm the launch cohort and measured SMS/PSP unit costs.
+- Confirm the configured merchant and PSP contract accept all published order totals, up to **118,800,000 Rial** with the 24-month term disabled. Resolve reconciliation ownership, refund approvals and reversal/hold policy for affiliate earnings before allowing withdrawable affiliate commission. Confirm the launch cohort and measured SMS/PSP unit costs.
 - Confirm tenant wildcard DNS targets only the intended ingress, cert includes the wildcard (DNS-01) and renewal is exercised. Run the apex and two tenant test paths, one expired tenant with an existing receipt, and an unknown tenant. Keep admin/API/www on their exact hosts.
 - Exercise payment creation, return, inquiry/recovery, checkout from a partner link and from a manual code, first untracked purchase and later renewal, commission evidence and monthly rollover. Capture sanitized identifiers only; never paste credentials, bank info, or customer data.
-- Pause new campaign admission with `CAMPAIGNS_ENABLED=0` for the worker cutover, keeping existing recovery credentials. Run additive migrations with the existing isolated migrator, replace all replicas and campaign workers together while Pro is closed, then re-enable campaign admission on compatible workers. Confirm public catalogue returns exactly two plans and six Pro terms while `sales_enabled` is false. Use the existing production rollout and rollback playbooks.
+- Pause new campaign admission with `CAMPAIGNS_ENABLED=0` for the worker cutover, keeping existing recovery credentials. Run additive migrations with the existing isolated migrator, replace all replicas and campaign workers together while Pro is closed, then restore the prior campaign setting on compatible workers. Confirm the public catalogue returns free Basic and five Pro terms while `sales_enabled` is false. Use the existing production rollout and rollback playbooks.
 
 ## Switches and rollback
+
+Keep `PRO_SUBSCRIPTION_24_MONTH_ENABLED=0` on all application replicas while the 24-month term is hidden. Existing orders can still be recovered and verified. Confirm the merchant accepts **237,600,000 Rial** before enabling that term.
 
 New orders require the release-approved Vandar gateway/payment setup, `PRO_SUBSCRIPTION_SALES_ENABLED=1` on all intended nodes, and the database sales control for the current version. When the authorized release owner is ready, check the exact row before opening the database switch:
 

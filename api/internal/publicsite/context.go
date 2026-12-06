@@ -66,6 +66,7 @@ type Site struct {
 	TenantBaseDomain string `json:"tenant_base_domain"`
 	BusinessID       string `json:"business_id,omitempty"`
 	Username         string `json:"username,omitempty"`
+	Subdomain        string `json:"subdomain,omitempty"`
 	RequestOrigin    string `json:"request_origin"`
 	TenantOrigin     string `json:"tenant_origin,omitempty"`
 	ProfileURL       string `json:"profile_url,omitempty"`
@@ -95,15 +96,29 @@ func (c *Config) Site(host, businessID, username string, published bool) Site {
 
 // BrandedSite only advertises a subdomain after a server-side entitlement read.
 func (c *Config) BrandedSite(host, businessID, username string, published, eligible bool) Site {
+	if !eligible {
+		return c.Site(host, businessID, username, published)
+	}
+	return c.SiteWithSubdomain(host, businessID, username, username, published)
+}
+
+// SiteWithSubdomain separates the host label from the username used by public
+// paths and booking APIs. Only labels resolved by the store are passed here.
+func (c *Config) SiteWithSubdomain(host, businessID, username, subdomain string, published bool) Site {
 	s := c.Site(host, businessID, username, published)
-	if published && eligible {
-		s.TenantOrigin = c.TenantOrigin(username)
+	if published {
+		s.TenantOrigin = c.TenantOrigin(subdomain)
 		if s.TenantOrigin != "" {
-			s.ProfileURL = c.ProfileURL(username, true)
-			s.BookingURL = s.RequestOrigin + "/booking/?business=" + url.QueryEscape(username)
+			s.Subdomain = subdomain
+			s.ProfileURL = s.TenantOrigin + "/"
+			s.BookingURL = s.TenantOrigin + "/booking/?business=" + url.QueryEscape(username)
 		}
 	}
 	return s
+}
+
+func (s Site) ActiveTenantHost() bool {
+	return s.Tenant && s.TenantOrigin != "" && s.RequestOrigin == s.TenantOrigin
 }
 
 func (c *Config) ProfileURL(username string, eligible bool) string {

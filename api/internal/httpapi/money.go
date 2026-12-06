@@ -13,7 +13,6 @@ import (
 	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/sms"
-	"vaghty.com/barbers/internal/subscription"
 )
 
 func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
@@ -78,7 +77,7 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 	mount("provider", "GET", "/subscription/offers", func(w http.ResponseWriter, r *http.Request, _ identity.Session) {
 		enabled, _ := s.ProSubscriptionSalesOpen(r.Context())
 		w.Header().Set("Cache-Control", "no-store")
-		JSON(w, 200, map[string]any{"items": subscription.ProCatalogue(), "sales_enabled": enabled})
+		JSON(w, 200, map[string]any{"items": s.AvailableProOffers(), "sales_enabled": enabled})
 	})
 	mount("provider", "POST", "/subscription/purchase", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		var in money.SubscriptionCheckout
@@ -251,8 +250,8 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		target := "/payment/?realm=" + url.QueryEscape(realm) + "&id=" + url.QueryEscape(id)
 		if a.Sites != nil && realm == "customer" && returnBusiness != "" {
 			if handle, ok := a.Sites.Host(returnHost); ok && handle != "" {
-				if business, _, _, err := a.Shop.ResolveSite(r.Context(), handle); err == nil && business == returnBusiness {
-					site := a.Sites.Site(returnHost, business, handle, false)
+				if business, username, _, _, err := a.Shop.ResolveSubdomain(r.Context(), handle); err == nil && business == returnBusiness {
+					site := a.Sites.Site(returnHost, business, username, false)
 					target = site.RequestOrigin + target
 				}
 			}

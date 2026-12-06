@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkoutReturnFromSetup, parsePlanCatalogue, proDurations, proVersion, readCheckoutSelection } from '../lib/subscription.ts';
+import { checkoutReturnFromSetup, parsePlanCatalogue, pricingURL, proDurations, proVersion, readCheckoutSelection } from '../lib/subscription.ts';
 
 const payload = {
  catalogue_version: proVersion, sales_enabled: true, terms: [{ id:'basic-free', plan:'basic', paid_months:0, price_rial:'0' },
@@ -12,8 +12,9 @@ test('accepts all server terms and validates rate and versions without inferring
  assert.deepEqual(terms.pro.map(term => term.paid_months), [1,3,6,9,12,24]);
  assert.equal(terms.pro.at(-1).price_rial, '237600000');
  assert.equal(parsePlanCatalogue({...payload, sales_enabled:false}).sales_enabled, false);
+ assert.deepEqual(parsePlanCatalogue({...payload, terms:payload.terms.slice(0, -1)}).pro.map(term => term.paid_months), [1,3,6,9,12]);
  for (const candidate of [
-  {...payload, catalogue_version:'wrong'}, {...payload, sales_enabled:'false'}, {...payload, terms:payload.terms.slice(0, -1)},
+  {...payload, catalogue_version:'wrong'}, {...payload, sales_enabled:'false'}, {...payload, terms:payload.terms.filter(term => term.paid_months !== 12)},
   {...payload, terms:[...payload.terms.slice(0,-1), payload.terms[1]]},
   {...payload, terms:[...payload.terms.slice(0,-1), {...payload.terms.at(-1),price_rial:'1'}]},
  ]) assert.equal(parsePlanCatalogue(candidate), null);
@@ -30,4 +31,10 @@ test('recognizes invalid and repeated links without retaining unsafe data', ()=>
  assert.equal(checkoutReturnFromSetup(new URLSearchParams('ref=Partner-One&return=pro&offer=pro-9m-v1&next=external')),
   '/provider/subscription/?offer=pro-9m-v1&ref=partner-one');
  assert.equal(checkoutReturnFromSetup(new URLSearchParams('return=/payment/?confirmed=1')), '');
+});
+
+test('returning to pricing retains only a valid normalized referral', ()=>{
+ assert.equal(pricingURL({invite:'Partner-One'}), '/pricing/?ref=partner-one');
+ assert.equal(pricingURL({invite:'https://example.com/'}), '/pricing/');
+ assert.equal(pricingURL({invite:''}), '/pricing/');
 });

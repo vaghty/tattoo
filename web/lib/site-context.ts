@@ -6,6 +6,7 @@ export type PublicSite = {
   tenant: boolean;
   business_id?: string;
   username?: string;
+  subdomain?: string;
   tenant_origin?: string;
   profile_url?: string;
   booking_url?: string;

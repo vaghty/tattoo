@@ -88,7 +88,7 @@ func (s Store) CreateCustomBookingRequest(ctx context.Context, customer int64, k
 			return err
 		}
 		if in.ExpectedBusinessID != "" {
-			ok, err := proSiteEligible(ctx, tx, business)
+			ok, err := activeTenantAdmission(ctx, tx, business)
 			if err != nil {
 				return err
 			}
@@ -113,7 +113,7 @@ func (s Store) CreateCustomBookingRequest(ctx context.Context, customer int64, k
 			return postgres.Result{}, ErrMissing
 		}
 		if in.ExpectedBusinessID != "" {
-			ok, err := proSiteEligible(ctx, tx, business)
+			ok, err := activeTenantAdmission(ctx, tx, business)
 			if err != nil {
 				return postgres.Result{}, err
 			}
@@ -281,7 +281,7 @@ func (s Store) CustomBookingRequestSlots(ctx context.Context, customer int64, bu
 		return out, ErrQuote
 	}
 	if business != "" {
-		ok, e := proSiteEligible(ctx, tx, business)
+		ok, e := activeTenantAdmission(ctx, tx, business)
 		if e != nil {
 			return out, e
 		}

@@ -142,6 +142,14 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 		if origin != "" {
 			r.Header.Set("Origin", origin)
 		}
+		if method == "PUT" || method == "PATCH" {
+			version := `"2"`
+			if method == "PATCH" {
+				version = `"3"`
+			}
+			r.Header.Set("If-Match", version)
+			r.Header.Set("Idempotency-Key", identity.NewID("tenant_key"))
+		}
 		if session != nil {
 			r.AddCookie(&http.Cookie{Name: session.Realm + "_session", Value: session.Access})
 			r.Header.Set("X-CSRF-Token", session.CSRF)
@@ -279,4 +287,63 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 			t.Fatal("shared or insecure cookie", cookie.Name)
 		}
 	}
+	// Pro may configure a label before the public profile is published.
+	tenantProGrant(t, ctx, db, a.id, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
+	const endpoint = "/v1/provider/workspace/subdomain"
+	const apex = "vaghty.test"
+	custom := "brand-" + a.name[7:]
+	customHost := custom + "." + apex
+	legacy := newName + "." + apex
+	query := endpoint + "/availability?name=" + custom
+	check := request("GET", apex, query, "", "", &ownerA)
+	if check.Code != 200 || !strings.Contains(check.Body.String(), `"available":true`) {
+		t.Fatalf("eligible availability: %d %s", check.Code, check.Body)
+	}
+	body := `{"subdomain":"` + custom + `","enabled":true}`
+	if w = request("PUT", apex, endpoint, "https://"+apex, body, &ownerB); w.Code != 403 {
+		t.Fatalf("Basic could claim: %d %s", w.Code, w.Body)
+	}
+	w = request("PUT", apex, endpoint, "https://"+apex, body, &ownerA)
+	// The initial fixture is v1, rename moved it to v2, and direct publication
+	// fixture writes deliberately do not change the workspace version.
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"active":false`) {
+		t.Fatalf("unpublished Pro claim: %d %s", w.Code, w.Body)
+	}
+	if w = request("GET", customHost, "/", "", "", nil); w.Code != 404 {
+		t.Fatalf("unpublished host served: %d", w.Code)
+	}
+	if _, err = db.Exec(ctx, `UPDATE businesses SET published=true WHERE id=$1`, a.id); err != nil {
+		t.Fatal(err)
+	}
+	if w = request("GET", customHost, "/", "", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), `https://`+customHost+`/`) {
+		t.Fatalf("custom canonical page: %d %s", w.Code, w.Body)
+	}
+	if w = request("GET", customHost, "/v1/public/businesses/"+b.name, "", "", nil); w.Code != 404 {
+		t.Fatalf("tenant crossed business boundary: %d", w.Code)
+	}
+	if w = request("GET", customHost, "/v1/public/businesses/"+newName, "", "", nil); w.Code != 200 {
+		t.Fatalf("custom host lost username-based API: %d %s", w.Code, w.Body)
+	}
+	if w = request("GET", legacy, "/", "", "", nil); w.Code != 307 || w.Header().Get("Location") != "https://"+customHost+"/" {
+		t.Fatalf("legacy host not redirected: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if w = request("GET", apex, "/booking/?business="+newName, "", "", nil); w.Code != 307 || !strings.HasPrefix(w.Header().Get("Location"), "https://"+customHost+"/booking/?") {
+		t.Fatalf("apex booking redirect: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if w = request("GET", customHost, "/sitemap.xml", "", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "https://"+customHost+"/") {
+		t.Fatalf("custom sitemap: %d %s", w.Code, w.Body)
+	}
+	if w = request("GET", apex, endpoint, "", "", &ownerA); w.Code != 200 || !strings.Contains(w.Body.String(), `"active":true`) {
+		t.Fatalf("current status: %d %s", w.Code, w.Body)
+	}
+	if w = request("PATCH", apex, endpoint, "https://"+apex, `{"enabled":false}`, &ownerA); w.Code != 200 {
+		t.Fatalf("disable custom site: %d %s", w.Code, w.Body)
+	}
+	if w = request("GET", customHost, "/", "", "", nil); w.Code != 307 || w.Header().Get("Location") != "https://"+apex+"/business/@"+newName {
+		t.Fatalf("disabled host not routed back to apex: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if w = request("GET", customHost, "/v1/customer/bookings/"+a.booking+"/money", "", "", &customer); w.Code != 200 {
+		t.Fatalf("disabled host stranded receipt: %d %s", w.Code, w.Body)
+	}
+
 }

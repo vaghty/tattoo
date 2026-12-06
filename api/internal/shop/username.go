@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/publicsite"
 )
@@ -58,6 +59,10 @@ func (s Store) RenameUsername(ctx context.Context, actor int64, key string, vers
 		// Concurrent claimants serialize on the namespace primary key. Own aliases can be reused.
 		_, err = tx.Exec(ctx, `INSERT INTO business_usernames(username,business_id) VALUES($1,$2) ON CONFLICT DO NOTHING`, username, w.ID)
 		if err != nil {
+			var pg *pgconn.PgError
+			if errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == "business_hostnames_pkey" {
+				return nil, ErrUsernameTaken
+			}
 			return nil, err
 		}
 		var owner string

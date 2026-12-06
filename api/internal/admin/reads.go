@@ -168,7 +168,10 @@ func (s *Service) UnsafeAllTenantsDetail(ctx context.Context, p Principal, resou
 	switch resource {
 	case "businesses":
 		permission = "businesses.read"
-		sql = `SELECT jsonb_build_object('id',b.id,'version',b.version,'name',b.document->>'name','username',b.username,'published',b.published,'created_at',b.created_at,'profile',jsonb_build_object('owner_name',b.document->>'owner_name','address',b.document->>'address','neighborhood',b.document->>'neighborhood','bio',b.document->>'bio'),'services',b.document->'services','week',b.document->'week','exceptions',b.document->'exceptions','verification_status','unavailable','source_attribution','unavailable','booking_counts',(SELECT jsonb_object_agg(status,n) FROM (SELECT status,count(*) n FROM appointments WHERE business_id=b.id GROUP BY status) x)) FROM businesses b WHERE b.id=$1`
+		sql = `SELECT jsonb_build_object('id',b.id,'version',b.version,'name',b.document->>'name','username',b.username,'published',b.published,'created_at',b.created_at,'custom_subdomain',(
+     SELECT jsonb_build_object('label',d.subdomain,'enabled',d.enabled)
+     FROM business_subdomains d WHERE d.business_id=b.id
+    ),'profile',jsonb_build_object('owner_name',b.document->>'owner_name','address',b.document->>'address','neighborhood',b.document->>'neighborhood','bio',b.document->>'bio'),'services',b.document->'services','week',b.document->'week','exceptions',b.document->'exceptions','verification_status','unavailable','source_attribution','unavailable','booking_counts',(SELECT jsonb_object_agg(status,n) FROM (SELECT status,count(*) n FROM appointments WHERE business_id=b.id GROUP BY status) x)) FROM businesses b WHERE b.id=$1`
 	case "customers":
 		permission = "customers.read"
 		sql = `SELECT jsonb_build_object('id',c.public_id,'name',c.name,'version',c.version,'phone_masked','••••••••••','created_at',c.created_at,'account_status','unavailable','consent_status','business_specific','booking_counts',(SELECT jsonb_object_agg(status,n) FROM (SELECT status,count(*) n FROM appointments WHERE customer_id=c.id GROUP BY status) x)) FROM customers c WHERE c.public_id=$1`
@@ -184,6 +187,13 @@ func (s *Service) UnsafeAllTenantsDetail(ctx context.Context, p Principal, resou
 	err = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if e := s.authorize(ctx, tx, p, permission); e != nil {
 			return e
+		}
+		// Business detail alone opens the current subdomain row for this
+		// authorized staff session. Neither list nor export sets the scope.
+		if resource == "businesses" {
+			if _, e := tx.Exec(ctx, `SELECT set_config('vaghty.admin_business_id',$1,true)`, id); e != nil {
+				return e
+			}
 		}
 		args := []any{id}
 		if resource == "cases" {

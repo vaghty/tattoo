@@ -59,12 +59,13 @@ type Document struct {
 }
 type Workspace struct {
 	// PublicURL is set at the HTTP boundary from the current site entitlement.
-	PublicURL string   `json:"public_url,omitempty"`
-	Username  string   `json:"username"`
-	ID        string   `json:"id"`
-	Version   int64    `json:"version"`
-	Published bool     `json:"published"`
-	Document  Document `json:"document"`
+	PublicURL       string   `json:"public_url,omitempty"`
+	PublicSubdomain string   `json:"public_subdomain,omitempty"`
+	Username        string   `json:"username"`
+	ID              string   `json:"id"`
+	Version         int64    `json:"version"`
+	Published       bool     `json:"published"`
+	Document        Document `json:"document"`
 }
 type Save struct {
 	Document  Document `json:"document"`

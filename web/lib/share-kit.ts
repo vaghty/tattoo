@@ -21,8 +21,20 @@ export async function bookingQR(url:string) {
   // Four modules of unpainted quiet zone on every side, no overlay/logo.
   const size=code.getModuleCount()+8;
   let path='';
-  for(let y=0;y<code.getModuleCount();y++)for(let x=0;x<code.getModuleCount();x++)if(code.isDark(y,x))path+=`M${x+4} ${y+4}h1v1h-1z`;
-  return {size,path,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="432" height="432" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="white"/><path d="${path}" fill="black"/></svg>`};
+  const runs: [number, number][][] = [];
+  for (let y=0; y<code.getModuleCount(); y++) {
+    const row: [number, number][] = [];
+    for (let x=0; x<code.getModuleCount();) {
+      if (!code.isDark(y,x)) { x++; continue; }
+      const start=x;
+      while (x<code.getModuleCount() && code.isDark(y,x)) x++;
+      const width=x-start;
+      row.push([start,width]);
+      path+=`M${start+4} ${y+4}h${width}v1h-${width}z`;
+    }
+    runs.push(row);
+  }
+  return {size,path,runs,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="432" height="432" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="white"/><path d="${path}" fill="black"/></svg>`};
 }
 
 export function printableBookingCard(name:string,url:string,qr:{size:number;path:string}) {

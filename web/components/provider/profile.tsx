@@ -20,6 +20,9 @@ const ShareKit = dynamic(() => import('./share-kit').then(module => module.Share
   ssr: false,
   loading: () => <LoadingPanel label="در حال آماده‌کردن ابزار معرفی صفحه…"/>,
 });
+const SubdomainEditor = dynamic(() => import('./subdomain-editor').then(module => module.SubdomainEditor), {
+  ssr: false,
+});
 const ProfileEditor = dynamic(() => import('./profile-editor').then(module => module.ProfileEditor), {
   ssr: false,
   loading: () => <LoadingPanel label="در حال باز کردن ویرایشگر…"/>,
@@ -67,7 +70,7 @@ function OpenNotifiedDiscussion({ open }: { open: (id: string) => void }) {
 
 function Profile({ ctx }: { ctx: ProviderContext }) {
   const { api, workspace } = ctx;
-  const { document, id, published, username, public_url } = workspace;
+  const { document, id, published, username, public_url, public_subdomain } = workspace;
   const [sharing, setSharing] = useState(false);
   const [feed, setFeed] = useState<MediaFeed | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -163,7 +166,7 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
             <MapPin size={16} aria-hidden="true"/>
             <span>{[document.neighborhood, document.address].filter(Boolean).join('، ')}</span>
           </p> : null}
-          {published ? <a className="provider-profile-public" href={publicProfileURL(username, public_url)}>
+          {published ? <a className="provider-profile-public" href={publicProfileURL(username, public_url, public_subdomain)}>
             <ExternalLink size={16} aria-hidden="true"/><span>صفحهٔ عمومی</span>
           </a> : null}
         </div> : null}
@@ -189,8 +192,10 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
     </section>
 
     {published ? <div hidden={!sharing} id="provider-profile-share" className="provider-profile-share">
-      {sharing ? <ShareKit username={username} name={document.name} publicURL={public_url}/> : null}
+      {sharing ? <ShareKit username={username} name={document.name} address={document.address} publicURL={public_url} publicSubdomain={public_subdomain}/> : null}
     </div> : null}
+
+    <SubdomainEditor ctx={ctx}/>
 
     <section className="provider-profile-portfolio" aria-label="ویترین محتوا">
       <div className="provider-profile-toolbar">

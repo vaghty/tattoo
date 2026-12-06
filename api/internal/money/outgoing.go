@@ -242,8 +242,12 @@ func (s *Store) processKYC(ctx context.Context, actor int64) error {
 			if checks[check] == "matched" {
 				continue
 			}
+			if checks[check] == "mismatch" {
+				match = false
+				break
+			}
 			if checks[check] == "requesting" {
-				_, e = s.DB.Exec(ctx, `UPDATE money_kyc SET state='review',error_code='identity.unknown' WHERE provider_id=$1 AND version=$2`, actor, version)
+				_, e = s.DB.Exec(ctx, `UPDATE money_kyc SET state='review',error_code='identity.unknown',updated_at=clock_timestamp() WHERE provider_id=$1 AND version=$2`, actor, version)
 				return e
 			}
 			tag, err := s.DB.Exec(ctx, `UPDATE money_kyc SET checks=checks||jsonb_build_object($3::text,'requesting') WHERE provider_id=$1 AND version=$2 AND state='pending'`, actor, version, check)
@@ -254,13 +258,27 @@ func (s *Store) processKYC(ctx context.Context, actor int64) error {
 				return nil
 			}
 			match, e = staged.CheckIdentityStage(ctx, fmt.Sprintf("kyc%dv%d", actor, version), check, in)
+			if errors.Is(e, ErrIdentityMismatch) {
+				match, e = false, nil
+			}
 			if e != nil {
-				// Only an explicit non-billed upstream 502 or throttling is safe to repeat.
 				var upstream *GatewayError
-				if errors.As(e, &upstream) && (upstream.Status == 502 || upstream.Status == 429) {
-					_, _ = s.DB.Exec(ctx, `UPDATE money_kyc SET checks=checks-$3 WHERE provider_id=$1 AND version=$2`, actor, version, check)
+				if errors.Is(e, errGatewayNotSent) ||
+					(errors.As(e, &upstream) && (upstream.Status == 502 || upstream.Status == 429)) {
+					// Cancellation of the vendor request must not prevent recording a known safe retry.
+					save, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+					_, saveErr := s.DB.Exec(save, `UPDATE money_kyc SET checks=checks-$3::text WHERE provider_id=$1 AND version=$2 AND state='pending'`, actor, version, check)
+					cancel()
+					return errors.Join(e, saveErr)
 				}
-				return e
+				code := "identity.unknown"
+				if upstream != nil && (upstream.Status == 401 || upstream.Status == 403) {
+					code = "identity.gateway_attention"
+				}
+				save, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+				_, saveErr := s.DB.Exec(save, `UPDATE money_kyc SET state='review',error_code=$3,updated_at=clock_timestamp() WHERE provider_id=$1 AND version=$2 AND state='pending'`, actor, version, code)
+				cancel()
+				return errors.Join(e, saveErr)
 			}
 			status := "matched"
 			if !match {

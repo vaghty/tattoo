@@ -121,7 +121,7 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 		// Existing tenant tables need their canonical security migration first.
 		// Do not silently mount production admin on the baseline's absent RLS,
 		// or let an owning runtime role bypass policies through membership.
-		if e = adminDB.QueryRow(ctx, `SELECT count(*)=9 AND COALESCE(bool_and(c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role(current_user,c.relowner,'USAGE')),false) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND c.relname IN ('businesses','providers','customers','appointments','shop_events','sms_notices','sms_notification_events','money_payments','money_outgoing')`).Scan(&protected); e != nil || !protected {
+		if e = adminDB.QueryRow(ctx, `SELECT count(*)=10 AND COALESCE(bool_and(c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role(current_user,c.relowner,'USAGE')),false) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND c.relname IN ('businesses','providers','customers','appointments','shop_events','sms_notices','sms_notification_events','money_payments','money_outgoing','business_subdomains')`).Scan(&protected); e != nil || !protected {
 			return errors.New("production admin requires verified FORCE RLS on existing source tables with a non-owning runtime role")
 		}
 	}
@@ -142,6 +142,9 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 		}
 	}
 	auth.Admin = &httpapi.Admin{Service: service, ProfileCorrectionsEnabled: os.Getenv("ADMIN_PROFILE_CORRECTIONS_ENABLED") == "true", MonitoringEnabled: os.Getenv("ADMIN_MONITORING_ENABLED") == "true", Origin: origin, Secure: u.Scheme == "https", Networks: networks, TrustedProxy: auth.TrustedProxy}
+	if auth.Sites != nil && auth.Shop != nil {
+		auth.Admin.PublicSubdomainLabel = auth.Shop.SubdomainLabel
+	}
 	keep = true
 	return nil
 }

@@ -133,6 +133,11 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	} else {
 		finance.ProSalesEnabled = enabled == "1"
 	}
+	if enabled := os.Getenv("PRO_SUBSCRIPTION_24_MONTH_ENABLED"); enabled != "" && enabled != "0" && enabled != "1" {
+		return nil, errors.New("PRO_SUBSCRIPTION_24_MONTH_ENABLED must be 0 or 1")
+	} else {
+		finance.Pro24MonthEnabled = enabled == "1"
+	}
 	if finance.ProSalesEnabled && (!finance.PaymentsEnabled || (paymentProvider != "vandar" && !simulated)) {
 		return nil, errors.New("Pro subscription sales require a configured payment gateway")
 	}

@@ -146,7 +146,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     void load(true);
   }, [date, load]);
 
-  const publicHref = workspace.published && workspace.username ? publicProfileURL(workspace.username, workspace.public_url) : null;
+  const publicHref = workspace.published && workspace.username ? publicProfileURL(workspace.username, workspace.public_url, workspace.public_subdomain) : null;
   async function share() {
     if (!publicHref) return;
     const url = absolutePublicURL(publicHref);

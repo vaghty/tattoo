@@ -361,7 +361,7 @@ func (s Store) CreateBookingRequest(ctx context.Context, customer int64, key str
 			return postgres.Result{}, ErrMissing
 		}
 		if in.ExpectedBusinessID != "" {
-			ok, e := proSiteEligible(ctx, tx, business)
+			ok, e := activeTenantAdmission(ctx, tx, business)
 			if e != nil {
 				return postgres.Result{}, e
 			}
@@ -516,7 +516,7 @@ func (s Store) RespondBookingRequest(ctx context.Context, realm string, actor in
 				return postgres.Result{}, ErrRequestClosed
 			}
 			if business != "" {
-				ok, e := proSiteEligible(ctx, tx, business)
+				ok, e := activeTenantAdmission(ctx, tx, business)
 				if e != nil {
 					return postgres.Result{}, e
 				}

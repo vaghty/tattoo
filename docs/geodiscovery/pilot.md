@@ -178,3 +178,16 @@ buffer hits, not a production workload result. Migration 067 replaces the
 now-unused expression index with the numeric index; the exact candidate
 test asserts the range conditions, not just the index name or wall time.
 Measure representative city-density and pooled prepared plans separately.
+
+## Nearby HTTP preparation (not mounted)
+
+A same-origin, apex-only read-only POST adapter is prepared and unit-tested
+through a fixture mux. It is not registered, has no feature switch enabled,
+and has no client caller. Missing trusted admission refuses access; the
+draft requires a configured shared rate limiter before route integration.
+The request has a 1 KiB JSON cap, no query-string inputs, a deadline, and
+bounded radius/count. Responses are no-store, do not echo the search centre,
+and suppress internal errors. App-level telemetry records only the route
+template, not the coordinates. Browser permission prompts, client storage,
+proxy/request-body logging policy and any vendor transit remain separate
+release gates and were not altered or inferred here.

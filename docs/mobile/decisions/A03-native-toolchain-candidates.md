@@ -25,6 +25,6 @@ The embedded plan's stack is not installed Android source in the baseline.
   when overriding backup rules. That does not automatically protect SQLite,
   image files or the account index; inspect the merged native manifest and run
   restore/key-invalidation tests.
-- Known local baseline: JDK present; no Android SDK manager, adb, emulator or
+- Known local baseline: OpenJDK 21 Java runtime present; full JDK/javac unverified; no Android SDK manager, adb, emulator or
   Gradle wrapper in the checkout. No credentials, native binary or Play/Bazaar
   registration created. Treat `com.vaghty.app` and API 26 as unconfirmed.

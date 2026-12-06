@@ -76,6 +76,9 @@ func (s *Store) Report(ctx context.Context, w io.Writer) error {
 		return e
 	}
 	out["statement_last_observed_at"] = observed
+	// This explicit coverage assessment does not change the legacy heuristic,
+	// exit status or alert policy, nor treat its observation time as coverage.
+	out["statement_reconciliation"] = newStatementReconciliationReport(observed != nil)
 	out["operations"] = items
 	if e = json.NewEncoder(w).Encode(out); e != nil {
 		return e

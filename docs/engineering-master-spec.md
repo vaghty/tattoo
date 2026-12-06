@@ -583,3 +583,9 @@ Missing live access and image evidence remain recorded as blocked-external.
   close C01/C02/D02/E04 or a full Wave 1 gate on their own.
 
 See also the [85-row risk register summary](engineering-audit/phase-a/risk-summary.md).
+
+### Wave 1 implementation checkpoint (local-only)
+
+See the [Wave 1 verification record](engineering-audit/wave-1/checkpoint.md)
+for exact scoped changes, tests and remaining gates. This is not Wave 1 exit
+certification. Neither a merge nor a release was performed.

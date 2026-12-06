@@ -7,7 +7,8 @@
   "plan_sha256": "24287beb3ebd18e118ced898323cddf2e9ea09f18d88b67ce867c2dcf43ae5ea",
   "notes": [
     "A09 verifies A10 integration by explicit §4 cross-stage condition; no cycle.",
-    "Roles are named at dispatch, not evidence of work started. For A00 commit denotes the exact source SHA reviewed."
+    "Roles are named at dispatch, not evidence of work started. For A00 commit denotes the exact source SHA reviewed.",
+    "Local implementation SHAs are reviewed source handoffs; remote checkpoint hashes and exact candidate tree go in evidence only once fetched."
   ],
   "tasks": [
     {
@@ -40,19 +41,21 @@
       "dependencies": [
         "A00"
       ],
-      "status": "in_progress",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/content-matrix.md"
       ],
       "acceptance": "Every Persian factual claim linked to current source or approved owner/production evidence; no free-publication, Pro price, testimonial or payment promises without verification; keep CTA hierarchy and approval exceptions.",
       "branch": "feat/landing-v2-copy",
-      "commit": null,
-      "reviewer": "commercial reviewer",
+      "commit": "810cdd18faf7fd1e6ad591d9d9d4dddbbf136a32",
+      "reviewer": "engineering_lead",
       "test_commands": [
         "source evidence and independent claim review"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/content-matrix.md"
+      ],
       "blockers": []
     },
     {
@@ -61,19 +64,21 @@
       "dependencies": [
         "A00"
       ],
-      "status": "in_progress",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/design-system.md"
       ],
       "acceptance": "Mobile/desktop wireframes, brand tokens, light/dark and accessibility states, exact shared interfaces.",
       "branch": "feat/landing-v2-design",
-      "commit": null,
-      "reviewer": "a11y reviewer",
+      "commit": "810cdd18faf7fd1e6ad591d9d9d4dddbbf136a32",
+      "reviewer": "engineering_lead",
       "test_commands": [
         "token and interface review"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/design-system.md"
+      ],
       "blockers": []
     },
     {
@@ -82,29 +87,31 @@
       "dependencies": [
         "A00"
       ],
-      "status": "in_progress",
+      "status": "integrated",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/evidence/a03/**"
       ],
       "acceptance": "Existing test and persona inventory, no-JS/slow-network screenshots and metrics; no product modifications.",
       "branch": "feat/landing-v2-baseline",
-      "commit": null,
-      "reviewer": "Dot",
+      "commit": "810cdd18faf7fd1e6ad591d9d9d4dddbbf136a32",
+      "reviewer": "engineering_lead",
       "test_commands": [
         "exact static fixtures; preserve unexecuted/live checks"
       ],
-      "evidence_paths": [],
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a03/observed-runs.md"
+      ],
       "blockers": []
     },
     {
       "id": "A04",
-      "owner": "frame specialist",
+      "owner": "landing_frame",
       "dependencies": [
         "A01",
         "A02"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/frame.tsx",
@@ -122,12 +129,12 @@
     },
     {
       "id": "A05",
-      "owner": "hero specialist",
+      "owner": "provider_ui",
       "dependencies": [
         "A01",
         "A02"
       ],
-      "status": "planned",
+      "status": "review",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/sections/{hero,benefits,daily-workflow,customer-relationships,getting-started,faq,closing,booking-proof}.tsx",
@@ -135,7 +142,7 @@
       ],
       "acceptance": "Readable Persian RTL hero/outcome/workflow/CRM/setup/FAQ/closing, mobile proof and theme parity, no auth/session changes.",
       "branch": "feat/landing-v2-sections",
-      "commit": null,
+      "commit": "413473bf934afbff65a1d15d82d31bd8447b744a",
       "reviewer": "UX specialist",
       "test_commands": [
         "static markup, responsive screenshots and relevant browser fixtures"
@@ -145,12 +152,12 @@
     },
     {
       "id": "A06",
-      "owner": "demo specialist",
+      "owner": "landing_demo",
       "dependencies": [
         "A01",
         "A02"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/product-poster.tsx",
@@ -158,7 +165,9 @@
         "web/components/deferred-product-demo.tsx",
         "web/components/product-demo.tsx",
         "web/lib/demo.ts",
-        "web/public/images/landing/**"
+        "web/public/images/landing/**",
+        "web/components/marketing/booking-walkthrough.tsx",
+        "web/components/marketing/booking-walkthrough.css"
       ],
       "acceptance": "Distinct local responsive static proof, loading/keyboard/focus behavior, no demo HTTP writes, no real booking semantics.",
       "branch": "feat/landing-v2-demo",
@@ -172,13 +181,13 @@
     },
     {
       "id": "A07",
-      "owner": "session specialist",
+      "owner": "landing_session",
       "dependencies": [
         "A01",
         "A02",
         "A03"
       ],
-      "status": "planned",
+      "status": "review",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/session-actions.tsx",
@@ -186,7 +195,7 @@
       ],
       "acceptance": "All verified, pending, error, offline/signed-out and dual-realm personas, safe login and no-JS paths; remove no logic or redundant work without proof.",
       "branch": "feat/landing-v2-session",
-      "commit": null,
+      "commit": "8b5a6411476526fc57e92322333ef6607f1e6ae7",
       "reviewer": "security reviewer",
       "test_commands": [
         "dedupe and persona tests with strictly synthetic APIs"
@@ -196,12 +205,12 @@
     },
     {
       "id": "A08",
-      "owner": "pricing specialist",
+      "owner": "marketing_kit",
       "dependencies": [
         "A01",
         "A02"
       ],
-      "status": "planned",
+      "status": "review",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/components/marketing/sections/pricing-summary.tsx",
@@ -209,7 +218,7 @@
       ],
       "acceptance": "Truthful pricing/trust and links, unchanged noindex/canonical behavior where applicable, social preview; no entitlement changes.",
       "branch": "feat/landing-v2-trust-seo",
-      "commit": null,
+      "commit": "8ac793547be78926ca509c990ea91d53bdcd327e",
       "reviewer": "commercial reviewer",
       "test_commands": [
         "static metadata/copy and pricing failure golden fixtures"

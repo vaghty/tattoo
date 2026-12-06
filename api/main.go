@@ -336,7 +336,7 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 		if site.ApexOrigin != "" && name == "/booking" && r.URL.Query().Get("id") == "" {
 			var origin, username string
 			switch {
-			case site.Tenant && site.TenantOrigin == "":
+			case site.Tenant && !site.ActiveTenantHost():
 				// A lapse does not strand bookmarked links or existing receipts.
 				// New intake continues on the free public path, if still published.
 				if !site.Published {
@@ -345,10 +345,14 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 					return
 				}
 				origin, username = site.ApexOrigin, site.Username
+				if site.TenantOrigin != "" {
+					origin = site.TenantOrigin
+				}
 			case !site.Tenant && r.URL.Query().Get("business") != "":
-				_, canonical, _, eligible, err := auth[0].Shop.ResolveBrandedSite(r.Context(), r.URL.Query().Get("business"))
-				if err == nil && eligible {
-					origin, username = auth[0].Sites.TenantOrigin(canonical), canonical
+				id, canonical, published, err := auth[0].Shop.ResolveSite(r.Context(), r.URL.Query().Get("business"))
+				if err == nil && published {
+					label, _ := auth[0].Shop.SubdomainLabel(r.Context(), id)
+					origin, username = auth[0].Sites.TenantOrigin(label), canonical
 				}
 			}
 			if origin != "" {
@@ -384,13 +388,12 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 			}
 			canonical := "/business/@" + profile.Username
 			if auth[0].Sites != nil {
-				eligible := site.TenantOrigin != ""
+				label := site.Subdomain
 				if !site.Tenant {
-					// Vanity-link lookup is fail-closed. The known public profile
-					// remains available on the apex if the entitlement lookup fails.
-					eligible, _ = auth[0].Shop.ProSiteEligible(r.Context(), profile.ID)
+					// If branding lookup fails, keep the known public profile on apex.
+					label, _ = auth[0].Shop.SubdomainLabel(r.Context(), profile.ID)
 				}
-				urls := auth[0].Sites.BrandedSite(r.Host, profile.ID, profile.Username, profile.Published, eligible)
+				urls := auth[0].Sites.SiteWithSubdomain(r.Host, profile.ID, profile.Username, label, profile.Published)
 				urls.Tenant = site.Tenant
 				site = urls
 				if site.Tenant {

@@ -7,19 +7,23 @@ export function validSiteUsername(username: string): boolean {
   return /^[a-z][a-z0-9-]{1,28}[a-z0-9]$/.test(username) && !reserved.has(username);
 }
 
-/** Use the branding decision attested by Go, never infer eligibility from a handle. */
-export function publicProfileURL(username: string, canonicalURL?: string): string {
+/** Validate an attested label against the exact platform origin and bare root. */
+export function trustedTenantProfileURL(candidate?: string, label?: string): string | undefined {
+  const site = getPublicSite();
+  if (!candidate || !site || !label || !validSiteUsername(label)) return;
+  const expected = new URL(site.apex_origin);
+  expected.hostname = label + '.' + site.tenant_base_domain;
+  return candidate === expected.href ? candidate : undefined;
+}
+
+/** Use Go's branding decision, never infer eligibility from a username or URL. */
+export function publicProfileURL(username: string, canonicalURL?: string, publicSubdomain?: string): string {
   const site = getPublicSite();
   const fallback = platformURL('/business/@' + encodeURIComponent(username));
-  const candidate = canonicalURL || (site?.username === username ? site.profile_url : undefined);
-  if (!candidate || !site || !validSiteUsername(username)) return fallback;
-  try {
-    const expected = new URL(site.apex_origin);
-    expected.hostname = username + '.' + site.tenant_base_domain;
-    return candidate === expected.href ? candidate : fallback;
-  } catch {
-    return fallback;
-  }
+  const matchingSite = site?.username === username ? site : undefined;
+  const candidate = canonicalURL ?? matchingSite?.profile_url;
+  const label = publicSubdomain ?? matchingSite?.subdomain ?? username;
+  return trustedTenantProfileURL(candidate, label) ?? fallback;
 }
 
 /** From apex, let Go check eligibility before opening a branded booking. Keep

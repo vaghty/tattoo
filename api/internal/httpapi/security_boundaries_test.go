@@ -76,7 +76,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 	})
 	// Independently scoped comments, discussions and appointment rating operations supplement general ratings.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 149 || mutations != 84 {
+	if len(routes) != 153 || mutations != 86 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes

@@ -28,6 +28,7 @@ type Admin struct {
 	ProfileCorrectionsEnabled bool
 	MonitoringEnabled         bool
 	RuntimeStatus             func(context.Context) any
+	PublicSubdomainLabel      func(context.Context, string) (string, error)
 }
 type adminPrincipalKey struct{}
 type adminActorKey struct{}
@@ -389,6 +390,9 @@ func (a *Admin) Register(mux *http.ServeMux) {
 			if e != nil {
 				a.fail(w, r, e)
 				return
+			}
+			if resource == "businesses" {
+				out = a.businessSubdomainStatus(r.Context(), r.PathValue("id"), out)
 			}
 			JSON(w, 200, out)
 		})

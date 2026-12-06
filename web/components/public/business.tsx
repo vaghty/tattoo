@@ -179,7 +179,7 @@ export function PublicBusiness() {
   }
   async function share() {
     try {
-      const url = absolutePublicURL(shop?.username ? publicProfileURL(shop.username, shop.public_url) : location.pathname + location.search);
+      const url = absolutePublicURL(shop?.username ? publicProfileURL(shop.username, shop.public_url, shop.public_subdomain) : location.pathname + location.search);
       if (navigator.share) await navigator.share({ title: shop?.document.name ?? 'وقتی', url });
       else { await navigator.clipboard.writeText(url); setNotice('لینک صفحه کپی شد.'); }
     } catch (cause) { if (!(cause instanceof Error && cause.name === 'AbortError')) setNotice('لینک صفحه را از نوار آدرس کپی کن.'); }

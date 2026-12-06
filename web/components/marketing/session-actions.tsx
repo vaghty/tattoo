@@ -42,7 +42,7 @@ export function MarketingSession({ children }: { children: ReactNode }) {
       if (viewFailed) { setViewFailed(false); setAttempt(value => value + 1); }
       void provider.session.workspace(true);
     };
-    if (providerView && !provider.error && provider.workspace?.published && provider.workspace.username) publicHref = providerView.publicProfileURL(provider.workspace.username, provider.workspace.public_url);
+    if (providerView && !provider.error && provider.workspace?.published && provider.workspace.username) publicHref = providerView.publicProfileURL(provider.workspace.username, provider.workspace.public_url, provider.workspace.public_subdomain);
   } else if (provider.status === 'anonymous' && !provider.suspended) {
     retry = () => { void customer.session.ensure(true); };
     if (customer.status === 'error' && !customer.suspended) entry = errorEntry;

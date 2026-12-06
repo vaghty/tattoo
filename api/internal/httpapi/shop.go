@@ -62,6 +62,7 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		a.exposeWorkspaceURL(r, &out)
 		JSON(w, result.Status, out)
 	}
+	a.mountSubdomains(mount)
 	mount("PATCH", "workspace/username", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		version, ok := Version(w, r)
 		if !ok {

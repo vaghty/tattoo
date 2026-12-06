@@ -86,7 +86,7 @@ for (const width of [320, 768]) {
     await expect(page).toHaveURL(/\/payment\/\?realm=provider&id=pay_pro_fixture/);
     await expect(page.getByRole('heading', { name: 'اشتراک پرو فعاله' })).toBeVisible();
     await expect(page.locator('.pro-receipt')).toContainText('۱۰۰ اعتبار پیامک در هر ماه فعال');
-    await expect(page.locator('.pro-receipt')).toContainText('username.vaghty.com');
+    await expect(page.locator('.pro-receipt')).toContainText('brand.vaghty.com');
     await expect(page.locator('.pro-receipt time')).toHaveAttribute('datetime', expires);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.screenshot({ path: info.outputPath('pro-receipt.png'), fullPage: true, animations: 'disabled' });

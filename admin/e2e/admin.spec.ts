@@ -38,6 +38,11 @@ const business = {
   version: 7,
   name: "آرایشگاه آزمون",
   username: "fixture_barber",
+  custom_subdomain: {
+    label: "fixture-studio",
+    enabled: true,
+    routing_status: "configured",
+  },
   neighborhood: "محلهٔ آزمون",
   published: true,
   created_at: "2026-10-21T10:00:00Z",
@@ -672,6 +677,10 @@ test("a stalled initial access check ends with a retry instead of an endless spi
 test("business workspace opens the selected editable record and grant history", async ({page}) => {
   const writes = await fixture(page);
   await page.goto("/businesses/show/?id=" + business.id);
+  await expect(page.getByText("fixture-studio", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("مسیریابی در برنامه فعال است", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", {name:"ویرایش کسب‌وکار"}).click();
   await expect(page.getByLabel("نام کسب‌وکار", {exact:true})).toHaveValue(business.name);
   await expect(page.getByText("سابقه‌ای ثبت نشده است.")).toBeVisible();

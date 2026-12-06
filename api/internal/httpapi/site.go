@@ -46,12 +46,12 @@ func (a Auth) SiteBoundary(next http.Handler) http.Handler {
 		}
 		site := a.Sites.Site(r.Host, "", "", false)
 		if handle != "" {
-			id, canonical, published, eligible, err := a.Shop.ResolveBrandedSite(r.Context(), handle)
+			id, username, subdomain, published, err := a.Shop.ResolveSubdomain(r.Context(), handle)
 			if err != nil {
 				siteError(w, r, err)
 				return
 			}
-			site = a.Sites.BrandedSite(r.Host, id, canonical, published, eligible)
+			site = a.Sites.SiteWithSubdomain(r.Host, id, username, subdomain, published)
 		}
 		request := r
 		r = r.WithContext(publicsite.With(r.Context(), site))
@@ -72,13 +72,13 @@ func (a Auth) exposeWorkspaceURL(r *http.Request, workspace *shop.Workspace) {
 		return
 	}
 	site := publicsite.From(r.Context())
-	var eligible bool
-	if site.Tenant && site.BusinessID == workspace.ID {
-		eligible = site.TenantOrigin != ""
-	} else {
-		eligible, _ = a.Shop.ProSiteEligible(r.Context(), workspace.ID)
+	label := site.Subdomain
+	if !site.Tenant || site.BusinessID != workspace.ID {
+		label, _ = a.Shop.SubdomainLabel(r.Context(), workspace.ID)
 	}
-	workspace.PublicURL = a.Sites.ProfileURL(workspace.Username, eligible)
+	urls := a.Sites.SiteWithSubdomain(r.Host, workspace.ID, workspace.Username, label, workspace.Published)
+	workspace.PublicURL = urls.ProfileURL
+	workspace.PublicSubdomain = urls.Subdomain
 }
 
 func siteMissing(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +94,7 @@ func siteError(w http.ResponseWriter, r *http.Request, err error) {
 
 func (a Auth) tenantRequest(w http.ResponseWriter, r *http.Request, site publicsite.Site) bool {
 	p := r.URL.Path
-	branded := site.TenantOrigin != ""
+	branded := site.ActiveTenantHost()
 	// Public intake belongs to a currently entitled branded site. Keep customer
 	// authentication and owned receipt/payment operations available separately.
 	if !branded && strings.HasPrefix(p, "/v1/public/") {

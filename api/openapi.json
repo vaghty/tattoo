@@ -3346,6 +3346,177 @@
         }
       }
     },
+    "/v1/provider/workspace/subdomain": {
+      "get": {
+        "operationId": "getProviderSubdomain",
+        "responses": {
+          "200": {
+            "description": "Subdomain state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSubdomain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "claimProviderSubdomain",
+        "responses": {
+          "200": {
+            "description": "Subdomain state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSubdomain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderSubdomainClaim"
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "toggleProviderSubdomain",
+        "responses": {
+          "200": {
+            "description": "Subdomain state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSubdomain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderSubdomainToggle"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/workspace/subdomain/availability": {
+      "get": {
+        "operationId": "checkProviderSubdomain",
+        "responses": {
+          "200": {
+            "description": "Subdomain state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderSubdomainAvailability"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ]
+      }
+    },
     "/v1/provider/workspace/username": {
       "patch": {
         "operationId": "updateBusinessUsername",
@@ -11652,9 +11823,108 @@
         ],
         "additionalProperties": false
       },
+      "ProviderSubdomain": {
+        "type": "object",
+        "properties": {
+          "subdomain": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,28}[a-z0-9]$"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "available_on_platform": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "eligible",
+          "published",
+          "active",
+          "version",
+          "available_on_platform"
+        ]
+      },
+      "ProviderSubdomainAvailability": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "valid",
+          "available",
+          "eligible"
+        ]
+      },
+      "ProviderSubdomainClaim": {
+        "type": "object",
+        "properties": {
+          "subdomain": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,28}[a-z0-9]$"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subdomain",
+          "enabled"
+        ]
+      },
+      "ProviderSubdomainToggle": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
       "Workspace": {
         "type": "object",
         "properties": {
+          "public_subdomain": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,28}[a-z0-9]$"},
           "public_url": {
             "type": "string"
           },

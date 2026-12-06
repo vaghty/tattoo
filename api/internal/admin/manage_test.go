@@ -213,6 +213,29 @@ func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {
 	if err := s.DB.QueryRow(ctx, `SELECT id FROM businesses WHERE document->>'name'='RLS shop'`).Scan(&businessID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := s.DB.Exec(ctx, `INSERT INTO business_subdomains(business_id,subdomain,enabled) VALUES($1,'example-branded',true)`, businessID); err != nil {
+		t.Fatal("seed custom subdomain", err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(business_id) FROM business_subdomains`).Scan(&n); err != nil || n != 0 {
+		t.Fatal("unscoped subdomain read", n, err)
+	}
+	var mutationOrHistory bool
+	if err := pool.QueryRow(ctx, `SELECT has_table_privilege('business_hostnames','SELECT') OR has_any_column_privilege('business_subdomains','UPDATE')`).Scan(&mutationOrHistory); err != nil || mutationOrHistory {
+		t.Fatal("admin role should not read history or update assignments", mutationOrHistory, err)
+	}
+	detail, err := restricted.UnsafeAllTenantsDetail(ctx, p, "businesses", businessID, "subdomain-detail-test")
+	var shown struct {
+		CustomSubdomain struct {
+			Label   string `json:"label"`
+			Enabled bool   `json:"enabled"`
+		} `json:"custom_subdomain"`
+	}
+	if err != nil || json.Unmarshal(detail, &shown) != nil || shown.CustomSubdomain.Label != "example-branded" || !shown.CustomSubdomain.Enabled {
+		t.Fatal("audited business detail should show the selected assignment", string(detail), err)
+	}
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM audit_entries WHERE request_id='subdomain-detail-test' AND resource_id=$1 AND action='businesses.read'`, businessID).Scan(&n); err != nil || n != 1 {
+		t.Fatal("custom subdomain detail must be audited", n, err)
+	}
 	var profileVersion int64
 	if err := s.DB.QueryRow(ctx, `UPDATE businesses SET document=document||'{"future_public_metadata":{"gallery":[1,2]}}'::jsonb WHERE id=$1 RETURNING version`, businessID).Scan(&profileVersion); err != nil {
 		t.Fatal(err)

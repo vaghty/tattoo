@@ -48,6 +48,32 @@ export function Detail({ resource }: { resource: Resource }) {
     );
   return <DetailView key={`${resource}:${id}`} resource={resource} id={id} />;
 }
+const subdomainRoutingStatus: Record<string, string> = {
+  disabled_by_owner: "غیرفعال توسط کسب‌وکار",
+  platform_disabled: "فعال‌سازی سراسری انجام نشده",
+  configured: "مسیریابی در برنامه فعال است",
+  inactive: "غیرفعال؛ شرایط انتشار یا اشتراک را بررسی کنید",
+  unverified: "وضعیت مسیریابی تأیید نشد",
+};
+
+function CustomSubdomain({ value }: { value?: Value }) {
+  const subdomain = object(value);
+  if (typeof subdomain.label !== "string" || !subdomain.label) {
+    return <Field title="ساب‌دامنهٔ اختصاصی">انتخاب نشده</Field>;
+  }
+  return (
+    <>
+      <Field title="ساب‌دامنهٔ اختصاصی">
+        <bdi dir="ltr">{subdomain.label}</bdi>
+      </Field>
+      <Field title="وضعیت ساب‌دامنه">
+        {subdomainRoutingStatus[text(subdomain.routing_status)] ||
+          subdomainRoutingStatus.unverified}
+      </Field>
+    </>
+  );
+}
+
 function DetailView({ resource, id }: { resource: Resource; id: string }) {
   const p = useSession(),
     { query, result: r } = useOne<Entity, ApiError>({ resource, id });
@@ -108,6 +134,7 @@ function DetailView({ resource, id }: { resource: Resource; id: string }) {
                   <Field title="انتشار">
                     <Badge value={publicationStatus(r.published)} />
                   </Field>
+                  <CustomSubdomain value={r.custom_subdomain} />
                   {Object.entries(object(r.profile)).map(([key, value]) => (
                     <Field
                       key={key}

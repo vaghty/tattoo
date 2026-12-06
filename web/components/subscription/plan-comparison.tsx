@@ -22,7 +22,7 @@ export function PlanComparison({ priceRial, basicAction, proAction, closed }: {
       {priceRial ? <p className="pro-plan-price mkt-term-price"><bdi>{money(priceRial)}</bdi> <span>در ماه</span></p> : null}
       <ul className="pro-plan-benefits">
         <li><BadgeCheck aria-hidden="true"/><span>تمام امکانات پایه</span></li>
-        <li><Globe2 aria-hidden="true"/><span>سایت اختصاصی <bdi dir="ltr">username.vaghty.com</bdi></span></li>
+        <li><Globe2 aria-hidden="true"/><span>زیردامنهٔ انتخابی <bdi dir="ltr">brand.vaghty.com</bdi>، پس از فعال‌سازی روی وقتی</span></li>
         <li><MessageSquare aria-hidden="true"/><span>۱۰۰ اعتبار پیامک در هر ماه فعال</span></li>
       </ul>
       {closed ? <p className="pro-plan-note">خرید آنلاین پرو فعلاً فعال نیست.</p> : null}

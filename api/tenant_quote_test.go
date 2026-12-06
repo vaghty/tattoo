@@ -93,6 +93,10 @@ func TestTenantCheckoutRejectsMixedUsernameAndQuote(t *testing.T) {
 	now := time.Now()
 	tenantProGrant(t, ctx, db, a.ID, now.Add(-time.Hour), now.Add(time.Hour))
 	grantB := tenantProGrant(t, ctx, db, b.ID, now.Add(-time.Hour), now.Add(time.Hour))
+	brand := "audit-" + b.Username[7:]
+	if _, e := store.SetSubdomain(ctx, ownerB.Principal, identity.NewID("auditkey"), b.Version, &brand, true); e != nil {
+		t.Fatal(e)
+	}
 	sites, e := publicsite.New("https://audit.test", "audit.test")
 	if e != nil {
 		t.Fatal(e)
@@ -117,7 +121,7 @@ func TestTenantCheckoutRejectsMixedUsernameAndQuote(t *testing.T) {
 		return w
 	}
 	selection := shop.QuoteInput{ServiceIDs: []string{b.Document.Services[0].ID}, Date: time.Now().In(shop.Tehran).AddDate(0, 0, 1).Format("2006-01-02"), Start: "10:00"}
-	quoted := request(b.Username+".audit.test", "/v1/public/businesses/"+b.Username+"/quote", selection, false)
+	quoted := request(brand+".audit.test", "/v1/public/businesses/"+b.Username+"/quote", selection, false)
 	if quoted.Code != 200 {
 		t.Fatalf("quote status%d", quoted.Code)
 	}
@@ -150,7 +154,7 @@ func TestTenantCheckoutRejectsMixedUsernameAndQuote(t *testing.T) {
 
 	// Verified active branding admits new bookings; after revocation existing
 	// receipt recovery still works, but new intake uses the apex.
-	host, endpoint := b.Username+".audit.test", "/v1/customer/bookings"
+	host, endpoint := brand+".audit.test", "/v1/customer/bookings"
 	created := request(host, endpoint, shop.CheckoutInput{Username: b.Username, Quote: selection, QuoteToken: quote.Token}, true)
 	if created.Code != http.StatusOK {
 		t.Fatalf("active brand failed to book: %d %s", created.Code, created.Body)

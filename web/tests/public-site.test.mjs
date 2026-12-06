@@ -37,3 +37,32 @@ test('DNS labels reject underscores and platform reservations',()=>{
   for(const value of ['ali','ali-barber','a01']) assert.equal(validSiteUsername(value),true);
   for(const value of ['ali_barber','ali-','www','api','Ali','آرایشگر']) assert.equal(validSiteUsername(value),false);
 });
+
+test('independent Pro labels require an attested match and exact tenant origin', () => {
+  let context = {
+    apex_origin: 'https://vaghty.test',
+    tenant_base_domain: 'vaghty.test',
+    request_origin: 'https://vaghty.test',
+    tenant: false,
+  };
+  globalThis.document = { getElementById: () => ({ textContent: JSON.stringify(context) }) };
+  try {
+    const branded = 'https://raha.vaghty.test/';
+    const fallback = 'https://vaghty.test/business/@raha_barbershop';
+    assert.equal(publicProfileURL('raha_barbershop', branded, 'raha'), branded);
+    assert.equal(publicProfileURL('raha_barbershop', branded), fallback);
+    assert.equal(publicProfileURL('raha_barbershop', branded, 'unrelated'), fallback);
+    assert.equal(publicProfileURL('raha_barbershop', undefined, 'raha'), fallback);
+    for (const bad of [branded + 'business/@raha_barbershop', branded + '#foo', branded + '?x=y',
+      'https://raha.vaghty.test:444/', 'https://raha.vaghty.test.evil.test/', 'https://raha.vaghty.test@evil.test/',
+      'https://attacker@raha.vaghty.test/', 'http://raha.vaghty.test/', 'https://RAHA.vaghty.test/']) {
+      assert.equal(publicProfileURL('raha_barbershop', bad, 'raha'), fallback);
+    }
+    context = { ...context, tenant: true, username: 'raha_barbershop', subdomain: 'raha', request_origin: branded.slice(0, -1), profile_url: branded };
+    assert.equal(publicProfileURL('raha_barbershop'), branded);
+    assert.equal(publicProfileURL('unrelated', branded), 'https://vaghty.test/business/@unrelated');
+    assert.equal(publicBookingURL('raha_barbershop'), '/booking/?business=raha_barbershop');
+    assert.equal(publicBookingURL('unrelated'), 'https://vaghty.test/booking/?business=unrelated');
+    assert.equal(publicProfileURL('raha_barbershop', 'https://typo.vaghty.test/', 'raha'), fallback);
+  } finally { delete globalThis.document; }
+});

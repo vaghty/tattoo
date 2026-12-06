@@ -250,8 +250,8 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		target := "/payment/?realm=" + url.QueryEscape(realm) + "&id=" + url.QueryEscape(id)
 		if a.Sites != nil && realm == "customer" && returnBusiness != "" {
 			if handle, ok := a.Sites.Host(returnHost); ok && handle != "" {
-				if business, _, _, err := a.Shop.ResolveSite(r.Context(), handle); err == nil && business == returnBusiness {
-					site := a.Sites.Site(returnHost, business, handle, false)
+				if business, username, _, _, err := a.Shop.ResolveSubdomain(r.Context(), handle); err == nil && business == returnBusiness {
+					site := a.Sites.Site(returnHost, business, username, false)
 					target = site.RequestOrigin + target
 				}
 			}

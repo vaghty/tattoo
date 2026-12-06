@@ -78,7 +78,17 @@ func TestOwnerPinConsentLifecycleWithRowPolicy(t *testing.T) {
 	s, db, owner, other, biz := pinFixture(t)
 	ctx := context.Background()
 	write := func(action string, version int64, point *Point) (postgres.Result, error) {
-		return s.Mutate(ctx, owner, biz, identity.NewID("key"), PinChange{Action: action, Expected: version, Point: point})
+		return s.Mutate(ctx, owner, biz, identity.NewID("key"), func() PinChange {
+			active := PinChange{Action: action, Expected: version, Point: point}
+			if action == "approve" {
+				current, err := s.Read(ctx, owner, biz)
+				if err != nil {
+					t.Fatal(err)
+				}
+				active.ExpectedPublication = current.PublicationEpoch
+			}
+			return active
+		}())
 	}
 	check := func(action string, expected int64, point *Point, revision int64, approved bool) {
 		t.Helper()
@@ -95,7 +105,7 @@ func TestOwnerPinConsentLifecycleWithRowPolicy(t *testing.T) {
 		}
 	}
 	p := &Point{Latitude: 0, Longitude: 0}
-	if out, err := s.Read(ctx, owner, biz); err != nil || out != (OwnerPin{}) {
+	if out, err := s.Read(ctx, owner, biz); err != nil || out != (OwnerPin{PublicationEpoch: 1}) {
 		t.Fatalf("no draft: %+v %v", out, err)
 	}
 	check("save", 0, p, 1, false)

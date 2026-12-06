@@ -138,3 +138,27 @@ one winning concurrent edit, and idempotent replay. No production role or
 grants were changed or verified. The first run exposed that this table
 must use the existing workspace RLS scope; the fixture then checked replay
 as equivalent JSON (PostgreSQL JSONB does not preserve key order).
+
+## Bounded nearby database checkpoint
+
+Provisional 066 is additive; no previous migration edited or production
+database accessed. A workspace publication generation changes on unpublish
+and re-publish, including staff edits using the same table. A pin cannot
+reappear when a workspace is re-published until the owner confirms the current
+publication generation and pin revision. Revoke removes a pin from subsequent
+reads, not from already delivered responses. Any future API and client must
+avoid storing shared caches and discard stale in-flight view responses.
+
+A private internal read-only Store method sets the directory scope inside its
+transaction, queries only currently opted-in and published locations, and
+rechecks that visibility in the query independent of policy. The spherical
+box is conservative for its limited numeric pilot domain; it is not a map
+boundary. It admits at most 1,000 candidates, rejecting denser boxes instead
+of returning a truncated ranking. Exact sphere distance then excludes box
+corners, sorts deterministically, and returns at most 30. Tests in a synthetic
+non-BYPASSRLS role cover draft hiding, approve, unpublish, failed stale
+approval after re-publish, fresh approval, revoke, box-corner rejection and
+candidate overflow. Pure checks exercise 3,240 boundary bearings. This is
+not a production query-plan assurance: verify index use under the deployed
+role, dense-box latency and SQL cancellation before adding any HTTP route.
+No map, tiles, actual coordinates, geolocation requests, or polygons enabled.

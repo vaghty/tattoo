@@ -26,15 +26,17 @@ type PinStore struct {
 }
 
 type OwnerPin struct {
-	Point    *Point
-	Revision int64
-	Approved bool // Explicit consent to this revision; not proof of visibility.
+	Point            *Point
+	Revision         int64
+	PublicationEpoch int64 // Send this back when approving a draft.
+	Approved         bool  // Explicit consent to this revision; not proof of visibility.
 }
 
 type PinChange struct {
-	Action   string
-	Expected int64
-	Point    *Point
+	Action              string
+	Expected            int64
+	ExpectedPublication int64
+	Point               *Point
 }
 
 type PinMutation struct {
@@ -70,13 +72,16 @@ func (s PinStore) Read(ctx context.Context, owner int64, business string) (p Own
 			return err
 		}
 		var lat, lon *float64
-		var publicAt *int64
-		e := tx.QueryRow(ctx, `SELECT p.latitude,p.longitude,p.revision,p.public_at
-		                FROM business_location_pins p JOIN businesses b ON b.id=p.business_id
-		                WHERE p.business_id=$1 AND b.owner_id=$2`, business, owner).
-			Scan(&lat, &lon, &p.Revision, &publicAt)
+		var publicAt, approvedEpoch *int64
+		var published bool
+		var revision *int64
+		e := tx.QueryRow(ctx, `SELECT p.latitude,p.longitude,p.revision,p.public_at,
+		                               b.geo_publication_epoch,p.approved_publication_epoch,b.published
+		                FROM businesses b LEFT JOIN business_location_pins p ON p.business_id=b.id
+		                WHERE b.id=$1 AND b.owner_id=$2`, business, owner).
+			Scan(&lat, &lon, &revision, &publicAt, &p.PublicationEpoch, &approvedEpoch, &published)
 		if errors.Is(e, pgx.ErrNoRows) {
-			return nil // Owned workspace without a draft.
+			return ErrPinNotFound
 		}
 		if e != nil {
 			return e
@@ -84,7 +89,11 @@ func (s PinStore) Read(ctx context.Context, owner int64, business string) (p Own
 		if lat != nil && lon != nil {
 			p.Point = &Point{Latitude: *lat, Longitude: *lon}
 		}
-		p.Approved = publicAt != nil && *publicAt == p.Revision && p.Point != nil
+		if revision != nil {
+			p.Revision = *revision
+		}
+		p.Approved = published && approvedEpoch != nil && *approvedEpoch == p.PublicationEpoch &&
+			publicAt != nil && *publicAt == p.Revision && p.Point != nil
 		return nil
 	})
 	if err != nil {
@@ -100,7 +109,7 @@ func (s PinStore) Mutate(ctx context.Context, owner int64, business, key string,
 	if owner <= 0 || business == "" {
 		return postgres.Result{}, ErrPinNotFound
 	}
-	if change.Expected < 0 {
+	if change.Expected < 0 || (change.Action != "approve" && change.ExpectedPublication != 0) {
 		return postgres.Result{}, ErrPinInput
 	}
 	switch change.Action {
@@ -108,7 +117,11 @@ func (s PinStore) Mutate(ctx context.Context, owner int64, business, key string,
 		if change.Point == nil || !change.Point.Valid() {
 			return postgres.Result{}, ErrCoordinates
 		}
-	case "approve", "revoke", "remove":
+	case "approve":
+		if change.Point != nil || change.Expected == 0 || change.ExpectedPublication <= 0 {
+			return postgres.Result{}, ErrPinInput
+		}
+	case "revoke", "remove":
 		if change.Point != nil || change.Expected == 0 {
 			return postgres.Result{}, ErrPinInput
 		}
@@ -129,8 +142,9 @@ func (s PinStore) Mutate(ctx context.Context, owner int64, business, key string,
 			return postgres.Result{}, err
 		}
 		var published bool
-		if err := tx.QueryRow(ctx, `SELECT published FROM businesses
-		                    WHERE id=$1 AND owner_id=$2 FOR UPDATE`, business, owner).Scan(&published); err != nil {
+		var publication int64
+		if err := tx.QueryRow(ctx, `SELECT published,geo_publication_epoch FROM businesses
+		                    WHERE id=$1 AND owner_id=$2 FOR UPDATE`, business, owner).Scan(&published, &publication); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return postgres.Result{}, ErrPinNotFound
 			}
@@ -145,24 +159,25 @@ func (s PinStore) Mutate(ctx context.Context, owner int64, business, key string,
 				    VALUES($1,1,$2,$3) ON CONFLICT (business_id) DO NOTHING RETURNING revision`,
 					business, change.Point.Latitude, change.Point.Longitude).Scan(&out.Revision)
 			} else {
-				err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,latitude=$3,longitude=$4,public_at=NULL
+				err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,latitude=$3,longitude=$4,public_at=NULL,approved_publication_epoch=NULL
 				    WHERE business_id=$1 AND revision=$2 RETURNING revision`,
 					business, change.Expected, change.Point.Latitude, change.Point.Longitude).Scan(&out.Revision)
 			}
 		case "approve":
-			if !published {
+			if !published || change.ExpectedPublication != publication {
 				return postgres.Result{}, ErrPinConflict
 			}
-			err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,public_at=revision+1
-			    WHERE business_id=$1 AND revision=$2 AND latitude IS NOT NULL AND public_at IS NULL RETURNING revision`,
-				business, change.Expected).Scan(&out.Revision)
+			err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,public_at=revision+1,approved_publication_epoch=$3
+			    WHERE business_id=$1 AND revision=$2 AND latitude IS NOT NULL
+			      AND approved_publication_epoch IS DISTINCT FROM $3 RETURNING revision`,
+				business, change.Expected, publication).Scan(&out.Revision)
 			out.Approved = true
 		case "revoke":
-			err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,public_at=NULL
+			err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,public_at=NULL,approved_publication_epoch=NULL
 			    WHERE business_id=$1 AND revision=$2 RETURNING revision`,
 				business, change.Expected).Scan(&out.Revision)
 		case "remove":
-			err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,latitude=NULL,longitude=NULL,public_at=NULL
+			err = tx.QueryRow(ctx, `UPDATE business_location_pins SET revision=revision+1,latitude=NULL,longitude=NULL,public_at=NULL,approved_publication_epoch=NULL
 			    WHERE business_id=$1 AND revision=$2 RETURNING revision`,
 				business, change.Expected).Scan(&out.Revision)
 		}

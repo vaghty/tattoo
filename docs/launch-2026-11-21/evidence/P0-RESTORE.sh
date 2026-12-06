@@ -5,7 +5,8 @@ pg_ctl -D /tmp/pg -o "-k /tmp" -l /tmp/pg.log -w start
 createdb source_fixture
 createdb restored_fixture
 for migration in /migrations/[0-9]*.sql; do
- psql -Xq -v ON_ERROR_STOP=1 -d source_fixture -f "$migration" >/dev/null
+ # Match the application runner: apply every migration atomically.
+ psql -Xq --single-transaction -v ON_ERROR_STOP=1 -d source_fixture -f "$migration" >/dev/null
 done
 psql -Xq -v ON_ERROR_STOP=1 -d source_fixture <<'SQL'
 INSERT INTO providers(public_id,phone_key,phone_cipher) VALUES('synthetic','x','y');

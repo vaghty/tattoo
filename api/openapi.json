@@ -2245,7 +2245,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Workspace"
+                    "$ref": "#/components/schemas/DiscoveryEntry"
                   }
                 }
               }
@@ -11951,6 +11951,22 @@
           "document",
           "username"
         ],
+        "additionalProperties": false
+      },
+      "DiscoveryEntry": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "integer" },
+          "published": { "type": "boolean" },
+          "document": { "$ref": "#/components/schemas/ShopDocument" },
+          "username": { "type": "string" },
+          "avatar_media_id": {
+            "type": "string",
+            "description": "Optional same-business public avatar ID for a published directory entry. Retrieve the file only through the public media endpoint."
+          }
+        },
+        "required": ["id", "version", "published", "document", "username"],
         "additionalProperties": false
       },
       "ShopSave": {

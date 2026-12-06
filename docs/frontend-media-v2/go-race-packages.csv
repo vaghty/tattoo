@@ -1,0 +1,4 @@
+package,test_pass,subtest_pass,test_skip,subtest_skip,test_fail,subtest_fail,package_pass,package_skip,package_fail,statement_coverage_pct
+vaghty.com/barbers/internal/media,5,3,0,0,0,0,1,0,0,
+vaghty.com/barbers/internal/shop,62,14,0,0,0,0,1,0,0,
+TOTAL,67,17,0,0,0,0,2,0,0,

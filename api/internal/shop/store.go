@@ -420,10 +420,10 @@ func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
 	return publicWorkspaceRow(s.DB.QueryRow(ctx, `SELECT id,version,document,username FROM businesses WHERE id=$1 AND published`, id))
 }
 
-func publicWorkspaceRow(row pgx.Row) (Workspace, error) {
+func publicWorkspaceRow(row pgx.Row, extra ...any) (Workspace, error) {
 	w := empty()
 	var doc []byte
-	e := row.Scan(&w.ID, &w.Version, &doc, &w.Username)
+	e := row.Scan(append([]any{&w.ID, &w.Version, &doc, &w.Username}, extra...)...)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return w, ErrMissing
 	}
@@ -442,20 +442,4 @@ func publicWorkspaceRow(row pgx.Row) (Workspace, error) {
 	}
 	w.Document.Services = active
 	return w, nil
-}
-func (s Store) Discover(ctx context.Context, neighborhood, cursor string) ([]Workspace, error) {
-	items := []Workspace{}
-	rows, e := s.DB.Query(ctx, `SELECT id,version,document,username FROM businesses WHERE published AND id>$1 AND ($2='' OR document->>'neighborhood'=$2) ORDER BY id LIMIT 20`, cursor, neighborhood)
-	if e != nil {
-		return nil, e
-	}
-	defer rows.Close()
-	for rows.Next() {
-		w, err := publicWorkspaceRow(rows)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, w)
-	}
-	return items, rows.Err()
 }

@@ -26,6 +26,7 @@ export type ProviderSubdomainAvailability = { "name": string; "valid": boolean; 
 export type ProviderSubdomainClaim = { "subdomain": string; "enabled": boolean };
 export type ProviderSubdomainToggle = { "enabled": boolean };
 export type Workspace = { "public_subdomain"?: string; "public_url"?: string; "id": string; "version": number; "published": boolean; "document": ShopDocument; "username": string };
+export type DiscoveryEntry = { "id": string; "version": number; "published": boolean; "document": ShopDocument; "username": string; "avatar_media_id"?: string };
 export type ShopSave = { "document": ShopDocument; "published": boolean };
 export type ShopClient = { "id": string; "name": string; "phone": string; "version": number; "archived": boolean };
 export type ShopClients = { "items": Array<ShopClient>; "next_cursor": string };

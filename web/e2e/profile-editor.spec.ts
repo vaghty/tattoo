@@ -4,7 +4,7 @@ import { extname, resolve } from 'node:path';
 import type { MediaFeed, MediaItem } from '../lib/api/contract';
 
 // A local PNG only; these fixtures never call the media server or a vendor.
-const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY9sAAAAASUVORK5CYII=', 'base64');
+const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOY66QIAAKAAQFUR7M4AAAAAElFTkSuQmCC', 'base64');
 const existing: MediaItem = { id: 'content_existing', media_id: 'media_existing', kind: 'post', caption: 'نمونه‌کار موجود', archived: false, version: 7, created_at: '2026-10-17T06:00:00Z', expires_at: null };
 type Command = { path: string; method: string; key: string | undefined; version: string | undefined; body: unknown };
 

@@ -567,7 +567,7 @@ func (s *Store) RequestSettlement(ctx context.Context, provider int64, key, id s
 		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", provider)); e != nil {
 			return nil, e
 		}
-		tag, e := tx.Exec(ctx, `UPDATE appointments a SET settlement_requested=true,version=version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.customer_id IS NOT NULL AND a.payment_mode<>'mock' AND a.status IN ('confirmed','in_progress','completed') AND a.online_rial+a.offline_rial<a.price_rial`, provider, id)
+		tag, e := tx.Exec(ctx, `UPDATE appointments a SET settlement_requested=true,version=a.version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.customer_id IS NOT NULL AND a.payment_mode<>'mock' AND a.status IN ('confirmed','in_progress','completed') AND a.online_rial+a.offline_rial<a.price_rial`, provider, id)
 		if e != nil {
 			return nil, e
 		}

@@ -41,6 +41,29 @@ checkpoint; the original task and acceptance ledger are unchanged.
   46 top-level tests and 29 subtests passed, no skips. This compatibility
   path test does not show real traffic or change the current batch policy.
 
+- **D02:** Three separate 100-contender race runs each produced exactly one
+  booking plus 99 expected conflicts and persisted only one slot claimant.
+  An immediately adjacent half-open interval was separately bookable in
+  each run. Both stores had independent 8-connection pools, but ran in one
+  Go process, not separate HTTP replicas. Timing for one contention batch
+  ranged from 0.72 to 0.94 seconds, not a capacity/SLO measurement.
+- **D03:** A previously partially funded hold became free for two new
+  customers racing for that slot. Only one new hold won, and two fake
+  capture/expiry replay cycles returned and credited the original source
+  exactly once without overwriting the new reservation or sharing private
+  holds. Three focused race invocations and the full shop race suite
+  passed (66 test/subtest events, no skips). Real PSP, worker restart and
+  HTTP/Redis acceptance were not run for this combined scenario.
+
+- **E01:** Six deterministic scenarios exercised three original payment
+  sources, a wallet-funded booking, and a refund split into two children:
+  one return and one settlement. The test compares each source's available,
+  booked, reserved and refunded portions, plus exact balanced ledger
+  postings and typed idempotent replays. Both refund children use their
+  original reference and settle/revert once. Six top-level and six subtest
+  events passed including five existing controls, no skips. All finances
+  were synthetic; this does not certify external bank reconciliation.
+
 ## Financial evidence readiness
 
 E04 adds an explicit operator JSON diagnostic only. Collections and outgoing
@@ -56,6 +79,13 @@ skips. This did not deliver an authoritative two-way feed, change alerts
 or schedule, or move any funds. Full E04 remains open until the approved
 provider contract and complete statement evidence exist.
 
+See the [D01 transition evidence](d01-transition-matrix.md): 46 grouped
+rows, 20 directly fixture-backed, 19 partial, 5 source-only and 2
+candidate-discriminating. The next open benign proof is completed booking
+→ provider settlement request → owner customer wallet-only funding with
+one provider credit, unchanged capacity and successful idempotent replay.
+No all-actors-and-states or concurrent cancel/accept/expiry proof yet.
+
 ## Integrated race verification
 
 [Candidate d9f0b75](https://github.com/vaghty/barbers/commit/d9f0b75a25d3eeb51530af04574e888516054fd8)
@@ -70,6 +100,14 @@ The earlier code cut `4205baf` passed 1,306 test/subtest events at 55.3%
 coverage and skipped the object test with no S3 fixture. The named
 `TestMinIOMediaMigrationAndVideo` ran on Moto in the expanded run; this is
 **not** a real MinIO, storage topology, browser, or production verdict.
+
+The successor [5c042ce](https://github.com/vaghty/barbers/commit/5c042ce82146dd39de2488874cea6f622a794e88)
+includes the single-recipient cancellation fix and D02/D03/E01 fixtures.
+Its checkout reproduced tree `746ffe0cc27418dd9395065841e040a05c5b0722`.
+A fresh run with the same Go/PostgreSQL/Moto setup passed **381 top-level
+tests, 952 subtests and 21 packages, zero failures or skips** and Go vet
+passed. [Package counts](go-race-5c042ce.csv); **55.8% statement coverage**,
+still below target. No GitHub Actions were used.
 
 Examples of existing defensive checks executed in the expanded suite:
 `TestSecurityBoundaryPrivateRouteInventory`, provider ownership and private

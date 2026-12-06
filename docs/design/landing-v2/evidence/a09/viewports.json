@@ -1,0 +1,907 @@
+{
+  "profile": {
+    "synthetic": true,
+    "physical": false,
+    "saveData": true,
+    "nativeScreenReader": false,
+    "scope": "public serialized static export"
+  },
+  "rows": [
+    {
+      "width": 320,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 320,
+        "clientWidth": 320,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 1014.933349609375,
+          "bottom": 1075.933349609375,
+          "width": 288
+        },
+        "poster": {
+          "top": 537.7999877929688,
+          "height": 514.13330078125,
+          "bottom": 1051.9332885742188,
+          "width": 288
+        },
+        "photos": {
+          "top": 740.5999755859375,
+          "height": 93.33332824707031,
+          "bottom": 833.9333038330078,
+          "width": 286
+        },
+        "cta": {
+          "top": 353.20001220703125,
+          "height": 53,
+          "bottom": 406.20001220703125,
+          "width": 288
+        },
+        "proof": {
+          "top": 1789.0333251953125,
+          "height": 740,
+          "bottom": 2529.0333251953125,
+          "width": 288
+        },
+        "walkthrough": {
+          "top": 1789.0333251953125,
+          "height": 446.3999938964844,
+          "bottom": 2235.433319091797,
+          "width": 288
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 858,
+        "interactiveHeight": 858
+      },
+      "errors": []
+    },
+    {
+      "width": 360,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 360,
+        "clientWidth": 360,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 933.7333374023438,
+          "bottom": 994.7333374023438,
+          "width": 328
+        },
+        "poster": {
+          "top": 464.16668701171875,
+          "height": 506.566650390625,
+          "bottom": 970.7333374023438,
+          "width": 328
+        },
+        "photos": {
+          "top": 666.9666748046875,
+          "height": 106.66667175292969,
+          "bottom": 773.6333465576172,
+          "width": 326
+        },
+        "cta": {
+          "top": 310.3666687011719,
+          "height": 53,
+          "bottom": 363.3666687011719,
+          "width": 328
+        },
+        "proof": {
+          "top": 1707.8333740234375,
+          "height": 740,
+          "bottom": 2447.8333740234375,
+          "width": 328
+        },
+        "walkthrough": {
+          "top": 1707.8333740234375,
+          "height": 446.4000244140625,
+          "bottom": 2154.2333984375,
+          "width": 328
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 858,
+        "interactiveHeight": 858
+      },
+      "errors": []
+    },
+    {
+      "width": 390,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 390,
+        "clientWidth": 390,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 943.7333374023438,
+          "bottom": 1004.7333374023438,
+          "width": 358
+        },
+        "poster": {
+          "top": 464.16668701171875,
+          "height": 516.566650390625,
+          "bottom": 980.7333374023438,
+          "width": 358
+        },
+        "photos": {
+          "top": 666.9666748046875,
+          "height": 116.66667175292969,
+          "bottom": 783.6333465576172,
+          "width": 356
+        },
+        "cta": {
+          "top": 310.3666687011719,
+          "height": 53,
+          "bottom": 363.3666687011719,
+          "width": 358
+        },
+        "proof": {
+          "top": 1717.8333740234375,
+          "height": 740,
+          "bottom": 2457.8333740234375,
+          "width": 358
+        },
+        "walkthrough": {
+          "top": 1717.8333740234375,
+          "height": 446.4000244140625,
+          "bottom": 2164.2333984375,
+          "width": 358
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 858,
+        "interactiveHeight": 858
+      },
+      "errors": []
+    },
+    {
+      "width": 430,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 430,
+        "clientWidth": 430,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 958.9666748046875,
+          "bottom": 1019.9666748046875,
+          "width": 398
+        },
+        "poster": {
+          "top": 464.16668701171875,
+          "height": 531.7999877929688,
+          "bottom": 995.9666748046875,
+          "width": 398
+        },
+        "photos": {
+          "top": 668.86669921875,
+          "height": 130,
+          "bottom": 798.86669921875,
+          "width": 396
+        },
+        "cta": {
+          "top": 310.3666687011719,
+          "height": 53,
+          "bottom": 363.3666687011719,
+          "width": 398
+        },
+        "proof": {
+          "top": 1681.566650390625,
+          "height": 740,
+          "bottom": 2421.566650390625,
+          "width": 398
+        },
+        "walkthrough": {
+          "top": 1681.566650390625,
+          "height": 448.79998779296875,
+          "bottom": 2130.3666381835938,
+          "width": 398
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 851,
+        "interactiveHeight": 851
+      },
+      "errors": []
+    },
+    {
+      "width": 768,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 768,
+        "clientWidth": 768,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 656.683349609375,
+          "bottom": 717.683349609375,
+          "width": 720
+        },
+        "poster": {
+          "top": 121.51666259765625,
+          "height": 551.6500244140625,
+          "bottom": 673.1666870117188,
+          "width": 306.3500061035156
+        },
+        "photos": {
+          "top": 351.7166748046875,
+          "height": 99.45001220703125,
+          "bottom": 451.16668701171875,
+          "width": 304.3500061035156
+        },
+        "cta": {
+          "top": 492.0333251953125,
+          "height": 53,
+          "bottom": 545.0333251953125,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 1004.4833374023438,
+          "height": 740,
+          "bottom": 1744.4833374023438,
+          "width": 340
+        },
+        "walkthrough": {
+          "top": 1004.4833374023438,
+          "height": 462.3999938964844,
+          "bottom": 1466.8833312988281,
+          "width": 340
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 851,
+        "interactiveHeight": 851
+      },
+      "errors": []
+    },
+    {
+      "width": 1024,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 1024,
+        "clientWidth": 1024,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 677.0999755859375,
+          "bottom": 738.0999755859375,
+          "width": 976
+        },
+        "poster": {
+          "top": 125.35000610351562,
+          "height": 564.4000244140625,
+          "bottom": 689.7500305175781,
+          "width": 407.29998779296875
+        },
+        "photos": {
+          "top": 355.54998779296875,
+          "height": 133.09999084472656,
+          "bottom": 488.6499786376953,
+          "width": 405.29998779296875
+        },
+        "cta": {
+          "top": 517.2833251953125,
+          "height": 53,
+          "bottom": 570.2833251953125,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 974.2999877929688,
+          "height": 740,
+          "bottom": 1714.2999877929688,
+          "width": 455
+        },
+        "walkthrough": {
+          "top": 974.2999877929688,
+          "height": 462.3999938964844,
+          "bottom": 1436.6999816894531,
+          "width": 455
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 877,
+        "interactiveHeight": 877
+      },
+      "errors": []
+    },
+    {
+      "width": 1280,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 1280,
+        "clientWidth": 1280,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 81,
+          "height": 682.2333374023438,
+          "bottom": 763.2333374023438,
+          "width": 1160
+        },
+        "poster": {
+          "top": 149.1999969482422,
+          "height": 561.8333740234375,
+          "bottom": 711.0333709716797,
+          "width": 399.6000061035156
+        },
+        "photos": {
+          "top": 379.3999938964844,
+          "height": 130.53334045410156,
+          "bottom": 509.93333435058594,
+          "width": 397.6000061035156
+        },
+        "cta": {
+          "top": 555,
+          "height": 53,
+          "bottom": 608,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 999.433349609375,
+          "height": 740,
+          "bottom": 1739.433349609375,
+          "width": 455
+        },
+        "walkthrough": {
+          "top": 999.433349609375,
+          "height": 462.3999938964844,
+          "bottom": 1461.8333435058594,
+          "width": 455
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 877,
+        "interactiveHeight": 877
+      },
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "scheme": "light",
+      "summary": {
+        "layoutWidth": 1440,
+        "clientWidth": 1440,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "light",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 81,
+          "height": 683.2999877929688,
+          "bottom": 764.2999877929688,
+          "width": 1160
+        },
+        "poster": {
+          "top": 150,
+          "height": 561.2999877929688,
+          "bottom": 711.2999877929688,
+          "width": 398
+        },
+        "photos": {
+          "top": 380.20001220703125,
+          "height": 130,
+          "bottom": 510.20001220703125,
+          "width": 396
+        },
+        "cta": {
+          "top": 600.7000122070312,
+          "height": 53,
+          "bottom": 653.7000122070312,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 1000.5,
+          "height": 740,
+          "bottom": 1740.5,
+          "width": 455
+        },
+        "walkthrough": {
+          "top": 1000.5,
+          "height": 462.3999938964844,
+          "bottom": 1462.8999938964844,
+          "width": 455
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 877,
+        "interactiveHeight": 877
+      },
+      "errors": []
+    },
+    {
+      "width": 320,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 320,
+        "clientWidth": 320,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 1014.933349609375,
+          "bottom": 1075.933349609375,
+          "width": 288
+        },
+        "poster": {
+          "top": 537.7999877929688,
+          "height": 514.13330078125,
+          "bottom": 1051.9332885742188,
+          "width": 288
+        },
+        "photos": {
+          "top": 740.5999755859375,
+          "height": 93.33332824707031,
+          "bottom": 833.9333038330078,
+          "width": 286
+        },
+        "cta": {
+          "top": 353.20001220703125,
+          "height": 53,
+          "bottom": 406.20001220703125,
+          "width": 288
+        },
+        "proof": {
+          "top": 1789.0333251953125,
+          "height": 740,
+          "bottom": 2529.0333251953125,
+          "width": 288
+        },
+        "walkthrough": {
+          "top": 1789.0333251953125,
+          "height": 446.3999938964844,
+          "bottom": 2235.433319091797,
+          "width": 288
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 858,
+        "interactiveHeight": 858
+      },
+      "errors": []
+    },
+    {
+      "width": 360,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 360,
+        "clientWidth": 360,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 933.7333374023438,
+          "bottom": 994.7333374023438,
+          "width": 328
+        },
+        "poster": {
+          "top": 464.16668701171875,
+          "height": 506.566650390625,
+          "bottom": 970.7333374023438,
+          "width": 328
+        },
+        "photos": {
+          "top": 666.9666748046875,
+          "height": 106.66667175292969,
+          "bottom": 773.6333465576172,
+          "width": 326
+        },
+        "cta": {
+          "top": 310.3666687011719,
+          "height": 53,
+          "bottom": 363.3666687011719,
+          "width": 328
+        },
+        "proof": {
+          "top": 1707.8333740234375,
+          "height": 740,
+          "bottom": 2447.8333740234375,
+          "width": 328
+        },
+        "walkthrough": {
+          "top": 1707.8333740234375,
+          "height": 446.4000244140625,
+          "bottom": 2154.2333984375,
+          "width": 328
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 858,
+        "interactiveHeight": 858
+      },
+      "errors": []
+    },
+    {
+      "width": 390,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 390,
+        "clientWidth": 390,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 943.7333374023438,
+          "bottom": 1004.7333374023438,
+          "width": 358
+        },
+        "poster": {
+          "top": 464.16668701171875,
+          "height": 516.566650390625,
+          "bottom": 980.7333374023438,
+          "width": 358
+        },
+        "photos": {
+          "top": 666.9666748046875,
+          "height": 116.66667175292969,
+          "bottom": 783.6333465576172,
+          "width": 356
+        },
+        "cta": {
+          "top": 310.3666687011719,
+          "height": 53,
+          "bottom": 363.3666687011719,
+          "width": 358
+        },
+        "proof": {
+          "top": 1717.8333740234375,
+          "height": 740,
+          "bottom": 2457.8333740234375,
+          "width": 358
+        },
+        "walkthrough": {
+          "top": 1717.8333740234375,
+          "height": 446.4000244140625,
+          "bottom": 2164.2333984375,
+          "width": 358
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 858,
+        "interactiveHeight": 858
+      },
+      "errors": []
+    },
+    {
+      "width": 430,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 430,
+        "clientWidth": 430,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 958.9666748046875,
+          "bottom": 1019.9666748046875,
+          "width": 398
+        },
+        "poster": {
+          "top": 464.16668701171875,
+          "height": 531.7999877929688,
+          "bottom": 995.9666748046875,
+          "width": 398
+        },
+        "photos": {
+          "top": 668.86669921875,
+          "height": 130,
+          "bottom": 798.86669921875,
+          "width": 396
+        },
+        "cta": {
+          "top": 310.3666687011719,
+          "height": 53,
+          "bottom": 363.3666687011719,
+          "width": 398
+        },
+        "proof": {
+          "top": 1681.566650390625,
+          "height": 740,
+          "bottom": 2421.566650390625,
+          "width": 398
+        },
+        "walkthrough": {
+          "top": 1681.566650390625,
+          "height": 448.79998779296875,
+          "bottom": 2130.3666381835938,
+          "width": 398
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 851,
+        "interactiveHeight": 851
+      },
+      "errors": []
+    },
+    {
+      "width": 768,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 768,
+        "clientWidth": 768,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 656.683349609375,
+          "bottom": 717.683349609375,
+          "width": 720
+        },
+        "poster": {
+          "top": 121.51666259765625,
+          "height": 551.6500244140625,
+          "bottom": 673.1666870117188,
+          "width": 306.3500061035156
+        },
+        "photos": {
+          "top": 351.7166748046875,
+          "height": 99.45001220703125,
+          "bottom": 451.16668701171875,
+          "width": 304.3500061035156
+        },
+        "cta": {
+          "top": 492.0333251953125,
+          "height": 53,
+          "bottom": 545.0333251953125,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 1004.4833374023438,
+          "height": 740,
+          "bottom": 1744.4833374023438,
+          "width": 340
+        },
+        "walkthrough": {
+          "top": 1004.4833374023438,
+          "height": 462.3999938964844,
+          "bottom": 1466.8833312988281,
+          "width": 340
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 851,
+        "interactiveHeight": 851
+      },
+      "errors": []
+    },
+    {
+      "width": 1024,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 1024,
+        "clientWidth": 1024,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 61,
+          "height": 677.0999755859375,
+          "bottom": 738.0999755859375,
+          "width": 976
+        },
+        "poster": {
+          "top": 125.35000610351562,
+          "height": 564.4000244140625,
+          "bottom": 689.7500305175781,
+          "width": 407.29998779296875
+        },
+        "photos": {
+          "top": 355.54998779296875,
+          "height": 133.09999084472656,
+          "bottom": 488.6499786376953,
+          "width": 405.29998779296875
+        },
+        "cta": {
+          "top": 517.2833251953125,
+          "height": 53,
+          "bottom": 570.2833251953125,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 974.2999877929688,
+          "height": 740,
+          "bottom": 1714.2999877929688,
+          "width": 455
+        },
+        "walkthrough": {
+          "top": 974.2999877929688,
+          "height": 462.3999938964844,
+          "bottom": 1436.6999816894531,
+          "width": 455
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 877,
+        "interactiveHeight": 877
+      },
+      "errors": []
+    },
+    {
+      "width": 1280,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 1280,
+        "clientWidth": 1280,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 81,
+          "height": 682.2333374023438,
+          "bottom": 763.2333374023438,
+          "width": 1160
+        },
+        "poster": {
+          "top": 149.1999969482422,
+          "height": 561.8333740234375,
+          "bottom": 711.0333709716797,
+          "width": 399.6000061035156
+        },
+        "photos": {
+          "top": 379.3999938964844,
+          "height": 130.53334045410156,
+          "bottom": 509.93333435058594,
+          "width": 397.6000061035156
+        },
+        "cta": {
+          "top": 555,
+          "height": 53,
+          "bottom": 608,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 999.433349609375,
+          "height": 740,
+          "bottom": 1739.433349609375,
+          "width": 455
+        },
+        "walkthrough": {
+          "top": 999.433349609375,
+          "height": 462.3999938964844,
+          "bottom": 1461.8333435058594,
+          "width": 455
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 877,
+        "interactiveHeight": 877
+      },
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "scheme": "dark",
+      "summary": {
+        "layoutWidth": 1440,
+        "clientWidth": 1440,
+        "lang": "fa",
+        "dir": "rtl",
+        "theme": "dark",
+        "headings": 1,
+        "main": 1,
+        "demoAnchors": 1,
+        "hero": {
+          "top": 81,
+          "height": 683.2999877929688,
+          "bottom": 764.2999877929688,
+          "width": 1160
+        },
+        "poster": {
+          "top": 150,
+          "height": 561.2999877929688,
+          "bottom": 711.2999877929688,
+          "width": 398
+        },
+        "photos": {
+          "top": 380.20001220703125,
+          "height": 130,
+          "bottom": 510.20001220703125,
+          "width": 396
+        },
+        "cta": {
+          "top": 600.7000122070312,
+          "height": 53,
+          "bottom": 653.7000122070312,
+          "width": 198.9166717529297
+        },
+        "proof": {
+          "top": 1000.5,
+          "height": 740,
+          "bottom": 1740.5,
+          "width": 455
+        },
+        "walkthrough": {
+          "top": 1000.5,
+          "height": 462.3999938964844,
+          "bottom": 1462.8999938964844,
+          "width": 455
+        }
+      },
+      "demoTarget": {
+        "focused": "demo",
+        "readyHeight": 877,
+        "interactiveHeight": 877
+      },
+      "errors": []
+    }
+  ]
+}

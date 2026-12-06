@@ -94,3 +94,11 @@ downloads/imports). A fictional catalog with 7 rows reports one city as
 one polygon, one label-only and one missing, and another no-denominator
 city as unknown coverage. Mechanically accepted metadata is not evidence
 of licensing permission, geometry topology, or completeness.
+
+Nearby policy reference added after the initial checkpoint: four top-level
+Go race tests and five named subtests pass. Synthetic candidates prove
+published + explicitly approved current revision, revoked/moved/null pin
+exclusion, deterministic equal-distance order, exact inclusion at the
+radius boundary, and capped inputs/results. This in-memory reference is
+not the indexed production SQL query; no callers, coordinates, GPS or
+browser map were enabled.

@@ -7,7 +7,10 @@ async function fixture(page: Page) {
   await page.clock.install();
   const sockets: string[] = [];
   page.on('websocket', socket => { const url = new URL(socket.url()); if (url.pathname.startsWith('/v1/')) sockets.push(url.pathname); });
-  const state = { payment: 'ready', errors: 0, delay: false, reads: 0, delayProfile: false, profileReads: 0 };
+  const state = { payment: 'ready', errors: 0, delay: false, reads: 0, delayProfile: false, profileReads: 0, profileCompletions: 0 };
+  page.on('requestfinished', request => {
+    if (request.method() === 'GET' && new URL(request.url()).pathname === '/v1/customer/profile') state.profileCompletions++;
+  });
   let release = () => {};
   const held = new Promise<void>(done => { release = done; });
   let releaseProfile = () => {};
@@ -93,9 +96,24 @@ test('payment read errors back off to a bounded delay then stop at a terminal re
   await page.clock.runFor(29999);
   expect(f.state.reads).toBe(3);
   await page.clock.runFor(1);
-  await expect(page.locator('.money-payment .money-amount')).toBeVisible();
+  const panel = page.locator('.money-payment');
+  const paid = panel.getByText('پرداخت تأیید شد', { exact: true });
+  await expect(paid).toBeVisible();
+  await expect(panel.locator('.money-amount')).toBeVisible();
   expect(f.state.reads).toBe(4);
-  await page.clock.runFor(120000);
+  const startedProfiles = f.state.profileReads;
+  const pendingProfiles = () => f.state.profileReads - f.state.profileCompletions;
+  await expect.poll(pendingProfiles).toBe(0);
+  // Let intercepted network responses settle between clock advances. A
+  // single leap can expire an unrelated session refresh before real I/O runs.
+  for (let elapsed = 0; elapsed < 120000; elapsed += 5000) {
+    await page.clock.runFor(5000);
+    await expect.poll(pendingProfiles).toBe(0);
+    await expect(paid).toBeVisible();
+    expect(f.state.reads).toBe(4);
+  }
+  await expect.poll(() => f.state.profileCompletions).toBe(startedProfiles + 2);
+  expect(f.state.profileReads).toBe(startedProfiles + 2);
   expect(f.state.reads).toBe(4);
 });
 

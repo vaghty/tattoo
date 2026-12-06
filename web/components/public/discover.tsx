@@ -13,7 +13,7 @@ import { createRefreshGate } from '@/lib/api/visible-refresh';
 import { siteOnline, reachabilityEvent } from '@/lib/browser-request';
 import { CachedDirectoryCard } from './cached-directory';
 import type { Workspace } from '@/lib/api/contract';
-import { money } from '@/lib/format';
+import { money } from '@/lib/money-format';
 import './discover.css';
 
 const PAGE_SIZE = 20;

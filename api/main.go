@@ -333,32 +333,35 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 		}
 		name := path.Clean("/" + r.URL.Path)
 		site := publicsite.From(r.Context())
-		if site.ApexOrigin != "" && name == "/booking" && r.URL.Query().Get("id") == "" {
-			var origin, username string
-			switch {
-			case site.Tenant && !site.ActiveTenantHost():
-				// A lapse does not strand bookmarked links or existing receipts.
-				// New intake continues on the free public path, if still published.
-				if !site.Published {
+		if site.ApexOrigin != "" && name == "/booking" {
+			query := r.URL.Query()
+			if isPublicBookingIntake(query) {
+				var origin, username string
+				switch {
+				case site.Tenant && !site.ActiveTenantHost():
+					// New intake continues on the free public path, if still published.
+					// Existing appointment and request receipts keep their original shell.
+					if !site.Published {
+						w.Header().Set("Cache-Control", "no-store")
+						http.NotFound(w, r)
+						return
+					}
+					origin, username = site.ApexOrigin, site.Username
+					if site.TenantOrigin != "" {
+						origin = site.TenantOrigin
+					}
+				case !site.Tenant && query.Get("business") != "":
+					id, canonical, published, err := auth[0].Shop.ResolveSite(r.Context(), query.Get("business"))
+					if err == nil && published {
+						label, _ := auth[0].Shop.SubdomainLabel(r.Context(), id)
+						origin, username = auth[0].Sites.TenantOrigin(label), canonical
+					}
+				}
+				if origin != "" {
 					w.Header().Set("Cache-Control", "no-store")
-					http.NotFound(w, r)
+					http.Redirect(w, r, origin+"/booking/?"+publicBookingQuery(username, query), http.StatusTemporaryRedirect)
 					return
 				}
-				origin, username = site.ApexOrigin, site.Username
-				if site.TenantOrigin != "" {
-					origin = site.TenantOrigin
-				}
-			case !site.Tenant && r.URL.Query().Get("business") != "":
-				id, canonical, published, err := auth[0].Shop.ResolveSite(r.Context(), r.URL.Query().Get("business"))
-				if err == nil && published {
-					label, _ := auth[0].Shop.SubdomainLabel(r.Context(), id)
-					origin, username = auth[0].Sites.TenantOrigin(label), canonical
-				}
-			}
-			if origin != "" {
-				w.Header().Set("Cache-Control", "no-store")
-				http.Redirect(w, r, origin+"/booking/?"+publicBookingQuery(username, r.URL.Query()), http.StatusTemporaryRedirect)
-				return
 			}
 		}
 		for _, part := range strings.Split(name, "/") {
@@ -461,6 +464,17 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 	return httpapi.Middleware(httpapi.Budget(handler, requests, streams))
 }
 
+// Only route unambiguous public intake across origins. Receipt selectors
+// (even invalid ones) stay in the original shell for client validation; the
+// existing tenant and customer/owner API checks still authorize each read.
+func isPublicBookingIntake(query url.Values) bool {
+	if query.Has("id") || query.Has("request") || len(query["business"]) > 1 {
+		return false
+	}
+	realm := query["realm"]
+	return len(realm) == 0 || (len(realm) == 1 && realm[0] == "customer")
+}
+
 // Only preserve booking parameters the destination understands; no caller
 // may influence the selected host, identity, or return destination.
 func publicBookingQuery(username string, source url.Values) string {
@@ -469,6 +483,10 @@ func publicBookingQuery(username string, source url.Values) string {
 		if values := source[key]; len(values) == 1 && len(values[0]) <= 512 {
 			query.Set(key, values[0])
 		}
+	}
+	// Custom intake is a mode, not a free-form string or a receipt selector.
+	if values := source["custom"]; len(values) == 1 && values[0] == "1" {
+		query.Set("custom", "1")
 	}
 	return query.Encode()
 }

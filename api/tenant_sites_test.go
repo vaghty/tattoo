@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,6 +136,30 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 		}
 	}
 	auth := &httpapi.Auth{Service: ident, Shop: &shop.Store{DB: db, Identity: ident}, Money: &money.Store{DB: db, Origin: config.Origin, PaymentsEnabled: true, RefundsEnabled: true}, Origin: config.Origin, Secure: true, Sites: config}
+	profile, err := ident.Profile(ctx, customer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = ident.Update(ctx, customer, "Synthetic customer", profile.Version); err != nil {
+		t.Fatal(err)
+	}
+	// These are ordinary pending requests owned by the same synthetic customer
+	// at two distinct businesses, with no external delivery or payment.
+	newRequest := func(handle string) string {
+		t.Helper()
+		result, err := auth.Shop.CreateCustomBookingRequest(ctx, customer.Principal, identity.NewID("key"), shop.CustomBookingRequestInput{
+			Username: handle, Note: "Isolated fixture: custom service request",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out shop.BookingRequestCommand
+		if err := json.Unmarshal(result.Body, &out); err != nil || out.ID == "" {
+			t.Fatalf("seed booking request: %v", err)
+		}
+		return out.ID
+	}
+	requestA, requestB := newRequest(a.name), newRequest(b.name)
 	handler := routes(func(context.Context) error { return nil }, directory, auth)
 	request := func(method, host, path, origin, body string, session *identity.Session) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "https://"+host+path, strings.NewReader(body))
@@ -159,6 +184,53 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 		return w
 	}
 	host := a.name + ".vaghty.test"
+	const apex = "vaghty.test"
+	assertRequestRecovery := func(t *testing.T, host string) {
+		t.Helper()
+		// The HTML is always the generic tenant shell. Authentication and the
+		// business/customer ownership checks apply to the API read, not the shell.
+		path := "/booking/?request=" + requestA
+		w := request("GET", host, path, "", "", nil)
+		if w.Code != http.StatusOK || w.Header().Get("Location") != "" || w.Header().Get("Cache-Control") != "no-store" ||
+			!strings.Contains(w.Body.String(), "exported-shell") || strings.Contains(w.Body.String(), requestA) {
+			t.Errorf("request receipt missed generic no-store shell: status=%d redirect=%t", w.Code, w.Header().Get("Location") != "")
+		}
+		w = request("HEAD", host, path, "", "", nil)
+		if w.Code != http.StatusOK || w.Header().Get("Location") != "" || w.Header().Get("Cache-Control") != "no-store" || w.Body.Len() != 0 {
+			t.Errorf("HEAD receipt did not return shell headers without a body: status=%d body=%d", w.Code, w.Body.Len())
+		}
+		for _, method := range []string{"GET", "HEAD"} {
+			w = request(method, host, "/booking?request="+requestA, "", "", nil)
+			to, err := url.Parse(w.Header().Get("Location"))
+			if w.Code != http.StatusMovedPermanently || err != nil || to.IsAbs() ||
+				(to.Path != "booking/" && to.Path != "/booking/") || to.RawQuery != "request="+requestA {
+				t.Errorf("%s bare booking path did not normalize locally with the receipt selector: status=%d", method, w.Code)
+			}
+		}
+		api := "/v1/customer/booking-requests/"
+		w = request("GET", host, api+requestA, "", "", &customer)
+		var out shop.BookingRequest
+		if err := json.Unmarshal(w.Body.Bytes(), &out); w.Code != http.StatusOK || err != nil || out.ID != requestA || out.Kind != "custom" {
+			t.Errorf("request receipt no longer available to owner: status=%d decode=%v", w.Code, err)
+		}
+		w = request("GET", host, api+requestA, "", "", nil)
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("request receipt API must require customer authentication: status=%d", w.Code)
+		}
+		w = request("GET", host, api+requestB, "", "", &customer)
+		if w.Code != http.StatusNotFound {
+			t.Errorf("request at another business must not be visible on this host: status=%d", w.Code)
+		}
+	}
+	assertBookingRedirect := func(t *testing.T, routeHost, path, targetHost, expectedQuery string) {
+		t.Helper()
+		w := request("GET", routeHost, path, "", "", nil)
+		to, err := url.Parse(w.Header().Get("Location"))
+		if w.Code != http.StatusTemporaryRedirect || err != nil || to.Scheme != "https" || to.Host != targetHost ||
+			to.Path != "/booking/" || to.RawQuery != expectedQuery || to.Fragment != "" || w.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("incorrect booking redirect from %q: status=%d location=%q parse=%v", routeHost, w.Code, w.Header().Get("Location"), err)
+		}
+	}
 	for _, tc := range []struct {
 		host, path string
 		code       int
@@ -186,6 +258,29 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	if w.Code != 307 || !strings.HasPrefix(w.Header().Get("Location"), "https://"+host+"/booking/?") || strings.Contains(w.Header().Get("Location"), "evil") {
 		t.Fatal("new journey redirect", w.Code, w.Header())
 	}
+	t.Run("canonical redirect preserves only the custom selector", func(t *testing.T) {
+		assertBookingRedirect(t, apex, "/booking/?business="+a.name+"&custom=1&return=%2Faccount%2F", host,
+			"business="+a.name+"&custom=1")
+		for _, query := range []string{"custom=0", "custom=", "custom=1&custom=1", "custom=1&custom=0"} {
+			assertBookingRedirect(t, apex, "/booking/?business="+a.name+"&"+query, host, "business="+a.name)
+		}
+	})
+	t.Run("receipt and ambiguous selectors are not rewritten as new intake", func(t *testing.T) {
+		for _, query := range []string{
+			"request=" + requestA, "request=list", "request=", "request=" + requestA + "&request=" + requestB,
+			"id=" + a.booking + "&request=" + requestA, "id=", "id=&id=" + a.booking,
+			"realm=provider", "realm=customer&realm=customer",
+		} {
+			r := request("GET", apex, "/booking/?business="+a.name+"&"+query, "", "", nil)
+			if r.Code != http.StatusOK || r.Header().Get("Location") != "" {
+				t.Errorf("selector misclassified as public intake: status=%d redirect=%t", r.Code, r.Header().Get("Location") != "")
+			}
+		}
+		r := request("GET", apex, "/booking/?business="+a.name+"&business="+b.name, "", "", nil)
+		if r.Code != http.StatusOK || r.Header().Get("Location") != "" {
+			t.Errorf("multiple business selectors must not be canonicalized: status=%d", r.Code)
+		}
+	})
 	w = request("GET", "vaghty.test", "/booking/?business="+b.name+"&services=s", "", "", nil)
 	if w.Code != 200 || w.Header().Get("Location") != "" {
 		t.Fatal("Basic journey did not stay on apex", w.Code, w.Header())
@@ -235,6 +330,11 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	if w = request("GET", host, "/booking/?id="+a.booking, "", "", nil); w.Code != 200 {
 		t.Fatal("rename stranded old receipt", w.Code)
 	}
+	t.Run("retained username alias receipt", func(t *testing.T) {
+		assertRequestRecovery(t, host)
+		assertBookingRedirect(t, host, "/booking/?business="+a.name+"&custom=1", newName+"."+apex,
+			"business="+newName+"&custom=1")
+	})
 	if _, err = db.Exec(ctx, `UPDATE subscription_grants SET state='revoked', reversal_reference=$2, reversal_reason='Tenant test revocation' WHERE id=$1`, grant, identity.NewID("fixture_revocation")); err != nil {
 		t.Fatal(err)
 	}
@@ -254,6 +354,11 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	if w = request("GET", host, "/booking/?id="+a.booking, "", "", nil); w.Code != 200 {
 		t.Fatal("revocation stranded receipt", w.Code)
 	}
+	t.Run("lapsed tenant receipt and public custom fallback", func(t *testing.T) {
+		assertRequestRecovery(t, host)
+		assertBookingRedirect(t, host, "/booking/?business="+a.name+"&custom=1&return=%2Faccount%2F", apex,
+			"business="+newName+"&custom=1")
+	})
 	if _, err = db.Exec(ctx, `UPDATE businesses SET published=false WHERE id=$1`, a.id); err != nil {
 		t.Fatal(err)
 	}
@@ -265,6 +370,13 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 			t.Fatal("unpublish stranded recovery", path, w.Code, w.Body.String())
 		}
 	}
+	t.Run("unpublished tenant receipt and closed intake", func(t *testing.T) {
+		assertRequestRecovery(t, host)
+		r := request("GET", host, "/booking/?business="+newName+"&custom=1", "", "", nil)
+		if r.Code != http.StatusNotFound || r.Header().Get("Location") != "" {
+			t.Errorf("unpublished business retained public intake: status=%d", r.Code)
+		}
+	})
 	w = request("GET", "vaghty.test", "/v1/payments/return?id="+a.payment+"&return=https://evil.test", "", "", nil)
 	if w.Code != 303 || w.Header().Get("Location") != "https://"+host+"/payment/?realm=customer&id="+a.payment {
 		t.Fatal("wrong continuation", w.Code, w.Header())
@@ -290,7 +402,6 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	// Pro may configure a label before the public profile is published.
 	tenantProGrant(t, ctx, db, a.id, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 	const endpoint = "/v1/provider/workspace/subdomain"
-	const apex = "vaghty.test"
 	custom := "brand-" + a.name[7:]
 	customHost := custom + "." + apex
 	legacy := newName + "." + apex
@@ -330,6 +441,14 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	if w = request("GET", apex, "/booking/?business="+newName, "", "", nil); w.Code != 307 || !strings.HasPrefix(w.Header().Get("Location"), "https://"+customHost+"/booking/?") {
 		t.Fatalf("apex booking redirect: %d %s", w.Code, w.Header().Get("Location"))
 	}
+	t.Run("old public username canonicalizes into current branded custom intake", func(t *testing.T) {
+		assertBookingRedirect(t, apex, "/booking/?business="+a.name+"&custom=1&return=%2Faccount%2F", customHost,
+			"business="+newName+"&custom=1")
+		r := request("GET", customHost, "/booking/?business="+newName+"&custom=1", "", "", nil)
+		if r.Code != http.StatusOK || r.Header().Get("Location") != "" || r.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("active branded custom intake did not stay on its verified host: status=%d", r.Code)
+		}
+	})
 	if w = request("GET", customHost, "/sitemap.xml", "", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "https://"+customHost+"/") {
 		t.Fatalf("custom sitemap: %d %s", w.Code, w.Body)
 	}
@@ -345,5 +464,7 @@ func TestTenantSitesHostIdentityPublicationAndRecovery(t *testing.T) {
 	if w = request("GET", customHost, "/v1/customer/bookings/"+a.booking+"/money", "", "", &customer); w.Code != 200 {
 		t.Fatalf("disabled host stranded receipt: %d %s", w.Code, w.Body)
 	}
-
+	t.Run("disabled branded host still serves its owned request receipt", func(t *testing.T) {
+		assertRequestRecovery(t, customHost)
+	})
 }

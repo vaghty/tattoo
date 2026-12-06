@@ -1,0 +1,65 @@
+# Exact payment after an appointment: isolated policy checkpoint
+
+This policy prototype is **not wired to a route, app UI, database command,
+gateway, notification or deployment**. Base dev b7e59107. Existing funding,
+wallet, receipts, referral, subscription and manual-cash behavior remain
+unchanged. No real money, sessions, customer data or bulk outreach used.
+
+## Product rule
+
+The owner already has an in-app payment request. Continue reusing it for an
+owned, linked customer appointment after the service is completed. Don't
+convert unauthenticated phone/CRM contacts into authorized payers. No direct
+debit or automatic retry and no new gateway. For this future explicit route,
+a customer sees the immutable appointment total, **applied online amount**,
+recorded cash and exact balance. The configured deposit isn't itself a
+payment. A zero-deposit unpaid booking can pay the whole service in one
+operation. If the booking isn't completed, there is no request, or an active
+payment remains pending/uncertain, do not start a parallel collection.
+
+One method per consent: exactly available-wallet payment or exactly one
+eligible gateway amount. Do not mix wallet and card, pad to a gateway
+minimum, round Rial, or implicitly buy wallet credit. Current funding
+transport only accepts whole-Toman multiples (10 Rial), so the isolated
+offer can expose exact odd balances but will not charge them. If both
+methods are unavailable, display that clearly; any new transport or
+nonstandard collection policy needs independent finance verification.
+
+## Next implementation dependency sequence
+
+1. Reconcile already-reviewed Wave 1 settlement/cash corrections and
+   transaction ordering. Keep the existing request and older clients
+   working; don't silently change legacy semantics.
+2. Start with an additive consent path using a transaction-revalidated
+   appointment version and displayed integer Rial balance. Authorization
+   comes from current customer realm and linked appointment ownership,
+   plus tenant scope and existing session/CSRF. Don't accept an actor ID,
+   amount source, arbitrary URL or merchant selector from the client.
+   Use ownership and verified state broader than this pure helper.
+3. Recompute under the existing owner/appointment transaction order,
+   including request status, durable active intent and current source-ledger
+   totals. Revalidate under stable wallet locks if using wallet. Consent
+   must be refreshed if the amount or version changed; no new write on a
+   stale client preview. Preserve exact same-key and original result
+   recovery, unique external reference, no new charge on uncertain response. The original command may already
+   have committed and must be reconciled.
+4. Reuse the canonical gateway job, server inquiry/settlement and source
+   lot handling; a return URL is not receipt proof. A later receipt can be
+   recovered independently from the host or booking reachability. Preserve
+   old outstanding receipts and reviewed refund controls. Any paid result
+   should post once and serialize with cash recording. Separate actual
+   disputes and post-completion refunds from the new user intent.
+5. Verify in an isolated DB + fake PSP: full/no payment, partial deposit,
+   cash mixed before consent, cancelled/pending/disputed business states,
+   exact vs odd/minimum, stale customer confirmation, semantic retries,
+   two simultaneous normal requests, uncertain return/late valid payment,
+   realm/tenant scope and correct customer/provider journal receipts.
+   Then run independent browser and full approval gates before any use.
+
+## Executed on this cut
+
+The candidate only calculates an offer/consent selection in memory. The
+focused Go race run passed two top-level tests and 16 subtests with no
+skips; Go vet for money passed. Scope: honest integer calculation, stale
+consent and "one exact method or unavailable". It is not evidence that
+an appointment, payment or gateway transaction was executed.

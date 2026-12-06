@@ -81,10 +81,10 @@ provider contract and complete statement evidence exist.
 
 See the [D01 transition evidence](d01-transition-matrix.md): 46 grouped
 rows, 20 directly fixture-backed, 19 partial, 5 source-only and 2
-candidate-discriminating. The next open benign proof is completed booking
-→ provider settlement request → owner customer wallet-only funding with
-one provider credit, unchanged capacity and successful idempotent replay.
-No all-actors-and-states or concurrent cancel/accept/expiry proof yet.
+candidate-discriminating. The [D01 follow-up](d01-settlement-verification.md)
+found and fixed the completed appointment wallet-settlement request and cash
+recording SQL errors. It verified the scoped idempotency and accounting
+behaviors, not all actors/states or concurrent cancel/accept/expiry.
 
 ## Integrated race verification
 

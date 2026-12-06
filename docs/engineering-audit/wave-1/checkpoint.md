@@ -70,7 +70,7 @@ checkpoint; the original task and acceptance ledger are unchanged.
 
 ## Exact prepayment review and disabled push planning
 
-[Exact-Rial review and hold](g05-exact-rial-booking-review.md) passed 22 browser fixtures; actual odd-Rial wallet/gateway funding remains outside this scoped change. [FCM preflight](fcm-disabled-preflight.md) identifies setup and the route/activation gates, but no credentials or push provider were accessed and remote delivery remains unchanged.
+[Exact-Rial review and hold](g05-exact-rial-booking-review.md) passed 22 browser fixtures; actual odd-Rial wallet/gateway funding remains outside this scoped change. [FCM preflight](fcm-disabled-preflight.md) identifies setup and the route/activation gates, but no credentials or push provider were accessed and remote delivery remains unchanged. [Booking notification taps](i04-push-receipt-routing.md) now preserve the ordinary scoped receipt in the service-worker fixture; this is not remote delivery or on-device evidence.
 
 ## Financial evidence readiness
 

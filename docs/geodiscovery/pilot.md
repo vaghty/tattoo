@@ -1,0 +1,96 @@
+# Geo Discovery: Tehran pilot and nationwide data plan
+
+Source for this preparation is exact dev b7e59107. This branch does not
+expose or collect real user positions. Existing business publication,
+public profiles, tenant boundaries, address text and non-map search remain
+unchanged. Web/PWA is the first consumer; the native Android application
+has separate build, app-link and on-device gates.
+
+## Stack and permissions
+
+Use the current Go API and PostgreSQL. Local package inventory contains no
+PostGIS extension and production availability was not checked. Standalone
+Go reference math is now verified using synthetic points, not used as
+authorization, routing ETA, or a spatial DB query. Pilot the indexed
+spatial option on an isolated database: PostGIS geography, spheroidal distance in
+meters and stable ID as tie-breaker. Use a separate spheroidal reference
+and tolerance; the Go spherical approximation is not exact parity.
+Treat (0,0) as a valid coordinate, not as missing state; pin publication
+and territorial suitability are separate decisions. Approve extension
+packaging, restored backup checks and measured representative EXPLAIN
+before any production migration. Keep text discovery readable without a
+map, a region catalogue or device location.
+
+Only an owner's explicit publication action can expose their storefront
+point. Separate an authenticated draft pin from an approved public
+location. No automatic import/precise geocode of existing addresses;
+home-based owners can decline exact point, keep area-only display, and
+revoke confirmed location. Geolocation is optional and user-initiated,
+never continuous. Existing permissions policy cannot be relaxed silently.
+Use manual search centre first; one-shot customer position only with
+permission and never in URL, browser disk, shared cache, analytics or
+request logs. Do not send customer coordinates to a third-party tile or
+search service. Tile coordinates reveal the approximate viewport too;
+only first-party tiles may follow a precise device-centred map. Radius, viewport, request count and result size bounded.
+Return only published, opted-in business locations, not provider/session
+coordinates or a private company's address.
+
+Only after first-party hosting or a separately accepted tile provider
+and CSP worker strategy pass, lazy-switch list/map using MapLibre.
+Keep Persian RTL, safe area, scroll and keyboard list fallback. Capped
+viewport requests and clustered pins; labels first at low zoom, shape
+when verified, no map engine on cold list pages. Distances are straight
+line, not ETA. Synced map/list selection and empty/denied/offline states
+must preserve normal booking navigation.
+
+## Geography and validation
+
+- Ministry/statistics division IDs for provinces/cities and municipal
+  region/neighborhood IDs are different levels. The
+  [National Cartographic Center](https://ncc.gov.ir/uploads/1/2025/Jul/07/%D9%86%D8%B4%D8%B1%DB%8C%D9%87%20%D8%B4%D9%85%D8%A7%D8%B1%D9%87%20122.pdf#page=25)
+  publication names 31 provinces. That is not neighborhood polygon
+  coverage or a reusable shape license.
+- Current official municipal Tehran neighborhood boundary version, rights
+  and denominator could not be verified. Third-party shape counts conflict;
+  do not label them official or complete. Independent versioned reference
+  and reuse terms are a release gate. In other cities, keep boundaries
+  marked verified / available partial / label-only / unknown per evidence.
+- [Geofabrik Iran](https://download.geofabrik.de/asia/iran.html) offers repeatable
+  OSM extracts. Keep source/version/hash and [ODbL attribution/terms](https://www.openstreetmap.org/copyright)
+  next to mapped data. Do not bulk download community tiles or depend on
+  them for production/offline operation. [OSMF tile policy](https://operations.osmfoundation.org/policies/tiles/)
+  makes that service separate from the open data.
+- Display points only as label marks. Never derive an official neighborhood
+  polygon or definite pin membership from a label or centroid. Keep raw
+  source names, stable IDs, aliases, parentage, geometry, effective date,
+  exact license provenance and quarantine status. Publish counts of valid
+  polygons, label-only, unmatched and quarantined per city; when no
+  reference denominator exists, coverage is unknown.
+
+## Acceptance and rollout
+
+1. Reproduce distance ordering and loaded files before database and UI work.
+   Isolated core accepted: finite WGS84 bounds, same-point, ordinary radius,
+   dateline and antipode; two top-level Go race tests and five subtests,
+   Go vet at geodiscovery. No map data, permission or runtime behavior tested.
+2. Run offline catalogue structural/manifest gate on source with verified
+   rights; independent polygon topology and known-point checks remain
+   separate. Compare known streets and province hierarchy; no false
+   assignment on intersecting labels, borders or invalid shape.
+3. Isolated DB: opt-in + publication together, owner mutations consent and
+   no-store, revoke visibility, verify duplicate coordinates/ties,
+   edge-of-radius equality, precise distances against reference fixtures,
+   stable pagination, query plan, high-volume and stale response controls.
+4. Integration: permission denied / GPS disabled, manual area; tile outage
+   and WebGL loss; map/list/RTL/touch and private tenant boundaries; no
+   new eager JS or need to contact an outside host on ordinary Discover.
+5. Tehran limited cohort then licensed city batches after validation.
+   Require real Iran carrier and device checks, source rights, production
+   approval and map/data rollback; no release without them. Don't store
+   customer location or wipe storefront data during rollback.
+
+Offline validator verification: 12 synthetic tests passed (no source
+downloads/imports). A fictional catalog with 7 rows reports one city as
+one polygon, one label-only and one missing, and another no-denominator
+city as unknown coverage. Mechanically accepted metadata is not evidence
+of licensing permission, geometry topology, or completeness.

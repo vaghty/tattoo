@@ -1,0 +1,56 @@
+{
+  "type": "FeatureCollection",
+  "sources": [
+    {
+      "id": "synthetic-v1",
+      "url": "https://geo-fixture.example.invalid/catalog",
+      "version": "fixture-v1",
+      "publisher": "Synthetic test data",
+      "provenance": "Fictional records and arbitrary shapes; not municipal data.",
+      "license": "CC0-1.0",
+      "sha256": "845ce22dc68f193990e8c6e861e71f52dfff08ebaa8ffc51bb580d02749aa1f2",
+      "represented_date": "2026-01-01",
+      "retrieved_date": "2026-02-01"
+    }
+  ],
+  "coverage_benchmarks": [
+    {"city_id": "test-city", "expected_neighborhoods": 3, "source_id": "synthetic-v1"}
+  ],
+  "features": [
+    {
+      "type": "Feature", "id": "test-province",
+      "properties": {"level": "province", "parent_id": null, "name_fa": "استان نمونه", "source_id": "synthetic-v1", "source_feature_id": "p1"},
+      "geometry": null
+    },
+    {
+      "type": "Feature", "id": "test-city",
+      "properties": {"level": "city", "parent_id": "test-province", "name_fa": "شهر نمونه", "source_id": "synthetic-v1", "source_feature_id": "c1"},
+      "geometry": {"type": "Point", "coordinates": [51.4, 35.6]}
+    },
+    {
+      "type": "Feature", "id": "without-benchmark",
+      "properties": {"level": "city", "parent_id": "test-province", "name_fa": "شهر بی‌معیار", "source_id": "synthetic-v1", "source_feature_id": "c2"},
+      "geometry": null
+    },
+    {
+      "type": "Feature", "id": "test-district",
+      "properties": {"level": "district", "parent_id": "test-city", "name_fa": "منطقه نمونه", "source_id": "synthetic-v1", "source_feature_id": "d1"},
+      "geometry": null
+    },
+    {
+      "type": "Feature", "id": "test-boundary",
+      "properties": {"level": "neighborhood", "parent_id": "test-district", "name_fa": "کوی یکم", "aliases": ["كوی يكُم"], "source_id": "synthetic-v1", "source_feature_id": "n1"},
+      "geometry": {"type": "Polygon", "coordinates": [[[51.4, 35.6], [51.5, 35.6], [51.5, 35.7], [51.4, 35.6]]]}
+    },
+    {
+      "type": "Feature", "id": "test-label",
+      "properties": {"level": "neighborhood", "parent_id": "test-city", "name_fa": "کوی دوم", "source_id": "synthetic-v1", "source_feature_id": "n2"},
+      "geometry": {"type": "Point", "coordinates": [51.6, 35.7]}
+    },
+    {
+      "type": "Feature", "id": "test-no-geometry",
+      "properties": {"level": "neighborhood", "parent_id": "test-city", "name_fa": "کوی سوم", "source_id": "synthetic-v1", "source_feature_id": "n3"},
+      "geometry": null
+    }
+  ]
+}

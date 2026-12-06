@@ -1,0 +1,7 @@
+.customer-favorite-control { min-width: 0; display: grid; justify-items: start; gap: 6px; }
+.customer-saved-businesses { min-width: 0; display: grid; gap: 8px; padding-block-start: 10px; }
+.customer-saved-businesses h2 { font-size: 15px; font-weight: 750; }
+.customer-saved-businesses ul { display: grid; gap: 8px; }
+.customer-saved-businesses li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: start; gap: 8px; padding-block: 4px; border-bottom: 1px solid var(--border); }
+.customer-saved-businesses a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
+.customer-saved-businesses li .customer-favorite-control:has([role=alert]) { grid-column: 1 / -1; }

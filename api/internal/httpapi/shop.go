@@ -19,6 +19,7 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 	if a.Shop == nil {
 		return
 	}
+	a.mountFavorites(mux)
 	s := a.Shop
 	aReadCache := a.ReadCache
 	mount := func(method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {

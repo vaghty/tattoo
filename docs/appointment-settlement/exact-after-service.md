@@ -1,9 +1,10 @@
 # Exact payment after an appointment: isolated policy checkpoint
 
-This policy prototype is **not wired to a route, app UI, database command,
-gateway, notification or deployment**. Base dev b7e59107. Existing funding,
-wallet, receipts, referral, subscription and manual-cash behavior remain
-unchanged. No real money, sessions, customer data or bulk outreach used.
+The branch now contains an isolated preview and wallet command. Neither is
+wired to an HTTP route, app UI, gateway, notification or deployment. Base dev
+b7e59107. Existing funding, wallet, receipts, referral, subscription and
+manual-cash behavior remain unchanged. No real money, sessions, customer data
+or bulk outreach used.
 
 ## Product rule
 
@@ -84,3 +85,28 @@ tenant booking/funding test is a regression check, not a new payment test.
 Before exposing the read, measure the pending-payment predicate and source-lot
 aggregate on realistic history, then prove consent revalidation and the late
 gateway/cash race. A preview is never permission to submit a payment.
+
+## Wallet transaction candidate (internal only)
+
+The owned wallet command now checks session-derived customer and resolved
+tenant before any cached response, then rechecks the owner and appointment
+under existing shop → appointment → wallet locking. The submitted version and
+exact Rial amount must still match. Source allocation, journal transfer,
+receipt counters and durable command result commit together. Same-key recovery
+replays the original success; a different key cannot spend a stale preview
+again. No transport, UI, migration, legacy money method or vendor operation
+invokes this code.
+
+PostgreSQL race fixtures cover stale version or amount after the cash
+projection changes, owned replay (including after completion), same-key
+semantic conflicts, the wrong business and another customer, concurrent
+valid consents settling once, and rollback when the wallet balance lacks
+source lots. An issued token with a failed-looking state still blocks the
+new path: the legacy worker can already be reconciling it concurrently.
+A no-token terminal fixture does not have the same ambiguity. Do not remove
+vendor identifiers to resolve a payment. Next gates: finish capture/late
+reconciliation and publish a reviewed, no-store, customer-only transport,
+including the provider command corrections staged separately in Wave 1.
+
+The combined committed Go race suite passed 9 top-level tests and 21
+subtests, zero skips; scoped Go vet passed. PostgreSQL was disposable.

@@ -10,6 +10,12 @@ type exactSettlementSnapshot struct {
 	total, online, cash int64
 }
 
+// The legacy worker can already be verifying a token when a different
+// worker records a negative result. Do not consent anew until such an issued
+// token has been reconciled; a no-token failure does not have this ambiguity.
+const exactSettlementUnresolved = `(p.state NOT IN ('paid','failed') OR
+	(p.state='failed' AND COALESCE(p.token,'')<>''))`
+
 type exactSettlementMethod string
 
 const (

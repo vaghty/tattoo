@@ -33,7 +33,7 @@ func (s *Store) PreviewExactSettlement(ctx context.Context, customer int64, id s
 		SELECT a.status,a.payment_mode,a.settlement_requested,a.version,
 		       a.price_rial,a.online_rial,a.offline_rial,
 		       EXISTS (SELECT 1 FROM money_payments p
-		               WHERE p.booking_id=a.id AND p.state NOT IN ('paid','failed')),
+		               WHERE p.booking_id=a.id AND `+exactSettlementUnresolved+`),
 		       LEAST(COALESCE(w.balance,0),
 		             COALESCE((SELECT SUM(l.available) FROM money_lots l
 		                       WHERE l.customer_id=a.customer_id AND l.available>0),0))::bigint

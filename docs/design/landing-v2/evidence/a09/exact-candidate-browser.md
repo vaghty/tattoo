@@ -31,3 +31,10 @@ untouched main 55fad60 with the same Firefox 153 no-egress local fixture.
 A09 and A11 release acceptance remain open. No user/production/merchant
 access, app process, or real credential was used. Candidate works in an
 intercepted static test, not a deployed result.
+
+Second engine: cached WebKit on the same local Linux/no-egress static export
+passed 7/7 combined fixtures (no retries/skips, 13.9 seconds): four
+public/shared layouts, no-JS landing, failed demo download/retry, and the
+pricing 503/retry pointer path. [WebKit transcript](webkit-transcript.txt).
+This is a WebKit engine fixture, not Safari/iOS, physical Android/Chrome,
+screen-reader, field or host CI evidence.

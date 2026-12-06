@@ -154,7 +154,8 @@
         "evidence/api-auth-sse-idempotency.md",
         "evidence/toolchain-release-test.md",
         "evidence/security-threat-model.md",
-        "evidence/parity-design.jsonl.gz"
+        "evidence/parity-design.jsonl.gz",
+        "decisions/A01-owner-package-domain.md"
       ],
       "tests": [],
       "unverified": [
@@ -163,7 +164,7 @@
       "blocked_by": [
         {
           "owner": "Founder and release operator",
-          "unblock": "Confirm ownership or alternative local application ID and inventory available Android handsets/OEM/API/GMS."
+          "unblock": "Owner reports package has not been registered. Independently confirm chosen ID availability in native release process; provide Android handset/OEM/API/GMS and authorized Iran connectivity test access."
         },
         {
           "owner": "Founder and QA",
@@ -2195,5 +2196,13 @@
     "D03": "§17 governs the direct dependencies D02,B06,S02; §15.4 is illustrative.",
     "P01": "Undefined in executable ledger; Q04/Q05 own measured performance evidence, pending clarification.",
     "CI": "Preserve original hosted checks; no hosted runs created for this branch."
+  },
+  "owner_input": {
+    "package_registration": "not_registered_owner_report",
+    "candidate_application_id": "com.vaghty.app",
+    "proposed_hostname": "app.vaghty.com",
+    "dns_operator": "owner",
+    "final_artifact": "apk_after_final_deployment",
+    "sign_or_deploy_authorized": false
   }
 }

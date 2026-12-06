@@ -71,3 +71,5 @@ native OTP/session and cursor endpoints are not checked-in API contracts.
   Web verify fails the existing login bundle budget, and one Firefox export
   payment backoff test fails intermittently with a fifth read. Neither gate
   was weakened or reported green.
+
+[Owner package/domain/APK decision record](decisions/A01-owner-package-domain.md): proposed identity not yet registered; candidate hostname and field/device dependencies remain unverified.

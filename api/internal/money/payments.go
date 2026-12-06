@@ -613,7 +613,7 @@ func (s *Store) RecordCash(ctx context.Context, provider int64, key, id, amount 
 		if exists {
 			return nil, ErrConflict
 		}
-		tag, e := tx.Exec(ctx, `UPDATE appointments a SET offline_rial=offline_rial+$3,collected_rial=online_rial+offline_rial+$3,settlement_requested=false,version=version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.status='completed' AND a.payment_mode<>'mock' AND online_rial+offline_rial+$3<=price_rial`, provider, id, n)
+		tag, e := tx.Exec(ctx, `UPDATE appointments a SET offline_rial=offline_rial+$3,collected_rial=online_rial+offline_rial+$3,settlement_requested=false,version=a.version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.status='completed' AND a.payment_mode<>'mock' AND online_rial+offline_rial+$3<=price_rial`, provider, id, n)
 		if e != nil {
 			return nil, e
 		}

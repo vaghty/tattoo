@@ -22,3 +22,11 @@ Safe to make progress now: prepare the local runner requirements/verified-cache 
 | App links and release | Confirm intended stable app ID, host/path authority and signer identity with owner; share FCM service-account key only through approved backend secret handling if relevant, not a dependency for core no-GMS launch. | Allow verified links only after host association and signed-device proof. Keep internal test build, approved pilot, deploy and public release evidence distinct. |
 
 **Unblock next:** confirm final package ID or explicitly retain `com.vaghty.app` as proposed; designate existing runner/verified mirror (or state none yet), name the supported OS/device cohort or a way to measure it, and identify an authorized Iran handset/network test scope. Do not request signing keys or private Firebase credentials in chat.
+
+Read-only preflight: run `python3 docs/mobile/verify-runner.py` from the
+candidate runner. It checks executable/file presence and configured disk
+headroom, never installs, invokes adb, or starts a service. Exit 2 means
+missing prerequisites (as observed in [this environment](../evidence/A03-runner-presence.json)).
+Exit 0 means presence only, never SDK compatibility, build success or device
+validation. The check's two synthetic unit cases passed. Use
+`PYTHONDONTWRITEBYTECODE=1 python3 docs/mobile/test-runner.py` to repeat them.

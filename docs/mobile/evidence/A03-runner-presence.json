@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "java": true,
+    "javac": false,
+    "sdk_directory": false,
+    "sdkmanager": false,
+    "adb_executable": false,
+    "disk_headroom": false
+  },
+  "requested_platform": null,
+  "minimum_disk_gib_for_probe": 8,
+  "unverified": [
+    "SDK/package versions and checksums",
+    "Gradle wrapper integrity",
+    "compile or native library compatibility",
+    "device or Iranian operator reachability",
+    "signing or release"
+  ],
+  "result": "prerequisites_missing"
+}

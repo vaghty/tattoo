@@ -440,16 +440,26 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
+		var claimed bool
 		if e = postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
-			if k, ok := s.Sender.(Kavenegar); ok && k.Control != nil {
-				if e := k.Control.Authorize(ctx, tx, "campaign", id, actor, segments); e != nil {
-					return e
-				}
+			tag, e := tx.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND state='queued'`, id)
+			if e != nil {
+				return e
 			}
-			_, e := tx.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND state='queued'`, id)
-			return e
+			claimed = tag.RowsAffected() == 1
+			if !claimed {
+				return nil
+			}
+			if k, ok := s.Sender.(Kavenegar); ok && k.Control != nil {
+				return k.Control.Authorize(ctx, tx, "campaign", id, actor, segments)
+			}
+			return nil
 		}); e != nil {
 			return e
+		}
+		if !claimed {
+			// Cancellation already owns the row and its credit disposition.
+			return nil
 		}
 		if len(body) > 0 {
 			var client string

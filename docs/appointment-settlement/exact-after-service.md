@@ -63,3 +63,24 @@ focused Go race run passed two top-level tests and 16 subtests with no
 skips; Go vet for money passed. Scope: honest integer calculation, stale
 consent and "one exact method or unavailable". It is not evidence that
 an appointment, payment or gateway transaction was executed.
+
+## Database-backed read-only boundary
+
+`money.Store.PreviewExactSettlement` now reads the authenticated customer's
+completed appointment and its version, applied online funds, recorded cash,
+active payment, and spendable wallet amount in a single PostgreSQL snapshot.
+A resolved tenant further constrains the appointment. Wallet availability
+requires both balance and available source lots; unsupported balances are
+displayable without promising collection. This store method has no caller in
+the product. No customer route, provider request, wallet debit, gateway call,
+receipt, or cash behavior changed.
+
+The local suite combines the pure rule cases with a fresh PostgreSQL 17
+database and a fake gateway used only to seed a wallet fixture. The store read
+covers full and partial balances, inaccessible other customer and tenant,
+missing tenant context, unchanged counters and balances on repeated preview,
+uncertain payment, terminal failure, and unbacked wallet balance. An existing
+tenant booking/funding test is a regression check, not a new payment test.
+Before exposing the read, measure the pending-payment predicate and source-lot
+aggregate on realistic history, then prove consent revalidation and the late
+gateway/cash race. A preview is never permission to submit a payment.

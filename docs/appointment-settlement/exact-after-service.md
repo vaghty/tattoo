@@ -134,3 +134,21 @@ suspense/reconciliation and original-source refund contract and ensure old
 workers cannot treat a new exact purpose as a wallet top-up. Any future
 posting must bind the actual card source directly and commit its evidence
 atomically. The current checkpoint changes no runtime worker or payment route.
+
+## Exact card source candidate (no worker or transport caller)
+
+The isolated transactional candidate requires a distinct card-only purpose
+and immutable terms for the original booking, business, customer, provider,
+amount and appointment version. Existing workers do not handle that purpose.
+The tests seed only local synthetic intents; no code creates a real attempt.
+Approved server proof posts clearing directly to the provider, links the
+same payment ID to the appointment as a zero-available provenance lot,
+leaves earlier wallet credit unchanged, and commits the receipt/reference
+and original fee journal together. Duplicate posting replays, and a
+reference already recorded for another payment rolls back atomically.
+A stale consent goes back to the caller as review without partial posting.
+
+The candidate does not send charges, mount endpoints, implement refunds,
+or persist a review/suspense disposition. Finance-approved durable
+reconciliation, original-source refund and worker/transport gates remain.
+Do not create any production intent whose worker or recovery is absent.

@@ -191,3 +191,15 @@ and suppress internal errors. App-level telemetry records only the route
 template, not the coordinates. Browser permission prompts, client storage,
 proxy/request-body logging policy and any vendor transit remain separate
 release gates and were not altered or inferred here.
+
+## Nearby admission preparation (not enabled)
+
+The draft rate adapter uses the existing shared PostgreSQL booking-preview
+counter with a dedicated geo namespace and keyed digests, not stored raw
+addresses. It limits a canonical IPv4 peer or IPv6 /64 to 12 requests in each
+fixed minute; invalid/untrusted-to-resolve peer input fails closed. It does
+not accept coordinates or change the booking budget. Use existing trusted
+proxy extraction, not arbitrary forwarding headers. Keep the route disabled:
+real proxy behavior, shared-network fairness, edge/global limits, catalogue
+and field latency are still unverified; fixed-window limits may admit two
+small bursts at a boundary. No new schema or running service was added.

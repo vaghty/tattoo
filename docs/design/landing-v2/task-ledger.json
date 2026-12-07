@@ -335,20 +335,25 @@
       "dependencies": [
         "A10"
       ],
-      "status": "in_progress",
+      "status": "blocked",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "docs/design/landing-v2/evidence/a12/**"
       ],
       "acceptance": "Diff security/privacy, realm boundaries, redirects, demo read-only, real trust links/commercial claims, no production changes.",
-      "branch": "feat/landing-v2-commercial-security",
-      "commit": null,
+      "branch": "feat/landing-v2",
+      "commit": "a8d17a9f4da61a695cf176873b328886a6529be8",
       "reviewer": "Dot",
       "test_commands": [
         "independent source diff and ordinary synthetic regression tests"
       ],
-      "evidence_paths": [],
-      "blockers": []
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a12/source-and-release-gates.md"
+      ],
+      "blockers": [
+        "Owner review of live trust badge, public support channel, provider identity and final privacy/use/dispute policies",
+        "No live authentication, carrier or merchant acceptance from these local fixtures"
+      ]
     },
     {
       "id": "A13",

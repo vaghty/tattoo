@@ -61,6 +61,11 @@ func TestExactCardPostingUsesOnlyCardSourceAndReplays(t *testing.T) {
 	if counts[exactCaptureApply] != 1 || counts[exactCaptureReplay] != 1 {
 		t.Fatalf("outcomes=%v", counts)
 	}
+	conflicting := proof
+	conflicting.Fee++
+	if _, err := s.postVerifiedExactCard(ctx, payment, payment, conflicting); !errors.Is(err, ErrConflict) {
+		t.Fatalf("changed paid replay fee: %v", err)
+	}
 	checkBalance(t, s, Account("customer", customer), 1200000)
 	checkBalance(t, s, Account("provider", owner), 1000000)
 	var appointment, cardAvailable, olderAvailable, cardLinked, otherLinked, posted, fees int64
@@ -94,6 +99,18 @@ func TestExactCardPostingLeavesChangedAmountForReview(t *testing.T) {
 	out, err := s.postVerifiedExactCard(ctx, payment, payment, proof)
 	if out != exactCaptureReview || err != nil {
 		t.Fatalf("changed balance: %d %v", out, err)
+	}
+	// Retry from a fresh DB transaction; observe the same durable review.
+	out, err = s.postVerifiedExactCard(ctx, payment, payment, proof)
+	if out != exactCaptureReview || err != nil {
+		t.Fatalf("review retry: %d %v", out, err)
+	}
+	var state, reference string
+	var reviewRows int
+	if err := s.DB.QueryRow(ctx, `SELECT p.state,p.external_id,
+		(SELECT COUNT(*) FROM exact_card_settlement_reviews WHERE payment_id=$1 AND verified_rial=p.amount)
+		FROM money_payments p WHERE p.id=$1`, payment).Scan(&state, &reference, &reviewRows); err != nil || state != "review" || reference != proof.Reference || reviewRows != 1 {
+		t.Fatalf("durable review state %s reference match=%t rows=%d (%v)", state, reference == proof.Reference, reviewRows, err)
 	}
 	if got := exactReadCounters(t, s, id, customer); got != before {
 		t.Fatalf("review changed state: %v -> %v", before, got)
@@ -150,6 +167,36 @@ func TestExactCardTermsRemainBoundToConsent(t *testing.T) {
 	}
 	if got := exactReadCounters(t, s, id, customer); got != before {
 		t.Fatalf("binding failure wrote data: %v -> %v", before, got)
+	}
+	checkBalance(t, s, Account("customer", customer), 1200000)
+	checkBalance(t, s, Account("provider", owner), 0)
+}
+
+func TestExactCardReviewCannotAutomaticallyApplyAfterBlockerClears(t *testing.T) {
+	s, customer, owner, id, _, payment := cardFixture(t)
+	ctx := context.Background()
+	blocking := identity.NewID("pay")
+	if _, err := s.DB.Exec(ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,booking_id,amount,state)
+	                            VALUES($1,'customer',$2,'settlement',$3,1000000,'review')`, blocking, customer, id); err != nil {
+		t.Fatal(err)
+	}
+	proof := Capture{State: "paid", Amount: 1000000, Reference: "fake-proof:" + payment, Fee: 1000}
+	if out, err := s.postVerifiedExactCard(ctx, payment, payment, proof); out != exactCaptureReview || err != nil {
+		t.Fatalf("record review: %d %v", out, err)
+	}
+	if _, err := s.DB.Exec(ctx, `UPDATE money_payments SET state='failed' WHERE id=$1`, blocking); err != nil {
+		t.Fatal(err)
+	}
+	before := exactReadCounters(t, s, id, customer)
+	if out, err := s.postVerifiedExactCard(ctx, payment, payment, proof); out != exactCaptureReview || err != nil {
+		t.Fatalf("replayed held review: %d %v", out, err)
+	}
+	proof.Fee++
+	if _, err := s.postVerifiedExactCard(ctx, payment, payment, proof); !errors.Is(err, ErrConflict) {
+		t.Fatalf("inconsistent evidence replay: %v", err)
+	}
+	if got := exactReadCounters(t, s, id, customer); got != before {
+		t.Fatalf("review replay mutated ledger: %v -> %v", before, got)
 	}
 	checkBalance(t, s, Account("customer", customer), 1200000)
 	checkBalance(t, s, Account("provider", owner), 0)

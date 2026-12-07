@@ -78,12 +78,54 @@ func (s *Store) postVerifiedExactCard(ctx context.Context, paymentID, verifiedTo
 				return ErrConflict
 			}
 			intent.appliedReference = external
+		} else if state == "review" && external != "" {
+			// A previously captured payment awaits manual reconciliation.
+			// Never turn repeated delivery into the original booking debit.
+			if !validExactPaidCapture(intent, proof) || proof.Reference != external {
+				return ErrConflict
+			}
+			var fee int64
+			if err := tx.QueryRow(ctx, `SELECT fee_rial FROM exact_card_settlement_reviews
+			                       WHERE payment_id=$1 AND external_reference=$2 AND verified_rial=$3`,
+				paymentID, proof.Reference, proof.Amount).Scan(&fee); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrConflict
+				}
+				return err
+			}
+			if fee != proof.Fee {
+				return ErrConflict
+			}
+			return nil
 		} else if (state != "ready" && state != "verifying" && state != "review") || external != "" {
 			return ErrConflict
 		}
 		out = decideExactGatewayCapture(intent, snapshot, proof)
+		if out == exactCaptureReplay {
+			var bookedFee int64
+			if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT amount FROM money_transfers WHERE id=$1),0)`,
+				"fee:"+paymentID).Scan(&bookedFee); err != nil {
+				return err
+			}
+			if bookedFee != proof.Fee {
+				return ErrConflict
+			}
+			return nil
+		}
+		if out == exactCaptureReview && state != "paid" && validExactPaidCapture(intent, proof) {
+			// Reserve the bank reference in the existing globally unique
+			// column, but do not grant any spendable or provider credit.
+			if _, err := tx.Exec(ctx, `UPDATE money_payments SET state='review',external_id=$2,
+			                     error_code='exact.capture_review',updated_at=clock_timestamp() WHERE id=$1`,
+				paymentID, proof.Reference); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO exact_card_settlement_reviews(payment_id,external_reference,verified_rial,fee_rial)
+			                   VALUES($1,$2,$3,$4)`, paymentID, proof.Reference, proof.Amount, proof.Fee)
+			return err
+		}
 		if out != exactCaptureApply {
-			return nil // No accounting, refund or outgoing action without reconciliation.
+			return nil
 		}
 
 		// Direct clearing-to-owner posting. The original source is represented
@@ -101,9 +143,6 @@ func (s *Store) postVerifiedExactCard(ctx context.Context, paymentID, verifiedTo
 			return err
 		}
 		if proof.Fee > 0 {
-			if proof.Fee > MaxAmount {
-				return ErrConflict
-			}
 			if err := Transfer(ctx, tx, "fee:"+paymentID, "system:expenses", "system:clearing",
 				proof.Fee, "gateway.fee", paymentID); err != nil {
 				return err

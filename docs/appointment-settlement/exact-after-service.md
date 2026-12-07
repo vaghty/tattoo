@@ -149,6 +149,20 @@ reference already recorded for another payment rolls back atomically.
 A stale consent goes back to the caller as review without partial posting.
 
 The candidate does not send charges, mount endpoints, implement refunds,
-or persist a review/suspense disposition. Finance-approved durable
-reconciliation, original-source refund and worker/transport gates remain.
+or book a review/suspense liability. Finance-approved recovery,
+original-source refund and worker/transport gates remain.
 Do not create any production intent whose worker or recovery is absent.
+
+## Durable review checkpoint
+
+An exact valid server-verified card result that cannot be applied now
+records one immutable observation in the same transaction that reserves the
+external reference and marks the payment for review. It does not collect
+again, post a wallet credit, change a booking receipt, or send a refund.
+Review replay checks the original reference, amount and fee and remains
+held even if a different blocked attempt later clears. This is diagnostic
+evidence, not a settled liability or finance approval. A finance-approved
+suspense/liability and original-source recovery path is required before any
+real attempt can be enabled. Unmatched/invalid proof is not recorded as an
+exact verified receipt by this candidate. No runtime worker, HTTP route,
+provider cash operation, or vendor call is added.

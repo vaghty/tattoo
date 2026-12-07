@@ -27,9 +27,7 @@ func decideExactGatewayCapture(intent exactGatewayIntent, snapshot exactSettleme
 	if verified.State != "paid" {
 		return exactCaptureWait
 	}
-	if intent.version < 1 || intent.amount < 1000 || intent.amount > MaxAmount || intent.amount%10 != 0 ||
-		verified.Amount != intent.amount || verified.Surplus != 0 || verified.Fee < 0 ||
-		verified.Reference == "" || strings.TrimSpace(verified.Reference) != verified.Reference {
+	if !validExactPaidCapture(intent, verified) {
 		return exactCaptureReview
 	}
 	if intent.appliedReference != "" {
@@ -46,4 +44,14 @@ func decideExactGatewayCapture(intent exactGatewayIntent, snapshot exactSettleme
 		return exactCaptureReview
 	}
 	return exactCaptureApply
+}
+
+// validExactPaidCapture is distinct from authorization to apply the capture.
+// Review evidence must also bind valid exact server proof, not a local redirect.
+func validExactPaidCapture(intent exactGatewayIntent, proof Capture) bool {
+	return proof.State == "paid" && intent.version >= 1 && intent.amount >= 1000 &&
+		intent.amount <= MaxAmount && intent.amount%10 == 0 && proof.Amount == intent.amount &&
+		proof.Surplus == 0 && proof.Fee >= 0 && proof.Fee <= MaxAmount &&
+		len(proof.Reference) >= 1 && len(proof.Reference) <= 160 &&
+		strings.TrimSpace(proof.Reference) == proof.Reference
 }

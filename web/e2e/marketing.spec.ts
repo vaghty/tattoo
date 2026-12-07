@@ -446,3 +446,42 @@ test.describe('landing A11 static reading order', () => {
     await expect(page.getByRole('main').getByRole('link', { name: 'ساخت صفحهٔ رایگان' }).first()).toBeFocused();
   });
 });
+
+for (const [width, height] of [[568, 320], [640, 360], [320, 400]]) {
+  test(`landing A11 reflow: keyboard can finish demo at ${width}×${height}`, async ({ page }) => {
+    await exported(page); await anonymous(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    const writes: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('/v1/') && request.method() !== 'GET') writes.push(request.url());
+    });
+    await page.goto('/landing/#demo');
+    const stage = page.locator('.profile-stage');
+    await stage.getByRole('tab', { name: 'خدمات', exact: true }).press('Enter');
+    await stage.getByRole('button', { name: 'انتخاب زمان', exact: true }).press('Enter');
+    await stage.locator('.time-options button').first().press('Enter');
+    const review = stage.getByRole('button', { name: 'دیدن جزئیات رزرو' });
+    await review.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'مرور نوبت نمونه' });
+    await expect(dialog).toBeFocused();
+    const close = dialog.getByRole('button', { name: 'بستن', exact: true });
+    const submit = dialog.getByRole('button', { name: 'پایان تجربهٔ آزمایشی' });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const scrollRegion = dialog.getByRole('region', { name: 'محتوای پنجره' });
+    expect(await scrollRegion.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+    for (let i = 0; i < 6 && !(await submit.evaluate(node => document.activeElement === node)); i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+    }
+    await expect(submit).toBeFocused();
+    await expect(submit).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'این، مسیر یک نوبت بود.' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(review).toBeFocused();
+    expect(writes).toEqual([]);
+  });
+}

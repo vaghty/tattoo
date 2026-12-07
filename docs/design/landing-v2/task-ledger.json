@@ -307,21 +307,27 @@
         "A09",
         "A10"
       ],
-      "status": "planned",
+      "status": "blocked",
       "base_sha": "55fad60e5fd166213747be0413f266515a4f653a",
       "allowed_paths": [
         "web/e2e/marketing.spec.ts",
         "docs/design/landing-v2/evidence/a11/**"
       ],
       "acceptance": "Independent eight widths, light/dark RTL/keyboard/screen-reader/zoom and slow network, no-JS/auth isolation, Android Chrome and second engine; report missing real-device checks precisely.",
-      "branch": "feat/landing-v2-accessibility",
-      "commit": null,
+      "branch": "feat/landing-v2",
+      "commit": "fbe3e3b1376d0babbe792451b47a17e0317353b9",
       "reviewer": "Dot",
       "test_commands": [
         "reference and final fixture snapshots, full permitted E2E, manual device checks"
       ],
-      "evidence_paths": [],
-      "blockers": []
+      "evidence_paths": [
+        "docs/design/landing-v2/evidence/a11/short-viewport-keyboard.md",
+        "docs/design/landing-v2/evidence/a09/keyboard-focus.md"
+      ],
+      "blockers": [
+        "A09 exact and field performance acceptance is not complete",
+        "Need independently witnessed physical Android Chrome/TalkBack, actual zoom/text-size and representative Iran network checks"
+      ]
     },
     {
       "id": "A12",

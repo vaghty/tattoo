@@ -10,9 +10,9 @@ type exactSettlementSnapshot struct {
 	total, online, cash int64
 }
 
-// The legacy worker can already be verifying a token when a different
-// worker records a negative result. Do not consent anew until such an issued
-// token has been reconciled; a no-token failure does not have this ambiguity.
+// A legacy local negative marker is not a full external reconciliation.
+// Keep an issued token blocked until reconciliation proves it cannot settle.
+// A no-token failure has no locally recorded payable instrument.
 const exactSettlementUnresolved = `(p.state NOT IN ('paid','failed') OR
 	(p.state='failed' AND COALESCE(p.token,'')<>''))`
 

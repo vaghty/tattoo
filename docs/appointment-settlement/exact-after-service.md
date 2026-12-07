@@ -102,7 +102,8 @@ projection changes, owned replay (including after completion), same-key
 semantic conflicts, the wrong business and another customer, concurrent
 valid consents settling once, and rollback when the wallet balance lacks
 source lots. An issued token with a failed-looking state still blocks the
-new path: the legacy worker can already be reconciling it concurrently.
+new path pending external reconciliation. The worker serializes attempts
+for a single payment ID; this rule does not imply concurrent submission.
 A no-token terminal fixture does not have the same ambiguity. Do not remove
 vendor identifiers to resolve a payment. Next gates: finish capture/late
 reconciliation and publish a reviewed, no-store, customer-only transport,
@@ -110,3 +111,26 @@ including the provider command corrections staged separately in Wave 1.
 
 The combined committed Go race suite passed 9 top-level tests and 21
 subtests, zero skips; scoped Go vet passed. PostgreSQL was disposable.
+
+## Delayed gateway verification checkpoint
+
+The disposable PostgreSQL fixture uses the existing real worker/locks with a
+fake synchronous gateway. Pending verification refused a second wallet consent;
+two calls to process the same payment did not concurrently verify, and one
+receipt and journal posting resulted after the fake gateway released its
+response. This is a local compatibility test, not a live payment or complete
+new gateway operation. The fixture also records why the legacy `Fund` flow
+cannot be reused unchanged for exact card-only consent: legacy FIFO can
+allocate older wallet lots while leaving their equivalent newly captured
+gateway lot available. The aggregate customer balance can look the same
+even when the source differs.
+
+The separate pure exact capture decision sends a verified exact receipt whose
+consent is no longer current to review; it cannot apply part of it, credit a
+wallet, mark a booking paid, or initiate a refund. The original source ID and
+reference have to remain under one existing payment lock. No browser return
+was used as payment proof. Before implementation, agree on the ledger
+suspense/reconciliation and original-source refund contract and ensure old
+workers cannot treat a new exact purpose as a wallet top-up. Any future
+posting must bind the actual card source directly and commit its evidence
+atomically. The current checkpoint changes no runtime worker or payment route.

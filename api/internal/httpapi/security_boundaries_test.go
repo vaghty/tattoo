@@ -76,7 +76,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 	})
 	// Independently scoped comments, discussions and appointment rating operations supplement general ratings.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 153 || mutations != 86 {
+	if len(routes) != 156 || mutations != 87 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -104,6 +104,9 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 		{securityRoute{"GET", "/v1/provider/subscription", "provider"}, "getProviderSubscription"},
 		{securityRoute{"GET", "/v1/provider/service-portfolios/{id}", "provider"}, "getProviderServicePortfolio"},
 		{securityRoute{"PATCH", "/v1/provider/service-portfolios/{id}", "provider"}, "editProviderServicePortfolio"},
+		{securityRoute{"GET", "/v1/customer/favorites", "customer"}, "listCustomerFavorites"},
+		{securityRoute{"GET", "/v1/customer/favorites/{businessID}", "customer"}, "getCustomerFavorite"},
+		{securityRoute{"PUT", "/v1/customer/favorites/{businessID}", "customer"}, "setCustomerFavorite"},
 		{securityRoute{"GET", "/v1/customer/businesses/{username}/review", "customer"}, "getOwnBusinessReview"},
 		{securityRoute{"PUT", "/v1/customer/businesses/{username}/review", "customer"}, "saveOwnBusinessReview"},
 		{securityRoute{"DELETE", "/v1/customer/businesses/{username}/review", "customer"}, "withdrawOwnBusinessReview"},
@@ -327,7 +330,7 @@ func TestSecurityBoundaryValidOppositeRealmTokensDenied(t *testing.T) {
 				otherRealm = "customer"
 			}
 			other := f.sessions[otherRealm]
-			path := strings.NewReplacer("{id}", "resource_not_owned", "{plan}", "pro").Replace(route.path)
+			path := strings.NewReplacer("{id}", "resource_not_owned", "{businessID}", "resource_not_owned", "{plan}", "pro").Replace(route.path)
 			req := httptest.NewRequest(route.method, path, strings.NewReader(`{}`)).WithContext(f.ctx)
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Origin", securityOrigin)
@@ -366,7 +369,7 @@ func TestSecurityBoundaryValidSessionsEnforceMutationCSRFAndOrigin(t *testing.T)
 			{"cross_site_with_exact_origin", own.CSRF, securityOrigin, "cross-site", "request.origin"},
 		} {
 			t.Run(route.method+" "+route.path+"/"+test.name, func(t *testing.T) {
-				path := strings.NewReplacer("{id}", "resource_not_owned", "{plan}", "pro").Replace(route.path)
+				path := strings.NewReplacer("{id}", "resource_not_owned", "{businessID}", "resource_not_owned", "{plan}", "pro").Replace(route.path)
 				// Deliberately invalid domain payload: the security gate must reject
 				// before decoding. A later 400/404 is not an authorization pass.
 				req := httptest.NewRequest(route.method, path, strings.NewReader(`{"boundary_probe":true}`)).WithContext(f.ctx)

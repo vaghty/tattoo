@@ -9,7 +9,7 @@ import { SessionLoading } from '@/components/ui/loading';
 import { createClient, RequestError } from '@/lib/api/client';
 import { notifySession } from '@/lib/api/auth';
 import { safeNext } from '@/lib/safe-next';
-import { checkoutURL, readCheckoutSelection } from '@/lib/subscription';
+import { checkoutURL, readCheckoutSelection } from '@/lib/checkout-links';
 import { useSession } from './session-provider';
 import { useOTP } from './use-otp';
 import { recoverOTPProfile } from './recover-otp';

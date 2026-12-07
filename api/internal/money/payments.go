@@ -567,7 +567,7 @@ func (s *Store) RequestSettlement(ctx context.Context, provider int64, key, id s
 		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", provider)); e != nil {
 			return nil, e
 		}
-		tag, e := tx.Exec(ctx, `UPDATE appointments a SET settlement_requested=true,version=version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.customer_id IS NOT NULL AND a.payment_mode<>'mock' AND a.status IN ('confirmed','in_progress','completed') AND a.online_rial+a.offline_rial<a.price_rial`, provider, id)
+		tag, e := tx.Exec(ctx, `UPDATE appointments a SET settlement_requested=true,version=a.version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.customer_id IS NOT NULL AND a.payment_mode<>'mock' AND a.status IN ('confirmed','in_progress','completed') AND a.online_rial+a.offline_rial<a.price_rial`, provider, id)
 		if e != nil {
 			return nil, e
 		}
@@ -613,7 +613,7 @@ func (s *Store) RecordCash(ctx context.Context, provider int64, key, id, amount 
 		if exists {
 			return nil, ErrConflict
 		}
-		tag, e := tx.Exec(ctx, `UPDATE appointments a SET offline_rial=offline_rial+$3,collected_rial=online_rial+offline_rial+$3,settlement_requested=false,version=version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.status='completed' AND a.payment_mode<>'mock' AND online_rial+offline_rial+$3<=price_rial`, provider, id, n)
+		tag, e := tx.Exec(ctx, `UPDATE appointments a SET offline_rial=offline_rial+$3,collected_rial=online_rial+offline_rial+$3,settlement_requested=false,version=a.version+1 FROM businesses b WHERE a.business_id=b.id AND b.owner_id=$1 AND a.id=$2 AND a.status='completed' AND a.payment_mode<>'mock' AND online_rial+offline_rial+$3<=price_rial`, provider, id, n)
 		if e != nil {
 			return nil, e
 		}

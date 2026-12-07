@@ -4,7 +4,7 @@ import { extname, resolve } from 'node:path';
 import type { MediaFeed, MediaItem } from '../lib/api/contract';
 
 // A local PNG only; these fixtures never call the media server or a vendor.
-const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY9sAAAAASUVORK5CYII=', 'base64');
+const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOY66QIAAKAAQFUR7M4AAAAAElFTkSuQmCC', 'base64');
 const existing: MediaItem = { id: 'content_existing', media_id: 'media_existing', kind: 'post', caption: 'نمونه‌کار موجود', archived: false, version: 7, created_at: '2026-10-17T06:00:00Z', expires_at: null };
 type Command = { path: string; method: string; key: string | undefined; version: string | undefined; body: unknown };
 
@@ -86,6 +86,11 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
   expect(f.uploads).toHaveLength(2);
   expect(f.uploads[0].key).toBeTruthy(); expect(f.uploads[1].key).toBe(f.uploads[0].key);
   expect(f.uploads.every(upload => upload.hasFile && upload.contentType.startsWith('multipart/form-data; boundary='))).toBe(true);
+  await dialog.getByRole('button', { name: 'بستن', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(retry).toBeVisible();
+  expect(f.uploads).toHaveLength(2);
+  expect(f.commands).toHaveLength(1);
   await page.screenshot({ path: info.outputPath('profile-create-unknown-390.png'), fullPage: true });
 
   await retry.click();
@@ -98,6 +103,45 @@ test('lazy profile editor retains a dirty draft and upload/create keys after los
   expect(f.commands[0].key).not.toBe(f.uploads[0].key);
   expect(f.creates()).toBe(1); expect(f.feed.items).toHaveLength(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('closing a dirty media composer only offers to discard and never publishes', async ({ page }) => {
+  const f = await fixture(page, 'create');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/provider/profile/');
+  const opener = page.getByRole('button', { name: 'نمونه‌کار تازه', exact: true });
+  await opener.click();
+  const dialog = page.getByRole('dialog'), caption = dialog.getByRole('textbox', { name: 'توضیح', exact: true });
+  await dialog.getByLabel('انتخاب عکس').setInputFiles({ name: 'portfolio.png', mimeType: 'image/png', buffer: image });
+  await caption.fill('نمونه‌کار منتشرنشده');
+
+  const close = dialog.getByRole('button', { name: 'بستن', exact: true });
+  const keep = dialog.getByRole('button', { name: 'ادامهٔ ویرایش' });
+  const discard = dialog.getByRole('button', { name: 'دور ریختن تغییرات' });
+  await close.click();
+  await expect(keep).toBeFocused();
+  expect(f.uploads).toHaveLength(0);
+  expect(f.commands).toHaveLength(0);
+
+  const overlay = await page.locator('.app-dialog-overlay').boundingBox();
+  const panel = await dialog.boundingBox();
+  expect(overlay).not.toBeNull();
+  expect(panel!.y).toBeGreaterThan(overlay!.y + 4);
+  await page.mouse.click(overlay!.x + 4, overlay!.y + 4);
+  await expect(keep).toBeVisible();
+  expect(f.uploads).toHaveLength(0);
+  expect(f.commands).toHaveLength(0);
+
+  await keep.click();
+  await expect(caption).toHaveValue('نمونه‌کار منتشرنشده');
+  await page.keyboard.press('Escape');
+  await expect(keep).toBeFocused();
+  await discard.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect(f.uploads).toHaveLength(0);
+  expect(f.commands).toHaveLength(0);
+  expect(f.feed.items).toHaveLength(0);
 });
 
 test('existing content deletion retries the original DELETE and version after a lost response', async ({ page }) => {

@@ -12,8 +12,8 @@ import { browserDirectory, directoryTTL, type DirectoryCard } from '@/lib/api/pu
 import { createRefreshGate } from '@/lib/api/visible-refresh';
 import { siteOnline, reachabilityEvent } from '@/lib/browser-request';
 import { CachedDirectoryCard } from './cached-directory';
-import type { Workspace } from '@/lib/api/contract';
-import { money } from '@/lib/format';
+import type { DiscoveryEntry } from '@/lib/api/contract';
+import { money } from '@/lib/money-format';
 import './discover.css';
 
 const PAGE_SIZE = 20;
@@ -21,7 +21,7 @@ const PAGE_SIZE = 20;
 export function Discover() {
   const [api] = useState(createClient);
   const read = useRef<AbortController | null>(null);
-  const [items, setItems] = useState<Workspace[]>([]);
+  const [items, setItems] = useState<DiscoveryEntry[]>([]);
   const [neighborhood, setNeighborhood] = useState('');
   const [applied, setApplied] = useState('');
   const [cursor, setCursor] = useState('');
@@ -46,7 +46,7 @@ export function Discover() {
     try {
       const params = new URLSearchParams({ cursor: next, neighborhood: query });
       const path='/v1/public/businesses?'+params;
-      const rows=await api.request<Workspace[]>(path,{signal:controller.signal});
+      const rows=await api.request<DiscoveryEntry[]>(path,{signal:controller.signal});
       if (controller.signal.aborted) return;
       directory.save(path,rows);setPreview(null);
       setItems(old => next ? [...old, ...rows.filter(row => !old.some(item => item.id === row.id))] : rows);
@@ -144,13 +144,19 @@ export function Discover() {
   </CustomerShell>;
 }
 
-function DiscoveryCard({ workspace }: { workspace: Workspace }) {
+function DiscoveryCard({ workspace }: { workspace: DiscoveryEntry }) {
   const { name, neighborhood, services } = workspace.document;
+  const avatar = workspace.avatar_media_id;
+  const [failedAvatar, setFailedAvatar] = useState('');
+  const showAvatar = avatar && avatar !== failedAvatar && /^img_[0-9A-HJKMNP-TV-Z]{26}$/.test(avatar);
   const available = services.filter(service => !service.archived);
   const preview = available[0];
   return <a className="discover-card" href={'/business/@' + encodeURIComponent(workspace.username)}>
     <div className="discover-card-header">
-      <span className="discover-card-initial" aria-hidden="true">{name.slice(0, 1) || <Scissors size={23}/>}</span>
+      <span className="discover-card-initial" aria-hidden="true">
+        {showAvatar ? <img src={'/v1/public/media/' + avatar} alt="" width={52} height={52} loading="lazy"
+          decoding="async" fetchPriority="low" onError={() => setFailedAvatar(avatar)}/> : name.slice(0, 1) || <Scissors size={23}/>}
+      </span>
       <div className="discover-card-copy">
         <h3>{name}</h3>
         {neighborhood ? <p><MapPin size={14} aria-hidden="true"/>{neighborhood}</p> : null}

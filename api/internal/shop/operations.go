@@ -109,18 +109,21 @@ func (s Store) Move(ctx context.Context, actor int64, key, id string, version in
 		if e != nil {
 			return nil, e
 		}
-		var now, oldStart, oldEnd time.Time
+		var oldStart, oldEnd time.Time
+		rowErr := tx.QueryRow(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND id=$2 AND version=$3 AND status='confirmed' FOR UPDATE`, w.ID, id, version).Scan(&oldStart, &oldEnd)
+		if rowErr != nil && rowErr != pgx.ErrNoRows {
+			return nil, rowErr
+		}
+		// Waiting for the appointment lock can carry the move past its cutoff.
+		var now time.Time
 		if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
 			return nil, e
 		}
 		if start.Before(now) || start.After(now.AddDate(0, 0, 180)) {
 			return nil, ErrInvalid
 		}
-		if e = tx.QueryRow(ctx, `SELECT starts_at,ends_at FROM appointments WHERE business_id=$1 AND id=$2 AND version=$3 AND status='confirmed' FOR UPDATE`, w.ID, id, version).Scan(&oldStart, &oldEnd); e != nil {
-			if e == pgx.ErrNoRows {
-				return nil, ErrStale
-			}
-			return nil, e
+		if rowErr == pgx.ErrNoRows || !now.Before(oldStart) {
+			return nil, ErrStale
 		}
 		end := start.Add(oldEnd.Sub(oldStart))
 		if !fits(w.Document, start, end) {
@@ -129,12 +132,19 @@ func (s Store) Move(ctx context.Context, actor int64, key, id string, version in
 		if e = offers.ValidateMove(ctx, tx, w.ID, id, start, end); e != nil {
 			return nil, e
 		}
-		_, e = tx.Exec(ctx, `UPDATE appointments SET starts_at=$3,ends_at=$4,version=version+1 WHERE business_id=$1 AND id=$2`, w.ID, id, start, end)
+		// The original start can pass during validation even while the row is locked.
+		tag, e := tx.Exec(ctx, `
+			UPDATE appointments SET starts_at=$3,ends_at=$4,version=version+1
+			WHERE business_id=$1 AND id=$2 AND starts_at>clock_timestamp()
+		`, w.ID, id, start, end)
 		if e != nil {
 			if pe, ok := e.(*pgconn.PgError); ok && pe.Code == "23P01" {
 				return nil, ErrConflict
 			}
 			return nil, e
+		}
+		if tag.RowsAffected() != 1 {
+			return nil, ErrStale
 		}
 		return map[string]string{"id": id}, event(ctx, tx, actor, w.ID, "appointment.moved", id)
 	})

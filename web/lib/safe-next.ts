@@ -1,4 +1,4 @@
-import { checkoutReturnFromSetup, checkoutSetupURL, checkoutURL, opaqueResourceID, readCheckoutSelection } from './subscription.ts';
+import { checkoutReturnFromSetup, checkoutSetupURL, checkoutURL, opaqueResourceID, readCheckoutSelection } from './checkout-links.ts';
 
 export function safeNext(value:string|null,realm:"customer"|"provider") {
   const fallback=realm==='provider'?'/':'/account/';

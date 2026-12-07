@@ -128,3 +128,20 @@ test('unknown OTP success does not adopt a session for a different phone', async
   await expect(page).toHaveURL(/\/login\//);
   expect(f.attempts).toHaveLength(1);
 });
+
+for (const [query, expected] of [
+  ['ref=PARTNER-ARD&offer=pro-3m-v1&extra=ignore', '/provider/subscription/?offer=pro-3m-v1&ref=partner-ard'],
+  ['ref=partner-ard&ref=partner-other&offer=unknown', '/provider/subscription/'],
+]) {
+  test(`legacy login link resolves only accepted checkout parameters: ${query}`, async ({page}) => {
+    const f = await fixture(page);
+    const authWrites: string[] = [];
+    page.on('request', request => {
+      if (request.method()==='POST' && /\/auth\/otp\//.test(request.url())) authWrites.push(request.url());
+    });
+    await page.goto('/login/?' + query);
+    await expect(page).toHaveURL(url => url.pathname + url.search === expected);
+    expect(authWrites).toEqual([]);
+    expect(f.attempts).toEqual([]);
+  });
+}

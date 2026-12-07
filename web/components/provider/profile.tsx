@@ -231,7 +231,7 @@ function Profile({ ctx }: { ctx: ProviderContext }) {
     </section>
 
     {editor && feed
-      ? <ProfileEditor key={editor.kind + ':' + (editor.item?.id ?? 'new')} api={api} feed={feed}
+      ? <ProfileEditor key={editor.kind + ':' + (editor.item?.id ?? 'new')} api={api} feed={feed} confirmPhoto
         edit={editor} services={document.services} onClose={closeEditor} onSaved={() => {
           closeEditor();
           setNotice('تغییرات ذخیره شد.');

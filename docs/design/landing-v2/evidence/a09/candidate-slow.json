@@ -1,0 +1,471 @@
+{
+  "profile": {
+    "mobileViewport": [
+      390,
+      844
+    ],
+    "dpr": 2,
+    "latencyMsPerStaticResponse": 250,
+    "delayBytesPerMsPerResponse": 200,
+    "authFixtureDelayMs": 900,
+    "freshContexts": 3,
+    "effectiveType": "2g",
+    "saveData": true,
+    "physicalDevice": false,
+    "networkOpen": false
+  },
+  "result": [
+    {
+      "run": 1,
+      "state": {
+        "heading": "وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.",
+        "hasOverflow": false,
+        "images": [
+          {
+            "loaded": true,
+            "path": "/images/landing/barber-192.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/fade-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/curls-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/taper-320.avif"
+          }
+        ],
+        "observations": {
+          "supported": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "lcp": [
+            {
+              "ms": 1448,
+              "tag": "IMG",
+              "path": "/images/landing/barber-192.avif"
+            },
+            {
+              "ms": 1448,
+              "tag": "IMG",
+              "path": "/images/landing/fade-320.avif"
+            },
+            {
+              "ms": 1448,
+              "tag": "H1",
+              "path": null
+            }
+          ],
+          "shifts": []
+        }
+      },
+      "resources": [
+        {
+          "type": "document",
+          "path": "/landing/",
+          "decodedBytes": 78088
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/barber-192.avif",
+          "decodedBytes": 3540
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/taper-320.avif",
+          "decodedBytes": 4700
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/curls-320.avif",
+          "decodedBytes": 4901
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/fade-320.avif",
+          "decodedBytes": 5220
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/6ab559fe223280fe.css",
+          "decodedBytes": 7870
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/220b1c0ac07172e7.css",
+          "decodedBytes": 16767
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-676091bc8b28c59f683dbf54.js",
+          "decodedBytes": 25235
+        },
+        {
+          "type": "font",
+          "path": "/fonts/vazirmatn-arabic.woff2",
+          "decodedBytes": 41380
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/312892d63c0e010e.css",
+          "decodedBytes": 60013
+        },
+        {
+          "type": "other",
+          "path": "/theme-icons.svg",
+          "decodedBytes": 351
+        },
+        {
+          "type": "font",
+          "path": "/fonts/lalezar-arabic.woff2",
+          "decodedBytes": 52128
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/icon-192.png",
+          "decodedBytes": 4623
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-65f564405e4008e5c6155b57.js",
+          "decodedBytes": 469807
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/274.697b80c26fdc2b77.js",
+          "decodedBytes": 4932
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/285.009e5a96893cd778.js",
+          "decodedBytes": 7199
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/2713.3e30bb86bf795338.js",
+          "decodedBytes": 12675
+        }
+      ],
+      "externalOriginsAborted": [],
+      "href": "/login/?next=%2Fprovider%2Fsetup%2F"
+    },
+    {
+      "run": 2,
+      "state": {
+        "heading": "وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.",
+        "hasOverflow": false,
+        "images": [
+          {
+            "loaded": true,
+            "path": "/images/landing/barber-192.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/fade-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/curls-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/taper-320.avif"
+          }
+        ],
+        "observations": {
+          "supported": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "lcp": [
+            {
+              "ms": 1294,
+              "tag": "IMG",
+              "path": "/images/landing/barber-192.avif"
+            },
+            {
+              "ms": 1294,
+              "tag": "IMG",
+              "path": "/images/landing/fade-320.avif"
+            }
+          ],
+          "shifts": []
+        }
+      },
+      "resources": [
+        {
+          "type": "document",
+          "path": "/landing/",
+          "decodedBytes": 78088
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/barber-192.avif",
+          "decodedBytes": 3540
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/taper-320.avif",
+          "decodedBytes": 4700
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/curls-320.avif",
+          "decodedBytes": 4901
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/fade-320.avif",
+          "decodedBytes": 5220
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/6ab559fe223280fe.css",
+          "decodedBytes": 7870
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/220b1c0ac07172e7.css",
+          "decodedBytes": 16767
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-676091bc8b28c59f683dbf54.js",
+          "decodedBytes": 25235
+        },
+        {
+          "type": "font",
+          "path": "/fonts/vazirmatn-arabic.woff2",
+          "decodedBytes": 41380
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/312892d63c0e010e.css",
+          "decodedBytes": 60013
+        },
+        {
+          "type": "other",
+          "path": "/theme-icons.svg",
+          "decodedBytes": 351
+        },
+        {
+          "type": "font",
+          "path": "/fonts/lalezar-arabic.woff2",
+          "decodedBytes": 52128
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/icon-192.png",
+          "decodedBytes": 4623
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-65f564405e4008e5c6155b57.js",
+          "decodedBytes": 469807
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/274.697b80c26fdc2b77.js",
+          "decodedBytes": 4932
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/285.009e5a96893cd778.js",
+          "decodedBytes": 7199
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/2713.3e30bb86bf795338.js",
+          "decodedBytes": 12675
+        }
+      ],
+      "externalOriginsAborted": [],
+      "href": "/login/?next=%2Fprovider%2Fsetup%2F"
+    },
+    {
+      "run": 3,
+      "state": {
+        "heading": "وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.",
+        "hasOverflow": false,
+        "images": [
+          {
+            "loaded": true,
+            "path": "/images/landing/barber-192.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/fade-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/curls-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/taper-320.avif"
+          }
+        ],
+        "observations": {
+          "supported": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "lcp": [
+            {
+              "ms": 1363,
+              "tag": "IMG",
+              "path": "/images/landing/barber-192.avif"
+            },
+            {
+              "ms": 1363,
+              "tag": "IMG",
+              "path": "/images/landing/fade-320.avif"
+            }
+          ],
+          "shifts": []
+        }
+      },
+      "resources": [
+        {
+          "type": "document",
+          "path": "/landing/",
+          "decodedBytes": 78088
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/barber-192.avif",
+          "decodedBytes": 3540
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/taper-320.avif",
+          "decodedBytes": 4700
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/curls-320.avif",
+          "decodedBytes": 4901
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/fade-320.avif",
+          "decodedBytes": 5220
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/6ab559fe223280fe.css",
+          "decodedBytes": 7870
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/220b1c0ac07172e7.css",
+          "decodedBytes": 16767
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-676091bc8b28c59f683dbf54.js",
+          "decodedBytes": 25235
+        },
+        {
+          "type": "font",
+          "path": "/fonts/vazirmatn-arabic.woff2",
+          "decodedBytes": 41380
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/312892d63c0e010e.css",
+          "decodedBytes": 60013
+        },
+        {
+          "type": "other",
+          "path": "/theme-icons.svg",
+          "decodedBytes": 351
+        },
+        {
+          "type": "font",
+          "path": "/fonts/lalezar-arabic.woff2",
+          "decodedBytes": 52128
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/icon-192.png",
+          "decodedBytes": 4623
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-65f564405e4008e5c6155b57.js",
+          "decodedBytes": 469807
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/274.697b80c26fdc2b77.js",
+          "decodedBytes": 4932
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/285.009e5a96893cd778.js",
+          "decodedBytes": 7199
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/2713.3e30bb86bf795338.js",
+          "decodedBytes": 12675
+        }
+      ],
+      "externalOriginsAborted": [],
+      "href": "/login/?next=%2Fprovider%2Fsetup%2F"
+    }
+  ]
+}

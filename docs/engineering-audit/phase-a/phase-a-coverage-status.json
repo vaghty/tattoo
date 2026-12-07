@@ -1,0 +1,46 @@
+{
+  "baseline": "b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1",
+  "tracked_paths": 1224,
+  "blob_integrity_errors": 0,
+  "review_status_counts": {
+    "reviewed-full": 1116,
+    "binary-integrity-verified": 69,
+    "structural-review-only": 31,
+    "reviewed-partial": 8
+  },
+  "declared_limited_files": [
+    {
+      "path": "api/internal/httpapi/security_boundaries_test.go",
+      "review_status": "reviewed-partial"
+    },
+    {
+      "path": "api/internal/httpapi/security_provider_ownership_test.go",
+      "review_status": "reviewed-partial"
+    },
+    {
+      "path": "docs/audit-2026-11-09/audit.md",
+      "review_status": "reviewed-partial"
+    },
+    {
+      "path": "docs/audit-2026-11-09/backend-security-findings.md",
+      "review_status": "reviewed-partial"
+    },
+    {
+      "path": "docs/audit-2026-11-09/evidence/audit_load_test.go",
+      "review_status": "reviewed-partial"
+    },
+    {
+      "path": "docs/audit-2026-11-09/roadmap.md",
+      "review_status": "reviewed-partial"
+    },
+    {
+      "path": "docs/server-setup.md",
+      "review_status": "reviewed-partial"
+    },
+    {
+      "path": "docs/vandar/production-activation-2026-11-07.md",
+      "review_status": "reviewed-partial"
+    }
+  ],
+  "wave_status": "Discovery accounted for, with declared restrictions and external gates open. Owner authorized isolated development without GitHub Actions."
+}

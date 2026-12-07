@@ -1,0 +1,22 @@
+{
+  "operation_count": 43,
+  "schema_count": 31,
+  "local_refs": 226,
+  "unresolved_refs": [],
+  "non_login_operations_with_no_documented_security": [
+    "changeOwnPassword",
+    "listMarketingAgents",
+    "manageMarketingAgent",
+    "ownAgentOverview",
+    "adminBusinessWorkspace",
+    "adminManageBusiness",
+    "adminManageCustomer",
+    "adminManagementStats",
+    "getAgentReferrals",
+    "postAgentReferrals",
+    "getAgentWallet",
+    "postAgentIdentity",
+    "postAgentWithdraw"
+  ],
+  "interpretation": "Documentation omission only; check runtime scope and authorization separately."
+}

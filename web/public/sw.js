@@ -177,8 +177,18 @@ self.addEventListener('fetch', event => {
 function notificationPath(value) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/';
   const url = new URL(value, self.location.origin);
+  if (url.origin !== self.location.origin) return '/';
+  if (url.pathname === '/booking/') {
+    // This is the backend's ordinary notification receipt shape. The
+    // destination still authenticates the realm and authorizes the appointment.
+    if (!value.startsWith('/booking/?')) return '/';
+    const realms = url.searchParams.getAll('realm'), ids = url.searchParams.getAll('id');
+    if (realms.length !== 1 || !['customer', 'provider'].includes(realms[0]) ||
+        ids.length !== 1 || !/^apt_[a-zA-Z0-9_]{1,97}$/.test(ids[0])) return '/';
+    return '/booking/?' + new URLSearchParams({ realm: realms[0], id: ids[0] }).toString();
+  }
   const allowed = ['/', '/provider/', '/provider/calendar/', '/provider/services/', '/provider/hours/', '/provider/clients/', '/provider/profile/'];
-  if (url.origin !== self.location.origin || !allowed.includes(url.pathname)) return '/';
+  if (!allowed.includes(url.pathname)) return '/';
   // Payload links are hints, never credentials or arbitrary navigation.
   const date = url.searchParams.get('date');
   const appointment = url.searchParams.get('appointment');

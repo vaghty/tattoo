@@ -16,6 +16,10 @@ import dynamic from 'next/dynamic';
 const HoursFields = dynamic(() => import('./hours-fields').then(module => module.HoursFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن برنامهٔ کاری…" size="sm" minHeight={80}/>});
 const ServicePortfolioEditor = dynamic(() => import('./service-portfolio-editor').then(module => module.ServicePortfolioEditor), {ssr:false,loading:()=> <LoadingPanel label="در حال خواندن نمونه‌کارها…" size="sm" minHeight={80}/>});
 const ServiceFields = dynamic(() => import('./service-fields').then(module => module.ServiceFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن فرم خدمت…" size="sm" minHeight={80}/>});
+const SetupBusinessPhoto = dynamic(() => import('./setup-avatar').then(module => module.SetupBusinessPhoto), {
+ ssr: false,
+ loading: () => <LoadingPanel label="در حال آماده‌کردن ویرایش عکس…" size="sm" minHeight={64}/>,
+});
 const UsernameEditor = dynamic(() => import('./username-editor').then(module=>module.UsernameEditor),{loading:()=> <LoadingPanel label="در حال آماده‌کردن آدرس صفحه…" size="sm" minHeight={80}/>});
 import { publicProfileURL } from '@/lib/public-site';
 const ShareKit = dynamic(() => import('./share-kit').then(m=>m.ShareKit), {ssr:false,loading:()=> <LoadingPanel label="در حال آماده‌کردن ابزار معرفی صفحه…"/>});
@@ -53,6 +57,11 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const [portfolioGuard,setPortfolioGuard]=useState<'ready'|'dirty'|'blocked'>('ready');
  function closeService(){setService(null);setServiceDirty(false);setPortfolioOpen(false);setPortfolioGuard('ready');}
 
+ const [avatarOpenFor, setAvatarOpenFor] = useState('');
+ const [avatarSkippedFor, setAvatarSkippedFor] = useState('');
+ const [avatarSavedFor, setAvatarSavedFor] = useState('');
+ const photoTrigger = useRef<HTMLButtonElement>(null);
+ useEffect(()=>{setAvatarOpenFor('')},[step,workspace.id]);
  const [usernameLocked,setUsernameLocked]=useState(false);
  const [customHours,setCustomHours]=useState(false);
  const [editingAddress,setEditingAddress]=useState(false);
@@ -137,6 +146,23 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
     <HoursFields draft={draft} change={change}/>
     <p className="field-note">تغییری که نوبت موجود را خارج از ساعت کار قرار دهد ذخیره نمی‌شود. ابتدا آن نوبت را در تقویم بررسی کن.</p>
    </section>:null}
+   {!initial && workspace.id && (step==='services' || step==='publish') && avatarSkippedFor!==workspace.id
+    ? <section className="editor-sheet fast-setup-avatar" aria-labelledby="setup-avatar-heading">
+      <div>
+        <h2 id="setup-avatar-heading">عکس کسب‌وکار (اختیاری)</h2>
+        <p className="field-note">اگر عکس آماده‌ای نداری، بدون عکس ادامه بده. انتخاب عکس صفحه را منتشر نمی‌کند.</p>
+        {avatarSavedFor===workspace.id ? <p role="status">عکس کسب‌وکار ذخیره شد.</p> : null}
+      </div>
+      <div className="action-row">
+        <Button type="button" ref={photoTrigger} variant="outline" aria-haspopup="dialog"
+          disabled={avatarOpenFor===workspace.id || usernameLocked} onClick={()=>setAvatarOpenFor(workspace.id)}>انتخاب عکس کسب‌وکار</Button>
+        <Button type="button" variant="ghost" onClick={()=>{setAvatarOpenFor('');setAvatarSkippedFor(workspace.id);heading.current?.focus()}}>بعداً</Button>
+      </div>
+      {avatarOpenFor===workspace.id ? <SetupBusinessPhoto key={workspace.id} api={api} services={workspace.document.services}
+        onClose={()=>setAvatarOpenFor('')} onSaved={()=>{setAvatarSavedFor(workspace.id);setAvatarOpenFor('')}}
+        restoreFocus={()=>{const trigger=photoTrigger.current;(trigger?.isConnected && !trigger.disabled ? trigger : heading.current)?.focus({preventScroll:true})}}/> : null}
+    </section>
+    : null}
    {step==='publish'?<><section className="editor-sheet publish-preview"><span className="shop-monogram">{draft.name.slice(0,1)||'و'}</span><h2>{draft.name||'آرایشگاه تو'}</h2><p>{draft.neighborhood}</p><p>{draft.address}</p><ul className="completion-list">{['مشخصات آرایشگاه','حداقل یک خدمت','ساعت کاری هفتگی','آدرس اختصاصی صفحه'].map((text,i)=><li key={text}><span className={checks[i]?'complete':'incomplete'}>{checks[i]?<Check size={18}/>:i+1}</span>{text}{i===0||i===1?<button className="text-action" type="button" onClick={()=>void save(i===0?'details':'services')}>ویرایش<span className="sr-only"> {text}</span></button>:null}</li>)}</ul><details className="setup-review fast-setup-optional"><summary>مرور خدمات و برنامهٔ هفتگی</summary><h3>خدمات آمادهٔ رزرو</h3>{draft.services.filter(s=>!s.archived).map((s,i)=><p key={s.id||i}>{s.name} · {s.duration_minutes.toLocaleString('fa-IR')} دقیقه · {tomanPreview(s.price_rial)?.number}</p>)}<h3>برنامهٔ هفتگی</h3>{weekdays.map(({day,name})=><p key={day}>{name}: {draft.week.find(d=>d.day===day)?.intervals.map(i=>i.start+' تا '+i.end).join('، ')||'تعطیل'}</p>)}</details>{workspace.username?<p className="fast-setup-preview-url" dir="ltr">{publicProfileURL(workspace.username,workspace.public_url,workspace.public_subdomain)}</p>:null}{!serviceFits?<p className="field-error">مدت حداقل یک خدمت باید در یک بازهٔ کاری جا شود.</p>:null}<p className="field-note">انتشار فقط با انتخاب خودت انجام می‌شود. اطلاعات مالی لازم نیست.</p><Button disabled={usernameLocked||(published?false:!checks.every(Boolean)||!serviceFits)} onClick={()=>void save(undefined,!published)}>{published?'توقف انتشار صفحه':'انتشار صفحهٔ آرایشگاه'}</Button>{workspace.published&&!dirty?<a className="text-action" href={publicProfileURL(workspace.username, workspace.public_url, workspace.public_subdomain)}>دیدن صفحهٔ عمومی <ArrowLeft size={16}/></a>:null}</section>
    {!initial&&workspace.id?<section className="fast-setup-address"><Button type="button" variant="outline" disabled={editingAddress&&usernameLocked} aria-expanded={editingAddress} onClick={()=>setEditingAddress(value=>!value)}><AtSign size={16} aria-hidden="true"/>{editingAddress?'بستن ویرایش آدرس':'تغییر آدرس صفحه (اختیاری)'}</Button>{editingAddress?<UsernameEditor ctx={ctx} onBlockedChange={setUsernameLocked}/>:null}</section>:null}
    </>:null}

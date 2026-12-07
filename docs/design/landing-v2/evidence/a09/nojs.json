@@ -1,0 +1,13 @@
+{
+  "javascriptEnabled": false,
+  "viewport": [
+    390,
+    844
+  ],
+  "verifiedFallbackClick": "/login/?next=%2Fprovider%2Fsetup%2F",
+  "trustLinkKept": true,
+  "trustExternalRequestsAborted": [
+    "https://trustseal.enamad.ir"
+  ],
+  "writes": []
+}

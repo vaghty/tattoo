@@ -2245,7 +2245,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Workspace"
+                    "$ref": "#/components/schemas/DiscoveryEntry"
                   }
                 }
               }
@@ -9177,6 +9177,170 @@
         ]
       }
     },
+    "/v1/customer/favorites": {
+      "get": {
+        "operationId": "listCustomerFavorites",
+        "summary": "List the authenticated customer’s saved published businesses",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private, no-store response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/favorites/{businessID}": {
+      "get": {
+        "operationId": "getCustomerFavorite",
+        "summary": "Read the authenticated customer’s own save state for a published business",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "businessID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private, no-store response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteState"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setCustomerFavorite",
+        "summary": "Set the authenticated customer’s own save state; removal is idempotent and reveals no hidden business",
+        "security": [
+          {
+            "customerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "businessID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private, no-store response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteState"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavoriteState"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/customer/businesses/{username}/review": {
       "get": {
         "operationId": "getOwnBusinessReview",
@@ -11951,6 +12115,22 @@
           "document",
           "username"
         ],
+        "additionalProperties": false
+      },
+      "DiscoveryEntry": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "integer" },
+          "published": { "type": "boolean" },
+          "document": { "$ref": "#/components/schemas/ShopDocument" },
+          "username": { "type": "string" },
+          "avatar_media_id": {
+            "type": "string",
+            "description": "Optional same-business public avatar ID for a published directory entry. Retrieve the file only through the public media endpoint."
+          }
+        },
+        "required": ["id", "version", "published", "document", "username"],
         "additionalProperties": false
       },
       "ShopSave": {
@@ -16948,6 +17128,58 @@
           "average",
           "next_cursor"
         ]
+      },
+      "FavoriteState": {
+        "type": "object",
+        "required": [
+          "saved"
+        ],
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FavoriteBusiness": {
+        "type": "object",
+        "required": [
+          "business_id",
+          "username",
+          "name"
+        ],
+        "properties": {
+          "business_id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FavoritePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/FavoriteBusiness"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "OwnBusinessReview": {
         "type": "object",

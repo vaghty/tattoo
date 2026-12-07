@@ -1,0 +1,466 @@
+{
+  "profile": {
+    "mobileViewport": [
+      390,
+      844
+    ],
+    "dpr": 2,
+    "latencyMsPerStaticResponse": 250,
+    "delayBytesPerMsPerResponse": 200,
+    "authFixtureDelayMs": 900,
+    "freshContexts": 3,
+    "effectiveType": "2g",
+    "saveData": true,
+    "physicalDevice": false,
+    "networkOpen": false
+  },
+  "result": [
+    {
+      "run": 1,
+      "state": {
+        "heading": "نمونه‌کارت را نشان بده.نوبت‌ها را آنلاین بگیر.",
+        "hasOverflow": false,
+        "images": [
+          {
+            "loaded": true,
+            "path": "/images/landing/barber-192.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/fade-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/curls-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/taper-320.avif"
+          }
+        ],
+        "observations": {
+          "supported": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "lcp": [
+            {
+              "ms": 1419,
+              "tag": "IMG",
+              "path": "/images/landing/barber-192.avif"
+            },
+            {
+              "ms": 1419,
+              "tag": "IMG",
+              "path": "/images/landing/fade-320.avif"
+            }
+          ],
+          "shifts": []
+        }
+      },
+      "resources": [
+        {
+          "type": "document",
+          "path": "/landing/",
+          "decodedBytes": 84097
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/3daf09f9ea3f7454.css",
+          "decodedBytes": 3517
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/barber-192.avif",
+          "decodedBytes": 3540
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/9e938fcdc57118b6.css",
+          "decodedBytes": 15461
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/taper-320.avif",
+          "decodedBytes": 4700
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/curls-320.avif",
+          "decodedBytes": 4901
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/fade-320.avif",
+          "decodedBytes": 5220
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-554ddff05893e880d28a5b25.js",
+          "decodedBytes": 24791
+        },
+        {
+          "type": "font",
+          "path": "/fonts/vazirmatn-arabic.woff2",
+          "decodedBytes": 41380
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/312892d63c0e010e.css",
+          "decodedBytes": 60013
+        },
+        {
+          "type": "other",
+          "path": "/theme-icons.svg",
+          "decodedBytes": 351
+        },
+        {
+          "type": "font",
+          "path": "/fonts/lalezar-arabic.woff2",
+          "decodedBytes": 52128
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/icon-192.png",
+          "decodedBytes": 4623
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-92e6508313df43cfb7620371.js",
+          "decodedBytes": 469911
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/9342.00d42a20db2e0298.js",
+          "decodedBytes": 4943
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/3478.9673b0a5e8e24344.js",
+          "decodedBytes": 7208
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/2966.4d0e84fd22d93dae.js",
+          "decodedBytes": 12684
+        }
+      ],
+      "externalOriginsAborted": [],
+      "href": "/login/?next=%2Fprovider%2Fsetup%2F"
+    },
+    {
+      "run": 2,
+      "state": {
+        "heading": "نمونه‌کارت را نشان بده.نوبت‌ها را آنلاین بگیر.",
+        "hasOverflow": false,
+        "images": [
+          {
+            "loaded": true,
+            "path": "/images/landing/barber-192.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/fade-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/curls-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/taper-320.avif"
+          }
+        ],
+        "observations": {
+          "supported": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "lcp": [
+            {
+              "ms": 1325,
+              "tag": "IMG",
+              "path": "/images/landing/barber-192.avif"
+            },
+            {
+              "ms": 1325,
+              "tag": "IMG",
+              "path": "/images/landing/fade-320.avif"
+            }
+          ],
+          "shifts": []
+        }
+      },
+      "resources": [
+        {
+          "type": "document",
+          "path": "/landing/",
+          "decodedBytes": 84097
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/3daf09f9ea3f7454.css",
+          "decodedBytes": 3517
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/barber-192.avif",
+          "decodedBytes": 3540
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/taper-320.avif",
+          "decodedBytes": 4700
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/curls-320.avif",
+          "decodedBytes": 4901
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/fade-320.avif",
+          "decodedBytes": 5220
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/9e938fcdc57118b6.css",
+          "decodedBytes": 15461
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-554ddff05893e880d28a5b25.js",
+          "decodedBytes": 24791
+        },
+        {
+          "type": "font",
+          "path": "/fonts/vazirmatn-arabic.woff2",
+          "decodedBytes": 41380
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/312892d63c0e010e.css",
+          "decodedBytes": 60013
+        },
+        {
+          "type": "other",
+          "path": "/theme-icons.svg",
+          "decodedBytes": 351
+        },
+        {
+          "type": "font",
+          "path": "/fonts/lalezar-arabic.woff2",
+          "decodedBytes": 52128
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/icon-192.png",
+          "decodedBytes": 4623
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-92e6508313df43cfb7620371.js",
+          "decodedBytes": 469911
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/9342.00d42a20db2e0298.js",
+          "decodedBytes": 4943
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/3478.9673b0a5e8e24344.js",
+          "decodedBytes": 7208
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/2966.4d0e84fd22d93dae.js",
+          "decodedBytes": 12684
+        }
+      ],
+      "externalOriginsAborted": [],
+      "href": "/login/?next=%2Fprovider%2Fsetup%2F"
+    },
+    {
+      "run": 3,
+      "state": {
+        "heading": "نمونه‌کارت را نشان بده.نوبت‌ها را آنلاین بگیر.",
+        "hasOverflow": false,
+        "images": [
+          {
+            "loaded": true,
+            "path": "/images/landing/barber-192.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/fade-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/curls-320.avif"
+          },
+          {
+            "loaded": true,
+            "path": "/images/landing/taper-320.avif"
+          }
+        ],
+        "observations": {
+          "supported": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "lcp": [
+            {
+              "ms": 1345,
+              "tag": "IMG",
+              "path": "/images/landing/barber-192.avif"
+            },
+            {
+              "ms": 1345,
+              "tag": "IMG",
+              "path": "/images/landing/fade-320.avif"
+            }
+          ],
+          "shifts": []
+        }
+      },
+      "resources": [
+        {
+          "type": "document",
+          "path": "/landing/",
+          "decodedBytes": 84097
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/3daf09f9ea3f7454.css",
+          "decodedBytes": 3517
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/barber-192.avif",
+          "decodedBytes": 3540
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/taper-320.avif",
+          "decodedBytes": 4700
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/curls-320.avif",
+          "decodedBytes": 4901
+        },
+        {
+          "type": "image",
+          "path": "/images/landing/fade-320.avif",
+          "decodedBytes": 5220
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/9e938fcdc57118b6.css",
+          "decodedBytes": 15461
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-554ddff05893e880d28a5b25.js",
+          "decodedBytes": 24791
+        },
+        {
+          "type": "font",
+          "path": "/fonts/vazirmatn-arabic.woff2",
+          "decodedBytes": 41380
+        },
+        {
+          "type": "stylesheet",
+          "path": "/_next/static/css/312892d63c0e010e.css",
+          "decodedBytes": 60013
+        },
+        {
+          "type": "other",
+          "path": "/theme-icons.svg",
+          "decodedBytes": 351
+        },
+        {
+          "type": "font",
+          "path": "/fonts/lalezar-arabic.woff2",
+          "decodedBytes": 52128
+        },
+        {
+          "type": "image",
+          "path": "/logo.svg",
+          "decodedBytes": 3983
+        },
+        {
+          "type": "image",
+          "path": "/icon-192.png",
+          "decodedBytes": 4623
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/entry-92e6508313df43cfb7620371.js",
+          "decodedBytes": 469911
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/9342.00d42a20db2e0298.js",
+          "decodedBytes": 4943
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/3478.9673b0a5e8e24344.js",
+          "decodedBytes": 7208
+        },
+        {
+          "type": "script",
+          "path": "/_next/static/chunks/2966.4d0e84fd22d93dae.js",
+          "decodedBytes": 12684
+        }
+      ],
+      "externalOriginsAborted": [],
+      "href": "/login/?next=%2Fprovider%2Fsetup%2F"
+    }
+  ]
+}

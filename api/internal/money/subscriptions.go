@@ -116,7 +116,21 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 		if _, err = tx.Exec(ctx, `SELECT set_config('vaghty.realm','provider',true),set_config('vaghty.provider_id',$1,true)`, strconv.FormatInt(provider, 10)); err != nil {
 			return nil, err
 		}
-		// Shared lock order with capture: buyer account, business, order, payment.
+		// First-time workspace creation can hold the provider row before the
+		// workspace guard. Do not enter the guarded checkout path until an
+		// owned workspace already exists; the locked checks below still apply.
+		var exists bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM businesses WHERE owner_id=$1)`, provider).Scan(&exists); err != nil {
+			return nil, err
+		}
+		if !exists {
+			return nil, ErrMissing
+		}
+		if err = lockSubscriptionOwner(ctx, tx, provider); err != nil {
+			return nil, err
+		}
+		// Shared lock order with capture: workspace guard, buyer account,
+		// business, order, payment.
 		var buyerPhone []byte
 		if err = tx.QueryRow(ctx, `SELECT phone_cipher FROM providers WHERE id=$1 AND account_kind='business' FOR UPDATE`, provider).Scan(&buyerPhone); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -232,11 +246,21 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 	})
 }
 
+// Match the workspace-owner guard used by profile writes before taking any
+// owner/business row locks. Do not hold it across provider network calls.
+func lockSubscriptionOwner(ctx context.Context, tx pgx.Tx, provider int64) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "shop:"+strconv.FormatInt(provider, 10))
+	return err
+}
+
 // Called before locking payment/accounts, matching the order used at checkout.
 func lockSubscription(ctx context.Context, tx pgx.Tx, paymentID string) error {
 	var business string
 	var provider int64
 	if e := tx.QueryRow(ctx, `SELECT business_id,provider_id FROM subscription_orders WHERE payment_id=$1`, paymentID).Scan(&business, &provider); e != nil {
+		return e
+	}
+	if e := lockSubscriptionOwner(ctx, tx, provider); e != nil {
 		return e
 	}
 	if _, e := tx.Exec(ctx, `SELECT id FROM providers WHERE id=$1 FOR UPDATE`, provider); e != nil {

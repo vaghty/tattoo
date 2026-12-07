@@ -6,7 +6,7 @@
 .profile-window{background:var(--card);border:1px solid var(--border);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-raised)}
 .profile-top{display:flex;align-items:center;justify-content:space-between;padding:5px 12px 5px 18px;border-bottom:1px solid var(--border);font-size:13px}
 .profile-top>div{display:flex}
-.profile-top [data-slot=button]{width:44px;min-width:44px;min-height:44px;height:44px;padding:0;border-radius:50%}
+.profile-top [data-slot=button]{inline-size:48px;min-inline-size:48px;block-size:48px;padding:0;border-radius:50%}
 .profile-info{display:flex;gap:16px;align-items:center;padding:20px 18px 16px}
 .avatar-ring{padding:3px;border:2px solid var(--primary);border-radius:50%;width:78px;height:78px;flex:none}
 .avatar-ring .sample-photo{border-radius:50%}
@@ -15,7 +15,7 @@
 .profile-info>div>span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted-foreground);margin-top:4px}
 .demo-counts{display:flex;justify-content:space-around;align-items:center;gap:8px;margin:0 18px 16px;padding-block:12px;border-block:1px solid var(--border);font-size:12px;color:var(--muted-foreground)}
 .demo-counts b{font-size:15px;color:var(--foreground);margin-inline-end:4px}
-.demo-counts button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;color:var(--primary)}
+.demo-counts button{display:flex;align-items:center;justify-content:center;gap:5px;min-inline-size:44px;min-block-size:48px;color:var(--primary)}
 .profile-actions{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;padding:0 18px 12px}
 .profile-actions [data-slot=button]{font-size:12px;min-height:46px;padding:10px}
 .stories{display:flex;gap:20px;padding:6px 18px 18px}

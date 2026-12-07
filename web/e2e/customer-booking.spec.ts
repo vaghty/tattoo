@@ -16,19 +16,25 @@ test.beforeEach(async({page})=>{
   try{await route.fulfill({body:await readFile(file),contentType:types[extname(file)]||'application/octet-stream'})}catch{await route.fulfill({status:404,body:''})}
  });
 });
-async function setup(page:Page,{empty=false,conflict=false,walletMode=false,expiredHold=false}={}){
- let customer=false,booking:any=null;const calls:string[]=[];
+async function setup(page:Page,{empty=false,conflict=false,walletMode=false,expiredHold=false,exactDefault=false,activeAccount=false,explicitOverride=''}={}){
+ let customer=activeAccount,booking:any=null;const calls:string[]=[];
  const services=[{id:'hair',name:'کوتاهی مو',price_rial:'3000000',duration_minutes:30,deposit_percent:20,archived:false},{id:'beard',name:'اصلاح ریش',price_rial:'1000000',duration_minutes:15,deposit_percent:20,archived:false}];
+ if(exactDefault) { services[0]={...services[0],price_rial:'200005',deposit_percent:100}; services.splice(1); }
  const shop={id:'business-test',username:'arad_barber',version:1,published:true,document:{name:'آرایشگاه آراد',owner_name:'آراد رحیمی',bio:'اصلاح دقیق، به سبک خودت.',address:'تهران، خیابان ولیعصر، پلاک ۱۲',neighborhood:'تهران، یوسف‌آباد',services,week:[{day:0,intervals:[{start:'09:00',end:'18:00'}]}],exceptions:[]}};
  const profile={id:'customer-test',realm:'customer',name:'علی رضایی',phone:'+989120000000',version:1,csrf_token:'test',memberships:[],test_mode:true};
- function quote(input:any){const selected=services.filter(s=>input.service_ids.includes(s.id)),duration=selected.reduce((n,s)=>n+s.duration_minutes,0),total=selected.reduce((n,s)=>n+Number(s.price_rial),0),deposit=total/5,prepayment=input.prepayment_rial?Number(input.prepayment_rial):deposit;const start=new Date(input.date+'T'+input.start+':00+03:30');return{business_id:shop.id,username:shop.username,business_name:shop.document.name,address:shop.document.address,workspace_version:1,services:selected,date:input.date,start:input.start,starts_at:start.toISOString(),ends_at:new Date(start.getTime()+duration*60000).toISOString(),duration_minutes:duration,total_rial:String(total),deposit_rial:String(deposit),prepayment_rial:String(prepayment),guarantee_rial:"0",due_now_rial:String(prepayment),remaining_rial:String(total-prepayment),policy_version:'free-wallet-v1',expires_at:new Date(Date.now()+600000).toISOString(),token:'signed-fixture',mock_payment:!walletMode}}
+ function quote(input:any){const selected=services.filter(s=>input.service_ids.includes(s.id)),duration=selected.reduce((n,s)=>n+s.duration_minutes,0),total=selected.reduce((n,s)=>n+Number(s.price_rial),0),deposit=exactDefault?total:total/5,prepayment=input.prepayment_rial?Number(input.prepayment_rial):deposit;const start=new Date(input.date+'T'+input.start+':00+03:30');return{business_id:shop.id,username:shop.username,business_name:shop.document.name,address:shop.document.address,workspace_version:1,services:selected,date:input.date,start:input.start,starts_at:start.toISOString(),ends_at:new Date(start.getTime()+duration*60000).toISOString(),duration_minutes:duration,total_rial:String(total),deposit_rial:String(deposit),prepayment_rial:String(prepayment),guarantee_rial:"0",due_now_rial:String(prepayment),remaining_rial:String(total-prepayment),policy_version:'free-wallet-v1',expires_at:new Date(Date.now()+600000).toISOString(),token:'signed-fixture',mock_payment:!walletMode}}
  await page.route('**/v1/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname;calls.push(path);const send=(json:any,status=200)=>route.fulfill({status,json});
   if(path==='/v1/public/businesses/arad_barber')return send(shop);
   if(path==='/v1/public/content')return send({avatar_media_id:'',version:1,items:[]});
   if(path.endsWith('/view'))return route.fulfill({status:204});
   if(path.endsWith('/availability'))return send({date:url.searchParams.get('date'),duration_minutes:45,slots:empty?[]:[{start:'10:00',end:'10:45'},{start:'11:00',end:'11:45'}]});
-  if(path.endsWith('/quote'))return send(quote(route.request().postDataJSON()));
+  if(path.endsWith('/quote')) {
+   const input=route.request().postDataJSON();
+   if(exactDefault) expect(input).not.toHaveProperty('prepayment_rial');
+   if(explicitOverride) expect(input.start).toBe('10:00');
+   return send({...quote(input),...(path.startsWith('/v1/customer/')?{customer_binding:'fixture-binding'}:{})});
+  }
   if(path==='/v1/provider/profile')return send({...profile,realm:'provider'});
   if(path==='/v1/customer/auth/otp/request')return send({challenge_id:'challenge',test_mode:true,resend_at:new Date(Date.now()+60000).toISOString(),expires_at:new Date(Date.now()+120000).toISOString()});
   if(path==='/v1/customer/auth/otp/verify'){customer=true;return send(profile)}
@@ -36,7 +42,10 @@ async function setup(page:Page,{empty=false,conflict=false,walletMode=false,expi
   if(path==='/v1/customer/bookings'){
    if(!customer)return send({code:'auth.session_expired',message:'وارد شوید',request_id:'test'},401);
    if(conflict)return send({code:'shop.schedule_conflict',message:'این ساعت دیگر آزاد نیست.',request_id:'test'},409);
-   booking={id:'apt_test',status:'held',quote:quote(route.request().postDataJSON().quote),hold_expires_at:new Date(Date.now()+(expiredHold?-1000:300000)).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};return send(booking);
+   const input=route.request().postDataJSON().quote;
+   if(exactDefault) expect(input).not.toHaveProperty('prepayment_rial');
+   if(explicitOverride) expect(input).toMatchObject({prepayment_rial:explicitOverride,start:'10:00'});
+   booking={id:'apt_test',status:'held',quote:quote(input),hold_expires_at:new Date(Date.now()+(expiredHold?-1000:300000)).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};return send(booking);
   }
   if(path==='/v1/customer/wallet')return send({available_rial:'2000000',held_rial:'0',transactions:[],payments:[],outgoing:[],payments_enabled:true,refunds_enabled:true});
   if(path==='/v1/customer/bookings/apt_test/money')return send({total_rial:booking.quote.total_rial,online_rial:booking.status==='confirmed'?booking.quote.prepayment_rial:'0',offline_rial:'0',settlement_requested:false,available_rial:'2000000',payments_enabled:true,refunds_enabled:true,pending_payment:null});
@@ -76,6 +85,54 @@ for(const width of [320,390,1280])test(`customer journey late OTP and receipt at
  await expect(page.locator('.booking-success')).toHaveAttribute('data-celebrate','false');
  expect(calls).not.toContain('/v1/provider/auth/otp/request');
 });
+test('a signed fractional Toman default reaches booking hold without an explicit amount override',async({page})=>{
+ const calls=await setup(page,{exactDefault:true});
+ await page.goto('/booking/?business=arad_barber&services=hair');
+ await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();
+ await page.getByRole('button',{name:/10:00/}).click();
+ await page.getByRole('button',{name:'دیدن جزئیات'}).click();
+ const review=page.getByRole('button',{name:'ادامه و تأیید شماره',exact:true});
+ await expect(review).toBeEnabled();
+ await expect(page.locator('.booking-payment-options')).toHaveCount(0);
+ await expect(page.locator('.booking-footer')).toContainText('۲۰٬۰۰۰٫۵ تومان');
+ await page.getByRole('button',{name:'بازگشت',exact:true}).click();
+ await page.getByRole('button',{name:/11:00/}).click();
+ await page.getByRole('button',{name:'دیدن جزئیات'}).click();
+ await expect(review).toBeEnabled();
+ await verifyCustomer(page);
+ // A fixture hold, not a financial result or a confirmed booking.
+ await expect(page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'})).toBeVisible();
+ expect(calls.filter(path=>path.endsWith('/quote'))).toEqual([
+  '/v1/public/businesses/arad_barber/quote',
+  '/v1/public/businesses/arad_barber/quote',
+  '/v1/customer/businesses/arad_barber/quote',
+ ]);
+ expect(calls).toContain('/v1/customer/bookings');
+ expect(calls).not.toContain('/v1/customer/bookings/apt_test/fund');
+ expect(calls).not.toContain('/v1/customer/bookings/apt_test/confirm');
+});
+
+test('an authenticated customer can reprice and retain the whole Toman override',async({page,baseURL})=>{
+ const calls=await setup(page,{activeAccount:true,explicitOverride:'900010'});
+ await page.context().addCookies([{name:'customer_csrf',value:'fixture-csrf',url:baseURL!}]);
+ await selectAndReview(page);
+ await page.getByText('تغییر مبلغ پیش‌پرداخت (اختیاری)',{exact:true}).click();
+ const amount=page.getByLabel(/پیش‌پرداخت دلخواه/), reprice=page.getByRole('button',{name:'به‌روزرسانی مبلغ',exact:true});
+ await amount.fill('90001.1');
+ await expect(reprice).toBeDisabled();
+ await amount.fill('90001');
+ await expect(reprice).toBeEnabled();
+ await reprice.click();
+ const continueButton=page.getByRole('button',{name:'ادامه و تأیید شماره',exact:true});
+ await expect(continueButton).toBeEnabled();
+ await continueButton.click();
+ await page.getByRole('button',{name:'ادامه با این حساب',exact:true}).click();
+ await page.getByRole('button',{name:'نگه‌داشتن زمان',exact:true}).click();
+ await expect(page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'})).toBeVisible();
+ expect(calls.filter(path=>path==='/v1/customer/businesses/arad_barber/quote')).toHaveLength(3);
+ expect(calls).not.toContain('/v1/customer/bookings/apt_test/fund');
+});
+
 test('no availability offers another day and never asks for login',async({page})=>{
  await setup(page,{empty:true});await page.goto('/booking/?business=arad_barber&services=hair');await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();await expect(page.getByText('برای این روز زمان مناسبی پیدا نشد.')).toBeVisible();await expect(page.getByRole('button',{name:'دیدن روز بعد'})).toBeVisible();await expect(page.getByLabel('شمارهٔ موبایل')).toHaveCount(0);
 });

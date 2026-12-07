@@ -440,16 +440,26 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
+		var claimed bool
 		if e = postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
-			if k, ok := s.Sender.(Kavenegar); ok && k.Control != nil {
-				if e := k.Control.Authorize(ctx, tx, "campaign", id, actor, segments); e != nil {
-					return e
-				}
+			tag, e := tx.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND state='queued'`, id)
+			if e != nil {
+				return e
 			}
-			_, e := tx.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND state='queued'`, id)
-			return e
+			claimed = tag.RowsAffected() == 1
+			if !claimed {
+				return nil
+			}
+			if k, ok := s.Sender.(Kavenegar); ok && k.Control != nil {
+				return k.Control.Authorize(ctx, tx, "campaign", id, actor, segments)
+			}
+			return nil
 		}); e != nil {
 			return e
+		}
+		if !claimed {
+			// Cancellation already owns the row and its credit disposition.
+			return nil
 		}
 		if len(body) > 0 {
 			var client string
@@ -480,13 +490,20 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
-		if result.State == "unknown" {
-			return money.ErrUnavailable
-		}
+	}
+	if result.State == "unknown" {
+		// Defer the single-recipient worker without changing the existing
+		// submission or its credit hold. Its next attempt is an inquiry.
+		return money.ErrUnavailable
 	}
 	return s.finalize(ctx, id, actor, segments, campaignID, result)
 }
 func (s *Store) finalize(ctx context.Context, id, actor int64, segments int, campaignID string, result Delivery) error {
+	if result.State == "unknown" {
+		// An unclassified response is not a delivery outcome. Keep the
+		// original submission for inquiry and let other batch items finish.
+		return nil
+	}
 	if result.State == "retry" {
 		_, e := s.Money.DB.Exec(ctx, `UPDATE sms_recipients SET state='queued',submitted_at=NULL,error_code=$2,next_at=clock_timestamp()+interval '1 minute' WHERE id=$1 AND state='submitting'`, id, strconv.Itoa(result.Code))
 		return e

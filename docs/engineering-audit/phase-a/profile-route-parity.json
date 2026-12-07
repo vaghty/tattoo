@@ -1,0 +1,13 @@
+{
+  "confirmed": true,
+  "noNetwork": true,
+  "acceptedByGoDNSLabel": "raha-barbershop",
+  "legacy": {
+    "devRewrite": true,
+    "warmedOfflineResponse": "anonymous profile shell"
+  },
+  "current": {
+    "devRewrite": false,
+    "warmedOfflineResponse": "generic offline fallback"
+  }
+}

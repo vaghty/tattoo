@@ -1,0 +1,2208 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "file": "VAGHTY_ANDROID_AGENT_IMPLEMENTATION_PLAN.md",
+    "sha256": "b950b23a0bbb0aa21fbda10a23b28521e64412a950b7afce20e2aaf10e1ea709",
+    "lines": 974
+  },
+  "baseline": {
+    "branch": "main",
+    "commit": "55fad60e5fd166213747be0413f266515a4f653a",
+    "tree": "8f4fec55259b2fc574755b01fe7e8da3cbef42e9"
+  },
+  "integration": {
+    "hosted_ci": "not_run",
+    "deployment": "not_authorized",
+    "merge": "not_attempted",
+    "stage": "A01_source_checkpoint_owner_and_device_gates_open"
+  },
+  "dependency_layers": [
+    [
+      "A01"
+    ],
+    [
+      "A02",
+      "A03",
+      "A04",
+      "A05"
+    ],
+    [
+      "B01",
+      "N01",
+      "U01"
+    ],
+    [
+      "B02",
+      "B04",
+      "B08",
+      "N02",
+      "N03",
+      "Q01",
+      "R01",
+      "U02"
+    ],
+    [
+      "B03",
+      "B05",
+      "B06",
+      "N04",
+      "N05",
+      "S01",
+      "U03",
+      "U04"
+    ],
+    [
+      "B07",
+      "S02"
+    ],
+    [
+      "D01",
+      "N06",
+      "S03",
+      "S04"
+    ],
+    [
+      "D02",
+      "F01",
+      "S05"
+    ],
+    [
+      "D03",
+      "D04",
+      "F02"
+    ],
+    [
+      "D06",
+      "F03",
+      "F04",
+      "F05",
+      "N07"
+    ],
+    [
+      "D05",
+      "F06",
+      "F07",
+      "F08",
+      "F09"
+    ],
+    [
+      "D07",
+      "F10"
+    ],
+    [
+      "F11"
+    ],
+    [
+      "Q02",
+      "Q03",
+      "Q04",
+      "R02"
+    ],
+    [
+      "Q05"
+    ],
+    [
+      "Q06"
+    ],
+    [
+      "Q07"
+    ],
+    [
+      "R03"
+    ],
+    [
+      "R04"
+    ],
+    [
+      "R05"
+    ]
+  ],
+  "quality_rubric": {
+    "functional": 25,
+    "security": 25,
+    "maintainability": 15,
+    "reliability": 15,
+    "performance": 10,
+    "ux_accessibility": 10,
+    "pr_min": 85,
+    "release_min": 90,
+    "applicable_dimension_min": 3,
+    "hard_gates_override": true
+  },
+  "tasks": {
+    "A01": {
+      "id": "A01",
+      "source_line": 805,
+      "owner_agent": "ARCH",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [],
+      "status": "blocked",
+      "acceptance_spec_verbatim": "Full source audit/feature matrix/commit baseline, exact auth/API/SSE/migrations/current policy and tooling; no invented endpoints. Inventory existing tests, actual supported devices and network blockers.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/baseline.md",
+        "docs/mobile/decisions/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [
+        "baseline.md",
+        "evidence/A01-path-ledger.csv.gz",
+        "evidence/A01-orchestration-review.md",
+        "evidence/api-auth-sse-idempotency.md",
+        "evidence/toolchain-release-test.md",
+        "evidence/security-threat-model.md",
+        "evidence/parity-design.jsonl.gz",
+        "decisions/A01-owner-package-domain.md"
+      ],
+      "tests": [],
+      "unverified": [
+        "Actual handset/carrier path; device/API distribution; package ownership; vendor outcomes. File identity alone does not establish behavioral acceptance, and inherited partial source review remains qualified."
+      ],
+      "blocked_by": [
+        {
+          "owner": "Founder and release operator",
+          "unblock": "Owner reports package has not been registered. Independently confirm chosen ID availability in native release process; provide Android handset/OEM/API/GMS and authorized Iran connectivity test access."
+        },
+        {
+          "owner": "Founder and QA",
+          "unblock": "Provide approved Iran Wi-Fi/cellular handset testing path for DNS/TLS/reachability, covering domestic network and non-GMS device where available."
+        },
+        {
+          "owner": "ARCH and independent reviewers",
+          "unblock": "Resolve source scope limitations and explicitly approve transition from verified audit evidence; preserve exact main versus dev distinctions."
+        }
+      ]
+    },
+    "A02": {
+      "id": "A02",
+      "source_line": 806,
+      "owner_agent": "SECURITY",
+      "reviewer_roles": [
+        "ARCH",
+        "QA"
+      ],
+      "depends_on": [
+        "A01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Threat model, data classification, offline lease/retention/persistence approval, account model and session revocation policy; owner signs sensitive-data decision.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/security/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [
+        "evidence/security-threat-model.md"
+      ],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established.",
+        "Preparatory evidence only; formal acceptance waits for A01 and this task’s own gates."
+      ],
+      "blocked_by": []
+    },
+    "A03": {
+      "id": "A03",
+      "source_line": 807,
+      "owner_agent": "ARCH",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "A01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "ADRs for stack, Expo/RN compatible pins, native-source strategy, auth, local DB, queue, realtime, package/store policy. Build spike validates chosen dependencies; document failures.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/baseline.md",
+        "docs/mobile/decisions/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [
+        "decisions/A03-native-toolchain-candidates.md",
+        "evidence/toolchain-release-test.md"
+      ],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established.",
+        "Preparatory evidence only; formal acceptance waits for A01 and this task’s own gates."
+      ],
+      "blocked_by": []
+    },
+    "A04": {
+      "id": "A04",
+      "source_line": 808,
+      "owner_agent": "ORCH",
+      "reviewer_roles": [
+        "ARCH",
+        "QA"
+      ],
+      "depends_on": [
+        "A01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Create ledger/cards, file ownership, evidence schema, merge policy and baseline required checks; validate DAG with no cycles.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/state.json",
+        "docs/mobile/tasks/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [
+        "verify-ledger.py",
+        "test-ledger.py",
+        "evidence/A01-orchestration-review.md"
+      ],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established.",
+        "Preparatory evidence only; formal acceptance waits for A01 and this task’s own gates."
+      ],
+      "blocked_by": []
+    },
+    "A05": {
+      "id": "A05",
+      "source_line": 809,
+      "owner_agent": "QA",
+      "reviewer_roles": [
+        "ARCH",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "A01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Synthetic fixture catalogue, approved test environment and baseline web/admin/API results; report pre-existing failures separately.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/e2e/",
+        "mobile/src/testing/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [
+        "evidence/A05-main-go-packages.csv",
+        "evidence/A05-local-baseline.md"
+      ],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established.",
+        "Preparatory evidence only; formal acceptance waits for A01 and this task’s own gates."
+      ],
+      "blocked_by": []
+    },
+    "B01": {
+      "id": "B01",
+      "source_line": 815,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "A02",
+        "A03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Freeze additive OpenAPI native auth/session/capabilities and typed errors; scope matrix, route compatibility, generated SDK check.",
+      "required_tests": [],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "B02": {
+      "id": "B02",
+      "source_line": 816,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Add/migrate mobile session credential storage, OTP reuse, rotation, revocation and authorization middleware; concurrency, replay, realm/tenant and old cookie/CSRF tests T01/T03/T04/T22/T28/T30.",
+      "required_tests": [
+        "T01",
+        "T03",
+        "T04",
+        "T22",
+        "T28",
+        "T30"
+      ],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "B03": {
+      "id": "B03",
+      "source_line": 817,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Session list/revoke/current-device/capability endpoints, audit/push association policy, fresh auth; negative authorization tests.",
+      "required_tests": [],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "B04": {
+      "id": "B04",
+      "source_line": 818,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B01",
+        "A02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Freeze sync snapshot/delta/cursor/tombstone/version/command inquiry contract; prove consistency with real DB and existing idempotency.",
+      "required_tests": [],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "B05": {
+      "id": "B05",
+      "source_line": 819,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B04",
+        "B02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Implement authorized bootstrap/delta, bounded paging, transactional event semantics and scope revocation, expired cursor handling; T09/T20/T30.",
+      "required_tests": [
+        "T09",
+        "T20",
+        "T30"
+      ],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "B06": {
+      "id": "B06",
+      "source_line": 820,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B04",
+        "B02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Verify/extend stable idempotency/version/unknown-command inquiry for approved operations and booking; concurrency tests T05/T06/T07/T08/T10.",
+      "required_tests": [
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T10"
+      ],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "B07": {
+      "id": "B07",
+      "source_line": 821,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B03",
+        "B05"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Secure native SSE/inbox/push-registration compatibility; event hints, revoke, replay/fallback, generic notification payload; T02/T09/T12.",
+      "required_tests": [
+        "T02",
+        "T09",
+        "T12"
+      ],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "B08": {
+      "id": "B08",
+      "source_line": 822,
+      "owner_agent": "API",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "SDK generation and full relevant web/admin compatibility suite, schema coverage; publish accepted contract fingerprint.",
+      "required_tests": [],
+      "candidate_paths": [
+        "api/openapi.json",
+        "api/internal/",
+        "api/migrations/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "N01": {
+      "id": "N01",
+      "source_line": 828,
+      "owner_agent": "ANDROID",
+      "reviewer_roles": [
+        "QA",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "A03",
+        "A04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Scaffold `mobile/`, pinned dependencies, dev/production config, local Gradle build, Hermes/New Architecture; no modifications to web build without ADR.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/modules/",
+        "mobile/plugins/",
+        "mobile/app.config.ts",
+        "mobile/package.json"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "N02": {
+      "id": "N02",
+      "source_line": 829,
+      "owner_agent": "ANDROID",
+      "reviewer_roles": [
+        "QA",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "N01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Native splash, edge-to-edge/insets, Android back/keyboard, app lifecycle, permission baseline, release network security config; merged manifest audit.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/modules/",
+        "mobile/plugins/",
+        "mobile/app.config.ts",
+        "mobile/package.json"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "N03": {
+      "id": "N03",
+      "source_line": 830,
+      "owner_agent": "ANDROID",
+      "reviewer_roles": [
+        "QA",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "N01",
+        "A02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Keystore/SecureStore adapter, backup exclusions, biometric local lock optional; native test key invalidation and restore T13.",
+      "required_tests": [
+        "T13"
+      ],
+      "candidate_paths": [
+        "mobile/modules/",
+        "mobile/plugins/",
+        "mobile/app.config.ts",
+        "mobile/package.json"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "N04": {
+      "id": "N04",
+      "source_line": 831,
+      "owner_agent": "ANDROID",
+      "reviewer_roles": [
+        "QA",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "N02",
+        "B01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Verified App Links, Custom Tabs, safe route parser, public/guest routes, synthetic return test T14. No live DNS until authorized.",
+      "required_tests": [
+        "T14"
+      ],
+      "candidate_paths": [
+        "mobile/modules/",
+        "mobile/plugins/",
+        "mobile/app.config.ts",
+        "mobile/package.json"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "N05": {
+      "id": "N05",
+      "source_line": 832,
+      "owner_agent": "ANDROID",
+      "reviewer_roles": [
+        "QA",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "N02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Native photo picker/camera/share/haptics/system integration, temporary file cleanup and permission tests T21.",
+      "required_tests": [
+        "T21"
+      ],
+      "candidate_paths": [
+        "mobile/modules/",
+        "mobile/plugins/",
+        "mobile/app.config.ts",
+        "mobile/package.json"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "N06": {
+      "id": "N06",
+      "source_line": 833,
+      "owner_agent": "ANDROID",
+      "reviewer_roles": [
+        "QA",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "N02",
+        "N03",
+        "B07"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Push adapter, channels/permission, scoped registration/tap routing and non-GMS fallback; T12/T15/T27.",
+      "required_tests": [
+        "T12",
+        "T15",
+        "T27"
+      ],
+      "candidate_paths": [
+        "mobile/modules/",
+        "mobile/plugins/",
+        "mobile/app.config.ts",
+        "mobile/package.json"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "N07": {
+      "id": "N07",
+      "source_line": 834,
+      "owner_agent": "ANDROID",
+      "reviewer_roles": [
+        "QA",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "N03",
+        "D03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "WorkManager/Expo task spike, unique scoped work, deadlines/constraints and process death; shared queue contract, T11/T16.",
+      "required_tests": [
+        "T11",
+        "T16"
+      ],
+      "candidate_paths": [
+        "mobile/modules/",
+        "mobile/plugins/",
+        "mobile/app.config.ts",
+        "mobile/package.json"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "U01": {
+      "id": "U01",
+      "source_line": 835,
+      "owner_agent": "DESIGN",
+      "reviewer_roles": [
+        "QA",
+        "ANDROID"
+      ],
+      "depends_on": [
+        "A01",
+        "A03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Audit current Fire tokens, Persian fonts, customer/provider designs; propose semantic native theme/motion/navigation and screen states.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/src/design/",
+        "mobile/src/localization/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "U02": {
+      "id": "U02",
+      "source_line": 836,
+      "owner_agent": "DESIGN",
+      "reviewer_roles": [
+        "QA",
+        "ANDROID"
+      ],
+      "depends_on": [
+        "U01",
+        "N01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Core native primitives, RTL/light/dark/font scaling/accessibility; component tests, screenshots on small/large screens.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/src/design/",
+        "mobile/src/localization/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "U03": {
+      "id": "U03",
+      "source_line": 837,
+      "owner_agent": "DESIGN",
+      "reviewer_roles": [
+        "QA",
+        "ANDROID"
+      ],
+      "depends_on": [
+        "U02",
+        "N02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Shared shell, native tabs/sheets/dialogs and state components; screen-reader/keyboard/back/reduced-motion tests T19.",
+      "required_tests": [
+        "T19"
+      ],
+      "candidate_paths": [
+        "mobile/src/design/",
+        "mobile/src/localization/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "U04": {
+      "id": "U04",
+      "source_line": 838,
+      "owner_agent": "DESIGN",
+      "reviewer_roles": [
+        "QA",
+        "ANDROID"
+      ],
+      "depends_on": [
+        "U02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Jalali/Tehran/digits/money components and calendar interaction primitives; leap/locale/RTL tests T17.",
+      "required_tests": [
+        "T17"
+      ],
+      "candidate_paths": [
+        "mobile/src/design/",
+        "mobile/src/localization/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "S01": {
+      "id": "S01",
+      "source_line": 844,
+      "owner_agent": "AUTH",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "B02",
+        "B08",
+        "N03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Scoped transport and vault/session model; OTP native auth, refresh single-flight, recovery, typed auth state. T01/T03/T13/T22.",
+      "required_tests": [
+        "T01",
+        "T03",
+        "T13",
+        "T22"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/auth/",
+        "mobile/src/features/accounts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "S02": {
+      "id": "S02",
+      "source_line": 845,
+      "owner_agent": "AUTH",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "S01",
+        "B03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Account registry, generation fence, atomic switching, per-scope cache/navigation composition, revoke/logout; race tests T02/T04/T23/T24.",
+      "required_tests": [
+        "T02",
+        "T04",
+        "T23",
+        "T24"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/auth/",
+        "mobile/src/features/accounts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "S03": {
+      "id": "S03",
+      "source_line": 846,
+      "owner_agent": "AUTH",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "S02",
+        "A02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Local lease and lock policy, purge/reauth, secure offline switching boundaries. No private DB enabled before approved data policy. T04/T13/T17/T29.",
+      "required_tests": [
+        "T04",
+        "T13",
+        "T17",
+        "T29"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/auth/",
+        "mobile/src/features/accounts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "S04": {
+      "id": "S04",
+      "source_line": 847,
+      "owner_agent": "AUTH",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "S02",
+        "U03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "OTP screens, add account, account switcher, session/device list + revoke others, neutral reauth and deep-link account selection; accessibility tests.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/src/core/auth/",
+        "mobile/src/features/accounts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "S05": {
+      "id": "S05",
+      "source_line": 848,
+      "owner_agent": "SECURITY",
+      "reviewer_roles": [
+        "ARCH",
+        "QA"
+      ],
+      "depends_on": [
+        "S03",
+        "S04",
+        "N04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Independent isolation audit: late events/requests, push, cache, storage, deep link, revocation, two same-phone realms. Block dependent private pilot on any leakage.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/security/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "D01": {
+      "id": "D01",
+      "source_line": 854,
+      "owner_agent": "DATA",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "S02",
+        "B08",
+        "N01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "API request lifecycle, typed errors, scope aborts, Query focus/connectivity integration, ephemeral cache rules; no competing persistent cache.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/src/core/network/",
+        "mobile/src/core/storage/",
+        "mobile/src/core/sync/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "D02": {
+      "id": "D02",
+      "source_line": 855,
+      "owner_agent": "DATA",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "S03",
+        "A02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Encrypted SQLite scoped repositories, migrations, TTL/indexes/purge, local observable data; verify encryption/backup and T13/T29.",
+      "required_tests": [
+        "T13",
+        "T29"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/network/",
+        "mobile/src/core/storage/",
+        "mobile/src/core/sync/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "D03": {
+      "id": "D03",
+      "source_line": 856,
+      "owner_agent": "DATA",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "D02",
+        "B06",
+        "S02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Durable safe outbox + optimistic overlays, immutable keys, state machine, unknown inquiry, version conflict and expiry; T05/T10/T11/T26/T30.",
+      "required_tests": [
+        "T05",
+        "T10",
+        "T11",
+        "T26",
+        "T30"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/network/",
+        "mobile/src/core/storage/",
+        "mobile/src/core/sync/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "D04": {
+      "id": "D04",
+      "source_line": 857,
+      "owner_agent": "DATA",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "D02",
+        "B05",
+        "D01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Bootstrap/delta/cursor transactional apply, tombstones, atomic reset, generation fences; T09/T20.",
+      "required_tests": [
+        "T09",
+        "T20"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/network/",
+        "mobile/src/core/storage/",
+        "mobile/src/core/sync/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "D05": {
+      "id": "D05",
+      "source_line": 858,
+      "owner_agent": "DATA",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "D03",
+        "D04",
+        "N07"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Unified sync coordinator/WorkManager integration, backoff/reachability, active/inactive policy, recovery after process death. T05/T11/T15/T16.",
+      "required_tests": [
+        "T05",
+        "T11",
+        "T15",
+        "T16"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/network/",
+        "mobile/src/core/storage/",
+        "mobile/src/core/sync/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "D06": {
+      "id": "D06",
+      "source_line": 859,
+      "owner_agent": "DATA",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "D04",
+        "B07",
+        "D01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Authenticated SSE hint stream, reconnect/fallback, version handling, scoped teardown; T02/T09/T15.",
+      "required_tests": [
+        "T02",
+        "T09",
+        "T15"
+      ],
+      "candidate_paths": [
+        "mobile/src/core/network/",
+        "mobile/src/core/storage/",
+        "mobile/src/core/sync/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "D07": {
+      "id": "D07",
+      "source_line": 860,
+      "owner_agent": "QA",
+      "reviewer_roles": [
+        "ARCH",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "D05",
+        "D06",
+        "S05"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Fault-injection integrated matrix: airplane mode, loss/reorder, cursor expiry, rapid switches, process kill, queue replay, encryption and no leakage.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/e2e/",
+        "mobile/src/testing/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F01": {
+      "id": "F01",
+      "source_line": 866,
+      "owner_agent": "CUSTOMER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "S04",
+        "U03",
+        "N04",
+        "D01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Guest/customer home and business profile, public App Links, service/gallery data; capabilities and stale public cache.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/app/(customer)/",
+        "mobile/src/features/bookings/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F02": {
+      "id": "F02",
+      "source_line": 867,
+      "owner_agent": "CUSTOMER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "F01",
+        "U04",
+        "B06"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Booking wizard, server availability, hold/quote, confirmation/idempotency and unknown state; concurrent T06/T17.",
+      "required_tests": [
+        "T06",
+        "T17"
+      ],
+      "candidate_paths": [
+        "mobile/app/(customer)/",
+        "mobile/src/features/bookings/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F03": {
+      "id": "F03",
+      "source_line": 868,
+      "owner_agent": "CUSTOMER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "F02",
+        "D04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Appointment list/detail/history, approved cancel/reschedule, cache policy and realtime; T07/T09.",
+      "required_tests": [
+        "T07",
+        "T09"
+      ],
+      "candidate_paths": [
+        "mobile/app/(customer)/",
+        "mobile/src/features/bookings/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F04": {
+      "id": "F04",
+      "source_line": 869,
+      "owner_agent": "CUSTOMER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "F02",
+        "B06",
+        "N04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Authorized payment flow and status recovery using PSP fixture, exact amount/step-up/disabled policy. T08; no live payment. Shared finance contract reviewed by API.",
+      "required_tests": [
+        "T08"
+      ],
+      "candidate_paths": [
+        "mobile/app/(customer)/",
+        "mobile/src/features/bookings/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F05": {
+      "id": "F05",
+      "source_line": 870,
+      "owner_agent": "PROVIDER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "S04",
+        "U03",
+        "U04",
+        "D04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Today and calendar, range reads and offline snapshot/stale status, efficient navigation and realtime integration.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/app/(provider)/",
+        "mobile/src/features/calendar/",
+        "mobile/src/features/clients/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F06": {
+      "id": "F06",
+      "source_line": 871,
+      "owner_agent": "PROVIDER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "F05",
+        "B06"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Appointment detail/manual create/status and approved atomic reschedule; T06/T07/T10. No invented policy.",
+      "required_tests": [
+        "T06",
+        "T07",
+        "T10"
+      ],
+      "candidate_paths": [
+        "mobile/app/(provider)/",
+        "mobile/src/features/calendar/",
+        "mobile/src/features/clients/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F07": {
+      "id": "F07",
+      "source_line": 872,
+      "owner_agent": "PROVIDER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "F05",
+        "D03",
+        "N05"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "CRM/search, services, hours/closures, profile/media; offline write only allowlisted; consent and conflict tests T10/T21.",
+      "required_tests": [
+        "T10",
+        "T21"
+      ],
+      "candidate_paths": [
+        "mobile/app/(provider)/",
+        "mobile/src/features/calendar/",
+        "mobile/src/features/clients/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F08": {
+      "id": "F08",
+      "source_line": 873,
+      "owner_agent": "PROVIDER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "F05",
+        "F04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Existing finance/Pro/SMS features per approved capabilities, online-only sensitive state, step-up and reconciliation; no new sales activation.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/app/(provider)/",
+        "mobile/src/features/calendar/",
+        "mobile/src/features/clients/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F09": {
+      "id": "F09",
+      "source_line": 874,
+      "owner_agent": "CUSTOMER",
+      "reviewer_roles": [
+        "QA",
+        "API"
+      ],
+      "depends_on": [
+        "S04",
+        "N06",
+        "D06",
+        "U03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Shared inbox/read-state/preferences/settings/help, push routing, generic notifications; T12/T15/T23. Coordinate shared routes with AUTH.",
+      "required_tests": [
+        "T12",
+        "T15",
+        "T23"
+      ],
+      "candidate_paths": [
+        "mobile/app/(customer)/",
+        "mobile/src/features/bookings/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F10": {
+      "id": "F10",
+      "source_line": 875,
+      "owner_agent": "DESIGN",
+      "reviewer_roles": [
+        "QA",
+        "ANDROID"
+      ],
+      "depends_on": [
+        "F01",
+        "F02",
+        "F03",
+        "F05",
+        "F06",
+        "F07",
+        "F09"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Cross-persona design polish: recorded interactions, loading states, RTL, motion/TalkBack, account switch and small-screen usability.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/src/design/",
+        "mobile/src/localization/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "F11": {
+      "id": "F11",
+      "source_line": 876,
+      "owner_agent": "ORCH",
+      "reviewer_roles": [
+        "ARCH",
+        "QA"
+      ],
+      "depends_on": [
+        "F03",
+        "F04",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "D07"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Feature parity audit vs current product contract; flag unsupported areas, integrated build, no web/admin regressions.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/state.json",
+        "docs/mobile/tasks/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "Q01": {
+      "id": "Q01",
+      "source_line": 882,
+      "owner_agent": "QA",
+      "reviewer_roles": [
+        "ARCH",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "A05",
+        "N01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "E2E harness, fixtures, CI artifact format; initial smoke. Runs in parallel early; no live services without permission.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/e2e/",
+        "mobile/src/testing/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "Q02": {
+      "id": "Q02",
+      "source_line": 883,
+      "owner_agent": "QA",
+      "reviewer_roles": [
+        "ARCH",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "F11",
+        "Q01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Full T01–T30 critical matrix, actual isolated backend/native device and upgrade tests; failures reproduced with evidence.",
+      "required_tests": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10",
+        "T11",
+        "T12",
+        "T13",
+        "T14",
+        "T15",
+        "T16",
+        "T17",
+        "T18",
+        "T19",
+        "T20",
+        "T21",
+        "T22",
+        "T23",
+        "T24",
+        "T25",
+        "T26",
+        "T27",
+        "T28",
+        "T29",
+        "T30"
+      ],
+      "candidate_paths": [
+        "mobile/e2e/",
+        "mobile/src/testing/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "Q03": {
+      "id": "Q03",
+      "source_line": 884,
+      "owner_agent": "SECURITY",
+      "reviewer_roles": [
+        "ARCH",
+        "QA"
+      ],
+      "depends_on": [
+        "F11",
+        "S05",
+        "D07"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Final MASVS/MASTG + server authorization review, manifest/backup/storage/network/dependency inspection; no open critical/high.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/security/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "Q04": {
+      "id": "Q04",
+      "source_line": 885,
+      "owner_agent": "PERF",
+      "reviewer_roles": [
+        "QA",
+        "ANDROID"
+      ],
+      "depends_on": [
+        "F11",
+        "Q01"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Release/profileable benchmark harness, physical-device startup/frame/memory/DB/network measurements, Baseline Profiles if useful.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/benchmarks/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "Q05": {
+      "id": "Q05",
+      "source_line": 886,
+      "owner_agent": "PERF",
+      "reviewer_roles": [
+        "QA",
+        "ANDROID"
+      ],
+      "depends_on": [
+        "Q04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Targeted optimization PRs with before/after traces, no behavior/security regression; §10 SLO review.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/benchmarks/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "Q06": {
+      "id": "Q06",
+      "source_line": 887,
+      "owner_agent": "QA",
+      "reviewer_roles": [
+        "ARCH",
+        "SECURITY"
+      ],
+      "depends_on": [
+        "Q02",
+        "Q05",
+        "F10"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Compatibility/RTL/TalkBack/OEM/low-memory/non-GMS/device matrix and Iran network testing; record missing devices/vendor constraints.",
+      "required_tests": [],
+      "candidate_paths": [
+        "mobile/e2e/",
+        "mobile/src/testing/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "Q07": {
+      "id": "Q07",
+      "source_line": 888,
+      "owner_agent": "ORCH",
+      "reviewer_roles": [
+        "ARCH",
+        "QA"
+      ],
+      "depends_on": [
+        "Q03",
+        "Q06"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Independent final quality score, regression pass, all hard gates checked; re-run affected security checks after fixes.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/state.json",
+        "docs/mobile/tasks/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "R01": {
+      "id": "R01",
+      "source_line": 894,
+      "owner_agent": "RELEASE",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "N01",
+        "A04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "PR CI tooling, Make targets, pinned toolchains and SDK check; early integration.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/runbooks/",
+        "Makefile",
+        "scripts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "R02": {
+      "id": "R02",
+      "source_line": 895,
+      "owner_agent": "RELEASE",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "R01",
+        "F11"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Signed-build configuration, SBOM, artifact hashes, release manifest, secure signing runbook and update compatibility. No real signing keys in agent context.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/runbooks/",
+        "Makefile",
+        "scripts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "R03": {
+      "id": "R03",
+      "source_line": 896,
+      "owner_agent": "RELEASE",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "Q07",
+        "R02"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Owner-approved signed internal candidate, device install, vendor/store/legal checks, pilot gates and rollback runbook. No public deploy.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/runbooks/",
+        "Makefile",
+        "scripts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "R04": {
+      "id": "R04",
+      "source_line": 897,
+      "owner_agent": "RELEASE",
+      "reviewer_roles": [
+        "SECURITY",
+        "QA"
+      ],
+      "depends_on": [
+        "R03"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Consenting pilot with approved rollout authority, metrics/incident readiness, support ownership; measured sample and feedback.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/runbooks/",
+        "Makefile",
+        "scripts/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    },
+    "R05": {
+      "id": "R05",
+      "source_line": 898,
+      "owner_agent": "ORCH",
+      "reviewer_roles": [
+        "ARCH",
+        "QA"
+      ],
+      "depends_on": [
+        "R04"
+      ],
+      "status": "planned",
+      "acceptance_spec_verbatim": "Final go/no-go, unresolved items and approvals, staged release only if explicitly authorized. Publish completion/handoff report, not claim automatic deployment.",
+      "required_tests": [],
+      "candidate_paths": [
+        "docs/mobile/state.json",
+        "docs/mobile/tasks/",
+        "docs/mobile/evidence/"
+      ],
+      "exclusive_paths_assigned": [],
+      "evidence": [],
+      "tests": [],
+      "unverified": [
+        "Task acceptance has not been independently established."
+      ],
+      "blocked_by": []
+    }
+  },
+  "scenarios": {
+    "T01": {
+      "source_line": 591,
+      "scenario": "A customer and provider share phone, independent OTP",
+      "invariant": "Separate identities/permissions, no auto-link",
+      "status": "not_run"
+    },
+    "T02": {
+      "source_line": 592,
+      "scenario": "A→B during slow request/SSE/thumbnail fetch",
+      "invariant": "No old frame, DB/cache/event contamination",
+      "status": "not_run"
+    },
+    "T03": {
+      "source_line": 593,
+      "scenario": "Two concurrent refreshes; lost rotation response",
+      "invariant": "Single flight; secure retry policy or reauth, no family confusion",
+      "status": "not_run"
+    },
+    "T04": {
+      "source_line": 594,
+      "scenario": "Revoke device during foreground/offline/background",
+      "invariant": "Online rejected; offline bounded lease; no indefinite private access",
+      "status": "not_run"
+    },
+    "T05": {
+      "source_line": 595,
+      "scenario": "Process killed between queue claim and response",
+      "invariant": "Original intent reconciled, no duplicate send effect",
+      "status": "not_run"
+    },
+    "T06": {
+      "source_line": 596,
+      "scenario": "Two devices request same slot; web vs app",
+      "invariant": "At most one authoritative success; loser clean conflict",
+      "status": "not_run"
+    },
+    "T07": {
+      "source_line": 597,
+      "scenario": "Reschedule conflict",
+      "invariant": "Original booking intact",
+      "status": "not_run"
+    },
+    "T08": {
+      "source_line": 598,
+      "scenario": "PSP timeout, callback duplicates, wrong amount",
+      "invariant": "Inquiry original order; no phantom success/double credit",
+      "status": "not_run"
+    },
+    "T09": {
+      "source_line": 599,
+      "scenario": "SSE duplicate/out-of-order/gap/cursor expiry",
+      "invariant": "Monotonic state, delta recovery, no missing tombstones",
+      "status": "not_run"
+    },
+    "T10": {
+      "source_line": 600,
+      "scenario": "Offline draft + remote version change",
+      "invariant": "Preserve draft, explicit conflict, no blind overwrite",
+      "status": "not_run"
+    },
+    "T11": {
+      "source_line": 601,
+      "scenario": "Background task after account removal",
+      "invariant": "No key/data access, no send under other account",
+      "status": "not_run"
+    },
+    "T12": {
+      "source_line": 602,
+      "scenario": "Push for inactive/revoked account",
+      "invariant": "Neutral routing or drop, no private leak",
+      "status": "not_run"
+    },
+    "T13": {
+      "source_line": 603,
+      "scenario": "Key invalidated, restored app data, DB corruption",
+      "invariant": "Fail closed, safe purge/re-auth, server obligations recoverable",
+      "status": "not_run"
+    },
+    "T14": {
+      "source_line": 604,
+      "scenario": "App links malicious host/path/redirect",
+      "invariant": "Reject untrusted routes, no auth bypass",
+      "status": "not_run"
+    },
+    "T15": {
+      "source_line": 605,
+      "scenario": "Network carrier blocks push/SSE only",
+      "invariant": "Foreground reads/polling work; truthful last-sync state",
+      "status": "not_run"
+    },
+    "T16": {
+      "source_line": 606,
+      "scenario": "Force-stop/Doze/OEM restrictions",
+      "invariant": "No false guarantee; foreground restores state",
+      "status": "not_run"
+    },
+    "T17": {
+      "source_line": 607,
+      "scenario": "Clock skew/timezone/Jalali boundary",
+      "invariant": "Server expiry authoritative; correct labels, lease not extended",
+      "status": "not_run"
+    },
+    "T18": {
+      "source_line": 608,
+      "scenario": "Downgrade/upgrade with old schema/old client",
+      "invariant": "No destructive migration; supported upgrade preserves permitted queue",
+      "status": "not_run"
+    },
+    "T19": {
+      "source_line": 609,
+      "scenario": "TalkBack, 200% font, RTL, back/keyboard",
+      "invariant": "Primary flows accessible, no clipped actions or lost draft",
+      "status": "not_run"
+    },
+    "T20": {
+      "source_line": 610,
+      "scenario": "Provider entitlement changes while offline",
+      "invariant": "No stale authorization; capability recheck before mutation",
+      "status": "not_run"
+    },
+    "T21": {
+      "source_line": 611,
+      "scenario": "Image upload interrupted, bad MIME/EXIF",
+      "invariant": "Safe cleanup, bounded retry, no private metadata exposure",
+      "status": "not_run"
+    },
+    "T22": {
+      "source_line": 612,
+      "scenario": "OTP flood, malformed data, role/tenant substitution",
+      "invariant": "Rate limits and authorization, no enumeration",
+      "status": "not_run"
+    },
+    "T23": {
+      "source_line": 613,
+      "scenario": "Remove last account without internet",
+      "invariant": "Local data removed, remote revoke limitation clearly stated",
+      "status": "not_run"
+    },
+    "T24": {
+      "source_line": 614,
+      "scenario": "Rapid account additions, duplicate identity, simultaneous push",
+      "invariant": "Stable index and separate server sessions, no lost accounts",
+      "status": "not_run"
+    },
+    "T25": {
+      "source_line": 615,
+      "scenario": "50 navigation/account cycles and large calendar",
+      "invariant": "No growing observers/streams/DB handles, performance thresholds met",
+      "status": "not_run"
+    },
+    "T26": {
+      "source_line": 616,
+      "scenario": "App update with unsent/unknown command",
+      "invariant": "Safe migration, original idempotency preserved or server inquiry",
+      "status": "not_run"
+    },
+    "T27": {
+      "source_line": 617,
+      "scenario": "Store distribution variants + non-GMS device",
+      "invariant": "Core works without Google services; update/signature correct",
+      "status": "not_run"
+    },
+    "T28": {
+      "source_line": 618,
+      "scenario": "Web cookie and admin regression",
+      "invariant": "Existing auth/CSRF/origin boundaries unchanged",
+      "status": "not_run"
+    },
+    "T29": {
+      "source_line": 619,
+      "scenario": "Sync permission/TTL policy changes",
+      "invariant": "Disallowed cache purged and commands quarantined",
+      "status": "not_run"
+    },
+    "T30": {
+      "source_line": 620,
+      "scenario": "Malicious stale scope sent from worker",
+      "invariant": "Server denies unauthorized realm/tenant/session independently",
+      "status": "not_run"
+    }
+  },
+  "release_gates": {
+    "G0": {
+      "source_line": 904,
+      "title": "baseline",
+      "required_evidence": "A01–A05, current commit and decision record, scope/approval boundaries",
+      "approver": "ARCH + founder for policy",
+      "status": "blocked",
+      "evidence": [
+        "baseline.md",
+        "evidence/A01-orchestration-review.md"
+      ]
+    },
+    "G1": {
+      "source_line": 905,
+      "title": "foundation",
+      "required_evidence": "Native build, contract checks, secure auth/tenant isolation, design primitives",
+      "approver": "QA + SECURITY",
+      "status": "not_run"
+    },
+    "G2": {
+      "source_line": 906,
+      "title": "data",
+      "required_evidence": "Approved encrypted cache, queue/realtime/background fault tests, no cross-scope data",
+      "approver": "QA + SECURITY",
+      "status": "not_run"
+    },
+    "G3": {
+      "source_line": 907,
+      "title": "parity",
+      "required_evidence": "Both persona critical journeys, web/admin compatibility, booking/finance integrity",
+      "approver": "QA + product owner",
+      "status": "not_run"
+    },
+    "G4": {
+      "source_line": 908,
+      "title": "quality",
+      "required_evidence": "T01–T30 applicable, no unresolved high/critical, physical-device benchmark, accessibility",
+      "approver": "SECURITY + PERF + QA",
+      "status": "not_run"
+    },
+    "G5": {
+      "source_line": 909,
+      "title": "candidate",
+      "required_evidence": "Signed verified APK/AAB, provenance, migration/rollback, store/vendor/privacy approvals",
+      "approver": "RELEASE + founder",
+      "status": "not_run"
+    },
+    "G6": {
+      "source_line": 910,
+      "title": "public",
+      "required_evidence": "Consenting pilot measured results, named support/on-call, safe rollout permission",
+      "approver": "Founder + release operator",
+      "status": "not_run"
+    }
+  },
+  "roles_at_checkpoint": {
+    "ORCH": "root lead",
+    "ARCH_review": "Astra Ultra engineering lead",
+    "A01_disjoint_lanes": [
+      "Go API, auth and realtime",
+      "Feature parity and design",
+      "Toolchain, release and test",
+      "Defensive threat model"
+    ],
+    "implementation_worktrees_dispatched": 0,
+    "review_worktrees": 4
+  },
+  "spec_notes": {
+    "D03": "§17 governs the direct dependencies D02,B06,S02; §15.4 is illustrative.",
+    "P01": "Undefined in executable ledger; Q04/Q05 own measured performance evidence, pending clarification.",
+    "CI": "Preserve original hosted checks; no hosted runs created for this branch."
+  },
+  "owner_input": {
+    "package_registration": "not_registered_owner_report",
+    "candidate_application_id": "com.vaghty.app",
+    "proposed_hostname": "app.vaghty.com",
+    "dns_operator": "owner",
+    "final_artifact": "apk_after_final_deployment",
+    "sign_or_deploy_authorized": false
+  }
+}

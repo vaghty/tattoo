@@ -107,8 +107,14 @@ func subscriptionDB(t *testing.T, upgrade, historical bool) *subscriptionFixture
 	}
 	if upgrade {
 		var after string
-		if err = f.admin.QueryRow(ctx, `SELECT to_jsonb(b)::text FROM businesses b WHERE id=$1`, legacyID).Scan(&after); err != nil || after != legacyBefore {
-			t.Fatalf("044 changed an existing workspace: %q -> %q, %v", legacyBefore, after, err)
+		var initialGeoEpoch int64
+		// 066 adds a private revision to old rows. All previously present
+		// columns must remain byte-identical; check the new default separately.
+		if err = f.admin.QueryRow(ctx, `SELECT (to_jsonb(b)-'geo_publication_epoch')::text, geo_publication_epoch FROM businesses b WHERE id=$1`, legacyID).Scan(&after, &initialGeoEpoch); err != nil {
+			t.Fatal(err)
+		}
+		if after != legacyBefore || initialGeoEpoch != 1 {
+			t.Fatalf("upgrade changed an existing workspace: %q -> %q; initial geo epoch = %d", legacyBefore, after, initialGeoEpoch)
 		}
 		for name, want := range prior {
 			var got string

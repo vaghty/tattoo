@@ -42,7 +42,7 @@ test.describe('static first impression', () => {
   test.use({ javaScriptEnabled: false });
   test('hero shows a useful labelled poster and a working start link without JavaScript', async ({ page }) => {
     await exported(page); await page.goto('/landing/');
-    await expect(page.locator('.mkt-hero h1')).toContainText('نمونه‌کارت را نشان بده');
+    await expect(page.locator('.mkt-hero h1')).toContainText('وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.');
     await expect(page.locator('.mkt-hero .mkt-poster')).toBeVisible();
     await expect(page.locator('.mkt-hero .mkt-poster')).toContainText('صفحهٔ نمایشی');
     await expect(page.locator('.mkt-hero .loading-skeleton')).toHaveCount(0);
@@ -314,7 +314,7 @@ for (const width of [320, 390, 430]) test(`mobile first impression and complete 
   expect(photoBox.y + photoBox.height).toBeLessThanOrEqual(serviceBox.y);
   await page.screenshot({ path: info.outputPath('hero-mobile-' + width + '.png'), animations: 'disabled' });
   for (const control of [page.locator('.mkt-header .theme-toggle'), page.locator('.mkt-header .mkt-login')]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.locator('.mkt-hero').getByRole('link', { name: 'دیدن رزرو نمونه' }).click();
+  await page.locator('.mkt-hero').getByRole('link', { name: 'رزرو نمونه را امتحان کن' }).click();
   const demo = page.locator('.profile-stage'); await expect(demo).toBeVisible();
   for (const control of await demo.locator('.profile-top button, .profile-tabs button, .demo-counts button').all()) {
     const box = (await control.boundingBox())!; expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
@@ -346,7 +346,7 @@ test('mobile account menu keeps its full accessible name and stays within the sc
   await expect(page.locator('.mkt-header a[href^="/login/"]')).toHaveCount(0);
 });
 
-test('a failed demo download retains the poster and can be retried without reloading', async ({ page }) => {
+test('a failed demo download retains the static walkthrough and can be retried without reloading', async ({ page }) => {
   await exported(page); await anonymous(page); await page.setViewportSize({ width: 390, height: 700 });
   const scripts = new Set<string>();
   page.on('request', request => { if (request.resourceType() === 'script') scripts.add(new URL(request.url()).pathname); });
@@ -356,7 +356,132 @@ test('a failed demo download retains the poster and can be retried without reloa
   await page.route('**/_next/static/chunks/*.js', route => fail && !initial.has(new URL(route.request().url()).pathname) ? route.abort() : route.fallback());
   await page.locator('#demo').scrollIntoViewIfNeeded();
   await expect(page.locator('#demo').getByRole('alert')).toContainText('پیش‌نمایش آماده نشد');
-  await expect(page.locator('#demo .mkt-poster')).toBeVisible();
+  await expect(page.locator('#demo [data-demo-walkthrough]')).toBeVisible();
   fail = false; await page.getByRole('button', { name: 'تلاش دوبارهٔ پیش‌نمایش' }).click();
   await expect(page.locator('.profile-stage .post-grid button')).toHaveCount(6);
 });
+
+test('landing A11: RTL tabs control real panels and keep one roving tab stop', async ({ page }) => {
+  await exported(page); await anonymous(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/landing/#demo');
+  const stage = page.locator('.profile-stage');
+  const tabs = stage.getByRole('tab');
+  await expect(tabs).toHaveCount(4);
+  expect(await stage.evaluate(node => getComputedStyle(node).direction)).toBe('rtl');
+  for (const tab of await tabs.all()) {
+    const control = await tab.getAttribute('aria-controls');
+    const id = await tab.getAttribute('id');
+    expect(control).toMatch(/^demo-panel-/);
+    await expect(stage.locator('[id="' + control + '"]')).toHaveAttribute('aria-labelledby', id!, { timeout: 2000 });
+  }
+  await tabs.nth(0).focus();
+  for (const [key, index] of [['ArrowLeft', 1], ['End', 3], ['ArrowLeft', 0], ['ArrowRight', 3], ['Home', 0]] as const) {
+    await page.keyboard.press(key);
+    await expect(tabs.nth(index)).toBeFocused();
+    await expect(tabs.nth(index)).toHaveAttribute('aria-selected', 'true');
+    await expect(stage.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
+    const panel = stage.getByRole('tabpanel');
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toHaveAttribute('id', (await tabs.nth(index).getAttribute('aria-controls'))!);
+  }
+  await page.keyboard.press('Tab');
+  await expect(stage.getByRole('tabpanel')).toBeFocused();
+  expect(await stage.getByRole('tabpanel').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
+});
+
+test('landing A11: keyboard booking holds modal focus and restores a useful control', async ({ page }) => {
+  await exported(page); await anonymous(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.goto('/landing/#demo');
+  const stage = page.locator('.profile-stage');
+  const services = stage.getByRole('tab', { name: 'خدمات', exact: true });
+  const calendar = stage.getByRole('tab', { name: 'تقویم', exact: true });
+  const photo = stage.locator('.post-grid button').first();
+  await photo.press('Enter');
+  const media = page.getByRole('dialog');
+  await expect(media).toHaveAccessibleDescription(/نمایشی/);
+  await page.keyboard.press('Escape');
+  await expect(photo).toBeFocused();
+  await page.keyboard.press('Enter');
+  await media.getByRole('button', { name: 'دیدن خدمات این صفحه' }).press('Enter');
+  await expect(services).toBeFocused({ timeout: 2000 });
+  await stage.getByRole('button', { name: 'انتخاب زمان', exact: true }).press('Enter');
+  await expect(calendar).toBeFocused();
+  await stage.locator('.time-options button').first().press('Enter');
+  const review = stage.getByRole('button', { name: 'دیدن جزئیات رزرو' });
+  await review.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'مرور نوبت نمونه' });
+  await expect(dialog).toBeFocused();
+  await expect(dialog).toHaveAccessibleDescription(/پرداخت یا نوبت واقعی ثبت نمی‌شود/);
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key);
+    expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(review).toBeFocused();
+  await review.press('Enter');
+  await dialog.getByRole('button', { name: 'پایان تجربهٔ آزمایشی' }).press('Enter');
+  const complete = page.getByRole('dialog', { name: 'این، مسیر یک نوبت بود.' });
+  await expect(complete).toBeFocused();
+  await complete.getByRole('button', { name: 'شروع دوبارهٔ نمونه' }).press('Enter');
+  await expect(stage.getByRole('tab', { name: 'نمونه‌کار' })).toBeFocused();
+});
+
+test.describe('landing A11 static reading order', () => {
+  test.use({ javaScriptEnabled: false });
+  test('landing A11: no-JS skip link bypasses navigation and reaches the next main control', async ({ page }) => {
+    await exported(page); await page.setViewportSize({ width: 320, height: 720 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/landing/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'رفتن به محتوای اصلی' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('main').getByRole('link', { name: 'ساخت صفحهٔ رایگان' }).first()).toBeFocused();
+  });
+});
+
+for (const [width, height] of [[568, 320], [640, 360], [320, 400]]) {
+  test(`landing A11 reflow: keyboard can finish demo at ${width}×${height}`, async ({ page }) => {
+    await exported(page); await anonymous(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    const writes: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('/v1/') && request.method() !== 'GET') writes.push(request.url());
+    });
+    await page.goto('/landing/#demo');
+    const stage = page.locator('.profile-stage');
+    await stage.getByRole('tab', { name: 'خدمات', exact: true }).press('Enter');
+    await stage.getByRole('button', { name: 'انتخاب زمان', exact: true }).press('Enter');
+    await stage.locator('.time-options button').first().press('Enter');
+    const review = stage.getByRole('button', { name: 'دیدن جزئیات رزرو' });
+    await review.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'مرور نوبت نمونه' });
+    await expect(dialog).toBeFocused();
+    const close = dialog.getByRole('button', { name: 'بستن', exact: true });
+    const submit = dialog.getByRole('button', { name: 'پایان تجربهٔ آزمایشی' });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const scrollRegion = dialog.getByRole('region', { name: 'محتوای پنجره' });
+    expect(await scrollRegion.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+    for (let i = 0; i < 6 && !(await submit.evaluate(node => document.activeElement === node)); i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+    }
+    await expect(submit).toBeFocused();
+    await expect(submit).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'این، مسیر یک نوبت بود.' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(review).toBeFocused();
+    expect(writes).toEqual([]);
+  });
+}

@@ -1,0 +1,251 @@
+{
+  "/": {
+    "html": [
+      {
+        "lang": "fa",
+        "dir": "rtl"
+      }
+    ],
+    "main_count": 1,
+    "h1_count": 1,
+    "heading": "نمونه‌کارت را نشان بده.نوبت‌ها را آنلاین بگیر.",
+    "canonical": [
+      "https://vaghty.com/landing/"
+    ],
+    "robots": [],
+    "static_nojs_links": [
+      "/login/?next=%2Fprovider%2Fsetup%2F",
+      "/login/?next=%2Fprovider%2Fsetup%2F",
+      "/login/?next=%2Fprovider%2Fsetup%2F"
+    ],
+    "hero_images": [
+      {
+        "src": "/images/landing/barber-96.webp",
+        "width": "96",
+        "height": "96",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "چهرهٔ آرایشگر با موی کوتاه و پیش‌بند در استودیوی نمایشی"
+      },
+      {
+        "src": "/images/landing/fade-320.webp",
+        "width": "320",
+        "height": "320",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "چهرهٔ مرد با فید پوست، موی تیرهٔ بافت‌دار و ریش کوتاه"
+      },
+      {
+        "src": "/images/landing/curls-320.webp",
+        "width": "320",
+        "height": "320",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "نمای سه‌رخ مرد با فر طبیعی تیره و فید پایین"
+      },
+      {
+        "src": "/images/landing/taper-320.webp",
+        "width": "320",
+        "height": "320",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "نمای سه‌رخ مرد با تیپر کلاسیک و موی مرتب با فرق کنار"
+      }
+    ],
+    "hero_demo_anchors": [
+      "#demo",
+      "#demo"
+    ],
+    "skip_links": [
+      "#main"
+    ],
+    "essential_external_assets": [
+      "https://trustseal.enamad.ir/logo.aspx?id=760627&Code=E8N5buagnxEcHaLNkvAZFmjtGfs4I2zp"
+    ]
+  },
+  "/landing/": {
+    "html": [
+      {
+        "lang": "fa",
+        "dir": "rtl"
+      }
+    ],
+    "main_count": 1,
+    "h1_count": 1,
+    "heading": "نمونه‌کارت را نشان بده.نوبت‌ها را آنلاین بگیر.",
+    "canonical": [
+      "https://vaghty.com/landing/"
+    ],
+    "robots": [],
+    "static_nojs_links": [
+      "/login/?next=%2Fprovider%2Fsetup%2F",
+      "/login/?next=%2Fprovider%2Fsetup%2F",
+      "/login/?next=%2Fprovider%2Fsetup%2F"
+    ],
+    "hero_images": [
+      {
+        "src": "/images/landing/barber-96.webp",
+        "width": "96",
+        "height": "96",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "چهرهٔ آرایشگر با موی کوتاه و پیش‌بند در استودیوی نمایشی"
+      },
+      {
+        "src": "/images/landing/fade-320.webp",
+        "width": "320",
+        "height": "320",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "چهرهٔ مرد با فید پوست، موی تیرهٔ بافت‌دار و ریش کوتاه"
+      },
+      {
+        "src": "/images/landing/curls-320.webp",
+        "width": "320",
+        "height": "320",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "نمای سه‌رخ مرد با فر طبیعی تیره و فید پایین"
+      },
+      {
+        "src": "/images/landing/taper-320.webp",
+        "width": "320",
+        "height": "320",
+        "loading": "eager",
+        "fetchpriority": null,
+        "alt": "نمای سه‌رخ مرد با تیپر کلاسیک و موی مرتب با فرق کنار"
+      }
+    ],
+    "hero_demo_anchors": [
+      "#demo",
+      "#demo"
+    ],
+    "skip_links": [
+      "#main"
+    ],
+    "essential_external_assets": [
+      "https://trustseal.enamad.ir/logo.aspx?id=760627&Code=E8N5buagnxEcHaLNkvAZFmjtGfs4I2zp"
+    ]
+  },
+  "/pricing/": {
+    "html": [
+      {
+        "lang": "fa",
+        "dir": "rtl"
+      }
+    ],
+    "main_count": 1,
+    "h1_count": 1,
+    "heading": "اشتراک کسب‌وکار",
+    "canonical": [
+      "https://vaghty.com/pricing/"
+    ],
+    "robots": [],
+    "static_nojs_links": [],
+    "hero_images": [],
+    "hero_demo_anchors": [],
+    "skip_links": [
+      "#main"
+    ],
+    "essential_external_assets": [
+      "https://trustseal.enamad.ir/logo.aspx?id=760627&Code=E8N5buagnxEcHaLNkvAZFmjtGfs4I2zp"
+    ]
+  },
+  "/help/": {
+    "html": [
+      {
+        "lang": "fa",
+        "dir": "rtl"
+      }
+    ],
+    "main_count": 1,
+    "h1_count": 1,
+    "heading": "از اولین صفحه تا نوبت بعدی.",
+    "canonical": [
+      "https://vaghty.com/help/"
+    ],
+    "robots": [],
+    "static_nojs_links": [
+      "/login/?next=%2Fprovider%2Fsetup%2F",
+      "/login/?next=%2Fprovider%2Fsetup%2F"
+    ],
+    "hero_images": [],
+    "hero_demo_anchors": [],
+    "skip_links": [
+      "#main"
+    ],
+    "essential_external_assets": [
+      "https://trustseal.enamad.ir/logo.aspx?id=760627&Code=E8N5buagnxEcHaLNkvAZFmjtGfs4I2zp"
+    ]
+  },
+  "/privacy/": {
+    "html": [
+      {
+        "lang": "fa",
+        "dir": "rtl"
+      }
+    ],
+    "main_count": 1,
+    "h1_count": 1,
+    "heading": "دربارهٔ اطلاعات تو.",
+    "canonical": [],
+    "robots": [
+      "noindex, follow"
+    ],
+    "static_nojs_links": [],
+    "hero_images": [],
+    "hero_demo_anchors": [],
+    "skip_links": [
+      "#main"
+    ],
+    "essential_external_assets": [
+      "https://trustseal.enamad.ir/logo.aspx?id=760627&Code=E8N5buagnxEcHaLNkvAZFmjtGfs4I2zp"
+    ]
+  },
+  "/terms/": {
+    "html": [
+      {
+        "lang": "fa",
+        "dir": "rtl"
+      }
+    ],
+    "main_count": 1,
+    "h1_count": 1,
+    "heading": "پیش از استفاده، روشن بدان.",
+    "canonical": [],
+    "robots": [
+      "noindex, follow"
+    ],
+    "static_nojs_links": [],
+    "hero_images": [],
+    "hero_demo_anchors": [],
+    "skip_links": [
+      "#main"
+    ],
+    "essential_external_assets": [
+      "https://trustseal.enamad.ir/logo.aspx?id=760627&Code=E8N5buagnxEcHaLNkvAZFmjtGfs4I2zp"
+    ]
+  },
+  "/login/": {
+    "html": [
+      {
+        "lang": "fa",
+        "dir": "rtl"
+      }
+    ],
+    "main_count": 1,
+    "h1_count": 1,
+    "heading": "ورود به وقتی",
+    "canonical": [],
+    "robots": [
+      "noindex, nofollow"
+    ],
+    "static_nojs_links": [],
+    "hero_images": [],
+    "hero_demo_anchors": [],
+    "skip_links": [
+      "#main"
+    ],
+    "essential_external_assets": []
+  }
+}

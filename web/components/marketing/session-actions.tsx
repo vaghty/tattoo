@@ -75,6 +75,7 @@ export function MarketingAccount() {
   const { entry, profile, retry } = useMarketing();
   return <div className="mkt-account">
     <ThemeToggle/>
+    <noscript><style>{'.mkt-account .theme-toggle,.mkt-account-pending{display:none!important}'}</style></noscript>
     {entry.kind === 'pending' ? <span className="mkt-account-pending"><Loading label="بررسی حساب…" size="sm" layout="inline"/></span>
       : entry.kind === 'error' ? <button className="mkt-login" onClick={retry}>بررسی حساب<RefreshCw size={16} aria-hidden="true"/></button>
       : profile ? <><a className="mkt-workspace-link" href={profile.realm === 'provider' ? '/' : '/wallet/'}>{profile.realm === 'provider' ? 'دفتر من' : 'نوبت‌های من'}</a><Suspense fallback={<a className="mkt-account-fallback" href={profile.realm === 'provider' ? '/provider/account/' : '/account/'}>حساب من</a>}><ProfileMenu knownProfile={profile} profileLoading={false}/></Suspense></>
@@ -93,10 +94,10 @@ export function MarketingHeroCopy() {
   const { entry, publicHref } = useMarketing();
   return <>
     <p className="mkt-category">نوبت‌دهی آنلاین برای آرایشگرها</p>
-    <h1>{entry.headline[0]}<br/>{entry.headline[1]}</h1>
+    <h1>{entry.headline.join(' ')}</h1>
     <p className="mkt-lead">{entry.lead}</p>
-    <div className="mkt-actions"><StartLink/>{publicHref ? <a className="mkt-text-link" href={publicHref}>دیدن صفحهٔ من<ArrowLeft size={18} aria-hidden="true"/></a> : <a className="mkt-text-link" href="#demo">دیدن رزرو نمونه<ArrowLeft size={18} aria-hidden="true"/></a>}</div>
-    {entry.kind === 'guest' || entry.kind === 'pending' ? <ul className="mkt-hero-points"><li><Check size={16} aria-hidden="true"/>ابزارهای پایه رایگان</li><li><Check size={16} aria-hidden="true"/>بدون نیاز به نصب</li></ul> : <EntryHelper/>}
+    <div className="mkt-actions"><StartLink/>{publicHref ? <a className="mkt-text-link" href={publicHref}>دیدن صفحهٔ من<ArrowLeft size={18} aria-hidden="true"/></a> : <a className="mkt-text-link" href="#demo">رزرو نمونه را امتحان کن<ArrowLeft size={18} aria-hidden="true"/></a>}</div>
+    {entry.kind === 'guest' || entry.kind === 'pending' ? <ul className="mkt-hero-points"><li><Check size={16} aria-hidden="true"/>ابزارهای پایه رایگان</li><li><Check size={16} aria-hidden="true"/>مشتری بدون نصب برنامه رزرو می‌کند</li></ul> : <EntryHelper/>}
     {entry.kind === 'customer' ? <a className="mkt-provider-entry" href={startURL}>آرایشگر هستی؟ صفحهٔ کسب‌وکارت را بساز</a> : null}
   </>;
 }
@@ -114,12 +115,12 @@ export function MarketingStart() {
     { title: 'لینکت را به مشتری‌ها بده', text: 'از ابزار معرفی صفحه، لینک و کد QR خودت را بردار.', href: '/provider/profile/' },
     { title: 'برنامه‌ات را ببین', text: 'نوبت‌های آنلاین و دستی را در تقویمت دنبال کن.', href: '/provider/calendar/' },
   ] : [
-    { title: 'آرایشگاهت را معرفی کن', text: provider ? 'نام و نشانی را کامل کن؛ آدرس صفحه آماده می‌شود.' : 'با شمارهٔ موبایل شروع کن و نام و نشانی آرایشگاهت را بنویس.' },
-    { title: 'برای رزرو آماده‌اش کن', text: 'خدمات، قیمت‌ها و ساعت کاری‌ات را بچین و صفحه را منتشر کن.' },
-    { title: 'لینکت را به مشتری‌ها بده', text: 'در بیو، پیام‌ها و آرایشگاه معرفی‌اش کن؛ نوبت‌ها در تقویمت می‌آیند.' },
+    { title: 'آرایشگاهت را معرفی کن', text: 'نام و نشانی را بنویس.' },
+    { title: 'خدمات و ساعت کاری را بچین', text: 'دست‌کم یک خدمت، قیمت و مدت آن و یک بازهٔ کاری مناسب را وارد کن.' },
+    { title: 'صفحه را منتشر کن و لینکت را بده', text: 'پیش‌نمایش را مرور کن؛ وقتی آماده بودی خودت منتشرش کن و لینک را در بیو یا پیام بفرست.' },
   ];
   return <>
-    <div className="mkt-section-heading"><h2>{customer ? 'نوبت بعدی، با انتخاب تو.' : published ? 'صفحه‌ات را زنده نگه دار.' : 'از صفحهٔ خودت شروع کن.'}</h2><p>{customer ? 'از پیدا کردن سبک دلخواهت تا دیدن رسید نوبت، مسیر در دست خودت است.' : published ? 'مشتری‌ها سبک کارت را ببینند، وقت آزاد پیدا کنند و دوباره برگردند.' : provider ? entry.helper : 'یک خدمت و ساعت کاری‌ات برای شروع کافی است. نمونه‌کارهای بیشتر را بعداً اضافه کن.'}</p></div>
+    <div className="mkt-section-heading"><h2>{customer ? 'نوبت بعدی، با انتخاب تو.' : published ? 'صفحه‌ات را زنده نگه دار.' : 'صفحه‌ات را در سه قدم آماده کن.'}</h2><p>{customer ? 'از پیدا کردن سبک دلخواهت تا دیدن رسید نوبت، مسیر در دست خودت است.' : published ? 'مشتری‌ها سبک کارت را ببینند، وقت آزاد پیدا کنند و دوباره برگردند.' : provider ? entry.helper : 'با شمارهٔ موبایل شروع کن. پیش‌نویس به‌خودی‌خود منتشر نمی‌شود.'}</p></div>
     <ol className="mkt-steps">{steps.map((step, index) => <li key={step.title}><span aria-hidden="true">{(index + 1).toLocaleString('fa-IR')}</span><h3>{'href' in step ? <a href={step.href!}>{step.title}<ArrowLeft size={16} aria-hidden="true"/></a> : step.title}</h3><p>{step.text}</p></li>)}</ol>
     <StartLink/>
   </>;
@@ -128,5 +129,5 @@ export function MarketingStart() {
 export function MarketingClosing() {
   const { entry } = useMarketing();
   const guest = ['guest', 'pending', 'error'].includes(entry.kind);
-  return <><div><p>{guest ? 'از همین نوبت بعدی شروع کن.' : 'همان جایی که کار تو ادامه دارد.'}</p><h2>{guest ? <>کارت حرفه‌ای است.<br/>صفحه‌ات هم باشد.</> : <>{entry.headline[0]}<br/>{entry.headline[1]}</>}</h2></div><div><StartLink/><EntryHelper/></div></>;
+  return <><div><p>{guest ? 'برای نوبت بعدی' : 'همان جایی که کار تو ادامه دارد.'}</p><h2>{guest ? 'صفحه‌ات را بساز و لینک رزرو را بده.' : entry.headline.join(' ')}</h2></div><div><StartLink/><EntryHelper/></div></>;
 }

@@ -25,3 +25,25 @@ test('notification click never opens external or unsupported destinations',async
 test('notification click preserves an allowed destination without arbitrary parameters',async()=>{
  const w=worker();await w.dispatch('notificationclick',{notification:{close(){},data:{path:'/provider/calendar/?date=2026-10-02&appointment=apt_abc123&token=private#unsafe'}}});assert.equal(w.opened[0],'/provider/calendar/?date=2026-10-02&appointment=apt_abc123');
 });
+
+test('ordinary booking notifications open their scoped same-origin receipt',async()=>{
+ for(const realm of ['customer','provider']){
+  const w=worker(),path='/booking/?realm='+realm+'&id=apt_fixture123';
+  await w.dispatch('push',{data:{json:()=>({data:{path}})}});
+  assert.equal(w.shown.length,1);
+  assert.equal(w.shown[0][1].data.path,path);
+  await w.dispatch('notificationclick',{notification:{close(){},data:w.shown[0][1].data}});
+  assert.deepEqual(w.opened,[path]);
+ }
+});
+test('booking receipt links retain only the recognized realm and appointment',async()=>{
+ const w=worker(),path='/booking/?realm=customer&id=apt_fixture123';
+ await w.dispatch('notificationclick',{notification:{close(){},data:{path:path+'&date=2026-10-02#ignored'}}});
+ assert.deepEqual(w.opened,[path]);
+ for(const malformed of ['/booking/','/booking/?realm=customer','/booking/?realm=staff&id=apt_fixture123','/booking/?realm=customer&id=unknown',
+   '/booking/?realm=provider&realm=customer&id=apt_fixture123','/booking/?realm=customer&id=apt_fixture123&id=apt_fixture456']){
+  const rejected=worker();
+  await rejected.dispatch('notificationclick',{notification:{close(){},data:{path:malformed}}});
+  assert.deepEqual(rejected.opened,['/']);
+ }
+});

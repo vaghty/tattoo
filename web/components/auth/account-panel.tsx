@@ -10,6 +10,7 @@ import { SessionLoading } from '@/components/ui/loading';
 const ProviderGate = dynamic(() => import('@/components/provider/shell').then(m => m.ProviderGate), { ssr: false, loading: () => <SessionLoading/> });
 const CustomerAuth = dynamic(() => import('@/components/booking/customer-auth').then(m => m.CustomerAuth), { ssr: false, loading: () => <Skeleton variant="form" label="در حال آماده‌سازی ورود…"/> });
 const CustomerInbox = dynamic(() => import('@/components/provider/notification-center').then(m => m.NotificationCenter), { ssr: false });
+const SavedBusinesses = dynamic(() => import('@/components/customer/saved-businesses').then(m => m.SavedBusinesses), { ssr: false, loading: () => <Skeleton label="در حال باز کردن ذخیره‌شده‌ها…"/> });
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { CustomerShell } from '@/components/customer-shell';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import { RequestState } from '@/components/ui/request-state';
 import { notifySession } from '@/lib/api/auth';
 import { RequestError, type Realm } from '@/lib/api/client';
 import type { AuthProfile, ProviderSubscription } from '@/lib/api/contract';
-import { useSession, type SessionAPI } from './session-provider';
+import { useSession, type Session, type SessionAPI } from './session-provider';
 import { OfflineReadPanel, useOfflineRead } from './offline-read-panel';
 import { useRouter } from 'next/navigation';
 import { AppearanceSettings } from '@/components/ui/appearance-settings';
@@ -38,6 +39,14 @@ function AccountPlan({ api }: { api: SessionAPI }) {
   {failed ? <p>وضعیت طرح دریافت نشد.</p> : null}
   <Link href="/provider/subscription/" className="provider-account-quicklink">جزئیات اشتراک<ChevronLeft size={17} aria-hidden="true"/></Link>
  </section>;
+}
+
+function SavedBusinessDisclosure({ session, owner }: { session: Session; owner: string }) {
+ const [open, setOpen] = useState(false);
+ return <details onToggle={event => setOpen(event.currentTarget.open)}>
+  <summary className="min-h-11 cursor-pointer py-2">کسب‌وکارهای ذخیره‌شده</summary>
+  {open ? <SavedBusinesses session={session} owner={owner}/> : null}
+ </details>;
 }
 
 export default function Account({realm}:{realm:Realm}) {
@@ -102,6 +111,7 @@ export default function Account({realm}:{realm:Realm}) {
    {isProvider?<><section className="provider-account-identity" aria-label="اطلاعات خصوصی حساب">
     <h2><CircleUserRound size={20} aria-hidden="true"/>اطلاعات حساب</h2>{identityFields}
    </section><AccountPlan key={profile.id} api={session.api}/></>:identityFields}
+   {!isProvider?<SavedBusinessDisclosure key={profile.id} session={session} owner={profile.id}/>:null}
    {!isProvider?<Link href="/booking/?request=list">درخواست‌های نوبت من</Link>:null}
    {!isProvider?<Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>:null}
   </>:null}

@@ -1,0 +1,79 @@
+package shop
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"vaghty.com/barbers/internal/identity"
+)
+
+func TestPhaseA100SameSlotStoreBaseline(t *testing.T) {
+	const attempts = 100
+	primary, owner := fixture(t)
+	primary.MockPayments = true
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	secondary := primary
+	cfg := primary.DB.Config()
+	cfg.MaxConns = 8
+	db, e := pgxpool.NewWithConfig(ctx, cfg)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	secondary.DB = db
+	w := saveWorkspace(t, primary, owner, true)
+	in := bookingInput(t, w, "10:00")
+	customers := make([]int64, attempts)
+	inputs := make([]CheckoutInput, attempts)
+	for i := range customers {
+		customers[i] = bookingCustomer(t, primary)
+		q, e := primary.Quote(ctx, w.Username, in)
+		if e != nil {
+			t.Fatal(e)
+		}
+		inputs[i] = checkoutInput(t, w.Username, in, q)
+	}
+	ready := make(chan struct{})
+	outcomes := make(chan error, attempts)
+	var wg sync.WaitGroup
+	for i := range customers {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-ready
+			s := primary
+			if i%2 != 0 {
+				s = secondary
+			}
+			_, err := s.CreateBooking(ctx, customers[i], identity.NewID("capacitytest"), inputs[i])
+			outcomes <- err
+		}(i)
+	}
+	start := time.Now()
+	close(ready)
+	wg.Wait()
+	close(outcomes)
+	success, conflicts, other := 0, 0, 0
+	for e := range outcomes {
+		switch {
+		case e == nil:
+			success++
+		case errors.Is(e, ErrConflict):
+			conflicts++
+		default:
+			other++
+			t.Errorf("unexpected result: %v", e)
+		}
+	}
+	var persisted int
+	e = primary.DB.QueryRow(ctx, `SELECT count(*) FROM appointments WHERE business_id=$1 AND status IN ('held','confirmed','in_progress','completed')`, w.ID).Scan(&persisted)
+	t.Logf("attempts=%d pools=2 max_each=8 success=%d conflicts=%d other=%d persisted_capacity=%d elapsed=%s", attempts, success, conflicts, other, persisted, time.Since(start))
+	if e != nil || success != 1 || conflicts != 99 || persisted != 1 {
+		t.Fatalf("capacity baseline failed: %v", e)
+	}
+}

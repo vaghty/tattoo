@@ -191,7 +191,14 @@
 }
 
 .discover-card-initial {
+  overflow: hidden;
   font: 400 31px/1 Lalezar, Vazirmatn, sans-serif;
+}
+
+.discover-card-initial img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .discover-card-arrow {

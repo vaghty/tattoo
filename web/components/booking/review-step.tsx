@@ -1,9 +1,9 @@
 "use client";
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
-import { rialToTomanInput } from '@/lib/money-input';
 import { toman } from './format';
 import { QuoteDetails } from './quote-details';
+import { isReviewPrepaymentValid } from './prepayment';
 import type { Quote } from './types';
 
 type Props = {
@@ -19,9 +19,8 @@ type Props = {
 };
 
 export function ReviewStep({ quote, selectedOffer, prepayment, busy, onOffer, onPrepayment, onEdit, onReprice, onContinue }: Props) {
-  const rials = Number(prepayment) * 10;
-  const changed = String(rials) !== quote.prepayment_rial;
-  const valid = /^\d+$/.test(prepayment) && rials >= Number(quote.deposit_rial) && rials <= Number(quote.total_rial);
+  const changed = prepayment !== quote.prepayment_rial;
+  const valid = isReviewPrepaymentValid(prepayment, quote);
   return <>
     <QuoteDetails quote={quote} tentative={quote.approval_required}/>
     {quote.approval_required && <p className="booking-policy">این رزرو به تأیید کسب‌وکار نیاز دارد. اکنون هزینه‌ای پرداخت نمی‌کنی و زمان رزرو نمی‌شود. مبلغ نهایی را قبل از پذیرش پیشنهاد می‌بینی.</p>}
@@ -33,8 +32,8 @@ export function ReviewStep({ quote, selectedOffer, prepayment, busy, onOffer, on
     </label>}
     {!quote.approval_required && (quote.total_rial !== quote.deposit_rial || changed) ? <details className="booking-payment-options">
       <summary>تغییر مبلغ پیش‌پرداخت (اختیاری)</summary>
-      <AmountInput label="پیش‌پرداخت دلخواه (تومان)" value={prepayment ? String(rials) : ''}
-        onChange={value => onPrepayment(rialToTomanInput(value))}
+      <AmountInput label="پیش‌پرداخت دلخواه (تومان)" value={prepayment}
+        onChange={onPrepayment}
         description={'حداقل ' + toman(quote.deposit_rial) + '؛ حداکثر ' + toman(quote.total_rial)}/>
     </details> : null}
     <div className="booking-edit">

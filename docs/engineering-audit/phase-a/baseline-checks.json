@@ -1,0 +1,187 @@
+{
+  "baseline": "b7e59107a5308ea25e8ea3ec4e5bdfac1f4fa3e1",
+  "environment": {
+    "go": "1.26.11",
+    "node": "24.22.3",
+    "yarn": "4.18.0",
+    "postgres": "17.12 local throwaway loopback",
+    "mode": "synthetic only; no real PSP/SMS; no production host access"
+  },
+  "checks": {
+    "admin-checks": {
+      "start": "2026-12-06T18:53:03Z",
+      "command": "sh command=-c command=cd\\ admin\\ \\&\\&\\ yarn\\ typecheck\\ \\&\\&\\ yarn\\ lint\\ \\&\\&\\ yarn\\ test\\ \\&\\&\\ yarn\\ build\\ \\&\\&\\ yarn\\ verify ",
+      "exit": 0,
+      "duration_seconds": 36
+    },
+    "browser-install": {
+      "start": "2026-12-06T18:53:12Z",
+      "command": "sh command=-c command=cd\\ web\\ \\&\\&\\ yarn\\ playwright\\ install\\ chromium ",
+      "exit": 1,
+      "duration_seconds": 16
+    },
+    "go-advisory": {
+      "start": "2026-12-06T18:53:12Z",
+      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ run\\ golang.org/x/vuln/cmd/govulncheck@v1.9.0\\ ./... ",
+      "exit": 0,
+      "duration_seconds": 22,
+      "findings_reached": 0,
+      "findings_in_required_modules_not_reached": 2
+    },
+    "go-dependencies": {
+      "start": "2026-12-06T18:51:28Z",
+      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ mod\\ download ",
+      "exit": 0,
+      "duration_seconds": 7
+    },
+    "go-integration": {
+      "start": "2026-12-06T18:51:35Z",
+      "command": "sh command=-c command=cd\\ api\\ \\&\\&\\ go\\ test\\ -count=1\\ -json\\ ./... ",
+      "exit": 0,
+      "duration_seconds": 137,
+      "test_and_subtest_events": {
+        "pass": 1297,
+        "skip": 1
+      },
+      "skipped_fixture_tests": [
+        "vaghty.com/barbers/internal/httpapi TestMinIOMediaMigrationAndVideo"
+      ]
+    },
+    "go-race-coverage": {
+      "command": "go test -p 1 -race -count=1 -json -coverprofile=<temporary-file> ./... (from api/)",
+      "exit": 0,
+      "duration_seconds": 178,
+      "test_and_subtest_events": {
+        "pass": 1297,
+        "skip": 1
+      },
+      "skipped_fixture_tests": [
+        "vaghty.com/barbers/internal/httpapi TestMinIOMediaMigrationAndVideo"
+      ],
+      "aggregate_statement_coverage_percent": 55.2,
+      "go_version": "1.26.11",
+      "postgres_version": "17.12"
+    },
+    "make-build": {
+      "start": "2026-12-06T18:52:20Z",
+      "command": "make command=build ",
+      "exit": 0,
+      "duration_seconds": 32
+    },
+    "make-install-retry": {
+      "start": "2026-12-06T18:51:19Z",
+      "command": "make command=install ",
+      "exit": 0,
+      "duration_seconds": 61
+    },
+    "make-install": {
+      "start": "2026-12-06T18:50:49Z",
+      "command": "make command=install ",
+      "exit": 2,
+      "duration_seconds": 0,
+      "reason": "Initial build workspace environment could not write default Yarn storage; retry used isolated writable storage."
+    },
+    "make-test-e2e": {
+      "start": "2026-12-06T18:54:35Z",
+      "command": "make command=test-e2e ",
+      "status": "stopped-not-certified",
+      "reason": "Stock harness starts the app. .agent/CONTEXT.md reserves full application browser integration for CI or an explicitly operator-started app. Exact-SHA GitHub CI is independent evidence."
+    },
+    "make-test": {
+      "start": "2026-12-06T18:53:12Z",
+      "command": "make command=test ",
+      "exit": 0,
+      "duration_seconds": 19,
+      "scope": "Web unit + Go non-DB suite; DB coverage reported in go-integration"
+    },
+    "make-typecheck": {
+      "start": "2026-12-06T18:52:52Z",
+      "command": "make command=typecheck ",
+      "exit": 0,
+      "duration_seconds": 10
+    },
+    "make-verify": {
+      "start": "2026-12-06T18:53:02Z",
+      "command": "make command=verify ",
+      "exit": 0,
+      "duration_seconds": 1
+    },
+    "make-vet": {
+      "start": "2026-12-06T18:53:52Z",
+      "command": "make command=vet ",
+      "exit": 0,
+      "duration_seconds": 15
+    },
+    "storage-fixture-with-moto": {
+      "test": "TestMinIOMediaMigrationAndVideo",
+      "exit": 0,
+      "duration_seconds": 13,
+      "passing_tests": 1,
+      "backend": "pinned local Moto 5.2.6 S3 fake, PostgreSQL 17.12, real AWS/MinIO not tested",
+      "scope": "Go race; replay, private media, MP4 range, expiry, checksum and logical copy/prune"
+    },
+    "admin-static-fallback": {
+      "command": "Admin Playwright export-only fixture with explicit synthetic loopback",
+      "chromium": "158.0.8127.0 (substitute; not pinned 151)",
+      "pass": 32,
+      "exit": 0,
+      "duration_seconds": 47
+    },
+    "web-static-firefox": {
+      "scope": "Pinned Firefox selected export-only fixtures",
+      "pass": 40,
+      "fail": 0
+    },
+    "web-static-chromium": {
+      "scope": "Fallback Chromium 158 selected export-only fixtures",
+      "pass": 81,
+      "fail": 1,
+      "failed": "offline-shell reconnect navigation: null response; not seen in exact-SHA CI"
+    },
+    "web-static-webkit": {
+      "scope": "Selected export-only checks",
+      "pass_before_stop": 2,
+      "pass_claim": false,
+      "reason": "Stopped on an unexpected third-party trust-badge image request; no full run."
+    },
+    "isolated-sql-restore-loopback": {
+      "script": "docs/launch-2026-11-21/evidence/P0-RESTORE.sh",
+      "exit": 0,
+      "duration_seconds": 2,
+      "dump_bytes": 429168,
+      "scope": "Same SQL and synthetic comparisons; local loopback substitution for Docker paths/socket. No real data, key escrow, off-host or object store."
+    },
+    "phase-a-capacity": {
+      "test": "TestPhaseA100SameSlotStoreBaseline",
+      "exit": 0,
+      "runs": 3,
+      "attempts_per_run": 100,
+      "expected_conflicts_per_run": 99,
+      "successes_per_run": 1,
+      "other_errors_per_run": 0,
+      "persisted_rows_per_run": 1,
+      "scope": "One Go process, two separate 8-connection pools, synthetic DB; no app replica or real users."
+    },
+    "receipt-routing-regression": {
+      "command": "go test -count=1 -overlay <fixture.json> . -run ^TestTenantSitesHostIdentityPublicationAndRecovery$",
+      "exit": 1,
+      "duration_seconds": 3,
+      "expected_red": true,
+      "observed": {
+        "lapsed_tenant_request_receipt": "307 dropped request selector",
+        "canonical_apex_custom_booking": "307 dropped custom selector"
+      },
+      "fixture": "Disposable PostgreSQL, synthetic customer and no live origin"
+    },
+    "audit_branch_sbom": {
+      "run_id": 47689824801,
+      "outcome": "failed before any test steps executed; no SBOM artifact verified",
+      "billing_signal": "GitHub organization 100% quota notice; owner said continue without GitHub Actions",
+      "scope": "No spending or live settings changed"
+    },
+    "audit_branch_mvp": {
+      "run_id": 47689824735,
+      "outcome": "failed before any steps executed; not an unsuccessful software test assertion"
+    }
+  }
+}

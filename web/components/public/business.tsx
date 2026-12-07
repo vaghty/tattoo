@@ -20,6 +20,7 @@ import { getPublicSite, publicProfileURL, publicBookingURL, platformURL, absolut
 const PublicAvailability = dynamic(() => import('@/components/public/availability-calendar').then(m => m.PublicAvailability), { ssr: false, loading: () => <Skeleton label="در حال آماده‌کردن تقویم…"/> });
 const BusinessOffers = dynamic(() => import('@/components/offers/business').then(m=>m.BusinessOffers),{ssr:false});
 const BusinessReviews = dynamic(() => import('@/components/reviews/business-reviews').then(m=>m.BusinessReviews), { ssr:false, loading:()=> <Skeleton label="در حال باز کردن نظرها…"/> });
+const BusinessFavorite = dynamic(() => import('@/components/customer/business-favorite').then(m => m.BusinessFavorite), { ssr: false, loading: () => <span className="block h-11" aria-hidden="true"/> });
 const tabs = [
   { id: 'posts', label: 'نمونه‌کارها', Icon: Grid3X3 },
   { id: 'services', label: 'خدمات', Icon: ListChecks },
@@ -249,6 +250,7 @@ export function PublicBusiness() {
               </button>
             </div>
             {shop.username&&<Button asChild variant="outline" className="business-custom-request"><a href={'/booking/?'+new URLSearchParams({business:shop.username,custom:'1'})}>درخواست سرویس اختصاصی</a></Button>}
+            {siteReady && shop.id && shop.username && <BusinessFavorite businessID={shop.id} username={shop.username}/>}
           </div>
         </section>
         {shop.username?<BusinessOffers username={shop.username} services={services} onPrices={setOfferPrices}/>:null}

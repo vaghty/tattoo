@@ -6,22 +6,36 @@
 .marketing p{max-width:65ch}
 .marketing [data-slot=button]{min-height:52px;padding-inline:24px;border-radius:12px;font-size:15px}
 .mkt-shell{width:min(1160px,calc(100% - 32px));margin-inline:auto}
-.mkt-header{position:relative;z-index:35;padding-top:env(safe-area-inset-top);background:var(--header-surface,var(--card));border-bottom:1px solid var(--border);backdrop-filter:blur(16px)}
-.mkt-header-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:66px;gap:8px 12px;padding-block:8px}
-.mkt-brand{display:inline-flex;align-items:center;gap:8px;flex:none;font:400 30px/1 Lalezar,sans-serif}
+.mkt-header{position:relative;z-index:35;padding-block-start:env(safe-area-inset-top);background:var(--card);border-block-end:1px solid var(--border)}
+.mkt-header-inner{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 44px;align-items:start;column-gap:8px;padding-block:8px}
+.mkt-brand{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;font:400 30px/1 Lalezar,sans-serif}
 .mkt-brand img{width:32px;height:32px;flex:none}
-.mkt-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));order:3;width:100%;border-top:1px solid var(--border);font-size:11px}
-.mkt-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;white-space:nowrap}
-.mkt-nav a:hover,.mkt-nav a[aria-current=page]{color:var(--primary)}
-.mkt-account{display:flex;align-items:center;justify-content:end;gap:8px;min-width:0;margin-inline-start:auto}
+/* The narrow summary occupies the last slot of the first row; its links open in normal flow. */
+.mkt-menu{grid-column:1/-1}
+.mkt-menu-trigger{position:absolute;inset-block-start:8px;inset-inline-end:0;display:grid;place-items:center;inline-size:44px;min-block-size:44px;list-style:none;border:1px solid var(--border);border-radius:12px}
+.mkt-menu-trigger::-webkit-details-marker{display:none}
+.mkt-menu[open] .mkt-menu-trigger,.mkt-menu-trigger:hover{background:var(--secondary)}
+.mkt-nav-wide{display:none}
+.mkt-nav{font-size:13px}
+.mkt-menu .mkt-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-block-start:8px;padding-block-start:8px;border-block-start:1px solid var(--border)}
+.mkt-menu:not([open]) .mkt-nav{display:none}
+.mkt-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding-inline:4px;color:var(--muted-foreground);text-align:center}
+.mkt-nav a:hover,.mkt-nav a[aria-current=page]{color:var(--primary);text-decoration:underline;text-underline-offset:4px}
+.mkt-nav a[aria-current=page]{font-weight:750}
+.mkt-account{display:flex;align-items:center;justify-content:end;gap:6px;min-width:0;min-height:44px}
 .mkt-account .theme-toggle{width:44px;height:44px;flex:none}
-.mkt-login,.mkt-workspace-link,.mkt-account-fallback{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:12px;font-weight:650}
+.mkt-login,.mkt-workspace-link,.mkt-account-fallback{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;font-size:12px;font-weight:650;text-align:center;overflow-wrap:anywhere}
 .mkt-login svg,.mkt-workspace-link{color:var(--primary)}
 .mkt-account-pending{max-width:104px;font-size:11px}
 .mkt-account .profile-menu{min-width:0}
-.mkt-account .profile-trigger{min-height:44px;gap:4px;max-width:180px}
+.mkt-account .profile-trigger{min-height:44px;min-width:44px;gap:4px;max-width:180px;justify-content:center}
 .mkt-account .profile-trigger>span:nth-child(2){display:none}
-.mkt-account .profile-popover{z-index:45;inset-inline-end:0;min-width:min(260px,calc(100vw - 32px))}
+.mkt-account .profile-popover{z-index:45;inset-inline-end:-52px;min-width:min(260px,calc(100vw - 32px))}
+@media(max-width:399px){.mkt-account .profile-trigger>svg{display:none}}
+/* The frame is not sticky. Use a single root offset for V2, not the legacy two offsets. */
+html:has(.mkt-home-v2){scroll-padding-top:16px}
+.mkt-home-v2 :is(section[id],#demo){scroll-margin-top:0}
+.mkt-home-v2:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .mkt-action,.mkt-noscript-start{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;border:1px solid transparent;border-radius:12px;background:var(--primary);color:var(--primary-foreground);font:700 15px/1.8 Vazirmatn,sans-serif;text-align:center}
 .mkt-action:disabled{opacity:.6;cursor:wait}
 .mkt-action:hover:not(:disabled){background:var(--primary-hover,var(--primary))}
@@ -117,6 +131,10 @@
 .mkt-closing .mkt-entry-helper{max-width:34ch;margin-top:14px;color:inherit;font-size:12px}
 .mkt-closing .mkt-entry-helper button{color:inherit}
 .mkt-closing [data-slot=button]{background:var(--card);color:var(--primary)}
+.mkt-home-v2 .mkt-closing{background:var(--feature);color:var(--feature-ink)}
+.mkt-home-v2 .mkt-closing :is(.mkt-action,.mkt-noscript-start){background:var(--feature-ink);color:var(--feature)}
+.mkt-home-v2 .mkt-closing :is(.mkt-action,.mkt-noscript-start):hover:not(:disabled){background:var(--feature-accent)}
+.mkt-home-v2 .mkt-closing :is(a,button):focus-visible{outline:2px solid var(--feature-accent);outline-offset:3px}
 .mkt-footer{padding-block:32px;border-top:1px solid var(--border)}
 .mkt-footer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}
 .mkt-footer-grid>div,.mkt-enamad{grid-column:1/-1}
@@ -127,16 +145,14 @@
 .mkt-footer nav a:hover{color:var(--primary)}
 .mkt-enamad{display:grid;justify-items:center;align-content:start;gap:8px;font-size:12px;color:var(--muted-foreground)}
 .mkt-enamad img{object-fit:contain}
-@media(min-width:400px){.mkt-nav{font-size:12px}
-.mkt-account{gap:12px}
+@media(min-width:400px){.mkt-account{gap:10px}
 .mkt-login,.mkt-workspace-link{font-size:13px}}
 @media(min-width:768px){.mkt-shell{width:min(1160px,calc(100% - 48px))}
-.mkt-header{position:sticky;top:0}
+.marketing:not(.mkt-frame-home) .mkt-header{position:sticky;inset-block-start:0}
 .mkt-brand{font-size:34px}
 .mkt-brand img{width:40px;height:40px}
 .mkt-account .profile-trigger>span:nth-child(2){display:block;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .mkt-account .profile-trigger small{font-size:11px}
-.mkt-nav{font-size:13px}
 .marketing h1{font-size:clamp(40px,4.8vw,64px)}
 .marketing h2{font-size:clamp(34px,3.8vw,50px)}
 .mkt-hero{grid-template-columns:1.08fr 1fr;align-items:center;gap:36px;padding-block:56px 72px}
@@ -186,9 +202,10 @@
 .mkt-steps li>span{position:static;margin-bottom:16px}
 .mkt-steps p{font-size:15px}}
 @media(min-width:1100px){.mkt-shell{width:min(1160px,calc(100% - 64px))}
-.mkt-header-inner{min-height:80px;flex-wrap:nowrap;gap:24px;padding-block:0}
-.mkt-nav{display:flex;order:0;width:auto;gap:24px;border:0;font-size:14px;margin-inline:auto}
-.mkt-account{margin-inline-start:0}
+.mkt-header-inner{display:flex;align-items:center;min-height:80px;gap:24px;padding-block:0}
+.mkt-nav-wide{display:flex;gap:16px;font-size:14px;margin-inline:auto}
+.mkt-menu{display:none}
+.mkt-account .profile-popover{inset-inline-end:0}
 .mkt-hero{gap:64px}
 .mkt-demo-grid,.mkt-daily,.mkt-free,.mkt-faq,.mkt-growth-inner{gap:72px}
 .mkt-demo-copy{top:120px}
@@ -196,9 +213,6 @@
 @media(prefers-reduced-motion:reduce){.marketing *{scroll-behavior:auto!important}
 .marketing [data-slot=button]:active{transform:none}}
 
-.mkt-header { background: var(--card); }
-.mkt-nav a { color: var(--muted-foreground); }
-.mkt-nav a[aria-current='page'] { color: var(--primary); font-weight: 750; }
 .mkt-hero .mkt-poster { box-shadow: var(--shadow-overlay); }
 .mkt-hero-copy h1 { color: var(--foreground); }
 .mkt-feature-icon { place-self: start; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); }

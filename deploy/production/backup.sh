@@ -74,7 +74,7 @@ fi
 
 # Both releases use the same private admin configuration mount.
 app=
-for service in api-a api-b app; do
+for service in manual-one manual-two manual-three retry-one retry-two retry-three api-a api-b app; do
   candidate="vaghty-barbers-$service-1"
   identity="$(timeout 10s docker inspect --format '{{.State.Running}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}' "$candidate" 2>/dev/null)" || continue
   if [[ "$identity" = "true|vaghty-barbers|$service" ]]; then
@@ -136,7 +136,7 @@ fi
 # The export verifies each object and includes retained objects needed by the dump.
 if [[ "$mode" = paired ]]; then
   media_api=
-  for service in api-a api-b app; do
+  for service in manual-one manual-two manual-three retry-one retry-two retry-three api-a api-b app; do
     candidate="vaghty-barbers-$service-1"
     identity="$(timeout 10s docker inspect --format '{{.State.Health.Status}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{range .Mounts}}{{if eq .Destination "/run/vaghty-media/app"}}{{.RW}}{{end}}{{end}}' "$candidate" 2>/dev/null)" || continue
     if [[ "$identity" = "healthy|vaghty-barbers|$service|false" ]]; then

@@ -9,7 +9,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / ".release/backup-metrics"
 PROJECTS = {
-    "vaghty-barbers": ("app", "admin", "api-a", "api-b", "admin-a", "admin-b", "postgres", "redis", "worker", "finance-maintenance"),
+    "vaghty-barbers": ("app", "admin", "api-a", "api-b", "manual-one", "manual-two", "manual-three", "ink-edge-a", "ink-edge-b", "admin-a", "admin-b", "postgres", "redis", "worker", "finance-maintenance"),
     "vaghty-owners": ("worker", "finance-maintenance"),
     "vaghty-observe": ("prometheus", "alloy", "grafana", "loki", "tempo", "node-exporter"),
 }

@@ -14,3 +14,5 @@ PYTHONPATH=deploy/production/controller python3 -m unittest discover -s deploy/p
 ```
 
 See [tasks](TASKS.json), [decisions](DECISIONS.md), [risks](RISK_REGISTER.md), [blockers](BLOCKERS.md), and [local evidence](evidence/phase-1-offline.md). A task's commit can be resolved from its evidence path using `git log -1 --format=%H -- <path>`; this avoids self-referential commit hashes. Record subsequent proof in a new commit with concrete run SHA and evidence, not by altering baseline facts.
+
+Second pass (offline): a zero-cost Ed25519 approval verifier now binds release authorization to the exact production repository, namespace, revision, workflow attempt, expiry, manifest hash and a monotonic sequence. The migration gate independently refuses modified applied checksums or pending entries without exact two-release compatibility evidence and an additive review. Neither primitive is connected to a production executor. Combined local result: 31 unit test methods passed.

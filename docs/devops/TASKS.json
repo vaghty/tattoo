@@ -21,7 +21,7 @@
       "acceptance_criteria": "Review executable source and verify sanitized current live inventory.",
       "evidence_path": "docs/devops/evidence/phase-1-offline.md",
       "blocker": "B01",
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P01",
@@ -33,7 +33,7 @@
       "acceptance_criteria": "Confirm permanent refs and enforce trusted release authorization without paid features.",
       "evidence_path": "docs/devops/EXECUTION_LEDGER.md",
       "blocker": "B02",
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P02",
@@ -45,7 +45,7 @@
       "acceptance_criteria": "Prove the isolated runner and a complete successful CI run; expand infrastructure and security gates.",
       "evidence_path": ".github/workflows/mvp.yml",
       "blocker": "B02",
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P03",
@@ -57,7 +57,7 @@
       "acceptance_criteria": "Publish and verify exact tested image pair and provenance; demonstrate accessible free fallback.",
       "evidence_path": "deploy/production/controller/release_manifest.py",
       "blocker": "B02",
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P04",
@@ -69,7 +69,7 @@
       "acceptance_criteria": "Verify path/mount continuity, restarts, locks, and rollback on server3.",
       "evidence_path": "docs/devops/BLOCKERS.md",
       "blocker": "B01",
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P05",
@@ -87,13 +87,13 @@
     {
       "id": "P06",
       "title": "Schema compatibility",
-      "status": "PENDING",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "P00",
         "P02"
       ],
       "acceptance_criteria": "Classify exact pending SQL and test previous/candidate releases on the same migrated schema.",
-      "evidence_path": null,
+      "evidence_path": "deploy/production/tests/test_migration_gate.py",
       "blocker": "B02",
       "associated_commit_sha": null
     },
@@ -109,7 +109,7 @@
       "acceptance_criteria": "Invoke real adapters under a host transaction lock and reconcile all interrupted states.",
       "evidence_path": "deploy/production/controller/journal.py",
       "blocker": "B01",
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P08",
@@ -163,7 +163,7 @@
       "acceptance_criteria": "Verify pre/post cleanup on real inventories; prove protected and recovery resources remain.",
       "evidence_path": "deploy/production/controller/storage_plan.py",
       "blocker": "B03",
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P12",
@@ -243,7 +243,7 @@
       "acceptance_criteria": "Verify only allowlisted local daemon and host fields; exercise missing access.",
       "evidence_path": "deploy/production/tests/test_host_inventory.py",
       "blocker": null,
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P03-M01",
@@ -253,7 +253,7 @@
       "acceptance_criteria": "Verify strict schema, independent manifest SHA and exact approved identities with unit tests.",
       "evidence_path": "deploy/production/tests/test_release_manifest.py",
       "blocker": null,
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P07-J01",
@@ -263,7 +263,7 @@
       "acceptance_criteria": "Verify guarded transitions, concurrent lock, corrupt state, rollback and atomic replace failure in fixtures.",
       "evidence_path": "deploy/production/tests/test_journal.py",
       "blocker": null,
-      "associated_commit_sha": null
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
     },
     {
       "id": "P11-C01",
@@ -272,6 +272,30 @@
       "dependencies": [],
       "acceptance_criteria": "Prove dry-run-only transfer archive eligibility and protected resources in unit tests.",
       "evidence_path": "deploy/production/tests/test_storage_plan.py",
+      "blocker": null,
+      "associated_commit_sha": "71355ff8d8975e1c608cc02479a4adef4c2a381e"
+    },
+    {
+      "id": "P01-A01",
+      "title": "Signed offline release authorization",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P03-M01"
+      ],
+      "acceptance_criteria": "Verify exact target and manifest binding, reject expiry, replay and wrong signers.",
+      "evidence_path": "deploy/production/tests/test_admission.py",
+      "blocker": null,
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P06-G01",
+      "title": "Offline exact migration gate",
+      "status": "VERIFIED",
+      "dependencies": [
+        "P00-I01"
+      ],
+      "acceptance_criteria": "Reject drift and unproven migrations before any SQL, allow exact additive proof only.",
+      "evidence_path": "deploy/production/tests/test_migration_gate.py",
       "blocker": null,
       "associated_commit_sha": null
     }

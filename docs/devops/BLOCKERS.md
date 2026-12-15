@@ -29,3 +29,7 @@ GitHub hosted jobs cannot start with the current billing configuration. The late
 ## B03 — Recoverability and initial cutover
 
 Confirm an existing approved backup destination and that the recovery key can be accessed by its custodian. No real data or keys should be pasted. Production backup retention, directory migration, traffic switch, live rollback and automatic deploy remain disabled until isolated rehearsal, paired recovery evidence and separate initial cutover approval are recorded. The billing/host blockers do not prevent offline primitive and source work.
+
+## B04 — Release trust roots and evidence
+
+Before activating admission, establish where the independently controlled release signing key lives and install only its public key into the host policy. Confirm release evidence consumption (approved repository, exact commit and tree, workflow attempt, asserted check conclusion, OCI bytes and provenance). No credentials should be sent here or introduced into the PR. This is not a request to approve any live switch.

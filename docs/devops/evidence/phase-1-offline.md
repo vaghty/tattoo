@@ -20,3 +20,7 @@ The tracked-file inventory uses GitHub's untruncated recursive Git tree and is s
 - Workflow YAML was parsed with PyYAML and structurally checked for self-hosted labels, pinned action SHAs, no hosted fallback, no artifact uploads and complete aggregate dependencies.
 - No Docker daemon or production session was available. No GitHub Actions job, signed artifact, actual privilege boundary, traffic switch, host reboot, SIGKILL recovery, live DB change, actual archive deletion or restore was simulated or claimed.
 - A local GHCR HTTPS request reached the registry via the cloud environment and returned HTTP 405 for an anonymous HEAD; server3 registry reachability or authentication is unverified.
+
+## Second offline pass: approval and migration gates
+
+31 unit test methods passed in total. Added five OpenSSH Ed25519 tests with temporary fixture keys: exact signed approval, tampering, namespace/key mismatch, expiry/replay, and repository mismatch. Added five migration admission tests: valid plan, changed applied inventory, non-automatic classes, incompatible review evidence, and missing/duplicate witnesses. Neither suite invokes a live signer, GitHub workflow, database, shell from a manifest or a privileged command. Runtime still needs journaled consumption of the approved sequence and independent verification of GitHub workflow identity and OCI artifacts.

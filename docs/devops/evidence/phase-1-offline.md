@@ -24,3 +24,5 @@ The tracked-file inventory uses GitHub's untruncated recursive Git tree and is s
 ## Second offline pass: approval and migration gates
 
 31 unit test methods passed in total. Added five OpenSSH Ed25519 tests with temporary fixture keys: exact signed approval, tampering, namespace/key mismatch, expiry/replay, and repository mismatch. Added five migration admission tests: valid plan, changed applied inventory, non-automatic classes, incompatible review evidence, and missing/duplicate witnesses. Neither suite invokes a live signer, GitHub workflow, database, shell from a manifest or a privileged command. Runtime still needs journaled consumption of the approved sequence and independent verification of GitHub workflow identity and OCI artifacts.
+
+Both staged workflows also passed actionlint v1.7.7 with the explicit `tattoo-ci` label configuration; the downloaded validator matched the checksum published with its release. Its ShellCheck and Pyflakes integrations were disabled for this pass. The MVP workflow now repeats that pinned workflow validation on its isolated runner. This does not substitute for the pending runner execution or shell lint.

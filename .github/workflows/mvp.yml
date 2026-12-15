@@ -21,6 +21,14 @@ jobs:
         with:
           go-version-file: api/go.mod
           cache: false
+      - name: Validate GitHub Actions workflows
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tattoo-actionlint"
+          curl -fsSL --retry 2 --max-time 60 https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz -o "$RUNNER_TEMP/tattoo-actionlint/actionlint.tar.gz"
+          printf '%s  %s\n' 023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757 "$RUNNER_TEMP/tattoo-actionlint/actionlint.tar.gz" | sha256sum --strict -c -
+          tar -xzf "$RUNNER_TEMP/tattoo-actionlint/actionlint.tar.gz" -C "$RUNNER_TEMP/tattoo-actionlint" actionlint
+          "$RUNNER_TEMP/tattoo-actionlint/actionlint" -color=false -shellcheck= -pyflakes= -config-file .github/actionlint.yaml
       - name: Verify deployment primitives
         run: PYTHONPATH=deploy/production/controller python3 -m unittest discover -s deploy/production/tests -v
       - name: Pinned Yarn

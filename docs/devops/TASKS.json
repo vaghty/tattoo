@@ -95,7 +95,7 @@
       "acceptance_criteria": "Classify exact pending SQL and test previous/candidate releases on the same migrated schema.",
       "evidence_path": "deploy/production/tests/test_migration_gate.py",
       "blocker": "B02",
-      "associated_commit_sha": null
+      "associated_commit_sha": "a7e789481564156d3c30741178b3b5c46918ca12"
     },
     {
       "id": "P07",
@@ -285,7 +285,7 @@
       "acceptance_criteria": "Verify exact target and manifest binding, reject expiry, replay and wrong signers.",
       "evidence_path": "deploy/production/tests/test_admission.py",
       "blocker": null,
-      "associated_commit_sha": null
+      "associated_commit_sha": "a7e789481564156d3c30741178b3b5c46918ca12"
     },
     {
       "id": "P06-G01",
@@ -297,7 +297,7 @@
       "acceptance_criteria": "Reject drift and unproven migrations before any SQL, allow exact additive proof only.",
       "evidence_path": "deploy/production/tests/test_migration_gate.py",
       "blocker": null,
-      "associated_commit_sha": null
+      "associated_commit_sha": "a7e789481564156d3c30741178b3b5c46918ca12"
     }
   ]
 }

@@ -7,7 +7,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    if: ${{ !vars.TATTOO_CI_RUNNER_LABEL || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ${{ vars.TATTOO_CI_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -116,7 +117,8 @@ jobs:
       - if: always()
         run: docker compose -f compose.test.yaml down
   image-advisory:
-    runs-on: ubuntu-latest
+    if: ${{ !vars.TATTOO_CI_RUNNER_LABEL || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ${{ vars.TATTOO_CI_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -160,7 +162,8 @@ jobs:
           retention-days: 7
 
   browser-compatibility:
-    runs-on: ubuntu-latest
+    if: ${{ !vars.TATTOO_CI_RUNNER_LABEL || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ${{ vars.TATTOO_CI_RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false

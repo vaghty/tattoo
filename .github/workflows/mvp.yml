@@ -1,5 +1,5 @@
 name: MVP checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 concurrency:
@@ -7,18 +7,22 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    if: ${{ !vars.TATTOO_CI_RUNNER_LABEL || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ${{ vars.TATTOO_CI_RUNNER_LABEL || 'ubuntu-latest' }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: [self-hosted, Linux, X64, tattoo-ci]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.22.0'
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
+          cache: false
+      - name: Verify deployment primitives
+        run: PYTHONPATH=deploy/production/controller python3 -m unittest discover -s deploy/production/tests -v
       - name: Pinned Yarn
         run: |
           corepack enable
@@ -53,7 +57,7 @@ jobs:
           ADMIN_TEST_DOCKER=1 python3 admin/tests/test_environment.py
       - name: Browser setup
         working-directory: web
-        run: yarn playwright install --with-deps chromium
+        run: yarn playwright install chromium
       # OTP budgets live in PostgreSQL and are shared by all browser personas on loopback.
       # Keep independent suites disposable instead of resetting counters or relaxing abuse limits.
       - name: Recreate disposable stores before real mobile journeys
@@ -106,22 +110,16 @@ jobs:
       - name: Dependency advisory gate
         working-directory: web
         run: yarn npm audit --all --recursive
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: failure()
-        with:
-          name: browser-failures
-          path: |
-            web/test-results/
-            admin/test-results/
-          retention-days: 7
       - if: always()
         run: docker compose -f compose.test.yaml down
   image-advisory:
-    if: ${{ !vars.TATTOO_CI_RUNNER_LABEL || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ${{ vars.TATTOO_CI_RUNNER_LABEL || 'ubuntu-latest' }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: [self-hosted, Linux, X64, tattoo-ci]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Build pinned images
         run: |
           docker build --target web-toolchain --tag barbers-ci:web-toolchain .
@@ -153,17 +151,10 @@ jobs:
           scan barbers-ci:check image-advisories.json
           scan barbers-ci:admin admin-image-advisories.json
           exit "$status"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: image-advisories
-          path: '*advisories.json'
-          if-no-files-found: warn
-          retention-days: 7
 
   browser-compatibility:
-    if: ${{ !vars.TATTOO_CI_RUNNER_LABEL || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ${{ vars.TATTOO_CI_RUNNER_LABEL || 'ubuntu-latest' }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: [self-hosted, Linux, X64, tattoo-ci]
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -171,6 +162,8 @@ jobs:
         browser: [firefox, webkit]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.0'
@@ -180,10 +173,26 @@ jobs:
       - working-directory: admin
         run: yarn install --immutable && yarn build
       - working-directory: web
-        run: yarn playwright install --with-deps ${{ matrix.browser }}
+        run: yarn playwright install ${{ matrix.browser }}
       - working-directory: web
         env:
           PLAYWRIGHT_EXPORT: '1'
         run: yarn playwright test --config playwright.existing.config.ts --browser ${{ matrix.browser }} pricing-catalogue.spec.ts subscription-status.spec.ts
       - working-directory: admin
         run: yarn playwright test --browser ${{ matrix.browser }} pwa.spec.ts
+
+  ci-complete:
+    if: ${{ always() }}
+    needs: [verify, image-advisory, browser-compatibility]
+    runs-on: [self-hosted, Linux, X64, tattoo-ci]
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Require every CI gate to run and pass
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          IMAGES: ${{ needs.image-advisory.result }}
+          BROWSERS: ${{ needs.browser-compatibility.result }}
+        run: |
+          printf 'Verification: %s\nImages: %s\nBrowsers: %s\n' "$VERIFY" "$IMAGES" "$BROWSERS"
+          test "$VERIFY" = success && test "$IMAGES" = success && test "$BROWSERS" = success

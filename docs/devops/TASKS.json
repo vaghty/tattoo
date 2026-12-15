@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "baseline_sha": "7792485d6b03faa7b358fd83ae707c341a421378",
+  "audit_tree_sha": "7792485d6b03faa7b358fd83ae707c341a421378",
+  "classification_counts": {
+    "documentation": 342,
+    "source-or-configuration": 583,
+    "infrastructure-or-automation": 86,
+    "test-or-fixture": 257,
+    "asset": 69,
+    "evidence-generated-or-lock": 96,
+    "migration": 73
+  },
+  "scope": "Offline primitive verification is not a passed production gate.",
+  "tasks": [
+    {
+      "id": "P00",
+      "title": "Source and live inventory",
+      "status": "IN_PROGRESS",
+      "dependencies": [],
+      "acceptance_criteria": "Review executable source and verify sanitized current live inventory.",
+      "evidence_path": "docs/devops/evidence/phase-1-offline.md",
+      "blocker": "B01",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P01",
+      "title": "Governance",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "P00"
+      ],
+      "acceptance_criteria": "Confirm permanent refs and enforce trusted release authorization without paid features.",
+      "evidence_path": "docs/devops/EXECUTION_LEDGER.md",
+      "blocker": "B02",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P02",
+      "title": "Zero-cost CI",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "P00"
+      ],
+      "acceptance_criteria": "Prove the isolated runner and a complete successful CI run; expand infrastructure and security gates.",
+      "evidence_path": ".github/workflows/mvp.yml",
+      "blocker": "B02",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P03",
+      "title": "Immutable artifacts",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "P02"
+      ],
+      "acceptance_criteria": "Publish and verify exact tested image pair and provenance; demonstrate accessible free fallback.",
+      "evidence_path": "deploy/production/controller/release_manifest.py",
+      "blocker": "B02",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P04",
+      "title": "Safe host bootstrap and checkout transition",
+      "status": "BLOCKED",
+      "dependencies": [
+        "P00"
+      ],
+      "acceptance_criteria": "Verify path/mount continuity, restarts, locks, and rollback on server3.",
+      "evidence_path": "docs/devops/BLOCKERS.md",
+      "blocker": "B01",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P05",
+      "title": "Blue-green pools",
+      "status": "PENDING",
+      "dependencies": [
+        "P04",
+        "P03"
+      ],
+      "acceptance_criteria": "Rehearse two pools with shared persistent dependencies and measured headroom.",
+      "evidence_path": null,
+      "blocker": "B01",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P06",
+      "title": "Schema compatibility",
+      "status": "PENDING",
+      "dependencies": [
+        "P00",
+        "P02"
+      ],
+      "acceptance_criteria": "Classify exact pending SQL and test previous/candidate releases on the same migrated schema.",
+      "evidence_path": null,
+      "blocker": "B02",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P07",
+      "title": "Durable controller",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "P00",
+        "P04",
+        "P05"
+      ],
+      "acceptance_criteria": "Invoke real adapters under a host transaction lock and reconcile all interrupted states.",
+      "evidence_path": "deploy/production/controller/journal.py",
+      "blocker": "B01",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P08",
+      "title": "Traffic and worker ownership",
+      "status": "PENDING",
+      "dependencies": [
+        "P05",
+        "P06",
+        "P07"
+      ],
+      "acceptance_criteria": "Rehearse one owner and origin/public routing compensation.",
+      "evidence_path": null,
+      "blocker": "B01",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P09",
+      "title": "Safe automatic rollback",
+      "status": "PENDING",
+      "dependencies": [
+        "P06",
+        "P07",
+        "P08"
+      ],
+      "acceptance_criteria": "Demonstrate warm and cold rollback and safe failure when rollback is not possible.",
+      "evidence_path": null,
+      "blocker": "B01",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P10",
+      "title": "Stabilization and monitoring",
+      "status": "PENDING",
+      "dependencies": [
+        "P05",
+        "P08"
+      ],
+      "acceptance_criteria": "Measure and gate on origin/public and owner telemetry without unapproved sends.",
+      "evidence_path": null,
+      "blocker": "B01",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P11",
+      "title": "Safe storage optimization",
+      "status": "IN_PROGRESS",
+      "dependencies": [
+        "P04",
+        "P09"
+      ],
+      "acceptance_criteria": "Verify pre/post cleanup on real inventories; prove protected and recovery resources remain.",
+      "evidence_path": "deploy/production/controller/storage_plan.py",
+      "blocker": "B03",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P12",
+      "title": "GitHub release coordination",
+      "status": "PENDING",
+      "dependencies": [
+        "P02",
+        "P03",
+        "P04",
+        "P07",
+        "P09",
+        "P11"
+      ],
+      "acceptance_criteria": "Prove tested release admission, stable producer/consumer transport and reported deploy outcome.",
+      "evidence_path": null,
+      "blocker": "B02",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P13",
+      "title": "Failure injection and recovery",
+      "status": "PENDING",
+      "dependencies": [
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11"
+      ],
+      "acceptance_criteria": "Record each required failure and isolated paired restoration with actual RPO/RTO.",
+      "evidence_path": null,
+      "blocker": "B03",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P14",
+      "title": "Production acceptance",
+      "status": "BLOCKED",
+      "dependencies": [
+        "P00",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+        "P12",
+        "P13"
+      ],
+      "acceptance_criteria": "Owner approval for first live switch and independent real deployment and rollback evidence.",
+      "evidence_path": null,
+      "blocker": "B03",
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P00-I01",
+      "title": "Tracked tree inventory",
+      "status": "VERIFIED",
+      "dependencies": [],
+      "acceptance_criteria": "Enumerate and classify all 1,506 tracked blobs from untruncated pinned Git tree.",
+      "evidence_path": "docs/devops/evidence/tracked-tree-7792485.tsv",
+      "blocker": null,
+      "associated_commit_sha": "7792485d6b03faa7b358fd83ae707c341a421378"
+    },
+    {
+      "id": "P00-H01",
+      "title": "Read-only inventory primitive",
+      "status": "VERIFIED",
+      "dependencies": [],
+      "acceptance_criteria": "Verify only allowlisted local daemon and host fields; exercise missing access.",
+      "evidence_path": "deploy/production/tests/test_host_inventory.py",
+      "blocker": null,
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P03-M01",
+      "title": "Offline manifest verification",
+      "status": "VERIFIED",
+      "dependencies": [],
+      "acceptance_criteria": "Verify strict schema, independent manifest SHA and exact approved identities with unit tests.",
+      "evidence_path": "deploy/production/tests/test_release_manifest.py",
+      "blocker": null,
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P07-J01",
+      "title": "Offline durable state primitive",
+      "status": "VERIFIED",
+      "dependencies": [],
+      "acceptance_criteria": "Verify guarded transitions, concurrent lock, corrupt state, rollback and atomic replace failure in fixtures.",
+      "evidence_path": "deploy/production/tests/test_journal.py",
+      "blocker": null,
+      "associated_commit_sha": null
+    },
+    {
+      "id": "P11-C01",
+      "title": "Offline cleanup plan primitive",
+      "status": "VERIFIED",
+      "dependencies": [],
+      "acceptance_criteria": "Prove dry-run-only transfer archive eligibility and protected resources in unit tests.",
+      "evidence_path": "deploy/production/tests/test_storage_plan.py",
+      "blocker": null,
+      "associated_commit_sha": null
+    }
+  ]
+}

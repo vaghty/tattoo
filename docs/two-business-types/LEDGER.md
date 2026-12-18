@@ -3,9 +3,9 @@ Base: `7792485d6b03faa7b358fd83ae707c341a421378`; feature branch `feature/vaghty
 
 | Phase | State | Evidence / next action |
 |---|---|---|
-| 0 Inventory and baseline | PARTIAL | PHASE-0.md, base-inventory.tsv, VERIFICATION.md; current static and browser checks captured. PG split-run baseline documented; approved real-shaped cohort and live source provenance outstanding. |
-| 1 Additive expansion and report-only policy | PARTIAL | Migration 074 and pure business policy tested, plus Services navigation regressions. Shared Services/shortcut links and a typed navigation model tested. Runtime report-only observation, API projection and selecting typed mode are not wired. No enforcement enabled. |
-| 2 Subscription-only money | PENDING | Real PG fake gateway race, historical callbacks, global flags. |
+| 0 Inventory and baseline | PARTIAL | PHASE-0.md, base-inventory.tsv, VERIFICATION.md; current static and browser checks captured. Full normalized PostgreSQL race baseline is green except explicitly skipped MinIO tests; approved real-shaped cohort and live source provenance outstanding. |
+| 1 Additive expansion and report-only policy | PARTIAL | Migration 074 and pure business policy tested, plus Services navigation regressions. Shared Services/shortcut links and a typed navigation model tested. Authenticated owner-only capability read now returns proposed state in observation mode. It is not consumed by the legacy UI; typed navigation activation, full readiness projection and cohort reconciliation are pending. No enforcement enabled. |
+| 2 Subscription-only money | PENDING | See PHASE-2-HANDOFF.md for verified current path. Revised fake-gateway races, historical callbacks and global flags remain. |
 | 3 Typed registration and lock | PENDING | Paid gate, stale sessions and private operations, expiry. |
 | 4 Atomic payment-free booking | PENDING | Overlap, latest revisions and idempotent finalization. |
 | 5 Salon | PENDING | Service visibility, duration, optional pricing, custom switch. |
@@ -19,7 +19,7 @@ Base: `7792485d6b03faa7b358fd83ae707c341a421378`; feature branch `feature/vaghty
 | ID | Status | Evidence / still needed |
 |---|---|---|
 | A01 | PARTIAL | PostgreSQL accepts only salon/tattoo for typed rows and pure policy rejects missing/unsupported propositions. Minimal registration endpoint and immutability tests pending. |
-| A02 | PARTIAL | Pure access matrix rejects unpaid provider operations and separates recovery/customer rights. No server, file, stream or offline gate is connected. |
+| A02 | PARTIAL | Pure access matrix rejects unpaid provider operations and separates recovery/customer rights. Owner-only observation reports the proposed lock and does not change legacy behavior. No operational, file, stream or offline gate is connected. |
 | A03 | PENDING | Sales-disabled enrollment, timeout and supervised verified recovery. |
 | A04 | PENDING | Concurrent verified callback replay for revised checkout. Baseline workspace owner/capture lock has a green race check only. |
 | A05 | PARTIAL | Pure policy rejects salon publication without an active service; last-service concurrent archive/public booking still needs real DB testing on new flow. |
@@ -31,7 +31,7 @@ Base: `7792485d6b03faa7b358fd83ae707c341a421378`; feature branch `feature/vaghty
 | A11 | PARTIAL | Pure policy denies at exact expiry and preserves customer receipt/cancel. Transaction-boundary expiry, renewal and resumption still need evidence. |
 | A12 | PENDING | Isolated legacy process-death regression is a baseline comparator only, not a proof of zero forbidden gateway calls. |
 | A13 | PENDING | Current source still has non-OTP Lookup; reminders/reconciliation/cancel tests not implemented. |
-| A14 | PARTIAL | Existing realm/subdomain comparator and static navigation/OFFLINE tests pass; no proof for new typed runtime, stale credentials or media isolation. |
+| A14 | PARTIAL | Existing realm/subdomain comparator and static navigation/OFFLINE tests pass; New observation ignores supplied tenant identifiers and rejects customer sessions. No proof for full typed UI, stale credentials or media isolation. |
 | A15 | PARTIAL | Synthetic old-shaped workspace survives migration twice with existing checksums; no legacy cohort or payment-safe rollback rehearsal. |
 | A16 | PENDING | Synthetic Persian RTL Services click/upgrade evidence only; fresh complete salon and studio booking journeys not implemented. |
 

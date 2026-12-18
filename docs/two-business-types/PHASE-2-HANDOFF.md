@@ -1,0 +1,11 @@
+# Subscription-only execution boundary (review checkpoint, not implemented)
+
+| Path | Observed behavior in source | Migration-safe next check |
+|---|---|---|
+| `api/internal/httpapi/money.go`, provider offers and purchase | Owner-realm auth, per-command CSRF and idempotency; purchase delegates to `CheckoutSubscription`. | New enrollment remains closed when any offer/configuration/recovery gate is closed. Build from the server offer snapshot, never a request-supplied amount or purpose. |
+| `api/internal/money/subscriptions.go`, `CheckoutSubscription` and `captureSubscription` | Owner and business are locked to acquire or resume a pending order. Verified capture writes order, immutable capture, grant and accounting together. The purchase also retains legacy referral/first-sale behavior. | Test parallel tabs, retries, delayed verification and renewal with the same recording gateway; separate activation from legacy first-sale payouts and keep old accounting readable. |
+| `api/internal/money/payments.go`, `createPayment`, `processPayment` | Even if provider UI is hidden, old purposes are accepted. Outbound gateway request and verification run in this worker; request timeout routes to review instead of starting another token. | Distinguish new initiation from recognition/reconciliation; deny non-subscription outbound execution at the worker boundary, not just HTTP. Test queue replay, worker restart and fake gateway arguments. |
+| `api/auth_config.go`, `PAYMENTS_ENABLED` and `Store.ProSalesConfigured` | Existing global payment switch is also a dependency of Pro checkout. | Do not use global-off as a substitute for a subscription-only policy. Add recovery coverage before deploying enforcement. |
+| `api/migrations/044_subscription_foundation.sql` | Deferred checks bind paid order and capture to the same successfully verified payment, owner, purpose and amount. | Preserve evidence and validate successful commit/duplicate callback as one transaction; do not edit applied migrations. |
+
+No route was disabled and no payment or outstanding obligation was reclassified. Phase 2 must preserve recovery for approved subscription purchases while keeping archived receipts and liability queues out of new initiation. Legacy admission, approval-only services, unresolved obligations, and SMS sender eligibility remain owner decisions before a live cutover.

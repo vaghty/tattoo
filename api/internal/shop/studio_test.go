@@ -63,6 +63,13 @@ func TestStudioPublication(t *testing.T) {
 			t.Fatal("wrong version")
 		}
 	}
+	publishedVersion := d.Studio.Version
+	d.Address = "تهران، کوچه دوم"
+	r, e = s.Save(ctx, owner, "edit-address", w.Version, Save{Document: d, Published: true})
+	w = decode[Workspace](t, r, e)
+	if w.Document.Studio.Version != publishedVersion || d.Studio.Version != publishedVersion {
+		t.Fatal("address edit rotated the form or modified caller input")
+	}
 	var count int
 	if e = s.DB.QueryRow(ctx, "SELECT count(*) FROM studio_forms WHERE business_id=$1", w.ID).Scan(&count); e != nil || count != 2 {
 		t.Fatal(count, e)
@@ -97,7 +104,7 @@ func TestStudioPublication(t *testing.T) {
 	customer := bookingCustomer(t, s)
 	var b bytes.Buffer
 	png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 2, 2)))
-	in := CustomBookingRequestInput{Username: w.Username, Note: "نمونه", Brief: fmt.Sprintf(`{"version":%d,"answers":{"size":"خصوصی"}}`, w.Version), Attachments: []CustomAttachmentInput{{Data: b.Bytes(), MIME: "image/png"}}}
+	in := CustomBookingRequestInput{Username: w.Username, Note: "نمونه", Brief: fmt.Sprintf(`{"version":%d,"answers":{"size":"خصوصی"}}`, publishedVersion), Attachments: []CustomAttachmentInput{{Data: b.Bytes(), MIME: "image/png"}}}
 	r, e = s.CreateCustomBookingRequest(ctx, customer, "submit-private", in)
 	cmd := decode[BookingRequestCommand](t, r, e)
 	if _, e = s.GetBookingRequest(ctx, "customer", bookingCustomer(t, s), "", cmd.ID); e == nil {

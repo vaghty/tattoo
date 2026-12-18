@@ -145,8 +145,21 @@ func (s Store) SaveInTransaction(ctx context.Context, tx pgx.Tx, actor, version 
 			if w.Document.Studio != nil && form.Version != w.Document.Studio.Version {
 				return nil, ErrStale
 			}
-			form.Version = w.Version + 1
-			if in.Published {
+			// Keep a displayed brief valid across unrelated profile edits. Only
+			// reuse a version backed by the same immutable published definition.
+			unchanged := false
+			if previous := w.Document.Studio; previous != nil && previous.Version > 0 {
+				if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM studio_forms WHERE business_id=$1 AND version=$2 AND definition=$3::jsonb)`, w.ID, previous.Version, form).Scan(&unchanged); e != nil {
+					return nil, e
+				}
+			}
+			if !unchanged {
+				next := *form
+				next.Version = w.Version + 1
+				form = &next
+				in.Document.Studio = form
+			}
+			if in.Published && !unchanged {
 				if _, e = tx.Exec(ctx, "INSERT INTO studio_forms(business_id,version,definition) VALUES($1,$2,$3)", w.ID, form.Version, form); e != nil {
 					return nil, e
 				}

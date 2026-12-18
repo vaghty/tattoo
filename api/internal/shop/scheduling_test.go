@@ -147,3 +147,45 @@ func TestSchedulingOptionalPrice(t *testing.T) {
 		t.Error("missing duration")
 	}
 }
+
+func TestConcurrentSalonArchive(t *testing.T) {
+	isolateEnrollment(t)
+	s, owner := fixture(t)
+	assertEnrollmentSchema(t, s)
+	ctx := context.Background()
+	d := document()
+	d.Services = append(d.Services, Service{Name: "نمونه", Duration: 15})
+	r, err := s.Save(ctx, owner, "initial-salon", 1, Save{Document: d, Published: true})
+	w := decode[Workspace](t, r, err)
+	if _, err = s.DB.Exec(ctx, "UPDATE businesses SET business_type='salon' WHERE id=$1", w.ID); err != nil {
+		t.Fatal(err)
+	}
+	s.SchedulingOnly = true
+	start := make(chan struct{})
+	results := make(chan error, 2)
+	for i := range 2 {
+		edit := w.Document
+		edit.Services = append([]Service(nil), edit.Services...)
+		edit.Services[i].Archived = true
+		go func() {
+			<-start
+			_, e := s.Save(ctx, owner, identity.NewID("archive"), w.Version, Save{Document: edit, Published: true})
+			results <- e
+		}()
+	}
+	close(start)
+	a, b := <-results, <-results
+	if !(a == nil && errors.Is(b, ErrStale) || b == nil && errors.Is(a, ErrStale)) {
+		t.Fatal(a, b)
+	}
+	current, err := s.Get(ctx, owner)
+	if err != nil || !current.Published || len(current.Document.Services) != 2 || current.Document.Services[0].Archived == current.Document.Services[1].Archived {
+		t.Fatal("expected exactly one active service", err)
+	}
+	for i := range current.Document.Services {
+		current.Document.Services[i].Archived = true
+	}
+	if _, err = s.Save(ctx, owner, "last-archive", current.Version, Save{Document: current.Document, Published: true}); !errors.Is(err, ErrIncomplete) {
+		t.Fatal("published empty salon", err)
+	}
+}

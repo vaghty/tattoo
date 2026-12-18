@@ -64,6 +64,23 @@ func (a Auth) RegisterShop(mux *http.ServeMux) {
 		JSON(w, result.Status, out)
 	}
 	a.mountSubdomains(mount)
+	mount("POST", "enrollment", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
+		w.Header().Set("Cache-Control", "no-store")
+		var in shop.Enrollment
+		if !Decode(w, r, &in) {
+			return
+		}
+		if a.Money == nil || !a.Money.SubscriptionOnly() || (!in.ConfirmExisting && !a.Money.ProSalesConfigured()) {
+			Fail(w, r, 503, "provider.enrollment_closed", "فروش اشتراک فعلاً فعال نیست.")
+			return
+		}
+		out, e := s.Enroll(r.Context(), session.Principal, r.Header.Get("Idempotency-Key"), in)
+		if errors.Is(e, shop.ErrEnrollmentClosed) {
+			Fail(w, r, 503, "provider.enrollment_closed", "فروش اشتراک فعلاً فعال نیست.")
+			return
+		}
+		command(w, r, out, e)
+	})
 	mount("PATCH", "workspace/username", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
 		version, ok := Version(w, r)
 		if !ok {

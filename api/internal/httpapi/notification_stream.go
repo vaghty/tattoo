@@ -96,6 +96,11 @@ func (a Auth) watchNotifications(ctx context.Context, realm, token string, princ
 			}
 			return
 		}
+		if realm == "provider" && a.Money != nil && a.Money.SubscriptionOnly() {
+			if state, e := a.accessState(ctx, principal); e != nil || state != "allowed" {
+				return
+			}
+		}
 		revision, err := a.Shop.RealmNotificationRevision(ctx, realm, principal)
 		if err != nil {
 			return

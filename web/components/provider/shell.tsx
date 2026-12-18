@@ -15,6 +15,7 @@ import { useScrollPosition } from './use-scroll-position';
 import dynamic from 'next/dynamic';
 import './workspace.css';
 import './workspace-navigation.css';
+const Enrollment = dynamic(() => import('./enrollment'), {ssr:false,loading:()=> <SessionLoading/>});
 const NotificationCenter = dynamic(() => import('./notification-center').then(m => m.NotificationCenter), { ssr: false, loading: () => <span className="inbox-placeholder" aria-hidden="true"/> });
 const WorkspaceMenu = dynamic(() => import('./workspace-menu').then(m => m.WorkspaceMenu), {
   ssr: false,
@@ -70,6 +71,7 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
     if (status === 'anonymous' && !guest) router.replace('/login/?realm=provider&next=' + encodeURIComponent(window.location.pathname + window.location.search));
   }, [status, guest, router]);
   if (status === 'anonymous' && guest) return <>{guest}</>;
+  if (profile && error && 'code' in error && typeof error.code==='string' && ['provider.business_required','provider.type_required','provider.subscription_required'].includes(error.code)) return <Enrollment key={profile.id} api={session.api} reason={error.code}/>;
   const panel = <OfflineReadPanel page={active} realm="provider" values={offline.values} retry={() => void session.resume()}/>;
   if (offline.unavailable && status !== 'anonymous' && (!profile || status === 'error')) return <div className="provider-shell provider-workspace">
     <header className="provider-header"><Link href="/" className="brand">وقتی</Link><h1>{title}</h1></header>

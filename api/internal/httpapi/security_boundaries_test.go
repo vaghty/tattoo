@@ -76,7 +76,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 	})
 	// Independently scoped comments, discussions and appointment rating operations supplement general ratings.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 157 || mutations != 87 {
+	if len(routes) != 158 || mutations != 88 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -219,6 +219,7 @@ func (s *securityCampaignSender) Status(context.Context, int64, int64) (campaign
 }
 
 type securityFixture struct {
+	service  *identity.Service
 	ctx      context.Context
 	db       *pgxpool.Pool
 	handler  http.Handler
@@ -251,6 +252,7 @@ func newSecurityFixture(t *testing.T) *securityFixture {
 		t.Fatal(err)
 	}
 	service.UseTestCode("123456")
+	f.service = service
 	for _, realm := range []string{"customer", "provider"} {
 		phone := fmt.Sprintf("+989%09d", time.Now().UnixNano()%1000000000)
 		challenge, err := service.Request(ctx, realm, phone, phone)

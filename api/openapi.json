@@ -8453,6 +8453,130 @@
         }
       }
     },
+    "/v1/provider/enrollment": {
+      "post": {
+        "operationId": "enrollProviderBusiness",
+        "responses": {
+          "200": {
+            "description": "Unpublished draft without access or payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "business_id",
+                    "next_action"
+                  ],
+                  "properties": {
+                    "business_id": {
+                      "type": "string"
+                    },
+                    "next_action": {
+                      "enum": [
+                        "payment_required",
+                        "refresh"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Conflicting attempt or idempotency key reuse"
+          },
+          "503": {
+            "description": "New Pro checkout is not admitted. Existing obligations remain recoverable."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "business_type"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "business_type": {
+                    "enum": [
+                      "salon",
+                      "tattoo"
+                    ]
+                  },
+                  "confirm_existing": {
+                    "type": "boolean"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "confirm_existing": {
+                        "const": false
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "confirm_existing"
+                    ],
+                    "properties": {
+                      "confirm_existing": {
+                        "const": true
+                      }
+                    },
+                    "not": {
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "summary": "Create an unpublished business or confirm an unclassified owner record"
+      }
+    },
     "/v1/provider/subscription/purchase": {
       "post": {
         "operationId": "postProviderSubscriptionPurchase",

@@ -99,7 +99,13 @@ export function createSessionCore(realm: Realm) {
         }
       } catch (error) {
         if (ownEpoch===epoch && error instanceof RequestError) {
-          if(error.status===401)reset('anonymous'); else if(error.status===403)views.clear();
+          if(error.status===401)reset('anonymous'); else if(error.status===403){
+            views.clear();
+            if(realm==='provider' && /^provider\.(business|type|subscription)_required$/.test(error.code)){
+              epoch++; cache.clear(); loadingWorkspace=null;
+              emit({workspace:null,error});
+            }
+          }
           else if(error.status===0 && !mutation && kindFor(realm,path))views.setUnreachable(true);
         }
         throw error;
@@ -144,7 +150,7 @@ export function createSessionCore(realm: Realm) {
       if(!document.hidden)views.bind(profile);else views.lock();
       checkedAt = Date.now(); emit({ profile, status: 'authenticated', error: null }); },
     suspend: () => { views.lock(); emit({ suspended: true }); },
-    resume: async () => { views.lock(); emit({ suspended: true }); cache.clear(); await ensure(true); if (state.workspace) await workspace(); },
+    resume: async () => { views.lock(); emit({ suspended: true }); cache.clear(); await ensure(true); if (realm==='provider') await workspace(true); },
     // A duplicate local/broadcast event must not cancel an in-flight login
     // check and then mistake that session for an unused realm.
     active: () => state.status !== 'unknown' || checking !== null,

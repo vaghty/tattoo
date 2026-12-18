@@ -459,7 +459,7 @@ func routesWithBudget(ready func(context.Context) readinessStatus, directory str
 	})
 	var handler http.Handler = mux
 	if len(auth) > 0 && auth[0] != nil {
-		handler = auth[0].SiteBoundary(handler)
+		handler = auth[0].SiteBoundary(auth[0].ProviderBoundary(handler))
 	}
 	return httpapi.Middleware(httpapi.Budget(handler, requests, streams))
 }

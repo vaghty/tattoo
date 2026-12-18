@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: [
     'offline-read.spec.ts',
-    'provider-*-redesign.spec.ts', 'provider-navigation.spec.ts',
+    'provider-*-redesign.spec.ts', 'provider-navigation.spec.ts', 'provider-enrollment.spec.ts',
     'public-experience.spec.ts', 'public-*-redesign.spec.ts',
     'premium.spec.ts', 'profile-editor.spec.ts', 'appointment-history.spec.ts',
     'appearance.spec.ts', 'share-kit.spec.ts', 'tenant-sites.spec.ts',

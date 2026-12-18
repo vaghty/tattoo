@@ -164,7 +164,7 @@ function Journey(){
   const approval=quote.approval_required;
   if(!intent.current){
    const body={...input};
-   if(!quote.customer_binding||approval)delete body.prepayment_rial;
+   if(quote.policy_version==='schedule-v1'||!quote.customer_binding||approval)delete body.prepayment_rial;
    if(approval)delete body.offer_id;
    const q=await customer.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});
    if(epoch!==sessionEpoch.current)return;
@@ -181,7 +181,11 @@ function Journey(){
   }
   const b=await customer.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});
   if(epoch!==sessionEpoch.current)return;
-  setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());setStep(4)
+  setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());
+ if(b.status==='confirmed'){
+ setCelebrate(true);setStep(5);
+ try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}
+ }else setStep(4)
  })}
  function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setCelebrate(true);setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
  const expired=booking?.hold_expires_at?now>=Date.parse(booking.hold_expires_at):false,seconds=booking?.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;
@@ -242,7 +246,6 @@ function Journey(){
       <span className="booking-service-copy">
        <strong>{service.name}</strong>
        <small><Clock size={14} aria-hidden="true"/>{service.duration_minutes.toLocaleString('fa-IR')} دقیقه
-        {service.deposit_percent ? ` · ${service.deposit_percent.toLocaleString('fa-IR')}٪ بیعانه` : ' · بدون بیعانه'}
         {service.approval_required ? ' · نیازمند تأیید' : ''}
        </small>
       </span>
@@ -270,8 +273,8 @@ function Journey(){
    <p role="status"><ShieldCheck size={18} aria-hidden="true"/>{quote.approval_required ? 'زمان رزرو نشده. پس از پاسخ، پیشنهاد را تأیید کن.' : 'شماره تأیید شد. انتخابت محفوظ است.'}</p>
    {quote.approval_required && <label>یادداشت برای کسب‌وکار (اختیاری)<textarea rows={2} maxLength={300} disabled={busy||uncertain} value={requestNote} onChange={event=>setRequestNote(event.target.value.replace(/[\r\n]/g,' '))}/></label>}
    <div className="booking-footer">
-    <div><strong>{persianDate(quote.date)} · <bdi>{quote.start}</bdi></strong><small>ثبت یا پرداخت هنوز انجام نشده</small></div>
-    <Button disabled={busy||loading||uncertain} onClick={hold}>{busy?'در حال بررسی…':quote.approval_required?'ارسال درخواست نوبت':'نگه‌داشتن زمان'}</Button>
+    <div><strong>{persianDate(quote.date)} · <bdi>{quote.start}</bdi></strong><small>این زمان تا تأیید نهایی رزرو نمی‌شود</small></div>
+    <Button disabled={busy||loading||uncertain} onClick={hold}>{busy?'در حال بررسی…':quote.approval_required?'ارسال درخواست نوبت':quote.policy_version==='schedule-v1'?'تأیید نهایی نوبت':'نگه‌داشتن زمان'}</Button>
    </div>
   </div>:<CustomerAuth autoContinueKnownName={Boolean(quote&&!receiptAuth&&!receiptID)} onReady={p=>{
     if(customerID.current&&customerID.current!==p.id){sessionEpoch.current++;intent.current=null;confirmKey.current=''}

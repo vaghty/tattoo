@@ -223,6 +223,7 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	auth.Money = finance
 	auth.Campaign = campaigns
 	finance.RestrictToSubscriptions()
+	auth.Shop.SchedulingOnly = true
 	auth.Shop.RealPayments = finance.PaymentsEnabled && finance.RefundsEnabled
 	if cidr := os.Getenv("TRUSTED_PROXY_CIDR"); cidr != "" {
 		_, auth.TrustedProxy, err = net.ParseCIDR(cidr)

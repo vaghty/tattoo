@@ -16,13 +16,13 @@ test.beforeEach(async({page})=>{
   try{await route.fulfill({body:await readFile(file),contentType:types[extname(file)]||'application/octet-stream'})}catch{await route.fulfill({status:404,body:''})}
  });
 });
-async function setup(page:Page,{empty=false,conflict=false,walletMode=false,expiredHold=false,exactDefault=false,activeAccount=false,explicitOverride=''}={}){
+async function setup(page:Page,{schedule=false,empty=false,conflict=false,walletMode=false,expiredHold=false,exactDefault=false,activeAccount=false,explicitOverride=''}={}){
  let customer=activeAccount,booking:any=null;const calls:string[]=[];
  const services=[{id:'hair',name:'کوتاهی مو',price_rial:'3000000',duration_minutes:30,deposit_percent:20,archived:false},{id:'beard',name:'اصلاح ریش',price_rial:'1000000',duration_minutes:15,deposit_percent:20,archived:false}];
  if(exactDefault) { services[0]={...services[0],price_rial:'200005',deposit_percent:100}; services.splice(1); }
  const shop={id:'business-test',username:'arad_barber',version:1,published:true,document:{name:'آرایشگاه آراد',owner_name:'آراد رحیمی',bio:'اصلاح دقیق، به سبک خودت.',address:'تهران، خیابان ولیعصر، پلاک ۱۲',neighborhood:'تهران، یوسف‌آباد',services,week:[{day:0,intervals:[{start:'09:00',end:'18:00'}]}],exceptions:[]}};
  const profile={id:'customer-test',realm:'customer',name:'علی رضایی',phone:'+989120000000',version:1,csrf_token:'test',memberships:[],test_mode:true};
- function quote(input:any){const selected=services.filter(s=>input.service_ids.includes(s.id)),duration=selected.reduce((n,s)=>n+s.duration_minutes,0),total=selected.reduce((n,s)=>n+Number(s.price_rial),0),deposit=exactDefault?total:total/5,prepayment=input.prepayment_rial?Number(input.prepayment_rial):deposit;const start=new Date(input.date+'T'+input.start+':00+03:30');return{business_id:shop.id,username:shop.username,business_name:shop.document.name,address:shop.document.address,workspace_version:1,services:selected,date:input.date,start:input.start,starts_at:start.toISOString(),ends_at:new Date(start.getTime()+duration*60000).toISOString(),duration_minutes:duration,total_rial:String(total),deposit_rial:String(deposit),prepayment_rial:String(prepayment),guarantee_rial:"0",due_now_rial:String(prepayment),remaining_rial:String(total-prepayment),policy_version:'free-wallet-v1',expires_at:new Date(Date.now()+600000).toISOString(),token:'signed-fixture',mock_payment:!walletMode}}
+ function quote(input:any){const selected=services.filter(s=>input.service_ids.includes(s.id)),duration=selected.reduce((n,s)=>n+s.duration_minutes,0),total=selected.reduce((n,s)=>n+Number(s.price_rial),0),deposit=schedule?0:exactDefault?total:total/5,prepayment=input.prepayment_rial?Number(input.prepayment_rial):deposit;const start=new Date(input.date+'T'+input.start+':00+03:30');return{business_id:shop.id,username:shop.username,business_name:shop.document.name,address:shop.document.address,workspace_version:1,services:selected,date:input.date,start:input.start,starts_at:start.toISOString(),ends_at:new Date(start.getTime()+duration*60000).toISOString(),duration_minutes:duration,total_rial:String(total),deposit_rial:String(deposit),prepayment_rial:String(prepayment),guarantee_rial:"0",due_now_rial:String(prepayment),remaining_rial:String(total-prepayment),policy_version:schedule?'schedule-v1':'free-wallet-v1',expires_at:new Date(Date.now()+600000).toISOString(),token:'signed-fixture',mock_payment:!schedule&&!walletMode}}
  await page.route('**/v1/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname;calls.push(path);const send=(json:any,status=200)=>route.fulfill({status,json});
   if(path==='/v1/public/businesses/arad_barber')return send(shop);
@@ -45,7 +45,7 @@ async function setup(page:Page,{empty=false,conflict=false,walletMode=false,expi
    const input=route.request().postDataJSON().quote;
    if(exactDefault) expect(input).not.toHaveProperty('prepayment_rial');
    if(explicitOverride) expect(input).toMatchObject({prepayment_rial:explicitOverride,start:'10:00'});
-   booking={id:'apt_test',status:'held',quote:quote(input),hold_expires_at:new Date(Date.now()+(expiredHold?-1000:300000)).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};return send(booking);
+   booking={id:'apt_test',status:'held',quote:quote(input),hold_expires_at:new Date(Date.now()+(expiredHold?-1000:300000)).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};if(schedule)booking={...booking,status:'confirmed',payment_mode:'none',payment_status:'none',hold_expires_at:null};return send(booking);
   }
   if(path==='/v1/customer/wallet')return send({available_rial:'2000000',held_rial:'0',transactions:[],payments:[],outgoing:[],payments_enabled:true,refunds_enabled:true});
   if(path==='/v1/customer/bookings/apt_test/money')return send({total_rial:booking.quote.total_rial,online_rial:booking.status==='confirmed'?booking.quote.prepayment_rial:'0',offline_rial:'0',settlement_requested:false,available_rial:'2000000',payments_enabled:true,refunds_enabled:true,pending_payment:null});
@@ -380,4 +380,20 @@ test('mobile review heading and browser history commit together after the quote'
   expect(calls.filter(path=>path.endsWith('/quote'))).toHaveLength(1);
   expect(calls.some(path=>path.startsWith('/v1/customer/'))).toBe(false);
  } finally {release()}
+});
+
+test('schedule-v1 confirms directly without finance',async({page,baseURL})=>{
+ await page.setViewportSize({width:360,height:800});
+ const calls=await setup(page,{activeAccount:true,schedule:true});
+ await page.context().addCookies([{name:'customer_csrf',value:'fixture-csrf',url:baseURL!}]);
+ await selectAndReview(page);
+ await expect(page.getByText(/بیعانه|پرداخت/)).toHaveCount(0);
+ await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
+ await page.getByRole('button',{name:'ادامه با این حساب'}).click();
+ await page.getByRole('button',{name:'تأیید نهایی نوبت'}).click();
+ await expect(page.getByRole('heading',{name:'نوبتت ثبت شد'})).toBeVisible();
+ await expect(page.getByText('شمارهٔ پیگیری',{exact:true})).toBeVisible();
+ await expect(page.getByText(/بیعانه|پرداخت/)).toHaveCount(0);
+ await page.screenshot({path:process.env.BOOKED_SCREENSHOT??'test-results/Booked.png',fullPage:true});
+ expect(calls.filter(p=>/\/(money|payments|fund|wallet|confirm)$/.test(p))).toEqual([]);
 });

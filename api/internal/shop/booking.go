@@ -145,6 +145,15 @@ func (s Store) makeQuote(w Workspace, in QuoteInput, now time.Time) (BookingQuot
 	if !start.After(now) || start.After(now.AddDate(0, 0, 180)) || !fits(w.Document, start, end) {
 		return q, ErrConflict
 	}
+	if s.SchedulingOnly {
+		if in.Prepayment != "" {
+			return q, ErrQuote
+		}
+		deposit = 0
+		for i := range services {
+			services[i].Deposit = 0
+		}
+	}
 	prepayment := deposit
 	if in.Prepayment != "" {
 		prepayment, e = strconv.ParseInt(in.Prepayment, 10, 64)
@@ -155,6 +164,10 @@ func (s Store) makeQuote(w Workspace, in QuoteInput, now time.Time) (BookingQuot
 	guarantee := int64(0)
 
 	q = BookingQuote{ApprovalRequired: approvalRequired(services), BusinessID: w.ID, Username: w.Username, BusinessName: w.Document.Name, Address: w.Document.Address, WorkspaceVersion: w.Version, Services: services, Date: in.Date, Start: in.Start, StartsAt: start, EndsAt: end, Duration: duration, Total: strconv.FormatInt(total, 10), Deposit: strconv.FormatInt(deposit, 10), Prepayment: strconv.FormatInt(prepayment, 10), Guarantee: strconv.FormatInt(guarantee, 10), DueNow: strconv.FormatInt(prepayment+guarantee, 10), Remaining: strconv.FormatInt(total-prepayment, 10), PolicyVersion: "free-wallet-v1", ExpiresAt: now.Add(10 * time.Minute), MockPayment: s.MockPayments}
+	if s.SchedulingOnly {
+		q.PolicyVersion = schedulingVersion
+		q.MockPayment = false
+	}
 	return q, nil
 }
 
@@ -189,6 +202,11 @@ func (s Store) Availability(ctx context.Context, username, date string, ids []st
 	w, e := s.PublicUsername(ctx, username)
 	if e != nil {
 		return out, e
+	}
+	if s.SchedulingOnly {
+		if e = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error { return schedulingAccess(ctx, tx, w, false) }); e != nil {
+			return out, e
+		}
 	}
 	_, duration, _, _, e := selectServices(w, ids)
 	if e != nil {
@@ -509,6 +527,16 @@ func (s Store) CreateBooking(ctx context.Context, customer int64, key string, in
 		if e = (offers.Store{DB: s.DB, Identity: s.Identity}).Reserve(ctx, tx, id, w.ID, clientID, pricing.Pricing, pricing.Facts); e != nil {
 			return postgres.Result{}, e
 		}
+		if s.SchedulingOnly {
+			if e = confirmSchedule(ctx, tx, w, id, accepted); e != nil {
+				return postgres.Result{}, e
+			}
+			if e = customerEvent(ctx, tx, customer, w.ID, "booking.confirmed", id); e != nil {
+				return postgres.Result{}, e
+			}
+			b, e := bookingRead(ctx, tx, customer, id)
+			return customerResult(b, e)
+		}
 		if e = scheduleBookingHoldExpiry(ctx, tx, id, expiry); e != nil {
 			return postgres.Result{}, e
 		}
@@ -553,6 +581,9 @@ func scheduleBookingHoldExpiry(ctx context.Context, tx pgx.Tx, id string, expiry
 }
 
 func (s Store) ConfirmBooking(ctx context.Context, customer int64, key, id, outcome string) (postgres.Result, error) {
+	if s.SchedulingOnly {
+		return postgres.Result{}, ErrQuote
+	}
 	if outcome != "success" && outcome != "failure" {
 		return postgres.Result{}, ErrInvalid
 	}

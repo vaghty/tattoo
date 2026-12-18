@@ -109,6 +109,11 @@ func (s Store) CreateCustomBookingRequest(ctx context.Context, customer int64, k
 		if err != nil {
 			return postgres.Result{}, err
 		}
+		if s.SchedulingOnly {
+			if err = schedulingAccess(ctx, tx, w, true); err != nil {
+				return postgres.Result{}, err
+			}
+		}
 		if w.ID != business || !w.Published {
 			return postgres.Result{}, ErrMissing
 		}
@@ -229,6 +234,12 @@ func (s Store) customProposal(ctx context.Context, tx pgx.Tx, r requestRow, w Wo
 		return BookingQuote{}, ErrPayment
 	}
 	q := customSnapshot(w, s.customDeadline(r.Now))
+	if s.SchedulingOnly {
+		if dep != 0 {
+			return BookingQuote{}, ErrInvalid
+		}
+		q.PolicyVersion = schedulingVersion
+	}
 	q.Duration = in.Duration
 	q.Total = in.Total
 	q.Deposit = strconv.FormatInt(dep, 10)

@@ -19,6 +19,18 @@ type Props = {
 };
 
 export function ReviewStep({ quote, selectedOffer, prepayment, busy, onOffer, onPrepayment, onEdit, onReprice, onContinue }: Props) {
+  if (quote.policy_version === 'schedule-v1') return <>
+    <QuoteDetails quote={quote}/>
+    <div className="booking-edit-actions">
+      <button className="text-action" disabled={busy} onClick={() => onEdit(0)}>تغییر خدمات</button>
+      <button className="text-action" disabled={busy} onClick={() => onEdit(1)}>تغییر زمان</button>
+    </div>
+    <p className="booking-policy">این زمان تا تأیید نهایی رزرو نمی‌شود.</p>
+    <div className="booking-footer">
+      <strong>{quote.duration_minutes.toLocaleString('fa-IR')} دقیقه</strong>
+      <Button disabled={busy} onClick={onContinue}>ادامه و تأیید شماره</Button>
+    </div>
+  </>;
   const changed = prepayment !== quote.prepayment_rial;
   const valid = isReviewPrepaymentValid(prepayment, quote);
   return <>

@@ -26,6 +26,35 @@ func (s Store) ObserveCapabilities(ctx context.Context, providerID int64) (Capab
 		return out, err
 	}
 	defer tx.Rollback(ctx)
+	out, err = observeTx(ctx, tx, providerID)
+	if err != nil {
+		return out, err
+	}
+	return out, tx.Commit(ctx)
+}
+
+// Check the authoritative term on the caller's connection. Roll back the
+// savepoint to restore the previous RLS context before returning.
+func PaidForScheduling(ctx context.Context, tx pgx.Tx, business string) (bool, error) {
+	sub, err := tx.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	var owner int64
+	if err = sub.QueryRow(ctx, "SELECT owner_id FROM businesses WHERE id=$1 AND published", business).Scan(&owner); err != nil {
+		_ = sub.Rollback(ctx)
+		return false, err
+	}
+	out, err := observeTx(ctx, sub, owner)
+	if rollback := sub.Rollback(ctx); rollback != nil {
+		return false, rollback
+	}
+	return out.ProviderState == businesspolicy.Allowed, err
+}
+
+func observeTx(ctx context.Context, tx pgx.Tx, providerID int64) (CapabilitiesObservation, error) {
+	out := CapabilitiesObservation{Version: businesspolicy.Version, Mode: "observe"}
+	var err error
 	if err = providerContext(ctx, tx, providerID); err != nil {
 		return out, err
 	}
@@ -61,5 +90,5 @@ WHERE b.owner_id=$1`, providerID).Scan(&in.Business.ID, &kind, &in.Now, &starts,
 		}
 	}
 	out.ProviderState = businesspolicy.Evaluate(in).Reason
-	return out, tx.Commit(ctx)
+	return out, nil
 }

@@ -60,7 +60,7 @@ export function BookingReceipt({
         <bdi>{booking.id}</bdi>
       </div>
       <QuoteDetails quote={quote} />
-      <p className="booking-policy">
+      {quote.policy_version !== "schedule-v1" && <><p className="booking-policy">
         {booking.payment_mode === "mock"
           ? "پرداخت شبیه‌سازی شده است. مبلغ برداشت‌شده: صفر تومان."
           : booking.payment_mode === "wallet"
@@ -71,6 +71,7 @@ export function BookingReceipt({
       {booking.payment_mode !== "mock" ? (
         <BookingFunds api={customer} booking={booking} onUpdate={onRefresh} />
       ) : null}
+      </>}
       <div className="booking-receipt-actions">
         {!complete ? (
           <Button asChild>
@@ -148,7 +149,7 @@ function downloadCalendar(b: Booking) {
       escape(
         "شماره نوبت: " +
           b.id +
-          (b.payment_mode === "mock"
+          (q.policy_version === "schedule-v1" ? "" : b.payment_mode === "mock"
             ? "\nپرداخت آزمایشی؛ مبلغی برداشت نشده است."
             : "\nجزئیات پرداخت در حساب مشتری ثبت شده است."),
       ),

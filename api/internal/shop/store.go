@@ -17,6 +17,7 @@ import (
 )
 
 type Store struct {
+	SchedulingOnly    bool
 	BookingRequestTTL time.Duration
 	DB                *pgxpool.Pool
 	RealPayments      bool

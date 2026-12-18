@@ -18,6 +18,9 @@ type offerPrice struct {
 }
 
 func (s Store) offerQuote(ctx context.Context, tx offers.Query, w Workspace, in QuoteInput, now time.Time, client string, customer int64) (BookingQuote, offerPrice, error) {
+	if s.SchedulingOnly && in.Prepayment != "" {
+		return BookingQuote{}, offerPrice{}, ErrQuote
+	}
 	base := in
 	base.Prepayment = ""
 	q, e := s.makeQuote(w, base, now)

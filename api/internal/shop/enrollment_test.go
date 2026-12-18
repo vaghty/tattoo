@@ -14,7 +14,7 @@ import (
 	"vaghty.com/barbers/internal/subscription"
 )
 
-func TestBusinessEnrollment(t *testing.T) {
+func isolateEnrollment(t *testing.T) {
 	ctx := context.Background()
 	// Isolate mutable sales controls from other packages sharing barbers_test.
 	root, _ := fixture(t)
@@ -39,6 +39,10 @@ func TestBusinessEnrollment(t *testing.T) {
 	if _, err = root.DB.Exec(ctx, "CREATE TABLE "+quoted+".schema_migrations (LIKE public.schema_migrations INCLUDING ALL)"); err != nil {
 		t.Fatal(err)
 	}
+}
+func TestBusinessEnrollment(t *testing.T) {
+	isolateEnrollment(t)
+	ctx := context.Background()
 	for _, kind := range []businesspolicy.BusinessType{"salon", "tattoo"} {
 		s, actor := fixture(t)
 		for _, bad := range []businesspolicy.BusinessType{"", "spa", "barber", "Tattoo"} {

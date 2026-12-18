@@ -58,6 +58,9 @@ func (s Store) Enroll(ctx context.Context, actor int64, key string, in Enrollmen
 			if in.ConfirmExisting {
 				return zero, ErrMissing
 			}
+			if _, e = tx.Exec(ctx, `SELECT set_config('vaghty.realm','provider',true),set_config('vaghty.provider_id',$1,true)`, owner); e != nil {
+				return zero, e
+			}
 			open, e := subscription.ProSalesOpenTx(ctx, tx)
 			if e != nil {
 				return zero, e

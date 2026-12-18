@@ -373,6 +373,11 @@ func (s Store) CreateBookingRequest(ctx context.Context, customer int64, key str
 		if e = tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now); e != nil {
 			return postgres.Result{}, e
 		}
+		if s.SchedulingOnly {
+			if e = schedulingAccess(ctx, tx, w, false); e != nil {
+				return postgres.Result{}, e
+			}
+		}
 		fresh, e := s.makeQuote(w, in.Quote, now)
 		if e != nil {
 			return postgres.Result{}, e
@@ -507,6 +512,11 @@ func (s Store) RespondBookingRequest(ctx context.Context, realm string, actor in
 		projectRequestState(&r)
 		switch in.Action {
 		case "offer":
+			if s.SchedulingOnly {
+				if e = schedulingAccess(ctx, tx, w, false); e != nil {
+					return postgres.Result{}, e
+				}
+			}
 			if (r.State != "requested" && r.State != "offered" && r.State != "payment_failed_retryable") || !w.Published {
 				return postgres.Result{}, ErrRequestClosed
 			}
@@ -624,6 +634,9 @@ func persistBookingProposal(ctx context.Context, tx pgx.Tx, r requestRow, quote 
 
 func (s Store) acceptBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow, w Workspace, in BookingRequestAction) (postgres.Result, error) {
 	offer := *r.Proposal
+	if s.SchedulingOnly && (offer.PolicyVersion != schedulingVersion || offer.DueNow != "0") {
+		return postgres.Result{}, ErrQuote
+	}
 	if !offer.ExpiresAt.After(r.Now) {
 		return postgres.Result{}, ErrRequestClosed
 	}
@@ -691,7 +704,11 @@ func (s Store) acceptBookingRequest(ctx context.Context, tx pgx.Tx, r requestRow
 	r.Version++
 	if offer.DueNow == "0" {
 		// The acceptance itself was an explicit confirmation of these exact terms.
-		if _, e = tx.Exec(ctx, `UPDATE appointments SET status='confirmed',payment_status='none',hold_expires_at=NULL,version=version+1 WHERE id=$1`, booking); e != nil {
+		if s.SchedulingOnly {
+			if e = confirmSchedule(ctx, tx, w, booking, offer); e != nil {
+				return postgres.Result{}, e
+			}
+		} else if _, e = tx.Exec(ctx, `UPDATE appointments SET status='confirmed',payment_status='none',hold_expires_at=NULL,version=version+1 WHERE id=$1`, booking); e != nil {
 			return postgres.Result{}, e
 		}
 		r.Version++ // the appointment trigger advanced the request in this transaction

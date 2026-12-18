@@ -1,0 +1,475 @@
+path	classification	review	signals	findings	tasks	lines	bytes
+web/.yarnrc.yml	configuration	Automated structural scan only				3	50
+web/app/account/page.tsx	route/layout	Route entry mapped				4	208
+web/app/booking/page.tsx	route/layout	Route entry mapped				6	486
+web/app/business/page.tsx	route/layout	Route entry mapped				6	506
+web/app/discover/page.tsx	route/layout	Route entry mapped				4	176
+web/app/error.tsx	route/layout	Targeted human source review		A11Y-005	FE-P10-003	5	626
+web/app/experience.css	styling	Targeted human source review		DS-001,MOB-001	FE-P03-001,FE-P04-002	223	10673
+web/app/globals.css	styling	Targeted human source review		DS-001	FE-P03-001	107	37743
+web/app/help/page.tsx	route/layout	Route entry mapped				15	6495
+web/app/landing/page.tsx	route/layout	Route entry mapped				23	740
+web/app/layout.tsx	route/layout	Targeted human source review	dangerouslySetInnerHTML	MOB-001	FE-P04-002	33	1823
+web/app/login/page.tsx	route/layout	Route entry mapped				6	455
+web/app/not-found.tsx	route/layout	Automated structural scan only				5	498
+web/app/offers/page.tsx	route/layout	Route entry mapped				4	212
+web/app/page.tsx	route/layout	Route entry mapped				5	310
+web/app/payment/page.tsx	route/layout	Route entry mapped		UX-205	FE-P08-002	6	356
+web/app/pricing/page.tsx	route/layout	Route entry mapped				16	1017
+web/app/privacy/page.tsx	route/layout	Route entry mapped				13	3253
+web/app/provider/account/page.tsx	route/layout	Route entry mapped				4	218
+web/app/provider/calendar/history/page.tsx	route/layout	Route entry mapped				11	289
+web/app/provider/calendar/page.tsx	route/layout	Route entry mapped				4	217
+web/app/provider/campaigns/page.tsx	route/layout	Route entry mapped				4	224
+web/app/provider/clients/page.tsx	route/layout	Route entry mapped				4	215
+web/app/provider/hours/page.tsx	route/layout	Route entry mapped				4	225
+web/app/provider/loading.tsx	route/layout	Automated structural scan only				3	184
+web/app/provider/money/page.tsx	route/layout	Route entry mapped				4	223
+web/app/provider/offers/page.tsx	route/layout	Route entry mapped				6	380
+web/app/provider/page.tsx	route/layout	Route entry mapped				4	214
+web/app/provider/profile/page.tsx	route/layout	Route entry mapped				4	229
+web/app/provider/reports/page.tsx	route/layout	Route entry mapped				4	242
+web/app/provider/services/page.tsx	route/layout	Route entry mapped				4	240
+web/app/provider/setup/page.tsx	route/layout	Route entry mapped				4	220
+web/app/provider/subscription/page.tsx	route/layout	Route entry mapped				7	387
+web/app/pwa.tsx	route/layout	Targeted human source review	useEffect,useState,sessionStorage			28	1142
+web/app/terms/page.tsx	route/layout	Route entry mapped				14	3220
+web/app/unsubscribe/page.tsx	route/layout	Route entry mapped				6	371
+web/app/wallet/page.tsx	route/layout	Route entry mapped				4	214
+web/components.json	configuration	Automated structural scan only				10	369
+web/components/app-shell.tsx	component	Automated structural scan only				19	1252
+web/components/auth/account-panel.tsx	component	Targeted human source review	useEffect,useState,AbortController	SEC-001,TEST-201	FE-P01-002,FE-P08-003	129	10954
+web/components/auth/account-switch.tsx	component	Automated structural scan only	useEffect,useState,AbortController			106	5041
+web/components/auth/account.tsx	component	Automated structural scan only				6	240
+web/components/auth/lazy-session.ts	component	Automated structural scan only				40	3616
+web/components/auth/login.tsx	component	Automated structural scan only	useEffect,useState			78	6355
+web/components/auth/offline-read-content.tsx	component	Automated structural scan only	fetch			33	3921
+web/components/auth/offline-read-panel.tsx	component	Automated structural scan only				6	199
+web/components/auth/profile-menu.tsx	component	Automated structural scan only	useEffect,useState,onBlur			35	3858
+web/components/auth/recover-otp.ts	component	Automated structural scan only				13	692
+web/components/auth/session-core.ts	component	Targeted human source review	AbortController	SEC-001,DATA-002,SEC-002	FE-P01-002,FE-P02-002,FE-P09-004	159	8895
+web/components/auth/session-events.ts	component	Automated structural scan only				63	4288
+web/components/auth/session-provider.tsx	component	Targeted human source review	useEffect,useState,useSyncExternalStore			29	1632
+web/components/auth/session-state.ts	component	Automated structural scan only				10	383
+web/components/auth/use-offline-read.ts	component	Automated structural scan only	useEffect,useState,useSyncExternalStore			24	761
+web/components/auth/use-otp.ts	component	Automated structural scan only	useEffect,useState,AbortController			118	4226
+web/components/booking/appointment-rating.tsx	component	Automated structural scan only	useEffect,useState,AbortController			65	3771
+web/components/booking/booking-offers.css	styling	Automated structural scan only				2	714
+web/components/booking/booking-receipt.tsx	component	Targeted human source review				168	5560
+web/components/booking/custom-request-media.css	styling	Automated structural scan only				43	1581
+web/components/booking/custom-request.tsx	component	Targeted human source review	useEffect,useState,AbortController	ARCH-001,UX-103,SEC-003	FE-P02-003,FE-P06-002,FE-P06-003	414	24354
+web/components/booking/customer-auth.tsx	component	Automated structural scan only	useEffect,useState,AbortController			51	7246
+web/components/booking/experience.css	styling	Automated structural scan only				697	13296
+web/components/booking/format.ts	component	Automated structural scan only				19	1369
+web/components/booking/journey.tsx	component	Targeted human source review	useEffect,useLayoutEffect,useState,AbortController,sessionStorage	STATE-101,ARCH-001,UX-102,RTL-002	FE-P02-001,FE-P02-003,FE-P06-001,FE-P10-001	310	32771
+web/components/booking/prepayment.ts	component	Automated structural scan only				17	919
+web/components/booking/provider-receipt.css	styling	Automated structural scan only				2	1269
+web/components/booking/provider-receipt.tsx	component	Automated structural scan only	useEffect,useState,AbortController			87	7804
+web/components/booking/quote-details.tsx	component	Automated structural scan only				6	2221
+web/components/booking/request-details.tsx	component	Targeted human source review	useEffect,useState,AbortController			100	7095
+web/components/booking/request-experience.css	styling	Automated structural scan only				40	3438
+web/components/booking/request-receipt.tsx	component	Automated structural scan only	useEffect,useState,AbortController			114	8483
+web/components/booking/review-step.tsx	component	Targeted human source review				66	4169
+web/components/booking/time-step.tsx	component	Automated structural scan only				93	4673
+web/components/booking/types.ts	component	Automated structural scan only				3	170
+web/components/calendar/agenda.tsx	component	Targeted human source review				50	2358
+web/components/calendar/duration-picker.tsx	component	Automated structural scan only	useState			32	3068
+web/components/calendar/model.ts	component	Automated structural scan only				65	5206
+web/components/calendar/public-calendar.tsx	component	Automated structural scan only	useEffect,useState			15	1285
+web/components/calendar/schedule.css	styling	Targeted human source review				47	17086
+web/components/calendar/schedule.tsx	component	Targeted human source review	useEffect,useState,useSyncExternalStore,AbortController,onBlur			189	21324
+web/components/calendar/use-appointment-drag.ts	component	Automated structural scan only	useEffect,useState			81	6789
+web/components/customer-menu.tsx	component	Targeted human source review	useState			43	1910
+web/components/customer-nav.css	styling	Automated structural scan only				96	2480
+web/components/customer-nav.tsx	component	Targeted human source review		UX-101	FE-P05-003	33	1370
+web/components/customer-shell.tsx	component	Automated structural scan only	useEffect,useState			23	1180
+web/components/customer/business-favorite.tsx	component	Automated structural scan only	useEffect,useState,AbortController			152	8207
+web/components/customer/favorites.css	styling	Automated structural scan only				11	1007
+web/components/customer/saved-businesses.tsx	component	Automated structural scan only	useEffect,useState,AbortController			77	4372
+web/components/deferred-product-demo.tsx	component	Automated structural scan only	useEffect,useState			69	3502
+web/components/landing.css	styling	Automated structural scan only				68	8005
+web/components/marketing/action.tsx	component	Automated structural scan only				7	452
+web/components/marketing/articles.css	styling	Automated structural scan only				13	7021
+web/components/marketing/booking-walkthrough.css	styling	Automated structural scan only				68	1668
+web/components/marketing/booking-walkthrough.tsx	component	Automated structural scan only				48	1813
+web/components/marketing/frame.tsx	component	Targeted human source review				57	3538
+web/components/marketing/home.tsx	component	Automated structural scan only				33	1373
+web/components/marketing/interest-action.tsx	component	Automated structural scan only	useEffect,useState,AbortController			69	5281
+web/components/marketing/legacy-plan-interest.tsx	component	Automated structural scan only	useEffect,useState			23	982
+web/components/marketing/marketing-home.css	styling	Automated structural scan only				83	6638
+web/components/marketing/marketing.css	styling	Automated structural scan only				256	17428
+web/components/marketing/plan-interest.tsx	component	Automated structural scan only	useEffect			18	1809
+web/components/marketing/pricing-catalogue.tsx	component	Automated structural scan only				37	2300
+web/components/marketing/product-poster.tsx	component	Automated structural scan only				17	2140
+web/components/marketing/sample-photo.tsx	component	Automated structural scan only	useState			21	1609
+web/components/marketing/sections/benefits.tsx	component	Automated structural scan only				20	1127
+web/components/marketing/sections/booking-proof.tsx	component	Automated structural scan only				16	851
+web/components/marketing/sections/customer-relationships.tsx	component	Automated structural scan only				24	1410
+web/components/marketing/sections/daily-workflow.tsx	component	Automated structural scan only				51	3024
+web/components/marketing/sections/faq.tsx	component	Automated structural scan only				27	2967
+web/components/marketing/sections/getting-started.tsx	component	Automated structural scan only				6	234
+web/components/marketing/sections/hero.tsx	component	Automated structural scan only				9	326
+web/components/marketing/sections/pricing-summary.tsx	component	Automated structural scan only				32	1657
+web/components/marketing/session-actions.tsx	component	Targeted human source review	useEffect,useState			134	10718
+web/components/marketing/subdomain-benefit.tsx	component	Automated structural scan only	useEffect,useState			11	451
+web/components/money/booking-funds.tsx	component	Automated structural scan only	useEffect,useState,AbortController			39	7825
+web/components/money/campaigns.tsx	component	Targeted human source review	useEffect,useState,AbortController			59	16952
+web/components/money/money.css	styling	Automated structural scan only				98	10691
+web/components/money/payment.tsx	component	Automated structural scan only	useEffect,useState,AbortController			83	9933
+web/components/money/reauthenticate.tsx	component	Automated structural scan only	useEffect,useState			21	2893
+web/components/money/shared.tsx	component	Automated structural scan only	useEffect,useState			38	5718
+web/components/money/sms-details.tsx	component	Automated structural scan only	useEffect,useState,AbortController			48	7222
+web/components/money/unsubscribe.tsx	component	Automated structural scan only	useState			9	1434
+web/components/money/wallet.tsx	component	Automated structural scan only	useEffect,useState,AbortController			79	14650
+web/components/notifications/context.tsx	component	Automated structural scan only	useSyncExternalStore			35	1285
+web/components/notifications/mount.tsx	component	Automated structural scan only	useEffect,useState			20	943
+web/components/notifications/runtime.tsx	component	Targeted human source review	useEffect,useLayoutEffect,useState,localStorage,AbortController	OBS-002	FE-P09-005	236	10831
+web/components/notifications/toasts.css	styling	Automated structural scan only				63	2269
+web/components/notifications/toasts.tsx	component	Automated structural scan only	useEffect,useState,onBlur			61	2939
+web/components/offers/business.tsx	component	Automated structural scan only	useEffect,useState,AbortController			35	5833
+web/components/offers/calendar-link.tsx	component	Automated structural scan only				4	476
+web/components/offers/crm.tsx	component	Automated structural scan only	useEffect,useState,AbortController			21	5635
+web/components/offers/customer.tsx	component	Automated structural scan only	useEffect,useState,AbortController			32	8382
+web/components/offers/offers.css	styling	Automated structural scan only				37	9031
+web/components/offers/preview.tsx	component	Automated structural scan only	useState			17	2926
+web/components/offers/provider.tsx	component	Automated structural scan only	useEffect,useState,AbortController			48	14701
+web/components/offers/shared.tsx	component	Automated structural scan only				23	5178
+web/components/offers/template-icon.tsx	component	Automated structural scan only				4	724
+web/components/offers/wizard.tsx	component	Automated structural scan only	useEffect,useState,AbortController			71	33507
+web/components/product-demo.tsx	component	Automated structural scan only	useEffect,useState			99	14148
+web/components/provider/appointment-history.css	styling	Automated structural scan only				443	9625
+web/components/provider/appointment-history.tsx	component	Automated structural scan only	useEffect,useState,AbortController			209	10968
+web/components/provider/booking-requests.tsx	component	Automated structural scan only	useEffect,useState			86	6651
+web/components/provider/calendar-entry.tsx	component	Automated structural scan only				14	577
+web/components/provider/calendar-workspace.css	styling	Automated structural scan only				178	14352
+web/components/provider/calendar.tsx	component	Targeted human source review	useEffect,useState,AbortController	UX-202	FE-P07-001	248	27525
+web/components/provider/client-detail.tsx	component	Automated structural scan only	useEffect,useState,AbortController			104	16486
+web/components/provider/client-editor.tsx	component	Automated structural scan only	useState			37	3821
+web/components/provider/client-lifecycle-card.tsx	component	Automated structural scan only				56	3591
+web/components/provider/client-lifecycle.css	styling	Automated structural scan only				36	1584
+web/components/provider/client-lifecycle.ts	component	Automated structural scan only				48	2172
+web/components/provider/client-picker.tsx	component	Automated structural scan only	useEffect,useState,AbortController			59	5366
+web/components/provider/client-reports.css	styling	Automated structural scan only				16	6459
+web/components/provider/clients.tsx	component	Targeted human source review	useEffect,useState,AbortController	SEC-004	FE-P10-004	64	7285
+web/components/provider/contact-import.tsx	component	Automated structural scan only	useEffect,useState			105	12045
+web/components/provider/enrollment.css	styling	Targeted human source review				76	1330
+web/components/provider/enrollment.tsx	component	Targeted human source review	useEffect,useState,AbortController	UX-203,UX-205	FE-P08-001,FE-P08-002	190	6586
+web/components/provider/fast-setup.css	styling	Automated structural scan only				12	753
+web/components/provider/home-entry.tsx	component	Automated structural scan only	useEffect			20	988
+web/components/provider/home.css	styling	Automated structural scan only				826	15440
+web/components/provider/home.tsx	component	Targeted human source review	useEffect,useState,fetch	ARCH-001,UI-003	FE-P02-003,FE-P03-003	391	22908
+web/components/provider/hours-fields.tsx	component	Automated structural scan only	useState			32	9700
+web/components/provider/live.tsx	component	Automated structural scan only				11	512
+web/components/provider/management-experience.css	styling	Automated structural scan only				45	2467
+web/components/provider/marketing-studio.css	styling	Automated structural scan only				11	1734
+web/components/provider/marketing-studio.tsx	component	Automated structural scan only	useEffect,useState			101	7926
+web/components/provider/notification-center.tsx	component	Automated structural scan only	useEffect,useState			147	9737
+web/components/provider/notifications.css	styling	Automated structural scan only				4	4248
+web/components/provider/profile-editor.tsx	component	Targeted human source review	useEffect,useState			137	11508
+web/components/provider/profile.tsx	component	Automated structural scan only	useEffect,useState			246	13235
+web/components/provider/provider-profile.css	styling	Automated structural scan only				134	5402
+web/components/provider/push-settings.tsx	component	Automated structural scan only	useEffect,useState			31	4545
+web/components/provider/reports.tsx	component	Automated structural scan only	useEffect,useState,AbortController			52	8962
+web/components/provider/service-catalogue.css	styling	Automated structural scan only				33	3646
+web/components/provider/service-catalogue.tsx	component	Targeted human source review	useState			98	5313
+web/components/provider/service-fields.tsx	component	Automated structural scan only	useEffect,useState			31	4914
+web/components/provider/service-portfolio-editor.tsx	component	Automated structural scan only	useEffect,useState,AbortController			124	7483
+web/components/provider/service-portfolio.css	styling	Automated structural scan only				13	1201
+web/components/provider/setup-avatar.tsx	component	Automated structural scan only	useEffect,useState,AbortController			66	3026
+web/components/provider/setup.tsx	component	Targeted human source review	useEffect,useState	STATE-001,DATA-001	FE-P01-001,FE-P01-003	173	24664
+web/components/provider/share-kit.css	styling	Automated structural scan only				2	1575
+web/components/provider/share-kit.tsx	component	Automated structural scan only	useEffect,useState			39	6068
+web/components/provider/shell.tsx	component	Targeted human source review	useEffect	UI-001,UX-201	FE-P03-002,FE-P04-001	113	7740
+web/components/provider/studio.css	styling	Targeted human source review		DS-001	FE-P03-001	11	818
+web/components/provider/studio.tsx	component	Targeted human source review	useEffect,useState	SEC-001,DATA-001,UI-001	FE-P01-002,FE-P01-003,FE-P03-002	58	5572
+web/components/provider/subdomain-editor.css	styling	Automated structural scan only				61	1553
+web/components/provider/subdomain-editor.tsx	component	Automated structural scan only	useEffect,useState,AbortController			266	14174
+web/components/provider/today-agenda.ts	component	Automated structural scan only				29	1088
+web/components/provider/today-custom-requests.tsx	component	Automated structural scan only	useEffect,useState,AbortController			30	1903
+web/components/provider/use-calendar-live.ts	component	Automated structural scan only	useEffect			10	362
+web/components/provider/use-command.ts	component	Automated structural scan only	useState			21	1537
+web/components/provider/use-leave-guard.ts	component	Automated structural scan only	useEffect,localStorage			24	2026
+web/components/provider/use-scroll-position.ts	component	Automated structural scan only	useEffect			48	2664
+web/components/provider/username-editor.tsx	component	Targeted human source review	useEffect,useState			44	5310
+web/components/provider/workspace-menu.tsx	component	Targeted human source review	useState	UX-204	FE-P07-003	67	3447
+web/components/provider/workspace-navigation.css	styling	Automated structural scan only				104	4339
+web/components/provider/workspace.css	styling	Automated structural scan only				313	13611
+web/components/public/availability-calendar.css	styling	Automated structural scan only				191	3685
+web/components/public/availability-calendar.tsx	component	Automated structural scan only	useEffect,useState,AbortController			120	9022
+web/components/public/business.css	styling	Automated structural scan only				924	21070
+web/components/public/business.tsx	component	Targeted human source review	useEffect,useState,AbortController	ARCH-001,UX-104,PERF-002	FE-P02-003,FE-P05-002,FE-P09-002	361	35687
+web/components/public/cached-directory.tsx	component	Automated structural scan only				6	536
+web/components/public/discover.css	styling	Automated structural scan only				299	5499
+web/components/public/discover.tsx	component	Targeted human source review	useEffect,useState,AbortController	DATA-101,DATA-003	FE-P05-001,FE-P09-003	175	9767
+web/components/reviews/business-comments.tsx	component	Automated structural scan only	useEffect,useState,AbortController			132	8707
+web/components/reviews/business-reviews.tsx	component	Automated structural scan only	useEffect,useState,AbortController			110	7248
+web/components/reviews/feed.tsx	component	Automated structural scan only	useEffect,useState,AbortController			59	3603
+web/components/reviews/provider-reviews.tsx	component	Automated structural scan only				24	1110
+web/components/reviews/review-thread.css	styling	Automated structural scan only				8	641
+web/components/reviews/review-thread.tsx	component	Automated structural scan only	useEffect,useState,AbortController			155	11153
+web/components/reviews/reviews.css	styling	Automated structural scan only				20	1872
+web/components/subscription/checkout.css	styling	Automated structural scan only				35	3878
+web/components/subscription/checkout.tsx	component	Automated structural scan only	useEffect,useState,sessionStorage,AbortController			179	11190
+web/components/subscription/plan-comparison.css	styling	Automated structural scan only				41	2157
+web/components/subscription/plan-comparison.tsx	component	Automated structural scan only				33	2218
+web/components/subscription/receipt.css	styling	Automated structural scan only				12	1315
+web/components/subscription/receipt.tsx	component	Automated structural scan only	useEffect,useState,AbortController			56	2931
+web/components/subscription/status.css	styling	Automated structural scan only				5	4042
+web/components/subscription/status.tsx	component	Automated structural scan only	useEffect,useState,AbortController			117	14076
+web/components/subscription/use-public-plans.ts	component	Automated structural scan only	useEffect,useState,AbortController			33	1440
+web/components/ui/amount-input.tsx	component	Automated structural scan only	useEffect,useState			15	1236
+web/components/ui/app-experience-runtime.tsx	component	Targeted human source review				10	375
+web/components/ui/app-experience.tsx	component	Automated structural scan only	useEffect,useState			22	849
+web/components/ui/appearance-settings.css	styling	Automated structural scan only				10	1355
+web/components/ui/appearance-settings.tsx	component	Automated structural scan only				20	1072
+web/components/ui/appearance.tsx	component	Targeted human source review	useEffect,useSyncExternalStore			17	623
+web/components/ui/button.tsx	component	Targeted human source review		A11Y-001	FE-P01-004	21	1744
+web/components/ui/choice-select.css	styling	Automated structural scan only				19	711
+web/components/ui/choice-select.tsx	component	Automated structural scan only				33	1457
+web/components/ui/connection-status.tsx	component	Targeted human source review	useEffect,useState,useSyncExternalStore,AbortController,fetch			76	3591
+web/components/ui/date-picker-popover.tsx	component	Automated structural scan only				25	1636
+web/components/ui/date-picker.tsx	component	Automated structural scan only	useEffect,useState			38	2839
+web/components/ui/deferred-picker.ts	component	Automated structural scan only	useEffect,useState			33	1632
+web/components/ui/dialog.css	styling	Automated structural scan only				84	3360
+web/components/ui/dialog.tsx	component	Targeted human source review		A11Y-001	FE-P01-004	124	5115
+web/components/ui/loading.tsx	component	Automated structural scan only				47	2504
+web/components/ui/local-file-preview.tsx	component	Automated structural scan only	useEffect,useState			131	6069
+web/components/ui/persian-calendar.tsx	component	Automated structural scan only	useLayoutEffect,useState			66	4891
+web/components/ui/request-state.tsx	component	Targeted human source review	useEffect,useState	A11Y-005	FE-P10-003	34	2005
+web/components/ui/setup-controls.css	styling	Automated structural scan only				33	9950
+web/components/ui/skeleton.tsx	component	Automated structural scan only				14	951
+web/components/ui/theme-toggle.tsx	component	Automated structural scan only				12	740
+web/components/ui/time-clock-popover.tsx	component	Automated structural scan only	useState,onBlur			35	6723
+web/components/ui/time-clock.css	styling	Automated structural scan only				6	4134
+web/components/ui/time-picker.tsx	component	Automated structural scan only	useEffect,useState			34	2662
+web/components/ui/viewport.tsx	component	Targeted human source review	useEffect,visualViewport	MOB-001	FE-P04-002	31	1315
+web/deploy/deploy.sh	infrastructure	Automated structural scan only				4	96
+web/deploy/nginx.host.conf	infrastructure	Automated structural scan only				39	1893
+web/deploy/nginx.tenant-sites.conf	infrastructure	Automated structural scan only				54	2111
+web/deploy/release.sh	infrastructure	Automated structural scan only				4	96
+web/deploy/snippets/cloudflare-real-ip.conf	infrastructure	Automated structural scan only				41	1507
+web/deploy/snippets/security-headers.conf	infrastructure	Automated structural scan only				32	1729
+web/deploy/snippets/vaghty-csp.conf	infrastructure	Automated structural scan only				35	2172
+web/deploy/snippets/vaghty-headers.conf	infrastructure	Automated structural scan only				27	1286
+web/deploy/snippets/vaghty-tls.conf	infrastructure	Automated structural scan only				58	2973
+web/e2e/appearance.spec.ts	test	Automated structural scan only	fetch,localStorage			102	7319
+web/e2e/appointment-history.spec.ts	test	Automated structural scan only				69	4580
+web/e2e/auth.spec.ts	test	Automated structural scan only	localStorage,sessionStorage			79	6353
+web/e2e/booking-funds-recovery.spec.ts	test	Automated structural scan only				125	7881
+web/e2e/business-favorites.spec.ts	test	Automated structural scan only				59	3093
+web/e2e/business-reviews-real.spec.ts	test	Automated structural scan only				176	10383
+web/e2e/calendar.spec.ts	test	Automated structural scan only				278	24408
+web/e2e/campaign-recovery.spec.ts	test	Automated structural scan only				118	10271
+web/e2e/cancellation-history.spec.ts	test	Automated structural scan only				80	5430
+web/e2e/client-reports.spec.ts	test	Automated structural scan only	localStorage,sessionStorage			90	10950
+web/e2e/client-search.spec.ts	test	Automated structural scan only				167	13528
+web/e2e/contact-import.spec.ts	test	Automated structural scan only	localStorage,sessionStorage			122	14671
+web/e2e/custom-booking.spec.ts	test	Automated structural scan only				152	10392
+web/e2e/custom-request-media.spec.ts	test	Automated structural scan only				247	13229
+web/e2e/customer-booking.spec.ts	test	Targeted human source review	sessionStorage			400	28914
+web/e2e/dashboard.spec.ts	test	Automated structural scan only				59	11564
+web/e2e/foundation.spec.ts	test	Automated structural scan only	fetch			54	2854
+web/e2e/handshake-real.spec.ts	test	Automated structural scan only				129	8776
+web/e2e/helpers/mobile-cross-role-fixture.ts	test	Automated structural scan only				267	16584
+web/e2e/helpers/premium-fixture.ts	test	Targeted human source review		TEST-001	FE-P00-001	69	7645
+web/e2e/home.spec.ts	test	Automated structural scan only				111	9765
+web/e2e/in-app-notifications.spec.ts	test	Automated structural scan only				209	12899
+web/e2e/marketing.spec.ts	test	Automated structural scan only				488	34799
+web/e2e/mobile-cross-role-journey.spec.ts	test	Automated structural scan only	fetch			382	23328
+web/e2e/mobile-forms.spec.ts	test	Automated structural scan only				165	11080
+web/e2e/mobile-overlays.spec.ts	test	Automated structural scan only				179	9039
+web/e2e/money.spec.ts	test	Automated structural scan only				96	11007
+web/e2e/offers.spec.ts	test	Automated structural scan only	localStorage,sessionStorage			65	16532
+web/e2e/offline-read.spec.ts	test	Automated structural scan only	localStorage			47	5399
+web/e2e/offline-shell.spec.ts	test	Targeted human source review	fetch			290	15874
+web/e2e/otp-experience.spec.ts	test	Automated structural scan only				148	7414
+web/e2e/payment-polling.spec.ts	test	Automated structural scan only				215	12128
+web/e2e/perf.spec.ts	test	Automated structural scan only				179	9465
+web/e2e/premium.spec.ts	test	Automated structural scan only				191	13649
+web/e2e/pricing-catalogue.spec.ts	test	Automated structural scan only				126	8942
+web/e2e/pro-commerce.spec.ts	test	Automated structural scan only				179	12495
+web/e2e/profile-editor.spec.ts	test	Automated structural scan only				183	12756
+web/e2e/profile-submit.spec.ts	test	Targeted human source review		STATE-001	FE-P01-001	35	1260
+web/e2e/provider-calendar-redesign.spec.ts	test	Automated structural scan only				181	9643
+web/e2e/provider-crm-redesign.spec.ts	test	Automated structural scan only				114	6697
+web/e2e/provider-enrollment.spec.ts	test	Automated structural scan only				72	2488
+web/e2e/provider-management-redesign.spec.ts	test	Automated structural scan only				30	1815
+web/e2e/provider-navigation.spec.ts	test	Targeted human source review				153	8032
+web/e2e/provider-profile-redesign.spec.ts	test	Automated structural scan only				65	4195
+web/e2e/provider-receipt.spec.ts	test	Automated structural scan only				149	11000
+web/e2e/provider-service-portfolio-redesign.spec.ts	test	Automated structural scan only				74	4470
+web/e2e/provider-services-redesign.spec.ts	test	Automated structural scan only				81	5474
+web/e2e/provider-subdomain-redesign.spec.ts	test	Automated structural scan only				126	7624
+web/e2e/provider-today-agenda-redesign.spec.ts	test	Automated structural scan only				134	7766
+web/e2e/provider-today-redesign.spec.ts	test	Automated structural scan only				31	1931
+web/e2e/provider.spec.ts	test	Automated structural scan only	fetch			109	18625
+web/e2e/public-business-reviews-redesign.spec.ts	test	Automated structural scan only				100	6278
+web/e2e/public-customer-menu-redesign.spec.ts	test	Automated structural scan only				168	9192
+web/e2e/public-discovery-photos-redesign.spec.ts	test	Automated structural scan only	localStorage			65	3562
+web/e2e/public-experience-redesign.spec.ts	test	Automated structural scan only				76	4559
+web/e2e/public-service-portfolio-redesign.spec.ts	test	Automated structural scan only				43	2535
+web/e2e/read-identity.spec.ts	test	Automated structural scan only				423	29691
+web/e2e/realtime-notification-backend.spec.ts	test	Automated structural scan only				110	6801
+web/e2e/refinement.spec.ts	test	Automated structural scan only				190	17502
+web/e2e/reliability.spec.ts	test	Automated structural scan only				111	6730
+web/e2e/review-threads-real.spec.ts	test	Automated structural scan only				122	7656
+web/e2e/service-portfolio-real.spec.ts	test	Automated structural scan only				122	7681
+web/e2e/session.spec.ts	test	Automated structural scan only				175	12089
+web/e2e/setup-avatar.spec.ts	test	Automated structural scan only				175	10792
+web/e2e/setup.spec.ts	test	Automated structural scan only				271	20207
+web/e2e/share-kit.spec.ts	test	Automated structural scan only				126	10123
+web/e2e/studio-form.spec.ts	test	Automated structural scan only				17	1169
+web/e2e/subscription-status.spec.ts	test	Automated structural scan only				200	14597
+web/e2e/tenant-sites.spec.ts	test	Automated structural scan only				81	6644
+web/lib/api/auth.ts	library	Automated structural scan only				31	2027
+web/lib/api/client-records.ts	library	Automated structural scan only				7	311
+web/lib/api/client.ts	library	Targeted human source review	fetch,AbortController	DATA-002	FE-P02-002	153	8154
+web/lib/api/contract.ts	library	Automated structural scan only				198	31147
+web/lib/api/offline-views.ts	library	Targeted human source review		SEC-002	FE-P09-004	77	7039
+web/lib/api/public-directory-cache.ts	library	Targeted human source review	localStorage	DATA-003	FE-P09-003	30	2604
+web/lib/api/read-cache.ts	library	Targeted human source review		DATA-002	FE-P02-002	33	1488
+web/lib/api/session-fence.ts	library	Automated structural scan only	localStorage			15	954
+web/lib/api/visible-refresh.ts	library	Automated structural scan only				13	721
+web/lib/appearance.ts	library	Targeted human source review	localStorage			21	943
+web/lib/availability.ts	library	Automated structural scan only				31	1820
+web/lib/booking-receipt-query.ts	library	Automated structural scan only				18	813
+web/lib/browser-appearance.ts	library	Automated structural scan only	localStorage			65	3357
+web/lib/browser-request.ts	library	Automated structural scan only	AbortController			47	2082
+web/lib/checkout-links.ts	library	Automated structural scan only				56	2420
+web/lib/contact-import.ts	library	Automated structural scan only				139	11159
+web/lib/demo.ts	library	Automated structural scan only				45	4066
+web/lib/format.ts	library	Targeted human source review		RTL-001	FE-P10-002	10	961
+web/lib/marketing-entry.ts	library	Automated structural scan only				25	1730
+web/lib/marketing-kit.ts	library	Automated structural scan only				187	11445
+web/lib/money-format.ts	library	Automated structural scan only				13	522
+web/lib/money-input.ts	library	Automated structural scan only				16	800
+web/lib/notifications/in-app.ts	library	Automated structural scan only				131	5832
+web/lib/notifications/push.ts	library	Automated structural scan only	localStorage			66	5037
+web/lib/otp-input.ts	library	Automated structural scan only				22	921
+web/lib/persian-date.ts	library	Automated structural scan only				38	2337
+web/lib/provider-marketing-entry.ts	library	Automated structural scan only				27	3719
+web/lib/provider-notification-stream.ts	library	Automated structural scan only				103	2864
+web/lib/provider/links.ts	library	Automated structural scan only				6	302
+web/lib/provider/navigation.ts	library	Targeted human source review		UX-201	FE-P04-001	89	5438
+web/lib/public-site.ts	library	Automated structural scan only				43	2217
+web/lib/report-csv.ts	library	Automated structural scan only				27	1563
+web/lib/safe-next.ts	library	Automated structural scan only				38	3009
+web/lib/setup/draft.ts	library	Targeted human source review	sessionStorage	SEC-001	FE-P01-002	12	537
+web/lib/setup/fields.ts	library	Automated structural scan only				50	3766
+web/lib/share-kit.ts	library	Automated structural scan only				58	4339
+web/lib/site-context.ts	library	Automated structural scan only				29	1120
+web/lib/subscription.ts	library	Automated structural scan only				55	2741
+web/lib/time-clock.ts	library	Automated structural scan only				14	905
+web/lib/utils.ts	library	Automated structural scan only				5	167
+web/next.config.ts	configuration	Targeted human source review				32	1271
+web/package.json	configuration	Targeted human source review				48	1322
+web/perf-budgets.json	configuration	Targeted human source review		PERF-001,TEST-002	FE-P09-001,FE-P12-001	152	4659
+web/playwright.config.ts	configuration	Targeted human source review				13	684
+web/playwright.dev.config.ts	configuration	Automated structural scan only				21	544
+web/playwright.existing.config.ts	configuration	Targeted human source review				4	1122
+web/playwright.fast-start.config.ts	configuration	Automated structural scan only				13	393
+web/playwright.offers.config.ts	configuration	Automated structural scan only				5	317
+web/playwright.provider-experience.config.ts	configuration	Targeted human source review		TEST-001	FE-P00-001	30	1282
+web/postcss.config.mjs	configuration	Automated structural scan only				2	60
+web/public/fonts/LALEZAR-OFL.txt	infrastructure	Automated structural scan only				94	4383
+web/public/fonts/LICENSE.txt	infrastructure	Automated structural scan only				94	4390
+web/public/fonts/lalezar-arabic.woff2	asset	Catalogue only					52128
+web/public/fonts/vazirmatn-arabic.woff2	asset	Catalogue only					41380
+web/public/icon-192.png	asset	Catalogue only					4623
+web/public/icon-512.png	asset	Catalogue only					15565
+web/public/images/cut-classic.svg	asset	Catalogue only					1031
+web/public/images/cut-fade.svg	asset	Catalogue only					886
+web/public/images/landing/barber-192.avif	asset	Catalogue only					3540
+web/public/images/landing/barber-192.webp	asset	Catalogue only					5992
+web/public/images/landing/barber-640.avif	asset	Catalogue only					18278
+web/public/images/landing/barber-640.webp	asset	Catalogue only					30152
+web/public/images/landing/barber-96.avif	asset	Catalogue only					1581
+web/public/images/landing/barber-96.webp	asset	Catalogue only					2462
+web/public/images/landing/beard-320.avif	asset	Catalogue only					4034
+web/public/images/landing/beard-320.webp	asset	Catalogue only					5860
+web/public/images/landing/beard-640.avif	asset	Catalogue only					11209
+web/public/images/landing/beard-640.webp	asset	Catalogue only					18190
+web/public/images/landing/beard-960.avif	asset	Catalogue only					23728
+web/public/images/landing/beard-960.webp	asset	Catalogue only					38558
+web/public/images/landing/crop-320.avif	asset	Catalogue only					5088
+web/public/images/landing/crop-320.webp	asset	Catalogue only					8150
+web/public/images/landing/crop-640.avif	asset	Catalogue only					16205
+web/public/images/landing/crop-640.webp	asset	Catalogue only					27292
+web/public/images/landing/crop-960.avif	asset	Catalogue only					35441
+web/public/images/landing/crop-960.webp	asset	Catalogue only					59372
+web/public/images/landing/curls-320.avif	asset	Catalogue only					4901
+web/public/images/landing/curls-320.webp	asset	Catalogue only					6966
+web/public/images/landing/curls-640.avif	asset	Catalogue only					12652
+web/public/images/landing/curls-640.webp	asset	Catalogue only					19392
+web/public/images/landing/curls-960.avif	asset	Catalogue only					24463
+web/public/images/landing/curls-960.webp	asset	Catalogue only					41248
+web/public/images/landing/fade-320.avif	asset	Catalogue only					5220
+web/public/images/landing/fade-320.webp	asset	Catalogue only					7744
+web/public/images/landing/fade-640.avif	asset	Catalogue only					14274
+web/public/images/landing/fade-640.webp	asset	Catalogue only					22970
+web/public/images/landing/fade-960.avif	asset	Catalogue only					28252
+web/public/images/landing/fade-960.webp	asset	Catalogue only					46884
+web/public/images/landing/scissor-320.avif	asset	Catalogue only					6067
+web/public/images/landing/scissor-320.webp	asset	Catalogue only					9986
+web/public/images/landing/scissor-640.avif	asset	Catalogue only					18793
+web/public/images/landing/scissor-640.webp	asset	Catalogue only					32906
+web/public/images/landing/scissor-960.avif	asset	Catalogue only					40917
+web/public/images/landing/scissor-960.webp	asset	Catalogue only					70720
+web/public/images/landing/studio-320.avif	asset	Catalogue only					12107
+web/public/images/landing/studio-320.webp	asset	Catalogue only					24492
+web/public/images/landing/studio-640.avif	asset	Catalogue only					38457
+web/public/images/landing/studio-640.webp	asset	Catalogue only					78192
+web/public/images/landing/studio-960.avif	asset	Catalogue only					72561
+web/public/images/landing/studio-960.webp	asset	Catalogue only					145888
+web/public/images/landing/taper-320.avif	asset	Catalogue only					4700
+web/public/images/landing/taper-320.webp	asset	Catalogue only					7278
+web/public/images/landing/taper-640.avif	asset	Catalogue only					13475
+web/public/images/landing/taper-640.webp	asset	Catalogue only					23040
+web/public/images/landing/taper-960.avif	asset	Catalogue only					28267
+web/public/images/landing/taper-960.webp	asset	Catalogue only					49414
+web/public/images/marketing/garden.webp	asset	Catalogue only					81372
+web/public/images/marketing/hours.webp	asset	Catalogue only					31258
+web/public/images/marketing/ribbon.webp	asset	Catalogue only					45782
+web/public/images/shop.svg	asset	Catalogue only					763
+web/public/logo.svg	asset	Catalogue only					3983
+web/public/manifest.webmanifest	infrastructure	Automated structural scan only				54	1151
+web/public/offline-runtime.css	styling	Automated structural scan only				15	422
+web/public/offline-runtime.js	infrastructure	Automated structural scan only				108	4312
+web/public/offline.html	infrastructure	Automated structural scan only				49	9291
+web/public/sw.js	infrastructure	Targeted human source review	AbortController,fetch	SEC-002	FE-P09-004	228	12268
+web/public/theme-icons.svg	asset	Catalogue only					351
+web/scripts/bundle-entry.mjs	infrastructure	Automated structural scan only				52	2605
+web/scripts/check-mobile-entry.mjs	infrastructure	Automated structural scan only				52	2610
+web/scripts/compress-export.mjs	infrastructure	Automated structural scan only				27	1049
+web/scripts/generate-offline.mjs	infrastructure	Automated structural scan only				71	4239
+web/scripts/prepare-export.mjs	infrastructure	Automated structural scan only				11	469
+web/scripts/verify-export.mjs	infrastructure	Targeted human source review		PERF-001	FE-P09-001	105	6090
+web/tests/appearance.test.mjs	test	Automated structural scan only	localStorage			21	1293
+web/tests/booking-prepayment.test.mjs	test	Automated structural scan only				24	1366
+web/tests/calendar.test.mjs	test	Automated structural scan only				46	3692
+web/tests/client-lifecycle.test.mjs	test	Automated structural scan only				51	2204
+web/tests/client.test.mjs	test	Automated structural scan only	fetch,AbortController			100	5842
+web/tests/contact-import.test.mjs	test	Automated structural scan only				44	5206
+web/tests/in-app-notifications.test.mjs	test	Automated structural scan only				84	5784
+web/tests/marketing-kit.test.mjs	test	Automated structural scan only				20	1132
+web/tests/money-format.test.mjs	test	Automated structural scan only				19	919
+web/tests/money-input.test.mjs	test	Automated structural scan only				17	902
+web/tests/notification-stream.test.mjs	test	Automated structural scan only				37	1532
+web/tests/offline-views.test.mjs	test	Automated structural scan only				85	10387
+web/tests/offline-worker.test.mjs	test	Automated structural scan only	fetch,AbortController,sessionStorage			139	7692
+web/tests/otp-input.test.mjs	test	Automated structural scan only				22	1013
+web/tests/persian-date.test.mjs	test	Automated structural scan only				27	1462
+web/tests/provider-navigation-policy.test.mjs	test	Automated structural scan only				44	3060
+web/tests/provider-today-agenda.test.mjs	test	Automated structural scan only				42	2332
+web/tests/public-availability.test.mjs	test	Automated structural scan only	AbortController			28	1948
+web/tests/public-site.test.mjs	test	Automated structural scan only				69	4632
+web/tests/push-client.test.mjs	test	Automated structural scan only	AbortController,fetch,localStorage			46	4099
+web/tests/push-worker.test.mjs	test	Automated structural scan only				50	3524
+web/tests/read-cache.test.mjs	test	Automated structural scan only				36	1518
+web/tests/report-csv.test.mjs	test	Automated structural scan only				13	1152
+web/tests/safe-next.test.mjs	test	Automated structural scan only				39	3105
+web/tests/setup-fields.test.mjs	test	Automated structural scan only				36	2514
+web/tests/subscription.test.mjs	test	Automated structural scan only				41	2582
+web/tests/time-clock.test.mjs	test	Automated structural scan only				12	796
+web/tsconfig.json	configuration	Targeted human source review				43	738
+web/yarn.lock	lockfile	Catalogue only					143796

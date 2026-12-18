@@ -1,0 +1,94 @@
+route	width	height	reduced_motion	status	overflow_px	main_count	locale	dir	title	h1	runtime_errors
+/account/	390	844	False	200	0	1	fa	rtl	حساب من | وقتی	حساب من	none
+/booking/	390	844	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/business/	390	844	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	این صفحه باز نشد	none
+/discover/	390	844	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/help/	390	844	False	200	0	1	fa	rtl	راهنمای شروع و معرفی صفحه | وقتی	از اولین صفحه تا نوبت بعدی.	none
+/landing/	390	844	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/login/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/offers/	390	844	False	200	0	1	fa	rtl	پیشنهادهای من | وقتی	پیشنهادهای من	none
+/	390	844	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/payment/	390	844	False	200	0	1	fa	rtl	وضعیت پرداخت | وقتی	وضعیت پرداخت	none
+/pricing/	390	844	False	200	0	1	fa	rtl	طرح پایه و پرو | وقتی	اشتراک کسب‌وکار	none
+/privacy/	390	844	False	200	0	1	fa	rtl	حریم خصوصی | وقتی	دربارهٔ اطلاعات تو.	none
+/provider/account/	390	844	False	200	0	1	fa	rtl	حساب آرایشگر | وقتی	وقتی	none
+/provider/calendar/history/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/calendar/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/campaigns/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/clients/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/hours/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/money/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/offers/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/profile/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/reports/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/services/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	390	844	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/subscription/	390	844	False	200	0	1	fa	rtl	اشتراک من | وقتی	اشتراک من	none
+/terms/	390	844	False	200	0	1	fa	rtl	شرایط استفاده | وقتی	پیش از استفاده، روشن بدان.	none
+/unsubscribe/	390	844	False	200	0	1	fa	rtl	لغو پیامک تبلیغاتی | وقتی	لغو دریافت پیامک	none
+/wallet/	390	844	False	200	0	1	fa	rtl	کیف پول من | وقتی	نوبت‌ها و کیف پول	none
+/landing/	320	568	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	360	800	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	375	667	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	393	852	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	412	915	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	430	932	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	768	1024	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	1024	768	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	1440	900	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/landing/	1920	1080	False	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/discover/	320	568	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	360	800	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	375	667	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	393	852	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	412	915	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	430	932	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	768	1024	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	1024	768	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	1440	900	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/discover/	1920	1080	False	200	0	1	fa	rtl	آرایشگاه‌ها | وقتی	آرایشگاه‌ها	none
+/business/@audit/	320	568	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	360	800	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	375	667	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	390	844	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	393	852	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	412	915	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	430	932	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	768	1024	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	1024	768	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	1440	900	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/business/@audit/	1920	1080	False	200	0	1	fa	rtl	صفحهٔ آرایشگاه | وقتی	سالن نمونه	none
+/booking/	320	568	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	360	800	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	375	667	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	393	852	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	412	915	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	430	932	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	768	1024	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	1024	768	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	1440	900	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/booking/	1920	1080	False	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none
+/login/	320	568	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	360	800	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	375	667	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	393	852	False	200	0	1	fa	rtl	ورود | وقتی	وقتی	none
+/login/	412	915	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	430	932	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	768	1024	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	1024	768	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	1440	900	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/login/	1920	1080	False	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/provider/setup/	320	568	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	360	800	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	375	667	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	393	852	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	412	915	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	430	932	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	768	1024	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	1024	768	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	1440	900	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/provider/setup/	1920	1080	False	200	0	1	fa	rtl	ورود | وقتی	ورود به وقتی	none
+/landing/	320	568	True	200	0	1	fa	rtl	وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها	وقتت برای مشتری‌هات؛ نه هماهنگی نوبت‌ها.	none
+/login/	320	568	True	200	0	1	fa	rtl	ورود | وقتی	ورود آرایشگر به وقتی	none
+/booking/	320	568	True	200	0	1	fa	rtl	رزرو نوبت | وقتی	چه خدماتی می‌خواهی؟	none

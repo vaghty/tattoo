@@ -3,8 +3,10 @@ package money
 import (
 	"context"
 	"errors"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"testing"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/migrations"
 )
 
 func TestSubscriptionBoundaryPreservesLegacyEvidence(t *testing.T) {
@@ -85,5 +87,43 @@ func TestSubscriptionBoundaryPreservesLegacyEvidence(t *testing.T) {
  (SELECT count(*) FROM money_transfers WHERE id=$3)`, p.PaymentID, p.OrderID, "capture:"+p.PaymentID).Scan(&captures, &grants, &journal)
 	if e != nil || captures != 1 || grants != 1 || journal != 1 {
 		t.Fatalf("capture %d grants %d journal %d: %v", captures, grants, journal, e)
+	}
+
+	// Rehearse a frozen rollback using a new pool and a newly initialized
+	// restricted worker. No down migration, no restoration over committed data.
+	snapshot := func(db *pgxpool.Pool) string {
+		t.Helper()
+		var digest string
+		if err := db.QueryRow(ctx, `SELECT md5(jsonb_build_array(
+ (SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM money_payments p),
+ (SELECT jsonb_agg(to_jsonb(c) ORDER BY payment_id) FROM subscription_captures c),
+ (SELECT jsonb_agg(to_jsonb(g) ORDER BY id) FROM subscription_grants g),
+ (SELECT jsonb_agg(to_jsonb(m) ORDER BY id) FROM money_transfers m)
+ )::text)`).Scan(&digest); err != nil {
+			t.Fatal(err)
+		}
+		return digest
+	}
+	before := snapshot(s.DB)
+	pool, err := pgxpool.NewWithConfig(ctx, s.DB.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if err = migrations.Apply(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	cold := &Store{DB: pool, Gateway: g, PaymentsEnabled: true}
+	cold.RestrictToSubscriptions()
+	if work, err := cold.pendingWork(ctx); err != nil || len(work) != 0 {
+		t.Fatal("unexpected restart claims", work, err)
+	}
+	for _, id := range ids {
+		if err = cold.Process(ctx, "payment", id); !errors.Is(err, ErrUnavailable) {
+			t.Fatal(err)
+		}
+	}
+	if snapshot(pool) != before || g.requests+g.verifications != 0 {
+		t.Fatal("restart changed financial history or contacted gateway")
 	}
 }

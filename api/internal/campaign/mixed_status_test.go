@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"slices"
+
 	"strconv"
 	"strings"
 	"testing"
@@ -42,20 +42,17 @@ func TestBatchMixedUnknownStatusPreservesHoldAndFinalizesKnownRecipient(t *testi
 			t.Fatal(err)
 		}
 		switch {
-		case strings.HasSuffix(r.URL.Path, "/sendarray.json"):
+		case strings.HasSuffix(r.URL.Path, "/sms/send.json"):
+			local, err := strconv.ParseInt(r.Form.Get("localid"), 10, 64)
+			if err != nil || sends >= len(ids) || local != ids[sends] || r.Form.Get("message") == "" || r.Form.Get("sender") != "fixture" {
+				t.Fatal("wrong send correlation")
+			}
 			sends++
-			var locals []int64
-			var receptors []string
-			if err := json.Unmarshal([]byte(r.Form.Get("localmessageids")), &locals); err != nil || !slices.Equal(locals, ids) {
-				t.Fatal("send did not keep its original local correlation", err)
+			status := 10
+			if local == uncertain {
+				status = 100
 			}
-			if err := json.Unmarshal([]byte(r.Form.Get("receptor")), &receptors); err != nil || len(receptors) != 2 {
-				t.Fatal("expected two synthetic recipients", err)
-			}
-			return campaignTestResult(t,
-				map[string]any{"messageid": external(uncertain), "receptor": receptors[0], "status": 100},
-				map[string]any{"messageid": external(healthy), "receptor": receptors[1], "status": 10},
-			), nil
+			return campaignTestResult(t, map[string]any{"messageid": external(local), "receptor": r.Form.Get("receptor"), "status": status}), nil
 		case strings.HasSuffix(r.URL.Path, "/statuslocalmessageid.json"):
 			inquiries++
 			if r.Form.Get("localid") != strconv.FormatInt(uncertain, 10) {
@@ -110,7 +107,7 @@ func TestBatchMixedUnknownStatusPreservesHoldAndFinalizesKnownRecipient(t *testi
 	}
 	assertOpen()
 	var batches int
-	if err := db.QueryRow(ctx, `SELECT count(*) FROM sms_batches WHERE purpose='campaign' AND local_ids=$1`, ids).Scan(&batches); err != nil || batches != 1 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM sms_batches WHERE purpose='campaign' AND cardinality(local_ids)=1 AND local_ids[1]=ANY($1)`, ids).Scan(&batches); err != nil || batches != len(ids) {
 		t.Fatalf("original batch correlation was not retained once: batches=%d err=%v", batches, err)
 	}
 
@@ -134,8 +131,8 @@ func TestBatchMixedUnknownStatusPreservesHoldAndFinalizesKnownRecipient(t *testi
 	err := db.QueryRow(ctx, `SELECT count(*),sum(reserved_delta),sum(available_delta)
 		FROM sms_credit_entries WHERE provider_id=$1 AND reference=$2 AND kind='delivered'`,
 		actor, campaignID).Scan(&posted, &reservedDelta, &availableDelta)
-	if err != nil || posted != 2 || reservedDelta != -int64(credits) || availableDelta != 0 || sends != 1 || inquiries != 2 {
-		t.Fatalf("settlement did not follow one send and two inquiries: entries=%d reserved=%d available=%d sends=%d inquiries=%d err=%v",
+	if err != nil || posted != 2 || reservedDelta != -int64(credits) || availableDelta != 0 || sends != len(ids) || inquiries != 2 {
+		t.Fatalf("settlement did not follow two sends and two inquiries: entries=%d reserved=%d available=%d sends=%d inquiries=%d err=%v",
 			posted, reservedDelta, availableDelta, sends, inquiries, err)
 	}
 	summary, err := s.Summary(ctx, actor)

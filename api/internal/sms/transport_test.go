@@ -9,30 +9,23 @@ import (
 	"testing"
 )
 
-func TestBatchMapsReorderedRecipientsAndPreservesCost(t *testing.T) {
-	client := &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host != "api.kavenegar.com" || !strings.HasSuffix(r.URL.Path, "/sms/sendarray.json") {
-			t.Fatal("unexpected endpoint")
+func TestSendRequiresCorrelatedRecipientAndPreservesCost(t *testing.T) {
+	for _, phone := range []string{"09123456001", "09123456002"} {
+		client := &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+			_ = r.ParseForm()
+			if r.URL.Host != "api.kavenegar.com" || !strings.HasSuffix(r.URL.Path, "/sms/send.json") || r.Form.Get("localid") != "17" || r.Form.Get("receptor") != "09123456001" {
+				t.Fatal("incorrect send")
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":22,"receptor":"` + phone + `","status":14,"cost":450}]}`))}, nil
+		})}
+		d, err := (Transport{Key: "fixture", Line: "1000", HTTP: client}).Send(context.Background(), 17, "+989123456001", "سلام")
+		if phone == "09123456002" {
+			if err == nil {
+				t.Fatal("mismatched receptor accepted")
+			}
+		} else if err != nil || d.ID != 22 || d.Status != 14 || d.Cost == nil || *d.Cost != 450 {
+			t.Fatal(d, err)
 		}
-		_ = r.ParseForm()
-		var ids []int64
-		if e := json.Unmarshal([]byte(r.Form.Get("localmessageids")), &ids); e != nil || len(ids) != 2 || ids[0] != 17 {
-			t.Fatal("local identity mapping")
-		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":22,"receptor":"09123456002","status":14,"cost":450},{"messageid":21,"receptor":"09123456001","status":10,"cost":300}]}`))}, nil
-	})}
-	out, e := (Transport{Key: "secret-test", Line: "1000", HTTP: client}).Batch(context.Background(), []Message{{17, "+989123456001", "سلام"}, {18, "+989123456002", "سلام دوم"}})
-	if e != nil || len(out) != 2 || out[17].ID != 21 || out[18].Status != 14 || *out[18].Cost != 450 {
-		t.Fatal(out, e)
-	}
-}
-func TestDuplicateBatchReceptorRemainsUnknown(t *testing.T) {
-	c := &http.Client{Transport: transport(func(*http.Request) (*http.Response, error) {
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":21,"receptor":"09123456001","status":1}]}`))}, nil
-	})}
-	out, e := (Transport{Key: "fixture", HTTP: c}).Batch(context.Background(), []Message{{1, "+989123456001", "اول"}, {2, "+989123456001", "دوم"}})
-	if e != nil || len(out) != 0 {
-		t.Fatal("ambiguous recipient was positionally mapped", out, e)
 	}
 }
 func TestExplicitRejectionAndUncertainFailureAreDistinct(t *testing.T) {

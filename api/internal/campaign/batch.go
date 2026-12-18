@@ -2,6 +2,7 @@ package campaign
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"time"
@@ -9,18 +10,28 @@ import (
 	"vaghty.com/barbers/internal/sms"
 )
 
-// DispatchBatch authorizes a durable set before I/O. Existing per-recipient
-// session locks also fence an old single-message worker during the rollout.
+// Claim only the recipient about to be sent. A crash or timeout leaves
+// untouched recipients queued and uncertain submissions available for inquiry.
 func (s *Store) DispatchBatch(ctx context.Context, ids []int64) error {
 	k, ok := s.Sender.(Kavenegar)
 	if !ok || !s.Enabled {
 		return nil
 	}
-	if len(ids) > 200 {
-		ids = ids[:200]
-	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
+	var failures error
+	for _, id := range ids[:min(len(ids), 200)] {
+		if ctx.Err() != nil {
+			return errors.Join(failures, ctx.Err())
+		}
+		if err := s.dispatchRecipient(ctx, k, id); err != nil {
+			failures = errors.Join(failures, err)
+		}
+	}
+	return failures
+}
+
+func (s *Store) dispatchRecipient(ctx context.Context, k Kavenegar, id int64) error {
 	release, e := s.Money.AcquireWorker(ctx)
 	if e != nil {
 		return e
@@ -31,131 +42,76 @@ func (s *Store) DispatchBatch(ctx context.Context, ids []int64) error {
 		return e
 	}
 	defer conn.Release()
-	locked := []string{}
+	key := fmt.Sprintf("sms-worker:%d", id)
+	var got bool
+	if e = conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(hashtextextended($1,0))`, key).Scan(&got); e != nil || !got {
+		return e
+	}
 	defer func() {
-		c, x := context.WithTimeout(context.Background(), time.Second)
-		defer x()
-		for _, key := range locked {
-			if _, e := conn.Exec(c, `SELECT pg_advisory_unlock(hashtextextended($1,0))`, key); e != nil {
-				_ = conn.Conn().Close(c)
-				break
-			}
+		c, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		if _, err := conn.Exec(c, `SELECT pg_advisory_unlock(hashtextextended($1,0))`, key); err != nil {
+			_ = conn.Conn().Close(c)
 		}
 	}()
-	candidates := []int64{}
-	for _, id := range ids {
-		key := fmt.Sprintf("sms-worker:%d", id)
-		var got bool
-		if e = conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(hashtextextended($1,0))`, key).Scan(&got); e != nil {
-			return e
-		}
-		if got {
-			locked = append(locked, key)
-			candidates = append(candidates, id)
-		}
-	}
-	type item struct {
-		id, owner              int64
-		segments               int
-		campaign, client, text string
-		phone, body            []byte
-		eligible               bool
-	}
-	items := []item{}
-	messages := []sms.Message{}
+	var owner int64
+	var segments int
+	var campaign, client, text string
+	var phone, body []byte
+	var eligible bool
 	tx, e := conn.Begin(ctx)
 	if e != nil {
 		return e
 	}
 	defer tx.Rollback(ctx)
-	rows, e := tx.Query(ctx, `SELECT r.id,c.provider_id,r.segments,r.campaign_id,r.client_id,r.message,r.phone_cipher,r.body_cipher,
+	e = tx.QueryRow(ctx, `SELECT c.provider_id,r.segments,r.campaign_id,r.client_id,r.message,r.phone_cipher,r.body_cipher,
  COALESCE(p.consent AND NOT p.opted_out AND NOT sc.archived AND sc.phone_key=r.phone_key AND NOT c.cancelled AND NOT EXISTS(SELECT 1 FROM sms_blocks x WHERE x.phone_key=r.phone_key),false)
  FROM sms_recipients r JOIN sms_campaigns c ON c.id=r.campaign_id JOIN shop_clients sc ON sc.id=r.client_id LEFT JOIN sms_permissions p ON p.business_id=c.business_id AND p.phone_key=r.phone_key
- WHERE r.id=ANY($1) AND r.state='queued' AND r.next_at<=clock_timestamp() ORDER BY r.id FOR UPDATE OF r`, candidates)
+ WHERE r.id=$1 AND r.state='queued' AND r.next_at<=clock_timestamp() FOR UPDATE OF r`, id).Scan(&owner, &segments, &campaign, &client, &text, &phone, &body, &eligible)
+	if e == pgx.ErrNoRows {
+		return nil
+	}
 	if e != nil {
 		return e
 	}
-	for rows.Next() {
-		var i item
-		if e = rows.Scan(&i.id, &i.owner, &i.segments, &i.campaign, &i.client, &i.text, &i.phone, &i.body, &i.eligible); e != nil {
-			rows.Close()
+	if !eligible {
+		if e = tx.Commit(ctx); e != nil {
 			return e
 		}
-		items = append(items, i)
+		return s.finalize(ctx, id, owner, segments, campaign, Delivery{State: "rejected"})
 	}
-	rows.Close()
-	if e = rows.Err(); e != nil {
+	plain, e := s.Identity.ReadContact(phone)
+	if e != nil {
 		return e
 	}
-	total := 0
-	for _, i := range items {
-		if !i.eligible {
-			continue
-		}
-		phone, e := s.Identity.ReadContact(i.phone)
+	if len(body) > 0 {
+		text, e = s.Identity.ReadSMS("campaign:"+campaign+":"+client, body)
 		if e != nil {
 			return e
 		}
-		text := i.text
-		if len(i.body) > 0 {
-			text, e = s.Identity.ReadSMS("campaign:"+i.campaign+":"+i.client, i.body)
-			if e != nil {
-				return e
-			}
-		}
-		messages = append(messages, sms.Message{Local: i.id, Phone: phone, Text: text})
-		total += i.segments
 	}
-	if len(messages) > 0 && k.Control != nil {
-		if e = k.Control.CanSend(ctx, "campaign", total); e != nil {
+	if k.Control != nil {
+		if e = k.Control.CanSend(ctx, "campaign", segments); e != nil {
+			return e
+		}
+		if e = k.Control.Authorize(ctx, tx, "campaign", id, owner, segments); e != nil {
 			return e
 		}
 	}
-	batchIDs := []int64{}
-	for _, m := range messages {
-		batchIDs = append(batchIDs, m.Local)
+	if _, e = tx.Exec(ctx, `INSERT INTO sms_batches(id,purpose,local_ids) VALUES($1,'campaign',$2)`, identity.NewID("batch"), []int64{id}); e != nil {
+		return e
 	}
-	if len(batchIDs) > 0 {
-		if k.Control != nil {
-			for _, i := range items {
-				if i.eligible {
-					if e = k.Control.Authorize(ctx, tx, "campaign", i.id, i.owner, i.segments); e != nil {
-						return e
-					}
-				}
-			}
-		}
-		if _, e = tx.Exec(ctx, `INSERT INTO sms_batches(id,purpose,local_ids) VALUES($1,'campaign',$2)`, identity.NewID("batch"), batchIDs); e != nil {
-			return e
-		}
-		if _, e = tx.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=COALESCE(submitted_at,clock_timestamp()),attempts=attempts+1,next_at=clock_timestamp()+interval '30 seconds' WHERE id=ANY($1)`, batchIDs); e != nil {
-			return e
-		}
+	if _, e = tx.Exec(ctx, `UPDATE sms_recipients SET state='submitting',submitted_at=clock_timestamp(),attempts=attempts+1,next_at=clock_timestamp()+interval '30 seconds' WHERE id=$1`, id); e != nil {
+		return e
 	}
 	if e = tx.Commit(ctx); e != nil {
 		return e
 	}
-	results := map[int64]Delivery{}
-	if len(messages) > 0 {
-		results, e = k.Batch(ctx, messages)
-		if e != nil {
-			return e
-		}
+	d, e := k.Send(ctx, id, plain, text)
+	if e != nil {
+		return e
 	}
-	for _, i := range items {
-		d, found := results[i.id]
-		if !i.eligible {
-			d = Delivery{State: "rejected"}
-			found = true
-		}
-		if !found {
-			continue
-		}
-		if e = s.finalize(ctx, i.id, i.owner, i.segments, i.campaign, d); e != nil {
-			return e
-		}
-	}
-	return nil
+	return s.finalize(ctx, id, owner, segments, campaign, d)
 }
 
 func (s *Store) RecoverBatch(ctx context.Context, ids []int64) error {

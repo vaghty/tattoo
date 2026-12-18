@@ -125,7 +125,7 @@ func TestBatchUnknownAcceptanceRecoversOriginalIDsAndChargesOnce(t *testing.T) {
 	s.Sender = Kavenegar{Key: "batch-fixture", Line: "1000", Client: &http.Client{Transport: batchHTTP(func(r *http.Request) (*http.Response, error) {
 		_ = r.ParseForm()
 		entries := []map[string]any{}
-		if strings.HasSuffix(r.URL.Path, "/sendarray.json") {
+		if strings.HasSuffix(r.URL.Path, "/sms/send.json") {
 			calls++
 			return nil, errors.New("simulated response loss after acceptance")
 		}
@@ -152,7 +152,7 @@ func TestBatchUnknownAcceptanceRecoversOriginalIDsAndChargesOnce(t *testing.T) {
 		t.Fatal(e)
 	}
 	summary, e := s.Summary(ctx, actor)
-	if e != nil || calls != 1 || summary.Reserved != 0 || summary.Available != 100-int64(credits) || summary.Items[0].Delivered != 2 {
+	if e != nil || calls != len(ids) || summary.Reserved != 0 || summary.Available != 100-int64(credits) || summary.Items[0].Delivered != 2 {
 		t.Fatal(summary, calls, e)
 	}
 }

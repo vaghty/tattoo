@@ -30,6 +30,3 @@ func (k Kavenegar) Send(ctx context.Context, id int64, phone, text string) (Deli
 func (k Kavenegar) Status(ctx context.Context, local, external int64) (Delivery, error) {
 	return k.Transport().Status(ctx, local, external)
 }
-func (k Kavenegar) Batch(ctx context.Context, m []sms.Message) (map[int64]Delivery, error) {
-	return k.Transport().Batch(ctx, m)
-}

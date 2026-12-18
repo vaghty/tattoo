@@ -259,32 +259,7 @@ func TestRescheduleBatchSuppressesOldUnsentConfirmation(t *testing.T) {
 		}
 		phones := strings.Split(r.Form.Get("receptor"), ",")
 		locals := strings.Split(r.Form.Get("localid"), ",")
-		// Customer/provider notices can legitimately have different private-safe
-		// wording. The transport then uses sendarray's JSON fields instead of
-		// send's comma-separated fields; inspect both actual wire contracts.
-		if strings.HasSuffix(r.URL.Path, "/sendarray.json") {
-			var localIDs []int64
-			var messages []string
-			if err := json.Unmarshal([]byte(r.Form.Get("receptor")), &phones); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal([]byte(r.Form.Get("localmessageids")), &localIDs); err != nil {
-				t.Fatal(err)
-			}
-			if err := json.Unmarshal([]byte(r.Form.Get("message")), &messages); err != nil {
-				t.Fatal(err)
-			}
-			locals = nil
-			for _, local := range localIDs {
-				locals = append(locals, strconv.FormatInt(local, 10))
-			}
-			for _, message := range messages {
-				if !strings.Contains(message, "زمان نوبت تغییر کرد") {
-					t.Fatal("stale confirmation reached array vendor")
-				}
-			}
-		}
-		if len(phones) != len(locals) {
+		if len(phones) != 1 || len(locals) != 1 {
 			t.Fatal("vendor fixture received mismatched recipients and identities")
 		}
 		entries := []map[string]any{}

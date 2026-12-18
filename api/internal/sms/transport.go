@@ -86,7 +86,7 @@ func canonical(s string) string {
 }
 func (t Transport) call(ctx context.Context, scope, method string, form url.Values, target any) (int, error) {
 	if t.Control != nil {
-		submission := scope == "sms" && (method == "send" || method == "sendarray") || scope == "verify" && method == "lookup"
+		submission := scope == "sms" && method == "send" || scope == "verify" && method == "lookup"
 		if e := t.Control.Wait(ctx, t.Purpose, submission); e != nil {
 			return 0, ErrNotSubmitted
 		}
@@ -164,7 +164,7 @@ func (t Transport) Send(ctx context.Context, local int64, phone, text string) (D
 	if code != 200 {
 		return rejection(code)
 	}
-	if len(entries) != 1 {
+	if len(entries) != 1 || entries[0].Receptor != "" && canonical(entries[0].Receptor) != canonical(phone) {
 		return Delivery{}, ErrUnavailable
 	}
 	d := outcome(entries[0])
@@ -181,87 +181,6 @@ func rejection(code int) (Delivery, error) {
 		return Delivery{State: "retry", Code: code}, nil
 	}
 	return Delivery{}, ErrUnavailable
-}
-func (t Transport) Batch(ctx context.Context, messages []Message) (map[int64]Delivery, error) {
-	if len(messages) == 0 || len(messages) > 200 {
-		return nil, ErrUnavailable
-	}
-	phones, texts, lines := []string{}, []string{}, []string{}
-	ids := []int64{}
-	byPhone := map[string]int64{}
-	ambiguous := map[string]bool{}
-	for _, m := range messages {
-		if len([]rune(m.Text)) > 1800 || Segments(m.Text) == 0 {
-			return nil, ErrUnavailable
-		}
-		p := canonical(m.Phone)
-		if _, ok := byPhone[p]; ok {
-			ambiguous[p] = true
-		}
-		byPhone[p] = m.Local
-		phones = append(phones, m.Phone)
-		texts = append(texts, m.Text)
-		lines = append(lines, t.Line)
-		ids = append(ids, m.Local)
-	}
-	encode := func(v any) string { b, _ := json.Marshal(v); return string(b) }
-	method := "sendarray"
-	form := url.Values{"receptor": {encode(phones)}, "sender": {encode(lines)}, "message": {encode(texts)}, "localmessageids": {encode(ids)}}
-	same := true
-	for _, text := range texts {
-		if text != texts[0] {
-			same = false
-			break
-		}
-	}
-	if same {
-		method = "send"
-		locals := []string{}
-		for _, id := range ids {
-			locals = append(locals, strconv.FormatInt(id, 10))
-		}
-		form = url.Values{"receptor": {strings.Join(phones, ",")}, "sender": {t.Line}, "message": {texts[0]}, "localid": {strings.Join(locals, ",")}}
-	}
-	var entries []vendorEntry
-	code, e := t.call(ctx, "sms", method, form, &entries)
-	if errors.Is(e, ErrNotSubmitted) {
-		out := map[int64]Delivery{}
-		for _, m := range messages {
-			out[m.Local] = Delivery{State: "retry", Code: 451}
-		}
-		return out, nil
-	}
-	if e != nil {
-		return nil, e
-	}
-	out := map[int64]Delivery{}
-	if code != 200 {
-		d, e := rejection(code)
-		if e != nil {
-			return nil, e
-		}
-		for _, m := range messages {
-			out[m.Local] = d
-		}
-		return out, nil
-	}
-	for _, entry := range entries {
-		p := canonical(entry.Receptor)
-		id, ok := byPhone[p]
-		if !ok || ambiguous[p] || entry.ID <= 0 {
-			continue
-		}
-		if _, exists := out[id]; exists {
-			delete(out, id)
-			ambiguous[p] = true
-			continue
-		}
-		out[id] = outcome(entry)
-	}
-	// Missing/reordered/duplicate receptor entries remain unknown and are inquired
-	// using the original local ID. Positional response mapping is never assumed.
-	uniqueVendorIDs(out)
-	return out, nil
 }
 func (t Transport) Status(ctx context.Context, local, external int64) (Delivery, error) {
 	method, param, id := "statuslocalmessageid", "localid", local

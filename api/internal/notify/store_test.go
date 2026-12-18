@@ -409,3 +409,40 @@ func TestConfirmationLossUsesInquiryAndHonorsLateBlock(t *testing.T) {
 		t.Fatal(a, b, sends, inquiries, err)
 	}
 }
+
+func TestLegacyBodyQuarantineAndRetryBudget(t *testing.T) {
+	s, booking, _ := fixture(t)
+	ctx := context.Background()
+	db := s.Money.DB
+	s.Enabled = true
+	s.Transport = sms.Transport{Purpose: "transactional", HTTP: &http.Client{Transport: mockHTTP(func(r *http.Request) (*http.Response, error) {
+		t.Fatal("quarantined notice reached transport")
+		return nil, io.ErrUnexpectedEOF
+	})}}
+	var event int64
+	if err := db.QueryRow(ctx, "SELECT id FROM sms_notification_events WHERE appointment_id=$1 AND kind='confirmed'", booking).Scan(&event); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Expand(ctx, event); err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	if err := db.QueryRow(ctx, "SELECT array_agg(id) FROM sms_notices WHERE event_id=$1 AND renderer_version=2", event).Scan(&ids); err != nil || len(ids) != 2 {
+		t.Fatal(err, ids)
+	}
+	if _, err := db.Exec(ctx, "UPDATE sms_notices SET renderer_version=NULL WHERE id=$1", ids[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "UPDATE sms_notices SET attempts=6 WHERE id=$1", ids[1]); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := s.Batch(ctx, ids); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var count int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM sms_notices WHERE event_id=$1 AND state='review' AND submitted_at IS NULL AND body_cipher IS NOT NULL", event).Scan(&count); err != nil || count != 2 {
+		t.Fatal(err, count)
+	}
+}

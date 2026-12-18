@@ -290,7 +290,7 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 			if e != nil {
 				return e
 			}
-			_, e = tx.Exec(ctx, `INSERT INTO sms_notices(event_id,role,phone_cipher,body_cipher,phone_key,segments) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, id, role, destination, cipher, key, sms.Segments(body))
+			_, e = tx.Exec(ctx, `INSERT INTO sms_notices(event_id,role,phone_cipher,body_cipher,phone_key,segments,renderer_version) VALUES($1,$2,$3,$4,$5,$6,2) ON CONFLICT DO NOTHING`, id, role, destination, cipher, key, sms.Segments(body))
 			if e != nil {
 				return e
 			}
@@ -331,10 +331,10 @@ func (s *Store) process(ctx context.Context, id int64, queuedOnly bool) error {
 	var phone, body, snapshot, currentPhone []byte
 	var event, external, provider int64
 	var submitted *time.Time
-	var segments, attempts int
-	e = s.Money.DB.QueryRow(ctx, `SELECT n.state,n.role,n.phone_cipher,n.body_cipher,n.event_id,COALESCE(n.external_id,0),n.submitted_at,n.segments,n.attempts,e.kind,a.status,e.provider_id,
+	var segments, attempts, renderer int
+	e = s.Money.DB.QueryRow(ctx, `SELECT n.state,n.role,n.phone_cipher,n.body_cipher,n.event_id,COALESCE(n.external_id,0),n.submitted_at,n.segments,n.attempts,COALESCE(n.renderer_version,0),e.kind,a.status,e.provider_id,
  CASE WHEN n.role='customer' THEN e.customer_phone ELSE e.provider_phone END,CASE WHEN n.role='customer' THEN COALESCE(cu.phone_cipher,c.phone_cipher) ELSE p.phone_cipher END
- FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id LEFT JOIN customers cu ON cu.id=a.customer_id WHERE n.id=$1`, id).Scan(&state, &role, &phone, &body, &event, &external, &submitted, &segments, &attempts, &kind, &current, &provider, &snapshot, &currentPhone)
+ FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id JOIN providers p ON p.id=e.provider_id LEFT JOIN customers cu ON cu.id=a.customer_id WHERE n.id=$1`, id).Scan(&state, &role, &phone, &body, &event, &external, &submitted, &segments, &attempts, &renderer, &kind, &current, &provider, &snapshot, &currentPhone)
 	if e != nil {
 		return e
 	}
@@ -345,6 +345,10 @@ func (s *Store) process(ctx context.Context, id int64, queuedOnly bool) error {
 	if state == "queued" {
 		if !s.Enabled || s.BookingOnly && kind != "confirmed" && kind != "reminder" {
 			return nil
+		}
+		if renderer != 2 || attempts >= 6 {
+			_, err := conn.Exec(ctx, `UPDATE sms_notices SET state='review',error_code=CASE WHEN renderer_version IS DISTINCT FROM 2 THEN 'legacy_renderer' ELSE 'retry_limit' END WHERE id=$1 AND state='queued'`, id)
+			return err
 		}
 		if !bytes.Equal(snapshot, currentPhone) || (kind == "confirmed" && current == "cancelled") || kind == "payment" {
 			_, e = s.Money.DB.Exec(ctx, `UPDATE sms_notices SET state='suppressed' WHERE id=$1`, id)
@@ -417,7 +421,7 @@ func (s *Store) process(ctx context.Context, id int64, queuedOnly bool) error {
 			nextState = "queued"
 		}
 		delay := min(3600, 15*(1<<min(attempts, 8)))
-		_, e := tx.Exec(ctx, `UPDATE sms_notices SET submitted_at=CASE WHEN $2='queued' THEN NULL ELSE submitted_at END,state=$2,external_id=COALESCE(NULLIF($3::bigint,0),external_id),raw_status=$4,error_code=$5,next_at=clock_timestamp()+$6*interval '1 second',attempts=attempts+1,accepted_at=CASE WHEN $2 IN ('accepted','delivered','undelivered') THEN COALESCE(accepted_at,clock_timestamp()) ELSE accepted_at END WHERE id=$1`, id, nextState, result.ID, result.Status, strconv.Itoa(result.Code), delay)
+		_, e := tx.Exec(ctx, `UPDATE sms_notices SET submitted_at=CASE WHEN $2='queued' THEN NULL ELSE submitted_at END,state=$2,external_id=COALESCE(NULLIF($3::bigint,0),external_id),raw_status=$4,error_code=$5,next_at=clock_timestamp()+($6::integer+floor(random()*5))*interval '1 second',accepted_at=CASE WHEN $2 IN ('accepted','delivered','undelivered') THEN COALESCE(accepted_at,clock_timestamp()) ELSE accepted_at END WHERE id=$1`, id, nextState, result.ID, result.Status, strconv.Itoa(result.Code), delay)
 		if e != nil {
 			return e
 		}

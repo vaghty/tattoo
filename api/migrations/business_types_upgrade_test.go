@@ -130,6 +130,8 @@ func TestBusinessTypesExpandOnLegacyWorkspace(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, q := range []string{
+		`UPDATE businesses SET business_type='salon' WHERE id='types-tattoo'`,
+		`UPDATE businesses SET business_type=NULL WHERE id='types-tattoo'`,
 		`UPDATE businesses SET business_type='spa' WHERE id='types-legacy'`,
 		`UPDATE businesses SET business_type='' WHERE id='types-legacy'`,
 		`UPDATE businesses SET custom_requests_enabled=true WHERE id='types-legacy'`,

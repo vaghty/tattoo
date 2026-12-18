@@ -61,6 +61,12 @@ function useCaptureCancellation(notify: () => void) {
 }
 
 export function CustomBookingRequest({handle}:{handle:string}){
+ return <RequestDraft key={handle} handle={handle}/>;
+}
+
+function RequestDraft({handle}:{handle:string}){
+ const previousShop=useRef<Workspace|null>(null);
+
  const router=useRouter();
  const {session,status,profile,suspended,error:accountError}=useSession('customer');
  const [shop,setShop]=useState<Workspace|null>(null),[readError,setReadError]=useState<Error|null>(null),[load,setLoad]=useState(0);
@@ -130,7 +136,24 @@ export function CustomBookingRequest({handle}:{handle:string}){
   const api=createClient(), controller=new AbortController();
   setReadError(null);setShop(null);
   void api.request<Workspace>('/v1/public/businesses/'+encodeURIComponent(handle),{signal:controller.signal})
-   .then(w=>{if(!controller.signal.aborted)setShop(w)})
+    .then(w=>{
+    if(controller.signal.aborted)return;
+    const old=previousShop.current;
+    const next=w.document.studio_form;
+    if(old && (old.id!==w.id || old.business_type!==w.business_type || Boolean(next)!==Boolean(old.document.studio_form))){
+     setNote('');setAnswers({});updateFiles([]);setMediaFeedback(null);attempt.current=null;setUncertain(false);
+    }else if(old?.document.studio_form && next){
+     const prior=old.document.studio_form.questions;
+     setAnswers(values=>Object.fromEntries(next.questions.flatMap(q=>{
+      const answer=values[q.id];
+      const same=prior.some(p=>p.id===q.id&&p.kind===q.kind&&p.label===q.label);
+      return same&&answer&&(q.kind!=='choice'||q.choices?.includes(answer))?[[q.id,answer]]:[];
+     })));
+     setMediaFeedback({kind:'notice',message:'پرسش‌ها تغییر کرده‌اند. پاسخ‌ها را بررسی کن و دوباره بفرست.'});
+    }
+    previousShop.current=w;
+    setShop(w);
+   })
    .catch(err=>{if(!controller.signal.aborted&&err instanceof Error)setReadError(err)});
   return()=>{controller.abort();api.dispose()};
  },[handle,load]);
@@ -300,10 +323,16 @@ export function CustomBookingRequest({handle}:{handle:string}){
    const unknown=err instanceof RequestError&&(err.outcomeUnknown||err.code==='command.in_flight');
    setUncertain(unknown);
    if(!unknown)attempt.current=null;
+   if(!unknown&&form&&err instanceof RequestError&&err.code==='shop.version_conflict'){
+    setLoad(v=>v+1);return;
+   }
    if (!unknown && err instanceof RequestError && (err.code === 'booking_request.attachment_invalid' || err.status === 413)) {
     const message = err.status === 413
      ? 'حجم پیوست‌ها پذیرفته نشد. یکی را حذف کن یا فایل کوچک‌تری انتخاب کن.'
      : 'یکی از پیوست‌ها پذیرفته نشد. آن را حذف کن و عکس JPEG/PNG، ویدیوی کوتاه MP4 یا فایل صوتی معتبر انتخاب کن.';
+    if(form){
+     setMediaFeedback({kind:'error',message:'تصویر پذیرفته نشد. یک تصویر PNG یا JPEG تا ۵ مگابایت انتخاب کن.'});return;
+    }
     if (details.current) details.current.open = true;
     setAttachmentsOpen(true);
     setMediaFeedback({ kind: 'error', message, requestID: err.requestID });
@@ -349,14 +378,18 @@ export function CustomBookingRequest({handle}:{handle:string}){
      <div className="custom-request-description"><label htmlFor={id + '-note'}>توضیحات درخواست</label>
       <textarea id={id + '-note'} required rows={5} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)} disabled={editingBlocked} placeholder="روزها و ساعت‌های مناسب برای شما"/>
      </div>
-     {form?<fieldset disabled={editingBlocked} style={{display:'grid',gap:12,minWidth:0}}>
-       <label>تصویر طرح یا نمونه‌ای که در نظر دارید را بارگذاری کنید
+     {form?<fieldset disabled={editingBlocked} className="studio-brief">
+       <label className="custom-file-picker"><Paperclip size={18} aria-hidden="true"/><span>{files.length?'جایگزینی تصویر طرح':'انتخاب تصویر طرح یا نمونه'}</span>
        <input type="file" accept="image/png,image/jpeg" required={!files.length} onChange={e=>{
         const file=e.target.files?.[0];if(!file)return;
-        updateFiles([]);addFiles([file]);e.target.value='';
+        e.target.value='';
+        if(!['image/jpeg','image/png'].includes(file.type)||attachmentError([file],0,0)){
+         setMediaFeedback({kind:'error',message:'یک تصویر PNG یا JPEG تا ۵ مگابایت انتخاب کن.'});return;
+        }
+        updateFiles([]);addFiles([file]);
        }}/></label>
        <small>فقط شما و هنرمند این تصویر را می‌بینید. یک تصویر تا ۵ مگابایت انتخاب کنید. برای جایگزینی دوباره انتخاب کنید.</small>
-       {preview&&<img src={preview} alt="پیش‌نمایش خصوصی" style={{maxHeight:220,maxWidth:'100%'}}/>}
+       {preview&&<img src={preview} alt="پیش‌نمایش خصوصی" />}
        {form.questions.map(q=>{
         const props={required:q.required,value:answers[q.id]??'',onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>)=>setAnswers({...answers,[q.id]:e.target.value})};
         return <label key={q.id}>{q.label}{q.required?' *':''}
@@ -403,7 +436,8 @@ export function CustomBookingRequest({handle}:{handle:string}){
         onClick={event => removeFile(item,event)}><X size={15} aria-hidden="true"/>حذف</button>
       </li>)}</ul>}
      </details>}
-     {!attachmentsOpen && mediaMessage}
+     {(!attachmentsOpen||form) && mediaMessage}
+     {busy&&form&&<progress aria-label="در حال ارسال طرح"/>}
      <RequestState error={error} retry={uncertain?()=>void submit():undefined}/>
      <Button type="submit" disabled={editingBlocked||(!!form&&!files.length)||!note.trim()||status==='unknown'||status==='error'||suspended}>{busy?'در حال ارسال…':profile?.name.trim()?'ارسال درخواست':'ادامه و تأیید شماره'}</Button>
     </form>)}

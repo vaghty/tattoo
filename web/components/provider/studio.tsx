@@ -10,8 +10,8 @@ const starter:StudioQuestion[]=['محل اجرای طرح کجاست؟','اند�
 const fields={name:'نام استودیو',owner_name:'نام هنرمند',neighborhood:'محله',address:'نشانی'};
 const days=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
 
-export default function Studio({workspace:w,setWorkspace,api}:ProviderContext){
- const key='studio:'+w.id+':'+w.version;
+export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderContext){
+ const key='studio:'+profile.id+':'+w.id+':'+w.version;
  const [stored]=useState(()=>readDraft(key,{doc:w.document,questions:w.document.studio_form?.questions??starter}));
  const [doc,setDoc]=useState(stored.doc);
  const [questions,set]=useState(stored.questions);

@@ -19,7 +19,7 @@ async function install(page:Page){
    catch{return await route.fulfill({status:404,body:''})}
   });
  }
- const workspace={id:'biz_fixture',username:'arad_barber',published:true,version:1,document:{name:'آتلیه آراد',owner_name:'آراد',address:'تهران، یوسف‌آباد',neighborhood:'تهران',services:[],week:[],exceptions:[]}};
+ const workspace={id:'biz_fixture',username:'arad_barber',business_type:'salon',published:true,version:1,document:{custom_requests_enabled:true,name:'آتلیه آراد',owner_name:'آراد',address:'تهران، یوسف‌آباد',neighborhood:'تهران',services:[],week:[],exceptions:[]}};
  const base={username:workspace.username,business_id:workspace.id,business_name:workspace.document.name,address:workspace.document.address,services:[],date:'',start:'',duration_minutes:0,total_rial:'',deposit_rial:'',prepayment_rial:'',remaining_rial:''};
  const writes:{path:string;body:any;key:string}[]=[];
  let details:any=null;
@@ -41,7 +41,7 @@ async function install(page:Page){
    details={...details,version:details.version+1};
    if(body.action==='offer'){
     const deposit=body.deposit_rial??'0';
-    details={...details,revision:details.revision+1,state:'offered',proposal:{...base,duration_minutes:body.duration_minutes,total_rial:body.total_rial,deposit_rial:deposit,prepayment_rial:deposit,remaining_rial:String(BigInt(body.total_rial??'0')-BigInt(deposit))}};
+    details={...details,revision:details.revision+1,state:'offered',proposal:{...base,duration_minutes:body.duration_minutes,total_rial:body.total_rial??'',deposit_rial:deposit,prepayment_rial:deposit,remaining_rial:String(BigInt(body.total_rial??'0')-BigInt(deposit))}};
    }else if(body.action==='decline'){details={...details,state:'declined'}}
    else if(body.action==='cancel'){details={...details,state:'cancelled'}}
    else if(body.action==='accept'){details={...details,state:details.proposal.deposit_rial==='0'?'confirmed':'payment_pending',booking_id:'apt_custom_fixture'}}
@@ -80,12 +80,12 @@ async function submit(page:Page,withFile=false){
  await expect(page.getByText('در انتظار پاسخ کسب‌وکار',{exact:true})).toBeVisible();
 }
 
-async function offer(page:Page,deposit?:string){
+async function offer(page:Page,priced=true){
  await page.goto('/provider/calendar/?request='+requestID);
  await expect(page.getByText('طرح سفارشی با اندازه مشخص')).toBeVisible();
- await page.getByLabel('قیمت کل (تومان)').fill('250000');
+ if(priced)await page.getByLabel('قیمت کل (تومان)').fill('۲۵۰۰۰۰');
  await page.getByLabel('مدت انجام (دقیقه)').fill('75');
- if(deposit)await page.getByLabel('بیعانه (تومان)').fill(deposit);
+ await expect(page.getByLabel(/بیعانه/)).toHaveCount(0);
  await expect(page.getByLabel('روز و ساعت مشخص پیشنهاد بده')).not.toBeChecked();
  await page.getByRole('button',{name:'ارسال پیشنهاد'}).click();
  await expect(page.getByText(/پیشنهاد آمادهٔ بررسی/)).toBeVisible();
@@ -98,7 +98,7 @@ test('standalone custom request, private preview, free slot and confirmation',as
  expect(writes[0].body).toContain('name="note"');
  expect(writes[0].body).toContain('name="attachment"');
  expect(writes[0].body).not.toContain('service_id');
- await page.goto('/');
+ await page.goto('/provider/');
  const inbox=page.getByRole('region',{name:'درخواست‌های اختصاصی'});
  await expect(inbox.getByRole('link',{name:/مشتری آزمون/})).toBeVisible();
  await inbox.getByRole('link',{name:/مشتری آزمون/}).click();
@@ -126,26 +126,92 @@ test('description-only intake and provider can decline without a quote',async({p
  expect(writes[1].body).not.toHaveProperty('total_rial');
 });
 
-test('customer accepts with deposit and uses the ordinary payment receipt',async({page})=>{
+test('customer confirms an unpriced offer without checkout',async({page})=>{
  const {writes}=await install(page);
  await submit(page);
- await offer(page,'50000');
+ await offer(page,false);
  await page.goto('/booking/?request='+requestID);
  await page.getByLabel('ساعت آزاد').selectOption('10:00');
- await page.getByRole('button',{name:'تأیید زمان و ادامهٔ پرداخت'}).click();
- await expect(page.getByRole('link',{name:'رفتن به پرداخت نوبت'})).toHaveAttribute('href','/booking/?id=apt_custom_fixture');
+ await page.getByRole('button',{name:'تأیید نهایی نوبت'}).click();
+ await expect(page.getByText('قیمت با هماهنگی')).toBeVisible();
+ await expect(page.getByText(/بیعانه|کیف پول|پرداخت/)).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'مشاهدهٔ رسید نوبت'})).toHaveAttribute('href','/booking/?id=apt_custom_fixture');
  expect(writes.map(r=>r.path)).toHaveLength(3);
- expect(writes[1].body).toHaveProperty('deposit_rial','500000');
+ expect(writes[1].body).not.toHaveProperty('deposit_rial');
+ expect(writes[1].body).not.toHaveProperty('total_rial');
 });
 
 test('customer can reject quoted terms without creating an appointment',async({page})=>{
  const {writes}=await install(page);
  await submit(page);
- await offer(page,'50000');
+ await offer(page,false);
  await page.goto('/booking/?request='+requestID);
  await page.getByRole('button',{name:'رد پیشنهاد',exact:true}).click();
  await expect(page.getByText('درخواست رد شد',{exact:true})).toBeVisible();
  expect(writes[2].body).toMatchObject({action:'decline',revision:1});
  expect(writes[2].body).not.toHaveProperty('start');
  await expect(page.getByRole('link',{name:'رفتن به پرداخت نوبت'})).toHaveCount(0);
+});
+
+test('studio reference and answers stay private through offer acceptance at 360px',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ const {writes}=await install(page);
+ await page.route('**/v1/public/businesses/arad_barber',route=>route.fulfill({json:{
+  id:'biz_fixture',username:'arad_barber',published:true,business_type:'tattoo',version:7,
+  document:{name:'آتلیه آراد',owner_name:'آراد',address:'تهران',neighborhood:'تهران',services:[],week:[],exceptions:[],
+   studio_form:{version:6,confirmed:true,questions:[{id:'size',kind:'short',label:'اندازه تقریبی',required:true}]}}
+ }}));
+ await page.goto('/business/@arad_barber');
+ await page.getByRole('link',{name:'ارسال طرح'}).click();
+ await page.getByLabel('توضیحات درخواست').fill('شنبه عصر');
+ const submitButton=page.getByRole('button',{name:'ارسال درخواست',exact:true});
+ await expect(submitButton).toBeDisabled();
+ await page.getByLabel(/تصویر طرح یا نمونه/).setInputFiles({name:'reference.png',mimeType:'image/png',buffer:png});
+ await expect(page.getByAltText('پیش‌نمایش خصوصی')).toBeVisible();
+ await submitButton.click();
+ expect(writes).toHaveLength(0);
+ await page.getByLabel(/اندازه تقریبی/).fill('private-size-123');
+ expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('private-size-123');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ if(process.env.BRIEF_SCREENSHOT)await page.screenshot({path:process.env.BRIEF_SCREENSHOT,fullPage:true});
+ await submitButton.click();
+ await expect(page).toHaveURL(new RegExp('request='+requestID));
+ expect(writes[0].body).toContain('"version":6');
+ expect(writes[0].body).toContain('"size":"private-size-123"');
+ expect(writes[0].body).toContain('name="attachment"; filename="attachment"');
+ expect(writes[0].body).not.toContain('reference.png');
+ await offer(page,false);
+ await page.goto('/booking/?request='+requestID);
+ await page.getByLabel('ساعت آزاد').selectOption('10:00');
+ await page.getByRole('button',{name:'تأیید نهایی نوبت'}).click();
+ await expect(page.getByRole('link',{name:'مشاهدهٔ رسید نوبت'})).toBeVisible();
+ await expect(page.getByText(/بیعانه|کیف پول|پرداخت/)).toHaveCount(0);
+ expect(writes[2].body).toMatchObject({action:'accept',revision:1,start:'10:00'});
+});
+
+test('stale studio brief preserves compatible answers and image but requires review',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ await install(page);
+ let version=1,posts=0;
+ await page.route('**/v1/public/businesses/arad_barber',route=>route.fulfill({json:{
+  id:'biz_fixture',username:'arad_barber',published:true,business_type:'tattoo',version,
+  document:{name:'آتلیه آراد',owner_name:'آراد',address:'تهران',neighborhood:'تهران',services:[],week:[],exceptions:[],
+   studio_form:{version,confirmed:true,questions:[{id:'size',kind:'short',label:'اندازه تقریبی',required:true},{id:'style',kind:'short',label:version===1?'سبک':'رنگ',required:true}]}}
+ }}));
+ await page.route('**/v1/customer/booking-requests/custom',route=>{
+  posts++;version++;
+  return route.fulfill({status:412,json:{code:'shop.version_conflict',message:'نسخه عوض شد',request_id:'fixture'}});
+ });
+ await page.goto('/booking/?business=arad_barber&custom=1');
+ await page.getByLabel('توضیحات درخواست').fill('شنبه');
+ const upload=page.getByLabel(/تصویر طرح یا نمونه/);
+ await upload.setInputFiles({name:'sample.png',mimeType:'image/png',buffer:png});
+ await page.getByLabel(/اندازه تقریبی/).fill('۱۲');
+ await page.getByLabel('سبک',{exact:false}).fill('خطی');
+ await page.getByRole('button',{name:'ارسال درخواست',exact:true}).click();
+ await expect(page.getByLabel('رنگ',{exact:false})).toHaveValue('');
+ await expect(page.getByLabel(/اندازه تقریبی/)).toHaveValue('۱۲');
+ await expect(page.getByAltText('پیش‌نمایش خصوصی')).toBeVisible();
+ await expect(page.getByText(/پرسش‌ها تغییر کرده/)).toBeVisible();
+ expect(posts).toBe(1);
 });

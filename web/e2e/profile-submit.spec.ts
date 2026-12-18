@@ -32,3 +32,34 @@ test('profile changes stay local across blur and reload until step submit',async
  expect(writes).toBe(1);
  expect(model.document.name).toBe('آبی');
 });
+
+test('storage denial and duplicate Continue clicks do not autosave or duplicate a step',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Denied','SecurityError')}});
+ });
+ await premiumFixture(page);
+ const model={...workspace,published:false,document:{...workspace.document,address:''}};
+ let writes=0;
+ await page.route('**/v1/provider/workspace*',async route=>{
+  if(route.request().method()==='POST'){
+   writes++;
+   await new Promise(resolve=>setTimeout(resolve,300));
+   model.document=route.request().postDataJSON().document;
+   model.version++;
+  }
+  return route.fulfill({json:model});
+ });
+ await page.goto('/provider/setup/');
+ const address=page.locator('[name=address]');
+ await address.fill('تهران، کوچه دوم');
+ await address.blur();
+ await page.locator('input[name=name]').focus();
+ await page.waitForTimeout(800);
+ expect(writes).toBe(0);
+ await page.getByRole('button',{name:'ادامه',exact:true}).evaluate(button=>{
+  (button as HTMLButtonElement).click();
+  (button as HTMLButtonElement).click();
+ });
+ await expect.poll(()=>model.document.address).toBe('تهران، کوچه دوم');
+ expect(writes).toBe(1);
+});

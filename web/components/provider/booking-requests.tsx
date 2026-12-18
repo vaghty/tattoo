@@ -34,13 +34,13 @@ function ProviderRequestForm({api,path,request,pending,refresh}:{api:SessionAPI;
  const command=useCommand(api);
  const previous=request.proposal??request.quote;
  const custom=request.kind==='custom';
- const [date,setDate]=useState(previous.date),[start,setStart]=useState(previous.start),[total,setTotal]=useState(custom&&request.proposal?request.proposal.total_rial:'');
+ const [date,setDate]=useState(previous.date),[start,setStart]=useState(previous.start),[total,setTotal]=useState(custom&&request.proposal?request.proposal.total_rial??'':'');
  const [duration,setDuration]=useState(custom&&request.proposal?String(request.proposal.duration_minutes):'');
- const [deposit,setDeposit]=useState(custom&&request.proposal?.deposit_rial!=='0'?request.proposal?.deposit_rial??'':'');
  const [fixed,setFixed]=useState(custom&&Boolean(request.proposal?.date));
  const customDuration=Number(duration);
- const validCustom=total!==''&&BigInt(total)<=100000000000n&&BigInt(total)%10n===0n&&Number.isInteger(customDuration)&&customDuration>=5&&customDuration<=480&&customDuration%5===0&&
-  (!deposit||(BigInt(deposit)<=BigInt(total)&&BigInt(deposit)%10n===0n))&&(!fixed||(Boolean(date)&&Boolean(start)));
+ const validPrice=total===''||(/^[1-9]\d*0$/.test(total)&&BigInt(total)<=100000000000n);
+ const validCustom=validPrice&&Number.isInteger(customDuration)&&customDuration>=5&&customDuration<=480&&customDuration%5===0&&
+  (!fixed||(Boolean(date)&&Boolean(start)));
  const [edit,setEdit]=useState(false),[updated,setUpdated]=useState(false);
  useEffect(()=>{if(!updated)return;refresh()},[updated]); // refresh after a committed action
  const active=['requested','offered','payment_failed_retryable'].includes(request.state);
@@ -48,9 +48,10 @@ function ProviderRequestForm({api,path,request,pending,refresh}:{api:SessionAPI;
  async function respond(action:BookingRequestAction['action']){
   const body:BookingRequestAction={action,version:request.version,revision:request.revision};
   if(action==='offer'){
+   if(custom&&!validCustom)return;
    if(!custom||fixed){body.date=date;body.start=start}
    if(total!=='')body.total_rial=total;
-   if(custom){body.duration_minutes=customDuration;if(deposit!=='')body.deposit_rial=deposit}
+   if(custom)body.duration_minutes=customDuration;
   }
   if(await command.run(path+'/respond',{method:'POST',body}))setUpdated(true);
  }
@@ -62,15 +63,15 @@ function ProviderRequestForm({api,path,request,pending,refresh}:{api:SessionAPI;
    {custom?<fieldset disabled={disabled} className="custom-offer-form">
     <legend>پیشنهاد سرویس اختصاصی</legend>
     <div className="handshake-edit">
-     <AmountInput label="قیمت کل (تومان)" value={total} onChange={setTotal} required/>
+     <AmountInput label="قیمت کل (تومان)" value={total} onChange={setTotal} description="اختیاری؛ برای هماهنگی قیمت خالی بگذار."/>
+     {!validPrice&&<p role="alert">قیمت باید عدد صحیح مثبت و حداکثر ۱۰ میلیارد تومان باشد.</p>}
      <label>مدت انجام (دقیقه)<input type="number" inputMode="numeric" dir="ltr" min={5} max={480} step={5} value={duration} onChange={e=>setDuration(e.target.value)} required/></label>
-     <AmountInput label="بیعانه (تومان)" value={deposit} onChange={setDeposit} description="اختیاری؛ خالی یعنی بدون بیعانه."/>
     </div>
     <label className="toggle-label"><input type="checkbox" checked={fixed} onChange={e=>setFixed(e.target.checked)}/>روز و ساعت مشخص پیشنهاد بده</label>
     {fixed?<div className="handshake-edit">
      <DatePicker label="تاریخ پیشنهادی" value={date} min={today()} onChange={setDate}/>
      <TimePicker label="ساعت پیشنهادی" value={start} onChange={setStart}/>
-    </div>:<p>مشتری بعد از دیدن قیمت، وقت مناسب را از تقویم تو انتخاب می‌کند.</p>}
+    </div>:<p>مشتری بعد از دیدن پیشنهاد، وقت مناسب را از تقویم تو انتخاب می‌کند.</p>}
    </fieldset>:<>
    <button type="button" className="text-action" disabled={disabled} aria-expanded={edit} onClick={()=>setEdit(!edit)}>{edit?'پنهان‌کردن ویرایش':'تغییر زمان یا قیمت'}</button>
    {edit&&<div className="handshake-edit"><DatePicker label="تاریخ پیشنهادی" value={date} onChange={setDate} disabled={disabled}/><TimePicker label="ساعت پیشنهادی" value={start} onChange={setStart} disabled={disabled}/><AmountInput label="مبلغ پیشنهادی (تومان)" description="اختیاری؛ برای مبلغ عادی خدمت خالی بگذار." value={total} onChange={setTotal} disabled={disabled}/></div>}

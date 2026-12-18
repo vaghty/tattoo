@@ -249,7 +249,7 @@ for (const [width,scheme] of [[320,'dark'],[768,'light']] as const) {
   await page.getByRole('button',{name:'دریافت کد تأیید'}).click();
   await page.getByLabel('کد تأیید',{exact:true}).fill('۱۲۳۴۵۶');
   await expect(page.getByRole('heading',{name:'زمان را نگه دار',exact:true})).toBeFocused();
-  await expect(page.getByText('ثبت یا پرداخت هنوز انجام نشده')).toBeVisible();
+  await expect(page.getByText('این زمان تا تأیید نهایی رزرو نمی‌شود')).toBeVisible();
   expect(calls.filter(path=>path.includes('/auth/otp/verify'))).toHaveLength(1);
   expect(calls).not.toContain('/v1/customer/bookings');
   expect(calls.some(path=>path.endsWith('/fund')||path.endsWith('/confirm'))).toBe(false);

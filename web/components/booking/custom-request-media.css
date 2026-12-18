@@ -40,3 +40,20 @@
   .custom-request-form .custom-file-options button,
   .custom-request-form .custom-file-remove { transition: none; }
 }
+.studio-brief, .studio-brief label:not(.custom-file-picker) {
+  display:grid;
+  min-inline-size:0;
+  gap:.65rem;
+}
+.studio-brief .custom-file-picker { justify-content:center; border-style:dashed; }
+.studio-brief :is(input:not([type=file]),select) {
+  min-block-size:46px;
+  min-inline-size:0;
+  inline-size:100%;
+  border:1px solid var(--border);
+  border-radius:.75rem;
+  padding:.65rem;
+  background:var(--card);
+  color:var(--foreground);
+}
+.studio-brief img { max-block-size:220px; max-inline-size:100%; justify-self:center; border-radius:.65rem; }

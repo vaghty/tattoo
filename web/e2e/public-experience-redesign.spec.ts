@@ -6,6 +6,9 @@ for (const [width, colorScheme] of [[320, 'dark'], [768, 'light']] as const) {
     await page.setViewportSize({ width, height: 780 });
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await premiumFixture(page);
+    await page.route('**/v1/public/businesses/arad',route=>route.fulfill({json:{
+      ...workspace,business_type:'salon',document:{...workspace.document,custom_requests_enabled:true}
+    }}));
     const filters: string[] = [];
     await page.route('**/v1/public/businesses?**', route => {
       filters.push(new URL(route.request().url()).searchParams.get('neighborhood') ?? '');
@@ -73,3 +76,13 @@ for (const [width, colorScheme] of [[320, 'dark'], [768, 'light']] as const) {
     expect(pageErrors).toEqual([]);
   });
 }
+
+test('salon with intake off keeps direct booking and hides custom entry',async({page})=>{
+  await premiumFixture(page);
+  await page.route('**/v1/public/businesses/arad',route=>route.fulfill({json:{
+    ...workspace,business_type:'salon',document:{...workspace.document,custom_requests_enabled:false}
+  }}));
+  await page.goto('/business/@arad');
+  await expect(page.getByRole('link',{name:'رزرو نوبت',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'درخواست سرویس اختصاصی'})).toHaveCount(0);
+});

@@ -172,3 +172,18 @@ test('a committed name edit with a lost response reconciles the owned profile',a
  await page.goto('/provider/account/');const input=page.getByLabel('نام و نام خانوادگی',{exact:true});await input.fill('نام بازیابی‌شده');await input.blur();await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'نام ذخیره شد'})).toBeVisible();await expect(input).toHaveValue('نام بازیابی‌شده');expect(patches).toBe(1);
 });
+
+test('successful provider logout clears provider drafts only',async({page})=>{
+ await providerFixture(page);
+ await page.route('**/v1/provider/auth/logout',route=>route.fulfill({status:204}));
+ await page.goto('/provider/account/');
+ const logout=page.getByRole('button',{name:'خروج از حساب',exact:true});
+ await expect(logout).toBeVisible();
+ await page.evaluate(()=>{
+  for(const key of ['setup:p1:b:1','setup:p1:b:1:new','studio:b:2','username:p1:b:3','provider:name:p1:2','customer:name:c:1'])sessionStorage.setItem('draft:'+key,'{}');
+  sessionStorage.setItem('unrelated','keep');
+ });
+ await logout.click();
+ await expect.poll(()=>page.evaluate(()=>Object.keys(sessionStorage).filter(key=>key.startsWith('draft:')).sort())).toEqual(['draft:customer:name:c:1']);
+ expect(await page.evaluate(()=>sessionStorage.getItem('unrelated'))).toBe('keep');
+});

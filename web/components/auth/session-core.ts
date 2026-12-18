@@ -19,6 +19,14 @@ export function createSessionCore(realm: Realm) {
   let loadingWorkspace: Promise<void> | null = null;
   const emit = (patch: Partial<Snapshot>) => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
   function reset(status: Snapshot['status'] = 'unknown') {
+    // Session boundaries discard just this realm's profile edits. A same-user
+    // refresh, suspended tab or failed logout never enters this branch.
+    if(status==='anonymous'||state.profile){
+      const owned=realm==='provider'?/^draft:(provider:name|setup|studio|username):/:/^draft:customer:name:/;
+      try{
+        for(const key of Object.keys(sessionStorage))if(owned.test(key))sessionStorage.removeItem(key);
+      }catch{/* Storage may be disabled. Always finish resetting the session. */}
+    }
     epoch++; checkedAt = 0; checking = null; loadingWorkspace = null;
     profileRead?.abort(); profileRead = null;
     transport.dispose(); cache.clear(); views.clear();

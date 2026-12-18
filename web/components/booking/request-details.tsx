@@ -25,13 +25,10 @@ export function RequestTerms({ request, realm }: { request:BookingRequest;realm:
    <div><dt>خدمات</dt><dd>{custom?customLabel:q.services.map(s=>s.name).join('، ')}</dd></div>
    {hasTerms&&<>
     <div><dt>زمان</dt><dd>{q.date?<>{persianDate(q.date)}، <bdi>{q.start}</bdi></>:request.booking_id?'در رسید نوبت':'انتخاب از تقویم کسب‌وکار'} · {q.duration_minutes.toLocaleString('fa-IR')} دقیقه</dd></div>
-    <div><dt>{request.proposal?'مبلغ نهایی':'مبلغ اولیه'}</dt><dd>{toman(q.total_rial)}</dd></div>
-    <div><dt>بیعانه</dt><dd>{q.prepayment_rial==='0'?'بدون بیعانه':toman(q.prepayment_rial)}</dd></div>
-    <div><dt>ماندهٔ حضوری</dt><dd>{toman(q.remaining_rial)}</dd></div>
+    <div><dt>قیمت</dt><dd>{q.total_rial?toman(q.total_rial):'قیمت با هماهنگی'}</dd></div>
    </>}
    <div><dt>مهلت پاسخ (تهران)</dt><dd><time dateTime={request.expires_at}>{dateTime.format(new Date(request.expires_at))}</time></dd></div>
   </dl>
-  {request.proposal && request.proposal.prepayment_rial!=='0' && <p>بیعانه فقط پس از پذیرش این پیشنهاد و نگه‌داشتن زمان پرداخت می‌شود. در صورت لغو، مبالغ پرداخت‌شده طبق شرایط نوبت به کیف پول برمی‌گردد.</p>}
   {request.note && <p className="handshake-note"><strong>{custom?'توضیحات مشتری: ':'یادداشت مشتری: '}</strong>{request.note}</p>}
   {Boolean(request.attachments?.length)&&<ul className="custom-media" aria-label="پیوست‌های خصوصی">
    {request.attachments?.map((attachment,i)=>{

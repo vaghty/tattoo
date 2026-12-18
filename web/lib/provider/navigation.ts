@@ -73,3 +73,16 @@ export function activePrimaryRoute(mode: ProviderNavigationMode, active: string)
   if (mode === 'legacy') return 'profile';
   return nav.some(link => link.key === 'account') ? 'account' : null;
 }
+
+// A missing, old, or observation-only response never paints a typed menu.
+// Even a valid enforced-mode hint is not authority for any action.
+export function selectProviderNavigationMode(input: unknown, typedEnabled: boolean): ProviderNavigationMode | null {
+  if (!typedEnabled) return 'legacy';
+  if (!input || typeof input !== 'object') return null;
+  const { version, mode, business_type, provider_state } = input as Record<string, unknown>;
+  if (version !== 'scheduling-access-v1' || mode !== 'enforce') return null;
+  if (business_type !== 'salon' && business_type !== 'tattoo') return null;
+  if (provider_state === 'allowed') return business_type;
+  if (provider_state === 'subscription_required') return 'locked';
+  return null;
+}

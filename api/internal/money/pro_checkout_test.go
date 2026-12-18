@@ -175,3 +175,23 @@ func TestProDirectFirstPurchaseConsumesCommissionAndRenewalExtends(t *testing.T)
 		t.Fatalf("unexpected first sale %q, %d accruals: %v", firstOrder, accruals, err)
 	}
 }
+
+func TestObserveCapabilitiesRequiresVerifiedCapture(t *testing.T) {
+	s, _, provider, _ := paymentLifecycleFixture(t)
+	ctx := context.Background()
+	openProCheckout(t, s)
+	if _, err := s.DB.Exec(ctx, "UPDATE businesses SET business_type='tattoo' WHERE owner_id=$1", provider); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want string) {
+		t.Helper()
+		got, err := (subscription.Store{DB: s.DB}).ObserveCapabilities(ctx, provider)
+		if err != nil || got.BusinessType == nil || *got.BusinessType != "tattoo" || string(got.ProviderState) != want || got.Mode != "observe" {
+			t.Fatalf("want %s: %+v %v", want, got, err)
+		}
+	}
+	order := checkoutPro(t, s, provider, "observe-checkout", SubscriptionCheckout{OfferID: "pro-1m-v1"})
+	check("subscription_required")
+	capturePro(t, s, order.PaymentID)
+	check("allowed")
+}

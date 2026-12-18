@@ -28,3 +28,16 @@ test('one route model serves primary nav, settings, and approved shortcuts', () 
   assert.equal(activePrimaryRoute('tattoo', '/provider/calendar/'), 'calendar');
   assert.equal(activePrimaryRoute('locked', '/provider/services/'), null);
 });
+
+test('shadow, stale, and invalid capabilities cannot select a typed mode', async () => {
+  const { selectProviderNavigationMode } = await import('../lib/provider/navigation.ts');
+  const valid = { version: 'scheduling-access-v1', mode: 'enforce', business_type: 'tattoo', provider_state: 'allowed' };
+  assert.equal(selectProviderNavigationMode(valid, false), 'legacy');
+  assert.equal(selectProviderNavigationMode({ ...valid, mode: 'observe' }, true), null);
+  assert.equal(selectProviderNavigationMode({ ...valid, version: 'old' }, true), null);
+  assert.equal(selectProviderNavigationMode({ ...valid, business_type: 'barber' }, true), null);
+  assert.equal(selectProviderNavigationMode({ ...valid, business_type: null }, true), null);
+  assert.equal(selectProviderNavigationMode(valid, true), 'tattoo');
+  assert.equal(selectProviderNavigationMode({ ...valid, business_type: 'salon' }, true), 'salon');
+  assert.equal(selectProviderNavigationMode({ ...valid, provider_state: 'subscription_required' }, true), 'locked');
+});

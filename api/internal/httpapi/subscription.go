@@ -27,4 +27,20 @@ func (a Auth) RegisterSubscription(mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-store")
 		JSON(w, http.StatusOK, status)
 	})))
+	// Standalone observation: no legacy response or authorization depends on
+	// this read, and a client cannot select a business or enable enforcement.
+	mux.Handle("GET /v1/provider/capabilities", Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		session, err := a.Service.Authenticate(r.Context(), "provider", cookie(r, "provider_session"))
+		if err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		out, err := store.ObserveCapabilities(r.Context(), session.Principal)
+		if err != nil {
+			Fail(w, r, http.StatusServiceUnavailable, "provider.capabilities_unavailable", "وضعیت دسترسی موقتاً در دسترس نیست.")
+			return
+		}
+		JSON(w, http.StatusOK, out)
+	})))
 }

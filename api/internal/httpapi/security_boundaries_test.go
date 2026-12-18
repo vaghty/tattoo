@@ -76,7 +76,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 	})
 	// Independently scoped comments, discussions and appointment rating operations supplement general ratings.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 156 || mutations != 87 {
+	if len(routes) != 157 || mutations != 87 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -102,6 +102,7 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 	}{
 		{securityRoute{"GET", "/v1/provider/appointments", "provider"}, "listProviderAppointments"},
 		{securityRoute{"GET", "/v1/provider/subscription", "provider"}, "getProviderSubscription"},
+		{securityRoute{"GET", "/v1/provider/capabilities", "provider"}, "observeProviderCapabilities"},
 		{securityRoute{"GET", "/v1/provider/service-portfolios/{id}", "provider"}, "getProviderServicePortfolio"},
 		{securityRoute{"PATCH", "/v1/provider/service-portfolios/{id}", "provider"}, "editProviderServicePortfolio"},
 		{securityRoute{"GET", "/v1/customer/favorites", "customer"}, "listCustomerFavorites"},

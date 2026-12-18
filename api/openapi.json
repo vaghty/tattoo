@@ -8347,6 +8347,80 @@
         }
       }
     },
+    "/v1/provider/capabilities": {
+      "get": {
+        "operationId": "observeProviderCapabilities",
+        "description": "Owner-only, uncached observation. This response does not activate or deny access; it contains no billing records.",
+        "security": [
+          {
+            "providerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proposed policy state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "version",
+                    "mode",
+                    "business_type",
+                    "provider_state"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "string",
+                      "enum": [
+                        "scheduling-access-v1"
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "observe"
+                      ]
+                    },
+                    "business_type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "salon",
+                        "tattoo",
+                        null
+                      ]
+                    },
+                    "provider_state": {
+                      "type": "string",
+                      "enum": [
+                        "business_required",
+                        "type_required",
+                        "subscription_required",
+                        "allowed"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Stable error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/provider/subscription": {
       "get": {
         "operationId": "getProviderSubscription",

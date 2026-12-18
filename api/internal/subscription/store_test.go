@@ -108,12 +108,14 @@ func subscriptionDB(t *testing.T, upgrade, historical bool) *subscriptionFixture
 	if upgrade {
 		var after string
 		var initialGeoEpoch int64
-		// 066 adds a private revision to old rows. All previously present
-		// columns must remain byte-identical; check the new default separately.
-		if err = f.admin.QueryRow(ctx, `SELECT (to_jsonb(b)-'geo_publication_epoch')::text, geo_publication_epoch FROM businesses b WHERE id=$1`, legacyID).Scan(&after, &initialGeoEpoch); err != nil {
+		var initialType *string
+		var initialCustom bool
+		// Check the additive defaults from 066 and 074 independently. All
+		// previously present columns must remain byte-identical.
+		if err = f.admin.QueryRow(ctx, `SELECT (to_jsonb(b)-ARRAY['geo_publication_epoch','business_type','custom_requests_enabled'])::text, geo_publication_epoch, business_type, custom_requests_enabled FROM businesses b WHERE id=$1`, legacyID).Scan(&after, &initialGeoEpoch, &initialType, &initialCustom); err != nil {
 			t.Fatal(err)
 		}
-		if after != legacyBefore || initialGeoEpoch != 1 {
+		if after != legacyBefore || initialGeoEpoch != 1 || initialType != nil || initialCustom {
 			t.Fatalf("upgrade changed an existing workspace: %q -> %q; initial geo epoch = %d", legacyBefore, after, initialGeoEpoch)
 		}
 		for name, want := range prior {
@@ -697,4 +699,27 @@ func (s Store) prepareHistoricalOrder(ctx context.Context, providerID int64, key
 		return result, ErrConflict
 	}
 	return result, err
+}
+
+func TestObserveCapabilitiesExcludesLegacyManualAccess(t *testing.T) {
+	f := subscriptionDB(t, false, false)
+	ctx := context.Background()
+	policy := approveSubscriptionPolicy(t, f, PolicyGates{MonthActivation: true, Refund: true, Transition: true}, true)
+	if _, err := f.admin.Exec(ctx, "UPDATE businesses SET business_type='salon' WHERE id=$1", f.business[0]); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	insertExplicitGrant(t, f, f.business[0], policy, now.Add(-time.Hour), now.Add(time.Hour))
+	legacy, err := f.store.Owner(ctx, f.owners[0])
+	if err != nil || !legacy.Effective {
+		t.Fatalf("invalid legacy access control: %+v %v", legacy, err)
+	}
+	got, err := f.store.ObserveCapabilities(ctx, f.owners[0])
+	if err != nil || got.ProviderState != "subscription_required" || got.BusinessType == nil || *got.BusinessType != "salon" {
+		t.Fatalf("legacy grant counted as paid: %+v %v", got, err)
+	}
+	got, err = f.store.ObserveCapabilities(ctx, f.owners[1])
+	if err != nil || got.ProviderState != "type_required" || got.BusinessType != nil {
+		t.Fatalf("another business supplied facts: %+v %v", got, err)
+	}
 }

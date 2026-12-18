@@ -1,5 +1,6 @@
 "use client";
-import {useState} from 'react';
+import {readDraft,writeDraft} from '@/lib/setup/draft';
+import {useEffect,useState} from 'react';
 import {commandKey} from '@/lib/api/client';
 import type {StudioQuestion,Workspace} from '@/lib/api/contract';
 import type {ProviderContext} from './shell';
@@ -10,8 +11,11 @@ const fields={name:'نام استودیو',owner_name:'نام هنرمند',neig
 const days=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
 
 export default function Studio({workspace:w,setWorkspace,api}:ProviderContext){
- const [doc,setDoc]=useState(w.document);
- const [questions,set]=useState(doc.studio_form?.questions??starter);
+ const key='studio:'+w.id+':'+w.version;
+ const [stored]=useState(()=>readDraft(key,{doc:w.document,questions:w.document.studio_form?.questions??starter}));
+ const [doc,setDoc]=useState(stored.doc);
+ const [questions,set]=useState(stored.questions);
+ useEffect(()=>{writeDraft(key,doc===w.document&&questions===(doc.studio_form?.questions??starter)?undefined:{doc,questions})},[key,w.document,doc,questions]);
  const [confirmed,confirm]=useState(false),[busy,lock]=useState(false),[notice,say]=useState('');
  function change(next:StudioQuestion[]){set(next);confirm(false);say('')}
  function patch(id:string,delta:Partial<StudioQuestion>){change(questions.map(q=>q.id===id?{...q,...delta}:q))}
@@ -22,7 +26,7 @@ export default function Studio({workspace:w,setWorkspace,api}:ProviderContext){
  try{
  const body={published:true,document:{...doc,studio_form:{version:doc.studio_form?.version??0,confirmed,questions}}};
  const result=await api.call<Workspace>('/v1/provider/workspace',{method:'POST',key:commandKey(),version:w.version,body});
- setWorkspace(result);setDoc(result.document);say('صفحه و پرسش‌ها منتشر شدند.');
+ writeDraft(key);setWorkspace(result);setDoc(result.document);set(result.document.studio_form?.questions??starter);say('صفحه و پرسش‌ها منتشر شدند.');
  }catch{say('انتشار انجام نشد. اطلاعات، ساعت کاری و آخرین نسخه را بررسی کن.')}finally{lock(false)}
  }
  return <main className="studio-editor" id="main" dir="rtl">

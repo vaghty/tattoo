@@ -1,4 +1,5 @@
 "use client";
+import {readDraft,writeDraft} from '@/lib/setup/draft';
 import "@/components/ui/setup-controls.css";
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChevronLeft, CircleUserRound, ShieldCheck } from 'lucide-react';
@@ -61,18 +62,19 @@ export default function Account({realm}:{realm:Realm}) {
  async function load(){setError(null);await session.ensure(true)}
  useEffect(()=>{void session.ensure()},[session]);
  useEffect(()=>{if(status==='anonymous'&&realm==='provider')router.replace(`/login/?realm=${realm}&next=${encodeURIComponent(path)}`)},[status,realm,path,router]);
+ const draftKey=realm+':name:'+profile?.id+':'+profile?.version;
  const previousProfile=useRef<{id:string;name:string}|null>(null);
- useEffect(()=>{const previous=previousProfile.current;setName(current=>!profile?'':previous?.id!==profile.id||current===(previous?.name??'')?profile.name:current);previousProfile.current=profile?{id:profile.id,name:profile.name}:null},[profile?.id,profile?.name]);
+ useEffect(()=>{const previous=previousProfile.current;setName(current=>!profile?'':previous?.id!==profile.id||current===(previous?.name??'')?readDraft(draftKey,profile.name):current);previousProfile.current=profile?{id:profile.id,name:profile.name}:null},[profile?.id,profile?.name,draftKey]);
  async function save(){
-  if(lock.current||!profile||name===profile.name)return;lock.current=true;setBusy(true);setError(null);setSaved(false);
-  try{session.setProfile(await session.api.call<import('@/lib/api/contract').AuthProfile>(`/v1/${realm}/profile`,{method:'PATCH',body:{name},version:profile.version}));setSaved(true)}
+  if(lock.current||!profile||!name.trim()||name===profile.name)return;lock.current=true;setBusy(true);setError(null);setSaved(false);
+  try{session.setProfile(await session.api.call<import('@/lib/api/contract').AuthProfile>(`/v1/${realm}/profile`,{method:'PATCH',body:{name},version:profile.version}));writeDraft(draftKey);setSaved(true)}
   catch(e){
    const uncertain=e instanceof RequestError&&(e.outcomeUnknown||e.status===412)||e instanceof Error&&e.name==='AbortError';
    if(uncertain){
     try{const fresh=await session.api.call<AuthProfile>(`/v1/${realm}/profile`,{fresh:true});
      if(fresh.id!==profile.id){await session.ensure(true);return}
      session.setProfile(fresh);
-     if(fresh.name===name){setSaved(true);setError(null)}
+     if(fresh.name===name){writeDraft(draftKey);setSaved(true);setError(null)}
      else setError(new Error('نام ثبت‌شده در حساب «'+fresh.name+'» است. نام واردشده‌ات محفوظ است؛ آن را بررسی کن و دوباره ذخیره کن.'));
     }catch(readError){setError(readError instanceof Error?readError:new Error('نتیجهٔ ذخیره روشن نیست؛ حساب را دوباره بررسی کن.'))}
    }else if(e instanceof Error)setError(e);
@@ -81,7 +83,7 @@ export default function Account({realm}:{realm:Realm}) {
  useEffect(()=>{if(error&&!busy)nameInput.current?.focus()},[error,busy]);
  useEffect(()=>{if(!saved)return;const timer=setTimeout(()=>setSaved(false),4000);return()=>clearTimeout(timer)},[saved]);
  async function logout(){
-  if(lock.current)return;lock.current=true;setBusy(true);setError(null);session.suspend();setName('');
+  if(lock.current)return;lock.current=true;setBusy(true);setError(null);writeDraft(draftKey);session.suspend();setName('');
   try{await session.api.logout();session.reset('anonymous');notifySession(realm);setBusy(false);lock.current=false;login()}
   catch(e){
    // Conceal the old identity until a fresh owned read settles logout uncertainty.
@@ -96,7 +98,8 @@ export default function Account({realm}:{realm:Realm}) {
  const identityFields = profile ? <>
    <p>{isProvider?<ShieldCheck size={17} aria-hidden="true"/>:null}شمارهٔ تأییدشده: <bdi dir="ltr">{profile.phone}</bdi></p>
    <form onSubmit={e=>{e.preventDefault();void save()}}>
-     <label>نام و نام خانوادگی<input ref={nameInput} onBlur={()=>void save()} autoComplete="name" maxLength={100} value={name} onChange={e=>{setName(e.target.value);setSaved(false)}} disabled={busy}/></label>
+     <label>نام و نام خانوادگی<input ref={nameInput} autoComplete="name" maxLength={100} value={name} onChange={e=>{writeDraft(draftKey,e.target.value);setName(e.target.value);setSaved(false)}} disabled={busy}/></label>
+     <button type="submit" disabled={busy||!name.trim()||name===profile.name}>ذخیره نام</button>
    </form>
    {saved?<p role="status" className="autosave-toast">نام ذخیره شد.</p>:null}
  </> : null;

@@ -28,7 +28,7 @@ for(const realm of ['customer','provider'] as const){
   await page.setViewportSize({width:390,height:844});
   await signIn(page,realm,phone());
   const name=realm==='provider'?'آرایشگر آزمایش':'مشتری آزمایش';
-  await page.getByLabel('نام و نام خانوادگی').fill(name);await page.getByLabel('نام و نام خانوادگی').blur();
+  await page.getByLabel('نام و نام خانوادگی').fill(name);await page.getByLabel('نام و نام خانوادگی').blur();await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('نام ذخیره شد');
   await page.reload();await expect(page.getByLabel('نام و نام خانوادگی')).toHaveValue(name);
   const cookies=await context.cookies();

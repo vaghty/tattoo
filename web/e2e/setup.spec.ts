@@ -73,7 +73,7 @@ test('provider completes setup with precise pricing, weekly breaks, username and
   await expect(page.getByRole('heading', { name: 'نام کاربری و آدرس عمومی صفحه' })).toBeVisible();
   await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).fill('arad-studio');
   await expect(page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه' })).toBeDisabled();
-  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();
+  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();await page.getByRole('button',{name:'ذخیره نام کاربری',exact:true}).click();
   await expect(page.getByText('آدرس صفحه ذخیره شد.')).toBeVisible();
   await page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه', exact: true }).click();
   await expect(page.getByRole('link', { name: 'دیدن صفحهٔ عمومی' })).toHaveAttribute('href', '/business/@arad-studio');
@@ -141,7 +141,7 @@ test('username errors retain the edit and an uncertain rename reuses its key', a
   await page.getByRole('button', { name: 'تغییر آدرس صفحه (اختیاری)' }).click();
   await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).fill('taken-name');
   await page.route('**/v1/provider/workspace/username', route => route.fulfill({ status: 409, json: { code: 'shop.username_taken', message: 'این نام کاربری قبلاً انتخاب شده است.', request_id: 'test' } }));
-  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();
+  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();await page.getByRole('button',{name:'ذخیره نام کاربری',exact:true}).click();
   await expect(page.locator('.request-state[role=alert]')).toContainText('قبلاً انتخاب');
   await expect(page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true })).toHaveValue('taken-name');
   await expect(page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه' })).toBeDisabled();
@@ -153,7 +153,7 @@ test('username errors retain the edit and an uncertain rename reuses its key', a
     return route.fallback();
   });
   await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).fill('fresh-name');
-  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();
+  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();await page.getByRole('button',{name:'ذخیره نام کاربری',exact:true}).click();
   await expect(page.getByRole('button', { name: 'بررسی نتیجهٔ درخواست', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'بررسی نتیجهٔ درخواست', exact: true }).click();
@@ -177,37 +177,38 @@ test('desktop schedule and calendar keyboard dismissal keep focus and fit the vi
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
 });
 
-test('details save on blur and rejected saves preserve the field and step', async ({page}) => {
+test('details stay local on blur and rejected saves preserve the field and step', async ({page}) => {
   const f=await fixture(page);
   await page.goto('/provider/setup/');
   const name=page.getByLabel('نام آرایشگاه (ضروری)',{exact:true});
   await name.fill('آرایشگاه تازه');
   await name.blur();
-  await expect.poll(()=>f.workspace().document.name).toBe('آرایشگاه تازه');
+  await page.waitForTimeout(500);expect(f.writes).toHaveLength(0);
+  await page.locator('[name=address]').fill('خیابان اول');await page.locator('[name=neighborhood]').fill('تهران');
   await expect(page.getByRole('button',{name:'ذخیرهٔ تغییرات',exact:true})).toHaveCount(0);
   await page.route('**/v1/provider/workspace',async route=>{
     if(route.request().method()==='POST')return route.fulfill({status:422,json:{code:'shop.invalid',message:'نام آرایشگاه معتبر نیست.',request_id:'autosave-test'}});
     return route.fallback();
   });
   await name.fill('نام ردشده');
-  await name.blur();
+  await name.blur();await page.getByRole('button',{name:'ادامه',exact:true}).click();
   await expect(page.locator('.request-state[role=alert]')).toContainText('نام آرایشگاه معتبر نیست.');
   await expect(name).toHaveValue('نام ردشده');
   await expect(name).toBeFocused();
   await expect(page.locator('.setup-section-label')).toContainText('آرایشگاه تو');
 });
 
-test('service edits persist on blur without closing the dialog', async ({page})=>{
+test('service edits stay local until submission', async ({page})=>{
   const f=await fixture(page,true);
   await page.goto('/provider/services/');
   await page.getByRole('button',{name:'ویرایش کوتاهی مو'}).click();
   const dialog=page.getByRole('dialog'),name=dialog.getByLabel('نام خدمت ضروری',{exact:true});
   await name.fill('کوتاهی تازه');await name.blur();
-  await expect.poll(()=>f.workspace().document.services[0].name).toBe('کوتاهی تازه');
+  await page.waitForTimeout(500);expect(f.writes).toHaveLength(0);
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.autosave-toast[role=status]')).toContainText('ذخیره');
+  await expect(name).toHaveValue('کوتاهی تازه');
   await dialog.getByRole('button',{name:'ادامه',exact:true}).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);expect(f.workspace().document.services[0].name).toBe('کوتاهی تازه');
 });
 
 for (const width of [320, 768]) {
@@ -254,7 +255,7 @@ test('draft resumes at the first missing stage and keeps the Pro checkout return
   const name=page.getByLabel('نام آرایشگاه (ضروری)',{exact:true});
   await name.fill('آرایشگاه نمونه');
   await name.blur();
-  await expect.poll(()=>f.workspace().document.name).toBe('آرایشگاه نمونه');
+  expect(f.writes).toHaveLength(0);page.once('dialog',d=>d.accept());
   await page.reload();
   await expect(page.locator('.setup-section-label')).toContainText('مرحلهٔ ۱ از ۳');
   await expect(name).toHaveValue('آرایشگاه نمونه');

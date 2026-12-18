@@ -1,4 +1,5 @@
 "use client";
+import {readDraft,writeDraft} from '@/lib/setup/draft';
 import { copyJSON } from '@/lib/browser-request';
 import { LoadingPanel } from "@/components/ui/loading";
 import "@/components/ui/setup-controls.css";
@@ -48,7 +49,8 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const [checkoutReturn,setCheckoutReturn]=useState('');
  useEffect(()=>{if(!initial)setCheckoutReturn(checkoutReturnFromSetup(new URLSearchParams(window.location.search)));},[initial]);
  const initialStep=!detailsComplete({...workspace.document,owner_name:workspace.document.owner_name||ctx.profile.name})?'details':hasBookableService(workspace.document)?'publish':'services';
- const [step,setStep]=useState<Section>(initial??initialStep);const [draft,setDraft]=useState<ShopDocument>(()=>({...copyJSON(workspace.document),owner_name:workspace.document.owner_name||ctx.profile.name}));const [published,setPublished]=useState(workspace.published);
+ const draftKey='setup:'+ctx.profile.id+':'+workspace.id+':'+workspace.version;
+ const [step,setStep]=useState<Section>(initial??initialStep);const [draft,setDraft]=useState<ShopDocument>(()=>readDraft(draftKey,{...workspace.document,owner_name:workspace.document.owner_name||ctx.profile.name}));const [published,setPublished]=useState(workspace.published);
  const [error,setError]=useState<Error|null>(null);const [saved,setSaved]=useState('');const [busy,setBusy]=useState(false);const lock=useRef(false);
  const [pending,setPending]=useState<{body:{document:ShopDocument;published:boolean};version:number;key:string}|null>(null);
  const [latest,setLatest]=useState<Workspace|null>(null);const [service,setService]=useState<ShopService|null>(null);const [serviceIndex,setServiceIndex]=useState(-1);
@@ -66,13 +68,9 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  const [customHours,setCustomHours]=useState(false);
  const [editingAddress,setEditingAddress]=useState(false);
  const heading=useRef<HTMLDivElement>(null);
- const editor=useRef<HTMLFieldSetElement>(null), blurTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
- const lastField=useRef<HTMLElement|null>(null);
- const autoSave=useRef(()=>{});
- autoSave.current=()=>{if(!globalThis.document.hidden&&dirty&&!lock.current&&!pending&&!latest)void save()};
- useEffect(()=>()=>{if(blurTimer.current)clearTimeout(blurTimer.current)},[]);
+ const lastField=useRef<HTMLElement|null>(null),editor=useRef<HTMLFieldSetElement>(null);
  useEffect(()=>{if(!saved)return;const timer=setTimeout(()=>setSaved(''),4000);return()=>clearTimeout(timer)},[saved]);
- function focusProblem(){requestAnimationFrame(()=>{const empty=Array.from(editor.current?.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('[data-required="true"]')||[]).find(field=>!field.value.trim());((error instanceof RequestError?lastField.current:null)||empty||lastField.current||editor.current?.querySelector<HTMLElement>('input,textarea,button'))?.focus()})}
+ function focusProblem(){requestAnimationFrame(()=>{const empty=Array.from(editor.current?.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('[data-required="true"]')||[]).find(field=>!field.value.trim());(empty||lastField.current||editor.current?.querySelector<HTMLElement>('input,textarea,button'))?.focus()})}
  useEffect(()=>{if(error)focusProblem()},[error,busy]);
  useEffect(()=>{heading.current?.focus()},[step]);
  // Silently adopt newer revisions only if the previous form was pristine.
@@ -98,7 +96,7 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   setService({ ...newService(), name });
  }
  async function save(next?:Section,publish=published,retry=false,document=draft){
-  if(blurTimer.current)clearTimeout(blurTimer.current);
+
   if(!retry&&(pending||latest))return false;
   if(!retry&&!initial&&next&&next!=='details'&&!checks[0]){setError(new Error('نام، محله و آدرس را کامل کن.'));return false}
   if(!retry&&!initial&&next==='publish'&&(!checks[1]||!checks[2]||!serviceFits)){
@@ -111,32 +109,21 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   const focused=document===draft?globalThis.document.activeElement as HTMLElement:null;
   lock.current=true;setBusy(true);setError(null);setSaved('');
   const attempt=retry&&pending?pending:{body:{document:copyJSON(document),published:publish},version:workspace.version,key:commandKey()};setPending(attempt);
-  try{const w=await api.call<Workspace>('/v1/provider/workspace',{method:'POST',body:attempt.body,version:attempt.version,key:attempt.key});setWorkspace(w);setDraft(copyJSON(w.document));setPublished(w.published);setPending(null);setLatest(null);setSaved(w.published?'تغییرات ذخیره شد؛ صفحهٔ آرایشگاه منتشر است.':'پیشرفتت ذخیره شد.');if(next)setStep(next);return w}catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ ذخیره روشن نیست؛ همان درخواست را بررسی کن.'):e);if(e instanceof RequestError&&e.status===412){setPending(null);try{setLatest(await api.call<Workspace>('/v1/provider/workspace',{fresh:true}))}catch{}}else if(e instanceof RequestError&&!e.outcomeUnknown&&e.code!=='command.in_flight')setPending(null);return false}finally{lock.current=false;setBusy(false);if(!next)requestAnimationFrame(()=>{if(!error&&focused?.isConnected&&globalThis.document.activeElement===globalThis.document.body)focused.focus()})}
+  try{const w=await api.call<Workspace>('/v1/provider/workspace',{method:'POST',body:attempt.body,version:attempt.version,key:attempt.key});writeDraft(draftKey);setWorkspace(w);setDraft(copyJSON(w.document));setPublished(w.published);setPending(null);setLatest(null);setSaved(w.published?'تغییرات ذخیره شد؛ صفحهٔ آرایشگاه منتشر است.':'پیشرفتت ذخیره شد.');if(next)setStep(next);return w}catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ ذخیره روشن نیست؛ همان درخواست را بررسی کن.'):e);if(e instanceof RequestError&&e.status===412){setPending(null);try{setLatest(await api.call<Workspace>('/v1/provider/workspace',{fresh:true}))}catch{}}else if(e instanceof RequestError&&!e.outcomeUnknown&&e.code!=='command.in_flight')setPending(null);return false}finally{lock.current=false;setBusy(false);if(!next)requestAnimationFrame(()=>{if(!error&&focused?.isConnected&&globalThis.document.activeElement===globalThis.document.body)focused.focus()})}
  }
- useEffect(()=>{
-  const scheduleEdited=step==='hours'||(!initial&&step==='services'&&JSON.stringify(draft.week)!==JSON.stringify(workspace.document.week));
-  if(!scheduleEdited||!dirty||busy||pending||latest||error||service)return;
-  const timer=setTimeout(()=>void save(),500);
-  return()=>clearTimeout(timer);
- });
+ useEffect(()=>{if(!latest&&!busy)writeDraft(draftKey,dirty?draft:undefined)},[draftKey,draft,dirty,latest,busy]);
  const current=steps.findIndex(s=>s.id===step);
  const complete=[checks[0],checks[1]&&checks[2]&&serviceFits,published];
  return <div className={initial?'setup-workspace':'setup-workspace fast-setup'}>
-  {!initial?<ol className="setup-steps fast-setup-steps" aria-label="مراحل آماده‌سازی">{steps.map((s,i)=><li key={s.id}><button type="button" aria-current={step===s.id?'step':undefined} disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked||i>current+1} onClick={()=>void save(s.id)}><span aria-hidden="true">{complete[i]?<Check size={16}/>:i+1}</span>{s.title}</button></li>)}</ol>:null}
+  {!initial?<ol className="setup-steps fast-setup-steps" aria-label="مراحل آماده‌سازی">{steps.map((s,i)=><li key={s.id}><button type="button" aria-current={step===s.id?'step':undefined} disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked||i>current} onClick={()=>setStep(s.id)}><span aria-hidden="true">{complete[i]?<Check size={16}/>:i+1}</span>{s.title}</button></li>)}</ol>:null}
   <div ref={heading} tabIndex={-1} className={initial ? 'sr-only' : 'setup-section-label'}>{!initial?`مرحلهٔ ${(current+1).toLocaleString('fa-IR')} از ۳ · `:''}{sectionTitles[step]}</div>
   <div className={error?"autosave-toast autosave-error":undefined}><RequestState error={error}/></div>
   {latest?<div className="conflict-panel"><h2>پیش‌نویس تو نگه داشته شده</h2><p>نسخهٔ ذخیره‌شده در صفحهٔ دیگر را پیش از جایگزین کردن مقایسه کن.</p><details><summary>نمایش نسخهٔ تازه</summary><pre>{JSON.stringify(latest.document,null,2)}</pre></details><div className="action-row"><Button variant="outline" onClick={()=>{setDraft(copyJSON(latest.document));setPublished(latest.published);setWorkspace(latest);setLatest(null);setError(null)}}>استفاده از نسخهٔ تازه</Button><Button onClick={()=>{setWorkspace(latest);setLatest(null);setError(null)}}>نگه داشتن پیش‌نویس برای ذخیره</Button></div></div>:null}
   {pending&&!busy?<div className="conflict-panel"><p>نتیجهٔ ذخیره هنوز روشن نیست. بررسی دوباره، همان درخواست را دنبال می‌کند.</p><Button onClick={()=>void save(undefined,published,true)}>بررسی نتیجهٔ ذخیره</Button></div>:null}
-  <fieldset ref={editor} onBlurCapture={event=>{
-   // Hiding the workspace can blur the field. Keep that draft local.
-   if(step!=='details'||globalThis.document.hidden)return;
-   lastField.current=event.target as HTMLElement;
-   if(blurTimer.current)clearTimeout(blurTimer.current);
-   blurTimer.current=setTimeout(()=>autoSave.current(),150);
-  }} className="workspace-editor" disabled={busy||Boolean(pending)||Boolean(latest)}>
+  <fieldset ref={editor} onInputCapture={e=>{lastField.current=e.target as HTMLElement}} className="workspace-editor" disabled={busy||Boolean(pending)||Boolean(latest)}>
    {step==='details'?<section className="editor-sheet"><div className="sheet-heading"><Store/><div><h2>مشخصات آرایشگاه</h2><p>این مشخصات در صفحهٔ عمومی دیده می‌شوند.</p></div></div><div className="field-grid"><label>نام و نام خانوادگی آرایشگر (ضروری)<input name="owner_name" data-required="true" value={draft.owner_name} maxLength={100} autoComplete="name" onChange={e=>change({owner_name:e.target.value})}/></label><label>نام آرایشگاه (ضروری)<input name="name" data-required="true" value={draft.name} maxLength={100} placeholder="مثلاً آرایشگاه آراد" onChange={e=>change({name:e.target.value})}/></label><label>شهر و محله (ضروری)<input name="neighborhood" data-required="true" value={draft.neighborhood} maxLength={100} placeholder="مثلاً تهران، یوسف‌آباد" onChange={e=>change({neighborhood:e.target.value})}/></label><label className="span-all">آدرس دقیق (ضروری)<textarea name="address" data-required="true" value={draft.address} rows={3} maxLength={300} placeholder="خیابان، کوچه، پلاک و طبقه" onChange={e=>change({address:e.target.value})}/></label><details className="span-all fast-setup-optional"><summary>افزودن معرفی کوتاه (اختیاری)</summary><label>معرفی کوتاه<textarea value={draft.bio??''} rows={2} maxLength={240} onChange={e=>change({bio:e.target.value})}/></label></details></div><p className="field-note">شمارهٔ تأییدشدهٔ حساب: <bdi dir="ltr">{ctx.profile.phone}</bdi> — شماره در صفحهٔ عمومی نمایش داده نمی‌شود.</p></section>:null}
    {step==='services'&&typeof draft.custom_requests_enabled==='boolean'?<label className="toggle-label">
-    <input type="checkbox" checked={draft.custom_requests_enabled} disabled={busy||!!pending||!!latest} onChange={event=>void save(undefined,published,false,{...draft,custom_requests_enabled:event.target.checked})}/>
+    <input type="checkbox" checked={draft.custom_requests_enabled} disabled={busy||!!pending||!!latest} onChange={event=>change({custom_requests_enabled:event.target.checked})}/>
     پذیرش درخواست اختصاصی
    </label>:null}
    {step==='services'?<ServiceCatalogue standalone={initial==='services'} services={draft.services} onAdd={addService} onEdit={(item,index)=>{setServiceIndex(index);setService({...item});}}/>:null}
@@ -174,8 +161,8 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   {!initial&&step==='publish'&&workspace.published&&!dirty?<ShareKit key={workspace.username} username={workspace.username} name={workspace.document.name} address={workspace.document.address} publicURL={workspace.public_url} publicSubdomain={workspace.public_subdomain}/>:null}
   {saved&&!service?<p role="status" className="autosave-toast"><Check size={18}/>{saved}</p>:null}
   {!initial&&checkoutReturn&&workspace.id&&!dirty&&!busy&&!pending&&!latest&&!service?<div className="action-row"><Button asChild><Link href={checkoutReturn}>ادامهٔ خرید پرو <ArrowLeft size={16} aria-hidden="true"/></Link></Button></div>:null}
-  {initial!=='services'||busy||dirty||pending||latest||error?<div className="save-bar"><span>{busy?'در حال ذخیره…':(dirty||usernameLocked)?'تغییرات هنوز ذخیره نشده‌اند':'همهٔ تغییرات ذخیره شده‌اند'}</span><div className="action-row">{!initial&&current>0?<Button variant="ghost" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current-1].id)}>مرحلهٔ قبل</Button>:null}{!initial&&current<steps.length-1?<Button disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current+1].id)}>ادامه<ArrowLeft size={16}/></Button>:<Button asChild variant="outline"><Link href="/provider/">رفتن به دفتر نوبت</Link></Button>}</div></div>:null}
-  <Dialog open={Boolean(service)} onOpenChange={open=>{if(busy||pending||latest||portfolioGuard==='blocked')return;if(!open&&(!(serviceDirty||portfolioGuard==='dirty')||window.confirm('تغییرات خدمت ذخیره نشده است. پنجره بسته شود؟')))closeService()}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{error?<div className="autosave-toast autosave-error"><RequestState error={error}/></div>:null}{saved?<p role="status" className="autosave-toast">{saved}</p>:null}{pending&&!busy?<Button onClick={async()=>{if(await save(undefined,published,true)&&portfolioGuard==='ready')closeService()}}>بررسی نتیجهٔ ذخیره</Button>:null}{latest?<div className="conflict-panel"><p>نسخهٔ تازه‌ای ثبت شده؛ پیش‌نویس خدمت نگه داشته شده است.</p><Button onClick={()=>{setWorkspace(latest);setDraft(copyJSON(latest.document));setLatest(null);setError(null)}}>ادامه با نسخهٔ تازه و پیش‌نویس خدمت</Button></div>:null}{service?<ServiceFields onDirtyChange={setServiceDirty} initial={service} editing={serviceIndex>=0} busy={busy||Boolean(pending)||Boolean(latest)} onSave={async (value,close)=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;const document={...draft,services};const result=await save(undefined,published,false,document);if(result){setServiceDirty(false);if(close&&portfolioGuard==='ready')closeService();else{const index=serviceIndex<0?services.length-1:serviceIndex;setServiceIndex(index);setService(result.document.services[index])}}return Boolean(result)}}/>:null}
+  {initial!=='services'||busy||dirty||pending||latest||error?<div className="save-bar"><span>{busy?'در حال ذخیره…':(dirty||usernameLocked)?'تغییرات هنوز ذخیره نشده‌اند':'همهٔ تغییرات ذخیره شده‌اند'}</span><div className="action-row">{initial&&dirty?<Button disabled={busy||!!pending||!!latest||usernameLocked} onClick={()=>void save()}>ذخیره تغییرات</Button>:null}{!initial&&current>0?<Button variant="ghost" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>setStep(steps[current-1].id)}>مرحلهٔ قبل</Button>:null}{!initial&&current<steps.length-1?<Button disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current+1].id)}>ادامه<ArrowLeft size={16}/></Button>:<Button asChild variant="outline"><Link href="/provider/">رفتن به دفتر نوبت</Link></Button>}</div></div>:null}
+  <Dialog open={Boolean(service)} onOpenChange={open=>{if(busy||pending||latest||portfolioGuard==='blocked')return;if(!open&&(!(serviceDirty||portfolioGuard==='dirty')||window.confirm('تغییرات خدمت ذخیره نشده است. پنجره بسته شود؟')))closeService()}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{error?<div className="autosave-toast autosave-error"><RequestState error={error}/></div>:null}{saved?<p role="status" className="autosave-toast">{saved}</p>:null}{pending&&!busy?<Button onClick={async()=>{if(await save(undefined,published,true)&&portfolioGuard==='ready')closeService()}}>بررسی نتیجهٔ ذخیره</Button>:null}{latest?<div className="conflict-panel"><p>نسخهٔ تازه‌ای ثبت شده؛ پیش‌نویس خدمت نگه داشته شده است.</p><Button onClick={()=>{setWorkspace(latest);setDraft(copyJSON(latest.document));setLatest(null);setError(null)}}>ادامه با نسخهٔ تازه و پیش‌نویس خدمت</Button></div>:null}{service?<ServiceFields draftKey={draftKey+":"+(service.id||"new")} onDirtyChange={setServiceDirty} initial={service} editing={serviceIndex>=0} busy={busy||Boolean(pending)||Boolean(latest)} onSave={async (value,close)=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;const document={...draft,services};const result=await save(undefined,published,false,document);if(result){setServiceDirty(false);if(close&&portfolioGuard==='ready')closeService();else{const index=serviceIndex<0?services.length-1:serviceIndex;setServiceIndex(index);setService(result.document.services[index])}}return Boolean(result)}}/>:null}
   {service?.id&&!service.archived && <div className="service-portfolio-entry">
    {!portfolioOpen ? <Button type="button" variant="outline" disabled={busy||Boolean(pending)||Boolean(latest)} onClick={()=>setPortfolioOpen(true)}>نمونه‌کارهای این خدمت</Button>
    :<ServicePortfolioEditor key={service.id} api={api} service={service} onGuardChange={setPortfolioGuard}/>}

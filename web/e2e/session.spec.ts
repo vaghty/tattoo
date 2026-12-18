@@ -137,7 +137,7 @@ test('customer session broadcasts do not reset the provider; provider expiry cle
   await expect(page.locator('.provider-shell')).toHaveCount(0);
 });
 
-test('account name saves on blur and a rejected edit stays focused',async({page})=>{
+test('account name saves on submit and a rejected edit stays focused',async({page})=>{
   await providerFixture(page);
   let name='آراد',version=1;
   await page.route('**/v1/provider/profile',route=>{
@@ -150,10 +150,10 @@ test('account name saves on blur and a rejected edit stays focused',async({page}
   });
   await page.goto('/provider/account/');
   const input=page.getByLabel('نام و نام خانوادگی',{exact:true});
-  await input.fill('نام تازه');await input.blur();
+  await input.fill('نام تازه');await input.blur();await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('نام ذخیره شد');
   expect(name).toBe('نام تازه');
-  await input.fill('نام نامعتبر');await input.blur();
+  await input.fill('نام نامعتبر');await input.blur();await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
   await expect(page.locator('.request-state[role=alert]')).toContainText('نام معتبر وارد کن');
   await expect(input).toHaveValue('نام نامعتبر');await expect(input).toBeFocused();
 });
@@ -169,6 +169,6 @@ test('failed logout verifies the same account and exposes a retry',async({page})
 test('a committed name edit with a lost response reconciles the owned profile',async({page})=>{
  await providerFixture(page);let name='آراد',version=1,patches=0;
  await page.route('**/v1/provider/profile',route=>{if(route.request().method()==='PATCH'){patches++;name=route.request().postDataJSON().name;version++;return route.abort('failed')}return route.fulfill({json:{id:'p1',realm:'provider',name,phone:'+989120000000',memberships:[],version,csrf_token:'csrf'}})});
- await page.goto('/provider/account/');const input=page.getByLabel('نام و نام خانوادگی',{exact:true});await input.fill('نام بازیابی‌شده');await input.blur();
+ await page.goto('/provider/account/');const input=page.getByLabel('نام و نام خانوادگی',{exact:true});await input.fill('نام بازیابی‌شده');await input.blur();await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'نام ذخیره شد'})).toBeVisible();await expect(input).toHaveValue('نام بازیابی‌شده');expect(patches).toBe(1);
 });

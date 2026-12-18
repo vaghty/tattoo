@@ -1,4 +1,5 @@
 "use client";
+import {readDraft,writeDraft} from '@/lib/setup/draft';
 import { useEffect, useRef, useState } from 'react';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Minus, Plus } from 'lucide-react';
@@ -7,18 +8,15 @@ import { ChoiceSelect } from '@/components/ui/time-picker';
 import type { ShopService } from '@/lib/api/contract';
 import { durationLabel, serviceError, tomanPreview } from '@/lib/setup/fields';
 
-export function ServiceFields({ initial, editing, onSave, onDirtyChange, busy=false }: { initial: ShopService; editing: boolean; onSave: (service: ShopService, close?: boolean) => Promise<boolean>; busy?: boolean; onDirtyChange?: (dirty: boolean) => void }) {
-  const [service, setService] = useState(initial), [submitted, setSubmitted] = useState(false);
+export function ServiceFields({ draftKey, initial, editing, onSave, onDirtyChange, busy=false }: { draftKey:string; initial: ShopService; editing: boolean; onSave: (service: ShopService, close?: boolean) => Promise<boolean>; busy?: boolean; onDirtyChange?: (dirty: boolean) => void }) {
+  const [service, setService] = useState(()=>readDraft(draftKey,initial)), [submitted, setSubmitted] = useState(false);
   useEffect(()=>{onDirtyChange?.(JSON.stringify(service)!==JSON.stringify(initial))},[service,initial,onDirtyChange]);
   const formRef=useRef<HTMLFormElement>(null),lastField=useRef<HTMLElement|null>(null);
-  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
-  useEffect(()=>{setService(initial)},[initial]);
-  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[]);
-  async function persist(close=false){if(timer.current)clearTimeout(timer.current);if(busy)return;setSubmitted(true);if(error){const form=formRef.current;const target=service.name.trim()?form?.querySelector<HTMLInputElement>('input[inputmode="decimal"]'):form?.querySelector<HTMLInputElement>('input');target?.focus();return;}if(close||JSON.stringify(service)!==JSON.stringify(initial)){const ok=await onSave({...service,name:service.name.trim()},close);if(!ok)requestAnimationFrame(()=>(lastField.current||formRef.current?.querySelector<HTMLInputElement>('input'))?.focus())}}
-  const autoSave=useRef(()=>{});autoSave.current=()=>{if(JSON.stringify(service)!==JSON.stringify(initial))void persist()};
+  useEffect(()=>{writeDraft(draftKey,JSON.stringify(service)===JSON.stringify(initial)?undefined:service)},[draftKey,initial,service]);
+  async function persist(close=false){if(busy)return;setSubmitted(true);if(error){const form=formRef.current;const target=service.name.trim()?form?.querySelector<HTMLInputElement>('input[inputmode="decimal"]'):form?.querySelector<HTMLInputElement>('input');target?.focus();return;}if(close||JSON.stringify(service)!==JSON.stringify(initial)){const ok=await onSave({...service,name:service.name.trim()},close);if(ok)writeDraft(draftKey);else requestAnimationFrame(()=>(lastField.current||formRef.current?.querySelector<HTMLInputElement>('input'))?.focus())}}
   const update = (patch: Partial<ShopService>) => setService(previous => ({ ...previous, ...patch }));
   const error = serviceError(service), preview = tomanPreview(service.price_rial);
-  return <form ref={formRef} onBlur={event=>{lastField.current=event.target as HTMLElement;if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>autoSave.current(),150)}} onSubmit={event=>{event.preventDefault();void persist(true)}}><fieldset disabled={busy}>
+  return <form ref={formRef} onSubmit={event=>{event.preventDefault();void persist(true)}}><fieldset disabled={busy}>
     <p className="field-note">نام و مدت لازم‌اند. اگر قیمت مشخص نیست، آن را خالی بگذار.</p>
     <label>نام خدمت <span className="requirement">ضروری</span><input required autoFocus maxLength={100} value={service.name} placeholder="مثلاً کوتاهی مو" onChange={e => update({ name: e.target.value })}/></label>
     <AmountInput label="قیمت (تومان)" value={service.price_rial??''} onChange={price_rial=>update({price_rial})} description="اختیاری · حداقل قیمت: ۲۰ هزار تومان"/>

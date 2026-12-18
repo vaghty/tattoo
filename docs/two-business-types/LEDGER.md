@@ -3,8 +3,8 @@ Base: `7792485d6b03faa7b358fd83ae707c341a421378`; feature branch `feature/vaghty
 
 | Phase | State | Evidence / next action |
 |---|---|---|
-| 0 Inventory and baseline | IN PROGRESS | PHASE-0.md, base-inventory.tsv; baseline tests and browser evidence to record. |
-| 1 Additive expansion and report-only policy | PENDING | Old DB checksum/application compatibility, policy fixtures, navigation. |
+| 0 Inventory and baseline | PARTIAL | PHASE-0.md, base-inventory.tsv, VERIFICATION.md; current static and browser checks captured. Full PG baseline and approved real-shaped cohort still outstanding. |
+| 1 Additive expansion and report-only policy | PARTIAL | Migration 074 and pure business policy tested, plus Services navigation regressions. Runtime report-only observation, new contract projection and shared typed navigation not wired. No enforcement enabled. |
 | 2 Subscription-only money | PENDING | Real PG fake gateway race, historical callbacks, global flags. |
 | 3 Typed registration and lock | PENDING | Paid gate, stale sessions and private operations, expiry. |
 | 4 Atomic payment-free booking | PENDING | Overlap, latest revisions and idempotent finalization. |

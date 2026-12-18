@@ -1,5 +1,6 @@
 "use client";
 
+import { PROVIDER_REQUESTS_HREF, PROVIDER_SETUP_HREF, PROVIDER_REPORTS_HREF } from '@/lib/provider/links';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -29,7 +30,7 @@ const localClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', h
 const number = (value: number) => numerals.format(value);
 const toman = (rial: string) => tomanAmount(rial) ?? '—';
 const historyHref = '/provider/calendar/history/';
-const newWorkspaceHref = '/provider/setup/';
+const newWorkspaceHref = PROVIDER_SETUP_HREF;
 
 function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -202,7 +203,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
       </div>
     </header>
 
-    {workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href="/provider/calendar/?request=list">درخواست‌های نوبت</Link>}
+    {workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href={PROVIDER_REQUESTS_HREF}>درخواست‌های نوبت</Link>}
     {workspace.id&&workspace.published&&<TodayCustomRequests api={api}/>}
     <RequestState error={error} retry={() => void load(true)}/>
     {!live.online && <p className="dh-offline" role="status">آفلاین هستی. برای دیدن تغییرات تازه، دوباره به اینترنت وصل شو.</p>}
@@ -263,7 +264,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
               <div><dt>ارزش نوبت‌های امروز</dt><dd>{toman(data.summary.scheduled_rial)}</dd></div>
               <div><dt>ماندهٔ خدمات انجام‌شده</dt><dd>{toman(data.summary.outstanding_rial)}</dd></div>
             </dl>
-            <Link className="dh-section-link" href="/provider/reports/">گزارش کسب‌وکار<ArrowLeft size={16} aria-hidden="true"/></Link>
+            <Link className="dh-section-link" href={PROVIDER_REPORTS_HREF}>گزارش کسب‌وکار<ArrowLeft size={16} aria-hidden="true"/></Link>
           </section>
 
           <section className="dh-panel dh-capacity" aria-labelledby="capacity-heading">

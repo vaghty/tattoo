@@ -31,3 +31,14 @@ For a complete web/admin page-entry map, generate from the immutable base invent
 - SMS inventory: lookupOTP, notify dynamic Send plus transactional BookingLookup, campaign sender/batch, status recovery. Keep accepted versus delivered separate and separate marketing opt-in. Reminder generation and current-state stale suppression are not verified.
 - Keep unknown business types null in expansion; no guesses from existing display names. Report business type, active/archived services, approval policies, term source, open requests, historical payment obligations, callbacks and queue counts only after access to an approved sanitized isolated legacy clone. No live counts collected. Before enforcement, owner must confirm existing entitlements, approval-only services, outstanding obligations and Kavenegar sender rights.
 - Copy/links to replace live under the relevant phase: free/basic and trial, price-and-deposit/checkout, balance/payout/credits, mandatory catalogue/price, “Nvidia Barber Shop” as user text preserve, static sitemaps and metadata, PWA shell/links and notifications. Use source greps plus rendered checks; don't edit archived policy/copies to rewrite history.
+
+## Production artifact evidence needed before rollout
+An authorized operator can report only the running application image ID, registry digests and OCI revision, without exporting environments or reading customer data. Replace the single placeholder with the name of the live app container verified in the first command:
+
+```sh
+docker ps --format '{{.Names}} {{.Image}}'
+image_id=$(docker inspect --format '{{.Image}}' '<active-app-container>')
+docker image inspect --format 'id={{.Id}} digests={{json .RepoDigests}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' "$image_id"
+```
+
+These reads do not start a container or change traffic. If the revision label is absent, use authorized release manifest or build provenance; neither the worktree HEAD nor the frontend cache revision proves the deployed source.

@@ -1,5 +1,6 @@
 "use client";
 
+import { PROVIDER_SERVICES_HREF, PROVIDER_SERVICES_LABEL, PROVIDER_REQUESTS_HREF, PROVIDER_SETUP_HREF, PROVIDER_REPORTS_HREF } from '@/lib/provider/links';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -14,15 +15,15 @@ const accountGroup = 'حساب و صفحه';
 const groups = [
   { title: accountGroup, links: [
     ['/provider/account/', 'حساب و تنظیمات', Settings2],
-    ['/provider/setup/', 'ویرایش صفحهٔ کسب‌وکار', PencilLine],
+    [PROVIDER_SETUP_HREF, 'ویرایش صفحهٔ کسب‌وکار', PencilLine],
   ] },
   { title: 'مدیریت کسب‌وکار', links: [
-    ['/provider/calendar/?request=list', 'درخواست‌های نوبت', CalendarClock],
+    [PROVIDER_REQUESTS_HREF, 'درخواست‌های نوبت', CalendarClock],
     ['/provider/calendar/history/', 'تاریخچهٔ نوبت‌ها', CalendarClock],
     ['/provider/clients/', 'مشتری‌ها', Users],
     ['/provider/hours/', 'ساعت کاری', Clock3],
-    ['/provider/services/', 'خدمات', Scissors],
-    ['/provider/reports/', 'گزارش‌ها', ChartNoAxesCombined],
+    [PROVIDER_SERVICES_HREF, PROVIDER_SERVICES_LABEL, Scissors],
+    [PROVIDER_REPORTS_HREF, 'گزارش‌ها', ChartNoAxesCombined],
     ['/provider/offers/', 'پیشنهادها و تخفیف‌ها', Gift],
   ] },
   { title: 'مالی و ارتباط', links: [

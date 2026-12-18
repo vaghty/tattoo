@@ -1,4 +1,5 @@
 "use client";
+import { PROVIDER_SERVICES_HREF, PROVIDER_SERVICES_LABEL } from '@/lib/provider/links';
 import { Activity, useEffect, useRef } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,7 +25,7 @@ export type ProviderContext = { profile: AuthProfile; workspace: Workspace; setW
 const links = [
   ['/', 'امروز', House],
   ['/provider/calendar/', 'تقویم', CalendarDays],
-  ['/provider/services/', 'خدمات', Scissors],
+  [PROVIDER_SERVICES_HREF, PROVIDER_SERVICES_LABEL, Scissors],
   ['/provider/profile/', 'صفحهٔ من', CircleUserRound],
 ] as const;
 

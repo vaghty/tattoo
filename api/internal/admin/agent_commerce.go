@@ -93,7 +93,7 @@ func (s *Service) CreateAgentReferral(ctx context.Context, p Principal, key, req
 // The numeric financial identity is server-resolved and never accepted from a
 // browser. Its lookup key cannot be used by normal provider phone login.
 func (s *Service) AgentFinanceActor(ctx context.Context, p Principal, fresh bool) (actor int64, err error) {
-	if s.Finance == nil {
+	if s.Finance == nil || s.Finance.SubscriptionOnly() {
 		return 0, ErrDenied
 	}
 	err = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {

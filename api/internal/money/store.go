@@ -21,6 +21,7 @@ const MaxAmount int64 = 10000000000
 const SMSPrice int64 = 10000
 
 type Store struct {
+	subscriptionOnly  bool
 	DB                *pgxpool.Pool
 	Gateway           Gateway
 	ProviderPhone     func(context.Context, int64) (string, error)
@@ -109,6 +110,9 @@ func Result(v any) (postgres.Result, error) {
 	return postgres.Result{Status: 200, Body: b}, e
 }
 func (s *Store) Command(ctx context.Context, realm string, actor int64, key, op string, in any, fn func(pgx.Tx) (any, error)) (postgres.Result, error) {
+	if s.subscriptionOnly && op != "subscription.purchase" && !strings.HasPrefix(op, "booking.cancel:") && !strings.HasPrefix(op, "sms.") {
+		return postgres.Result{}, ErrUnavailable
+	}
 	b, e := json.Marshal(in)
 	if e != nil {
 		return postgres.Result{}, e
@@ -208,6 +212,9 @@ func (s *Store) open(b []byte, v any) error {
 	return json.Unmarshal(raw, v)
 }
 func (s *Store) Wallet(ctx context.Context, realm string, actor int64) (Wallet, error) {
+	if s.subscriptionOnly {
+		return Wallet{}, ErrUnavailable
+	}
 	w := Wallet{MinimumPayment: strconv.FormatInt(s.MinimumPaymentRial(), 10), SMSEnabled: s.SMSEnabled, Spending: "0", Available: "0", Held: "0", Transactions: []Entry{}, Payments: []Payment{}, Outgoing: []Outgoing{}, KYC: KYCStatus{State: "missing"}, PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled, PayoutsEnabled: s.PayoutsEnabled, KYCEnabled: s.KYCEnabled}
 	e := postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if _, e := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`); e != nil {

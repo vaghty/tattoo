@@ -34,6 +34,9 @@ func (s *Store) createPayment(ctx context.Context, tx pgx.Tx, realm string, acto
 	if !supportedPaymentPurpose(purpose) {
 		return p, ErrInvalid
 	}
+	if s.subscriptionOnly && (purpose != "subscription" || realm != "provider" || booking != "" || quantity != 0) {
+		return p, ErrUnavailable
+	}
 	if !s.PaymentsEnabled || s.Gateway == nil {
 		return p, ErrUnavailable
 	}
@@ -96,7 +99,7 @@ func (s *Store) Purchase(ctx context.Context, realm string, actor int64, key str
 // worker still verifies amount, invoice and capture with the gateway before any
 // credit. A hint never resets terminal or uncertain token-request states.
 func (s *Store) SchedulePaymentVerification(ctx context.Context, id string) error {
-	tag, err := s.DB.Exec(ctx, `UPDATE money_payments SET next_attempt_at=clock_timestamp(),updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready'`, id)
+	tag, err := s.DB.Exec(ctx, `UPDATE money_payments SET next_attempt_at=clock_timestamp(),updated_at=clock_timestamp()-interval '1 minute' WHERE id=$1 AND state='ready' AND (NOT $2 OR purpose='subscription')`, id, s.subscriptionOnly)
 	if err == nil && tag.RowsAffected() > 0 {
 		s.Wake()
 	}
@@ -111,6 +114,9 @@ func (s *Store) Payment(ctx context.Context, realm string, actor int64, id strin
  WHERE p.id=$1 AND p.realm=$2 AND p.actor_id=$3`, id, realm, actor).Scan(&p.ID, &p.Purpose, &p.Amount, &p.State, &p.BookingID, &token, &p.CreatedAt, &p.SubscriptionOrderID)
 	if e == pgx.ErrNoRows {
 		return p, ErrMissing
+	}
+	if s.subscriptionOnly && e == nil && (p.Purpose != "subscription" || realm != "provider" || p.SubscriptionOrderID == "") {
+		return Payment{}, ErrMissing
 	}
 	if p.State == "review" && token != "" {
 		p.State = "verifying"
@@ -297,6 +303,9 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 	if !supportedPaymentPurpose(purpose) {
 		return ErrUnavailable
 	}
+	if s.subscriptionOnly && (purpose != "subscription" || qty != 0) {
+		return ErrUnavailable
+	}
 	if purpose == "subscription" {
 		var valid bool
 		if e := s.DB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM subscription_orders WHERE payment_id=$1 AND provider_id=$2 AND price_rial=$3 AND state IN ('awaiting_payment','review'))`, id, actor, n).Scan(&valid); e != nil {
@@ -389,7 +398,7 @@ func (s *Store) processPayment(ctx context.Context, id string) error {
 			return nil
 		}
 		if purpose == "subscription" {
-			if e = captureSubscription(ctx, tx, id, n, result.Reference); e != nil {
+			if e = captureSubscription(ctx, tx, id, n, result.Reference, s.subscriptionOnly); e != nil {
 				return e
 			}
 		} else if purpose == "sms" {
@@ -524,6 +533,9 @@ type BookingMoney struct {
 // BookingMoney exposes only the account balance and this booking's payment.
 // It never embeds global payment, refund or other-business history.
 func (s *Store) BookingMoney(ctx context.Context, customer int64, id string) (BookingMoney, error) {
+	if s.subscriptionOnly {
+		return BookingMoney{}, ErrUnavailable
+	}
 	out := BookingMoney{MinimumPayment: strconv.FormatInt(s.MinimumPaymentRial(), 10), Available: "0", PaymentsEnabled: s.PaymentsEnabled, RefundsEnabled: s.RefundsEnabled}
 	tx, e := s.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if e != nil {

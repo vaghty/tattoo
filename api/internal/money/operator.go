@@ -89,6 +89,10 @@ func (s *Store) Report(ctx context.Context, w io.Writer) error {
 	return nil
 }
 func (s *Store) Reconcile(ctx context.Context, kind, id, operator, reason string) error {
+
+	if err := s.admitOperation(ctx, kind, id); err != nil {
+		return err
+	}
 	if err := ValidateWorkerPool(s.DB); err != nil {
 		return err
 	}
@@ -144,6 +148,10 @@ func (s *Store) CheckEncryption(ctx context.Context, query string) error {
 // AttachToken accepts a recovered merchant token, never a success assertion.
 // Normal server-to-server inquiry must validate amount, invoice and reference.
 func (s *Store) AttachToken(ctx context.Context, id, token, operator, reason string) error {
+
+	if err := s.admitOperation(ctx, "payment", id); err != nil {
+		return err
+	}
 	if len(token) < 8 || len(token) > 512 || operator == "" || len(strings.TrimSpace(reason)) < 8 {
 		return ErrInvalid
 	}

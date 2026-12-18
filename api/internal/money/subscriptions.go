@@ -178,6 +178,9 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
+		if s.subscriptionOnly && requested {
+			return nil, ErrReferral
+		}
 		if offer.PaidMonths == 24 && !s.Pro24MonthEnabled {
 			return nil, ErrInvalid
 		}
@@ -272,7 +275,7 @@ func lockSubscription(ctx context.Context, tx pgx.Tx, paymentID string) error {
 	_, e := tx.Exec(ctx, `SELECT id FROM subscription_orders WHERE payment_id=$1 FOR UPDATE`, paymentID)
 	return e
 }
-func captureSubscription(ctx context.Context, tx pgx.Tx, paymentID string, amount int64, reference string) error {
+func captureSubscription(ctx context.Context, tx pgx.Tx, paymentID string, amount int64, reference string, subscriptionOnly bool) error {
 	var id, business, policyVersion, plan string
 	var provider int64
 	var months int
@@ -372,6 +375,13 @@ func captureSubscription(ctx context.Context, tx pgx.Tx, paymentID string, amoun
 			// accepted invoice recoverable rather than discard an earned share.
 			return ErrUnavailable
 		}
+	}
+	// Keep earned Pro accruals for reconciliation without crediting a wallet.
+	if subscriptionOnly && wallet != nil {
+		if !isPro {
+			return ErrUnavailable
+		}
+		wallet = nil
 	}
 	if wallet != nil {
 		// Match agent provisioning: marketer row, wallet lock, then journal.

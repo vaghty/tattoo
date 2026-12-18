@@ -222,6 +222,7 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	auth.SMSCallbacks = os.Getenv("SMS_CALLBACK_ENABLED") == "1"
 	auth.Money = finance
 	auth.Campaign = campaigns
+	finance.RestrictToSubscriptions()
 	auth.Shop.RealPayments = finance.PaymentsEnabled && finance.RefundsEnabled
 	if cidr := os.Getenv("TRUSTED_PROXY_CIDR"); cidr != "" {
 		_, auth.TrustedProxy, err = net.ParseCIDR(cidr)

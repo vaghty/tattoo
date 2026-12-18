@@ -11,3 +11,14 @@ func supportedPaymentPurpose(purpose string) bool {
 		return false
 	}
 }
+
+// RestrictToSubscriptions is a one-way startup decision, before sharing Store
+// with any handler or worker. Historical purposes remain readable.
+func (s *Store) RestrictToSubscriptions() {
+	s.subscriptionOnly = true
+	s.RefundsEnabled = false
+	s.PayoutsEnabled = false
+	s.KYCEnabled = false
+	s.SMSEnabled = false
+}
+func (s *Store) SubscriptionOnly() bool { return s.subscriptionOnly }

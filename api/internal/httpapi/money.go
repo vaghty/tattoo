@@ -60,7 +60,7 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		}
 		JSON(w, out.Status, json.RawMessage(out.Body))
 	}
-	mount := func(realm, method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
+	authenticated := func(realm, method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
 		mux.Handle(method+" /v1/"+realm+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			session, e := a.Service.Authenticate(r.Context(), realm, cookie(r, realm+"_session"))
 			if e != nil {
@@ -73,6 +73,20 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 			}
 			fn(w, r, session)
 		})))
+	}
+	// Limit the finance surface by method and realm. Payment reads also
+	// verify the owner and linked subscription order in Store.Payment.
+	mount := func(realm, method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
+		if s.SubscriptionOnly() {
+			switch method + " " + realm + path {
+			case "GET provider/subscription/offers", "POST provider/subscription/purchase",
+				"GET provider/payments/{id}", "POST provider/payments/{id}/simulate",
+				"GET customer/bookings", "POST customer/bookings/{id}/cancel":
+			default:
+				return
+			}
+		}
+		authenticated(realm, method, path, fn)
 	}
 	mount("provider", "GET", "/subscription/offers", func(w http.ResponseWriter, r *http.Request, _ identity.Session) {
 		enabled, _ := s.ProSubscriptionSalesOpen(r.Context())
@@ -262,15 +276,15 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		return
 	}
 	c := a.Campaign
-	mount("provider", "GET", "/campaigns", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "GET", "/campaigns", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := c.Summary(r.Context(), p.Principal)
 		send(w, r, out, e)
 	})
-	mount("provider", "GET", "/campaigns/audience", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "GET", "/campaigns/audience", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := c.AudiencePage(r.Context(), p.Principal, r.URL.Query().Get("cursor"), r.URL.Query().Get("search"))
 		send(w, r, out, e)
 	})
-	mount("provider", "POST", "/clients/{id}/sms-consent", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "POST", "/clients/{id}/sms-consent", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		var in struct {
 			Consent bool   `json:"consent"`
 			Source  string `json:"source"`
@@ -282,7 +296,7 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		command(w, r, out, e)
 	})
 	for _, path := range []string{"/campaigns", "/campaigns/{id}"} {
-		mount("provider", "POST", path, func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		authenticated("provider", "POST", path, func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 			var in campaign.Draft
 			if !Decode(w, r, &in) {
 				return
@@ -291,11 +305,11 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 			command(w, r, out, e)
 		})
 	}
-	mount("provider", "GET", "/campaigns/{id}/estimate", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "GET", "/campaigns/{id}/estimate", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := c.Estimate(r.Context(), p.Principal, r.PathValue("id"))
 		send(w, r, out, e)
 	})
-	mount("provider", "POST", "/campaigns/{id}/send", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "POST", "/campaigns/{id}/send", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		var in struct {
 			Version int64  `json:"version"`
 			Token   string `json:"token"`
@@ -307,11 +321,11 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		command(w, r, out, e)
 	})
 
-	mount("provider", "GET", "/campaigns/{id}/recipients", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "GET", "/campaigns/{id}/recipients", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := c.Recipients(r.Context(), p.Principal, r.PathValue("id"), r.URL.Query().Get("cursor"))
 		send(w, r, out, e)
 	})
-	mount("provider", "POST", "/campaigns/{id}/cancel", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "POST", "/campaigns/{id}/cancel", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := c.Cancel(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), r.PathValue("id"))
 		command(w, r, out, e)
 	})
@@ -319,11 +333,11 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		out, e := c.CreditHistory(r.Context(), p.Principal, r.URL.Query().Get("cursor"))
 		send(w, r, out, e)
 	})
-	mount("provider", "GET", "/sms/contact", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "GET", "/sms/contact", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := c.Contact(r.Context(), p.Principal)
 		send(w, r, out, e)
 	})
-	mount("provider", "POST", "/sms/contact", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "POST", "/sms/contact", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		var in struct {
 			Phone string `json:"phone"`
 		}
@@ -333,7 +347,7 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		out, e := c.SetContact(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in.Phone)
 		command(w, r, out, e)
 	})
-	mount("provider", "GET", "/appointments/{id}/sms", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+	authenticated("provider", "GET", "/appointments/{id}/sms", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		out, e := c.AppointmentHistory(r.Context(), p.Principal, r.PathValue("id"))
 		send(w, r, out, e)
 	})

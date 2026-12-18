@@ -30,6 +30,9 @@ type exactWalletSettlementResult struct {
 // receive the actor from an authenticated customer session protected by CSRF.
 // It never buys wallet credit, mixes payment methods, or calls the gateway.
 func (s *Store) PayExactSettlementFromWallet(ctx context.Context, customer int64, key, id string, in ExactWalletConsent) (postgres.Result, error) {
+	if s.subscriptionOnly {
+		return postgres.Result{}, ErrUnavailable
+	}
 	site := publicsite.From(ctx)
 	if customer <= 0 || id == "" || (site.Tenant && site.BusinessID == "") {
 		return postgres.Result{}, ErrMissing

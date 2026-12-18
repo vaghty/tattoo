@@ -58,7 +58,7 @@ func TestSimulatorDoesNotRetainLiveCampaignSender(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if a.Campaign.Sender != nil || a.Campaign.Enabled || !a.Money.SMSEnabled || a.Shop.MockPayments || !a.Shop.RealPayments {
+	if a.Campaign.Sender != nil || a.Campaign.Enabled || a.Money.SMSEnabled || a.Shop.MockPayments || a.Shop.RealPayments || !a.Money.PaymentsEnabled || a.Money.RefundsEnabled || a.Money.PayoutsEnabled || a.Money.KYCEnabled || !a.Money.SubscriptionOnly() {
 		t.Fatal("simulator mixed live senders or mock booking ledger")
 	}
 }

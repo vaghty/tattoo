@@ -10,11 +10,33 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// Check before scheduling metadata or audit-driven state transitions change.
+// processPayment independently verifies order, owner and amount before I/O.
+func (s *Store) admitOperation(ctx context.Context, kind, id string) error {
+	if !s.subscriptionOnly {
+		return nil
+	}
+	if kind != "payment" {
+		return ErrUnavailable
+	}
+	var allowed bool
+	if err := s.DB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM money_payments WHERE id=$1 AND purpose='subscription' AND realm='provider' AND booking_id IS NULL AND quantity=0)`, id).Scan(&allowed); err != nil {
+		return err
+	}
+	if !allowed {
+		return ErrUnavailable
+	}
+	return nil
+}
+
 // Process uses a database session lock across external I/O. Persisted submitting
 // states ensure even a crash after remote acceptance cannot cause a blind resend.
 func (s *Store) Process(ctx context.Context, kind, id string) error {
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
+	if err := s.admitOperation(ctx, kind, id); err != nil {
+		return err
+	}
 	release, e := s.AcquireWorker(ctx)
 	if e != nil {
 		return e
@@ -156,6 +178,18 @@ type pendingOperation struct{ kind, id string }
 // Each kind gets one oldest eligible item before another batch can be chosen.
 // A backlog of collection payments must not hide outgoing or KYC inquiry work.
 func (s *Store) pendingWork(ctx context.Context) ([]pendingOperation, error) {
+	if s.subscriptionOnly {
+		var id string
+		err := s.DB.QueryRow(ctx, `SELECT COALESCE((SELECT id FROM money_payments
+ WHERE purpose='subscription' AND realm='provider' AND booking_id IS NULL AND quantity=0
+ AND (state IN ('created','ready','verifying','requesting') OR (state='review' AND token IS NOT NULL))
+ AND next_attempt_at<=clock_timestamp() AND (state='created' OR updated_at<clock_timestamp()-interval '10 seconds')
+ ORDER BY updated_at,id LIMIT 1),'')`).Scan(&id)
+		if err != nil || id == "" {
+			return nil, err
+		}
+		return []pendingOperation{{kind: "payment", id: id}}, nil
+	}
 	// This snapshot only avoids paused rows crowding out inquiries. Permission
 	// is rechecked under the control row lock by the authorization transaction.
 	// A failed/slow control read must not cancel the independent inquiry query.

@@ -5,12 +5,12 @@ Base: `7792485d6b03faa7b358fd83ae707c341a421378`; feature branch `feature/vaghty
 |---|---|---|
 | 0 Inventory and baseline | PARTIAL | PHASE-0.md, base-inventory.tsv, VERIFICATION.md; current static and browser checks captured. Full normalized PostgreSQL race baseline is green except explicitly skipped MinIO tests; approved real-shaped cohort and live source provenance outstanding. |
 | 1 Additive expansion and report-only policy | PARTIAL | Migration 074 and pure business policy tested, plus Services navigation regressions. Shared Services/shortcut links and a typed navigation model tested. Authenticated owner-only capability read now returns proposed state in observation mode. It is not consumed by the legacy UI; typed navigation activation, full readiness projection and cohort reconciliation are pending. No enforcement enabled. |
-| 2 Subscription-only money | PENDING | See PHASE-2-HANDOFF.md for verified current path. Revised fake-gateway races, historical callbacks and global flags remain. |
-| 3 Typed registration and lock | PENDING | Paid gate, stale sessions and private operations, expiry. |
-| 4 Atomic payment-free booking | PENDING | Overlap, latest revisions and idempotent finalization. |
-| 5 Salon | PENDING | Service visibility, duration, optional pricing, custom switch. |
-| 6 Tattoo | PENDING | Versioned form and secure mandatory reference image. |
-| 7 Notifications | PENDING | Outbox/reminders and dynamic SMS with no non-OTP Lookup. |
+| 2 Subscription-only money | PARTIAL | See PHASE-2-HANDOFF.md for verified current path. Revised fake-gateway races, historical callbacks and global flags remain. |
+| 3 Typed registration and lock | PARTIAL | Paid gate, stale sessions and private operations, expiry. |
+| 4 Atomic payment-free booking | PARTIAL | Overlap, latest revisions and idempotent finalization. |
+| 5 Salon | PARTIAL | Service visibility, duration, optional pricing, custom switch. |
+| 6 Tattoo | PARTIAL | Versioned form and secure mandatory reference image. |
+| 7 Notifications | PARTIAL | Outbox/reminders and dynamic SMS with no non-OTP Lookup. |
 | 8 Legacy commerce retirement | PENDING | Finance cutover rehearsal, unresolved obligations, zero forbidden calls. |
 | 9 Release hardening | PENDING | Security, legacy fixture rollback, performance, mobile, deployment readiness. |
 

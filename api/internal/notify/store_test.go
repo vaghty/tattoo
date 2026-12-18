@@ -354,3 +354,58 @@ func TestReminderWindows(t *testing.T) {
 		t.Fatal(n, err)
 	}
 }
+
+func TestConfirmationLossUsesInquiryAndHonorsLateBlock(t *testing.T) {
+	s, booking, _ := fixture(t)
+	ctx := context.Background()
+	db := s.Money.DB
+	s.Enabled = true
+	var event, customer, provider int64
+	if err := db.QueryRow(ctx, "SELECT id FROM sms_notification_events WHERE appointment_id=$1 AND kind='confirmed'", booking).Scan(&event); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Expand(ctx, event); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(ctx, "SELECT max(id) FILTER(WHERE role='customer'),max(id) FILTER(WHERE role='provider') FROM sms_notices WHERE event_id=$1", event).Scan(&customer, &provider); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "INSERT INTO sms_blocks(phone_key,source) SELECT phone_key,'fixture' FROM sms_notices WHERE id=$1", provider); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Exec(ctx, "DELETE FROM sms_blocks WHERE source='fixture' AND phone_key=(SELECT phone_key FROM sms_notices WHERE id=$1)", provider)
+	sends, inquiries := 0, 0
+	s.Transport = sms.Transport{Purpose: "transactional", HTTP: &http.Client{Transport: mockHTTP(func(r *http.Request) (*http.Response, error) {
+		_ = r.ParseForm()
+		if r.Form.Get("localid") != strconv.FormatInt(customer, 10) {
+			t.Error("wrong recipient or local ID")
+		}
+		if strings.HasSuffix(r.URL.Path, "/sms/send.json") {
+			sends++
+			return nil, io.ErrUnexpectedEOF
+		}
+		if !strings.HasSuffix(r.URL.Path, "/sms/statuslocalmessageid.json") {
+			t.Fatal("unexpected inquiry")
+		}
+		inquiries++
+		body := fmt.Sprintf(`{"return":{"status":200},"entries":[{"messageid":%d,"localid":%d,"status":10}]}`, 927456+customer, customer)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}}
+	ids := []int64{customer, provider}
+	if err := s.Batch(ctx, ids); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "UPDATE sms_notices SET submitted_at=now()-interval '2 minutes' WHERE id=$1", customer); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Recover(ctx, ids); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Batch(ctx, ids); err != nil {
+		t.Fatal(err)
+	}
+	var a, b string
+	if err := db.QueryRow(ctx, "SELECT (SELECT state FROM sms_notices WHERE id=$1),(SELECT state FROM sms_notices WHERE id=$2)", customer, provider).Scan(&a, &b); err != nil || a != "delivered" || b != "suppressed" || sends != 1 || inquiries != 1 {
+		t.Fatal(a, b, sends, inquiries, err)
+	}
+}

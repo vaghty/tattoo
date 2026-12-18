@@ -80,3 +80,11 @@ A13 checkpoint. Campaigns claim, authorize, record and submit one recipient per 
 A05/A09 regression. TestConcurrentSalonArchive passed on isolated PostgreSQL. TestStudioPublication failed because an unrelated address change invalidated a previously displayed brief.
 
 A05/A09 checkpoint. Reuse an identical immutable published form by business, version and JSONB equality. Changed drafts receive server versions without modifying caller-owned pointers. Address-only save followed by submission against the prior form succeeds. Four fresh-fixture race repetitions passed for TestConcurrentSalonArchive, TestStudioPublication, TestStudioBrief, TestPaidSchedulingRace, TestBusinessEnrollment, TestConfirmLegacy, TestSubscriptionBoundary and TestBusinessTypesExpand. Rollback retains all published versions and must preserve subscription isolation.
+
+A06/A16 red. Mobile custom fixture with explicit salon opt-in reproduced a live deposit input during an unpriced offer. Baseline export also found stale public opt-in and OTP copy assumptions.
+
+A13 red. TestConfirmationLossUsesInquiryAndHonorsLateBlock saw two sends and zero inquiries, including one blocked destination. Lost confirmation response went directly to review.
+
+A09 red. A 412 shop.version_conflict did not fetch revised questions. Mobile inspection showed an English native file control reporting no selection after the reference was attached.
+
+A13 recovery checkpoint. Claim transaction locks one queued notice, checks block list, status, start and reminder validity before dispatch. Timeouts use the same local ID for status inquiry. The replay fixture used distinct synthetic vendor IDs across repeats to exercise accounting uniqueness. Go 1.26.11 PostgreSQL 17.12 loopback with repo Moto S3 fixture: go test -p 2 -count=1 -json ./... 1549 passed, zero skipped tests; go vet -p 2 ./... clean; go test -race -count=3 ./internal/notify passed. Real MinIO distribution unavailable (410). Keep dispatch paused on rollback and preserve all outstanding local IDs. Legacy queued body quarantine and non-appointment events remain open.

@@ -300,6 +300,9 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 	})
 }
 func (s *Store) Process(ctx context.Context, id int64) error {
+	return s.process(ctx, id, false)
+}
+func (s *Store) process(ctx context.Context, id int64, queuedOnly bool) error {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	release, e := s.Money.AcquireWorker(ctx)
@@ -335,7 +338,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 	if e != nil {
 		return e
 	}
-	if state != "queued" && state != "submitting" && state != "accepted" {
+	if state != "queued" && (queuedOnly || state != "submitting" && state != "accepted") {
 		return nil
 	}
 	var result sms.Delivery
@@ -343,7 +346,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if !s.Enabled || s.BookingOnly && kind != "confirmed" && kind != "reminder" {
 			return nil
 		}
-		if !bytes.Equal(snapshot, currentPhone) || (kind == "confirmed" && current == "cancelled") || (kind == "payment" && current == "cancelled") {
+		if !bytes.Equal(snapshot, currentPhone) || (kind == "confirmed" && current == "cancelled") || kind == "payment" {
 			_, e = s.Money.DB.Exec(ctx, `UPDATE sms_notices SET state='suppressed' WHERE id=$1`, id)
 			return e
 		}
@@ -360,28 +363,35 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
-		if kind == "confirmed" || kind == "reminder" {
+		claimed := false
+		if e = postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 			var valid bool
-			e = conn.QueryRow(ctx, `SELECT a.status='confirmed' AND a.starts_at=(e.facts->>'start')::timestamptz AND a.starts_at>now() AND
- CASE WHEN e.kind='reminder' THEN e.appointment_version=a.version AND now() BETWEEN e.due_at AND e.due_at+interval '30 minutes' ELSE e.created_at>now()-interval '24 hours' END
- FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id WHERE e.id=$1`, event).Scan(&valid)
-			if e != nil {
-				return e
+			err := tx.QueryRow(ctx, `SELECT NOT EXISTS(SELECT 1 FROM sms_blocks b WHERE b.phone_key=n.phone_key)
+ AND CASE WHEN e.kind='reminder' THEN e.appointment_version=a.version AND now() BETWEEN e.due_at AND e.due_at+interval '30 minutes'
+ ELSE e.created_at>now()-interval '24 hours' END
+ AND CASE WHEN e.kind IN ('confirmed','reminder','rescheduled') THEN a.status='confirmed' AND a.starts_at=(e.facts->>'start')::timestamptz AND a.starts_at>now()
+ WHEN e.kind IN ('cancelled','in_progress','completed') THEN a.status=e.kind ELSE false END
+ FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id JOIN appointments a ON a.id=e.appointment_id
+ WHERE n.id=$1 AND n.state='queued' FOR UPDATE OF n`, id).Scan(&valid)
+			if err == pgx.ErrNoRows {
+				return nil
+			}
+			if err != nil {
+				return err
 			}
 			if !valid {
-				_, e = conn.Exec(ctx, "UPDATE sms_notices SET state='suppressed',error_code='superseded_or_expired' WHERE id=$1", id)
-				return e
+				_, err = tx.Exec(ctx, `UPDATE sms_notices SET state='suppressed',error_code='blocked_or_superseded' WHERE id=$1`, id)
+				return err
 			}
-		}
-		if e = postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 			if s.Transport.Control != nil {
-				if e := s.Transport.Control.Authorize(ctx, tx, "transactional", id, provider, segments); e != nil {
-					return e
+				if err = s.Transport.Control.Authorize(ctx, tx, "transactional", id, provider, segments); err != nil {
+					return err
 				}
 			}
-			_, e := tx.Exec(ctx, `UPDATE sms_notices SET state='submitting',submitted_at=COALESCE(submitted_at,clock_timestamp()),attempts=attempts+1,next_at=clock_timestamp()+interval '15 seconds' WHERE id=$1`, id)
-			return e
-		}); e != nil {
+			_, err = tx.Exec(ctx, `UPDATE sms_notices SET state='submitting',submitted_at=clock_timestamp(),attempts=attempts+1,next_at=clock_timestamp()+interval '1 minute' WHERE id=$1`, id)
+			claimed = err == nil
+			return err
+		}); e != nil || !claimed {
 			return e
 		}
 		result, e = s.Transport.Send(ctx, id, p, text)

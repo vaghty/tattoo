@@ -39,3 +39,8 @@ Use package scripts at repo root or from web; never start the full app as an age
 ### Repeat the checklist reproduction
 
 Use the repository premiumFixture helper with a synthetic salon workspace that has a valid service and hours, and an isolated browser context with service workers blocked. Preload a different valid name in the matching scoped draft for the fixture actor and workspace version. Replace the provider workspace handler with a recording mock returning the same current workspace on reads and a new version on writes. Enter /provider/setup/, wait for Publish and the draft name, and confirm zero POST. In separate sessions click Edit Details and Edit Services. At the audit SHA each generated a POST containing the draft. The corrective regression should assert zero writes, preservation of the draft, and one write only when the chosen step is submitted. The repro is not a request against a live site.
+
+
+## Continuation checkpoint (19 December 2026)
+
+[Continuation-2026-12-19.md](Continuation-2026-12-19.md) independently verifies the unchanged audited dev SHA, adds 21 targeted source reviews and records current failed CI run metadata. Updated coverage is 87 targeted, 29 route-mapped, 297 structural-only and 61 inventory-only; original counts above refer to the prior checkpoint. No additional browser tests or measurements were run. The roadmap and cards now include 41 proposed tasks.

@@ -2,7 +2,7 @@
 
 Each row below is one stable finding and one implementation task. All tasks are **proposed**, not implemented. Evidence labels distinguish established behavior from hypotheses. Defaults: mobile 320/390/430 plus desktop 1440, Persian RTL, keyboard/reduced motion, deterministic error recovery, no external writes in fixtures. Each card is independently reversible until coordinated rollout. Estimated complexity S/M/L is scope, not hours. Parallel pairs may proceed after listed dependencies; preserve old links/data/contract boundaries.
 
-**Counts:** 38 findings and tasks; P0 0, P1 27, P2 8, P3 2, P4 1. Categories: A11Y 3, ARCH 1, DATA 4, DS 1, JOY 1, MOB 1, OBS 2, PERF 2, RTL 2, SEC 4, STATE 2, TEST 3, UI 3, UX 9.
+**Counts:** 41 findings and tasks; P0 0, P1 29, P2 9, P3 2, P4 1. Categories: A11Y 3, ARCH 1, DATA 4, DS 1, JOY 1, MOB 2, OBS 3, PERF 2, RTL 2, SEC 4, STATE 3, TEST 3, UI 3, UX 9.
 
 | Task | Finding | Priority | Dependency |
 |---|---|---|---|
@@ -44,6 +44,9 @@ Each row below is one stable finding and one implementation task. All tasks are 
 | [FE-P11-002](#fe-p11-002) | JOY-001 | P3 | FE-P06-001, FE-P06-002, FE-P10-003 |
 | [FE-P12-001](#fe-p12-001) | TEST-002 | P1 | FE-P06-003, FE-P07-003, FE-P09-004, FE-P10-003 |
 | [FE-P12-002](#fe-p12-002) | OBS-001 | P4 | FE-P11-002, FE-P12-001 |
+| [FE-P02-004](#fe-p02-004) | STATE-102 | P1 | FE-P01-003, FE-P02-001 |
+| [FE-P04-003](#fe-p04-003) | MOB-002 | P1 | FE-P01-001, FE-P01-002, FE-P04-001 |
+| [FE-P09-006](#fe-p09-006) | OBS-003 | P2 | FE-P09-005, FE-P10-003 |
 
 <a id="fe-p00-001"></a>
 ### FE-P00-001 · Pin complete baseline and independently certify runtime evidence
@@ -386,3 +389,31 @@ Each row below is one stable finding and one implementation task. All tasks are 
 - **Target/implementation:** Run moderated baseline and define anonymous route/outcome/release timing, no typed text or ID. Baseline by device, locale and workflow.
 - **Acceptance:** Privacy review, redaction regression and event schema tests before collecting. Report uncertainty, denominators and opt-out; do not infer real user change from synthetic data.
 - **Dependency:** FE-P11-002, FE-P12-001.
+
+
+<a id="fe-p02-004"></a>
+### FE-P02-004 · Fence uncertain commands by immutable intent
+- **STATE-102; P1; M; proposed. Evidence:** Source-confirmed hook behavior; user-visible misrouting remains a hypothesis.
+- **Source:** web/components/provider/use-command.ts (run, pending, clear), use-leave-guard.ts; enumerate consumers before editing. Related DATA-001 and STATE-101.
+- **Problem:** After an uncertain attempt the hook selects pending.current regardless of the new path/options passed to run. This correctly preserves a retry key but can replay the previous operation under a different apparent action if any caller permits a changed intent. A shallow options spread does not establish immutable nested payload ownership.
+- **Target/implementation:** Keep the existing lock and idempotency; make retry an explicit operation, freeze a canonical request snapshot, require matching intent identity, block incompatible new mutations until server readback or a documented safe resolution. Display pending operation and its scope. Clear only when resolved. Review every caller and version/conflict mapping; backend readback is an external dependency if unavailable.
+- **Acceptance:** Simulate A committed with lost response then attempt B: no request for B and no silently replayed A under B's label. Explicit Retry repeats A's original path/body/version/key exactly, even after form mutation. After verified A resolution, B gets a fresh key. Repeat duplicate clicks, 412, abort, sign-out and actor switch at 320/390/1440. Test pure command state and every affected calendar/editor path with synthetic fixtures.
+- **Dependency:** FE-P01-003, FE-P02-001. Rollback: preserve original attempt semantics; never replay an unresolved command merely to migrate.
+
+<a id="fe-p04-003"></a>
+### FE-P04-003 · Make navigation and scroll restoration interruption-safe
+- **MOB-002; P1; M; proposed. Evidence:** Source-confirmed mechanisms, cross-browser failure not reproduced.
+- **Source:** web/components/provider/use-leave-guard.ts, use-scroll-position.ts; provider shell and all hook callers. Related UX-201 and STATE-001.
+- **Problem:** Link capture and beforeunload plus optional Navigation API traverse are not proof that router.push/replace, history gestures, BFCache and unsupported Navigation API environments protect all drafts. Scroll restoration falls back to pathname alone (not view key) and waits for target height until user interaction; a filtered/shortened view can leave restoration pending.
+- **Target/implementation:** Inventory transition entrypoints and guard only genuinely unsafe exits; distinguish safe persisted drafts from ephemeral private edits and ambiguous commands. Define explicit discard/keep/continue; do not trap users. Bind ephemeral scroll to canonical view key/history entry and actor lifecycle where applicable. Clamp once content settles; cancel restoration on interaction or changed view. Keep safe numeric history only and bound memory.
+- **Acceptance:** Draft survives or receives clear discard confirmation on tabs, programmatic navigation, back/forward, iOS history gesture and reload where supported; no extra prompt for clean/safely stored draft. Tests: stale long-list offset then shorter result, same-path different filter, delayed render, pointer interrupt, logout and failed storage. No cross-view jump or focus obscuration, no unintended API writes. Keyboard and mobile real-device checks remain required.
+- **Dependency:** FE-P01-001, FE-P01-002, FE-P04-001. Rollback: preserve prior safe storage and navigation paths.
+
+<a id="fe-p09-006"></a>
+### FE-P09-006 · Make notification interruptions and read recovery predictable
+- **OBS-003; P2; M; proposed. Evidence:** Source; actual delivery/recovery and accessibility outcomes unverified.
+- **Source:** web/components/notifications/{mount,runtime,context,toasts}.tsx and toasts.css. Related OBS-002.
+- **Problem:** Dynamic controller import catches failures without visible recovery; opening a toast dismisses it before read mutation confirmation and catches failure. Toast preference is stored by realm rather than principal, which may be appropriate for a device setting but is not explicitly explained. Timed toasts are not a durable inbox substitute.
+- **Target/implementation:** Preserve scoped snapshots, abort cleanup, 44px dismissal, hover/focus pause and reduced-motion behavior. Add a bounded retry for failed chunk load without an infinite loop; keep durable unread status authoritative and provide understandable recovery if read fails. Explicitly decide whether preference belongs to device or account before changing the key. Test actionable inbox navigation independently of toast availability. Prevent overlay from obscuring modal/keyboard focus; no sensitive toast payload in persistent logs.
+- **Acceptance:** Failed import then restored network loads controller once; failed read leaves durable unread item actionable and avoids false success; 401/403/account switch clears prior toast; timer pauses during focus, no duplicate announcements, keyboard close returns valid focus. Test 320/390/430 landscape and desktop, reduced motion, offline/reconnect and both realms.
+- **Dependency:** FE-P09-005, FE-P10-003. Rollback: retain inbox/read API and server truth, remove only enhanced toast recovery if needed.

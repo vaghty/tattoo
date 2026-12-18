@@ -78,6 +78,7 @@ type requestRow struct {
 	Customer int64
 	Owner    int64
 	Business string
+	Answers  []byte
 	Cipher   []byte
 	Now      time.Time
 }
@@ -143,14 +144,14 @@ func readBookingRequest(ctx context.Context, q query, realm string, actor int64,
 		suffix = " FOR UPDATE OF r"
 	}
 	e := q.QueryRow(ctx, `SELECT r.id,r.version,r.kind,r.state,r.revision,r.expires_at,r.requested_quote,
- p.quote,COALESCE(r.booking_id,''),r.note_cipher,r.business_id,r.customer_id,b.owner_id,
+ p.quote,COALESCE(r.booking_id,''),r.note_cipher,r.tattoo_answers_cipher,r.business_id,r.customer_id,b.owner_id,
  CASE WHEN $2='provider' THEN c.name ELSE '' END,clock_timestamp()
  FROM booking_requests r JOIN businesses b ON b.id=r.business_id JOIN customers c ON c.id=r.customer_id
  LEFT JOIN booking_request_proposals p ON p.request_id=r.id AND p.revision=r.revision
  WHERE r.id=$1 AND ($4='' OR r.business_id=$4)
  AND (($2='customer' AND r.customer_id=$3) OR ($2='provider' AND b.owner_id=$3))`+suffix, id, realm, actor, business).Scan(
 		&out.ID, &out.Version, &out.Kind, &out.State, &out.Revision, &out.Expires, &out.Quote,
-		&proposal, &out.BookingID, &out.Cipher, &out.Business, &out.Customer, &out.Owner, &out.CustomerName, &out.Now)
+		&proposal, &out.BookingID, &out.Cipher, &out.Answers, &out.Business, &out.Customer, &out.Owner, &out.CustomerName, &out.Now)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return out, ErrMissing
 	}
@@ -194,6 +195,21 @@ func (s Store) GetBookingRequest(ctx context.Context, realm string, actor int64,
 		r.Note, e = s.Identity.ReadClientNote(r.Business, r.ID, r.Cipher)
 		if e != nil {
 			return BookingRequest{}, e
+		}
+	}
+	if len(r.Answers) > 0 {
+		data, err := s.Identity.ReadClientNote(r.Business, "studio:"+r.ID, r.Answers)
+		if err != nil {
+			return BookingRequest{}, err
+		}
+		var snap StudioSnapshot
+		if err = json.Unmarshal([]byte(data), &snap); err != nil {
+			return BookingRequest{}, err
+		}
+		for _, q := range snap.Form.Questions {
+			if v := snap.Submission.Answers[q.ID]; v != "" {
+				r.Note += "\n" + q.Label + " — " + v
+			}
 		}
 	}
 	r.Timeline = []BookingRequestEvent{}
@@ -510,6 +526,9 @@ func (s Store) RespondBookingRequest(ctx context.Context, realm string, actor in
 			return postgres.Result{}, RequestRevisionError{r.Version, r.Revision}
 		}
 		projectRequestState(&r)
+		if w.BusinessType == "tattoo" && (in.Action == "offer" || in.Action == "accept") && len(r.Answers) == 0 {
+			return postgres.Result{}, ErrBookingUnavailable
+		}
 		switch in.Action {
 		case "offer":
 			if s.SchedulingOnly {

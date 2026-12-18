@@ -36,7 +36,7 @@ func read(ctx context.Context, q query, actor int64, lock bool) (Workspace, erro
 	if lock {
 		suffix = " FOR UPDATE"
 	}
-	e := q.QueryRow(ctx, `SELECT id,version,published,document,username,CASE WHEN business_type='salon' THEN custom_requests_enabled END FROM businesses WHERE owner_id=$1`+suffix, actor).Scan(&w.ID, &w.Version, &w.Published, &doc, &w.Username, &w.Document.CustomRequestsEnabled)
+	e := q.QueryRow(ctx, `SELECT id,version,published,document,username,CASE WHEN business_type='salon' THEN custom_requests_enabled END,COALESCE(business_type,'') FROM businesses WHERE owner_id=$1`+suffix, actor).Scan(&w.ID, &w.Version, &w.Published, &doc, &w.Username, &w.Document.CustomRequestsEnabled, &w.BusinessType)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return empty(), nil
 	}
@@ -132,6 +132,30 @@ func (s Store) SaveInTransaction(ctx context.Context, tx pgx.Tx, actor, version 
 		if _, e = tx.Exec(ctx, `INSERT INTO practitioners(id,business_id,provider_id) VALUES($1,$2,$3)`, identity.NewID("staff"), w.ID, actor); e != nil {
 			return nil, e
 		}
+	}
+	form := in.Document.Studio
+	if w.BusinessType == "tattoo" {
+		if len(in.Document.Services) > 0 {
+			return nil, ErrInvalid
+		}
+		if form != nil {
+			if !form.valid() {
+				return nil, ErrInvalid
+			}
+			if w.Document.Studio != nil && form.Version != w.Document.Studio.Version {
+				return nil, ErrStale
+			}
+			form.Version = w.Version + 1
+			if in.Published {
+				if _, e = tx.Exec(ctx, "INSERT INTO studio_forms(business_id,version,definition) VALUES($1,$2,$3)", w.ID, form.Version, form); e != nil {
+					return nil, e
+				}
+			}
+		} else if in.Published {
+			return nil, ErrIncomplete
+		}
+	} else if form != nil {
+		return nil, ErrInvalid
 	}
 	if !in.Published {
 		if _, e = tx.Exec(ctx, `UPDATE appointments SET status='cancelled',hold_expires_at=NULL,version=version+1 WHERE business_id=$1 AND status IN ('pending','held')`, w.ID); e != nil {
@@ -440,13 +464,13 @@ func (s Store) Cancel(ctx context.Context, actor int64, key, id string, version 
 
 // Public catalog contains only published shop details; it never includes contact/session data.
 func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
-	return publicWorkspaceRow(s.DB.QueryRow(ctx, `SELECT id,version,document,username,CASE WHEN business_type='salon' THEN custom_requests_enabled END FROM businesses WHERE id=$1 AND published`, id))
+	return publicWorkspaceRow(s.DB.QueryRow(ctx, `SELECT id,version,document,username,CASE WHEN business_type='salon' THEN custom_requests_enabled END,COALESCE(business_type,'') FROM businesses WHERE id=$1 AND published`, id))
 }
 
 func publicWorkspaceRow(row pgx.Row, extra ...any) (Workspace, error) {
 	w := empty()
 	var doc []byte
-	e := row.Scan(append([]any{&w.ID, &w.Version, &doc, &w.Username, &w.Document.CustomRequestsEnabled}, extra...)...)
+	e := row.Scan(append([]any{&w.ID, &w.Version, &doc, &w.Username, &w.Document.CustomRequestsEnabled, &w.BusinessType}, extra...)...)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return w, ErrMissing
 	}

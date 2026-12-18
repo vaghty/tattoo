@@ -35,6 +35,7 @@ type BookingRequestAttachment struct {
 }
 
 type CustomBookingRequestInput struct {
+	Brief              string
 	Username, Note     string
 	ExpectedBusinessID string // trusted host, not request payload
 	Attachments        []CustomAttachmentInput
@@ -76,7 +77,7 @@ func (s Store) CreateCustomBookingRequest(ctx context.Context, customer int64, k
 	body, _ := json.Marshal(struct {
 		Business, NoteDigest string
 		Files                []commitment
-	}{business, s.Identity.ClientNoteDigest(note), files})
+	}{business, s.Identity.ClientNoteDigest(note + "\x00" + in.Brief), files})
 	var owner int64
 	c := postgres.Command{Realm: "customer", ActorID: strconv.FormatInt(customer, 10), Operation: "booking.request.custom", Key: key, Body: body}
 	c.Authorize = func(tx pgx.Tx) error {
@@ -108,6 +109,25 @@ func (s Store) CreateCustomBookingRequest(ctx context.Context, customer int64, k
 		w, err := read(ctx, tx, owner, true)
 		if err != nil {
 			return postgres.Result{}, err
+		}
+		var snapshot []byte
+		if w.BusinessType == "tattoo" {
+			var brief StudioSubmission
+			if json.Unmarshal([]byte(in.Brief), &brief) != nil || w.Document.Studio == nil {
+				return postgres.Result{}, ErrInvalid
+			}
+			if brief.Version != w.Document.Studio.Version {
+				return postgres.Result{}, ErrStale
+			}
+			if !w.Document.Studio.accepts(brief, in.Attachments) {
+				return postgres.Result{}, ErrInvalid
+			}
+			snapshot, err = json.Marshal(StudioSnapshot{*w.Document.Studio, brief})
+			if err != nil {
+				return postgres.Result{}, err
+			}
+		} else if in.Brief != "" {
+			return postgres.Result{}, ErrInvalid
 		}
 		if s.SchedulingOnly {
 			if err = schedulingAccess(ctx, tx, w, true); err != nil {
@@ -152,7 +172,14 @@ func (s Store) CreateCustomBookingRequest(ctx context.Context, customer int64, k
 		if err != nil {
 			return postgres.Result{}, err
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO booking_requests(id,business_id,customer_id,requested_quote,note_cipher,expires_at,kind) VALUES($1,$2,$3,$4,$5,$6,'custom')`, id, business, customer, customSnapshot(w, deadline), noteCipher, deadline); err != nil {
+		var answers []byte
+		if snapshot != nil {
+			answers, err = s.Identity.ProtectClientNote(business, "studio:"+id, string(snapshot))
+			if err != nil {
+				return postgres.Result{}, err
+			}
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO booking_requests(id,business_id,customer_id,requested_quote,note_cipher,expires_at,kind,tattoo_answers_cipher) VALUES($1,$2,$3,$4,$5,$6,'custom',$7)`, id, business, customer, customSnapshot(w, deadline), noteCipher, deadline, answers); err != nil {
 			return postgres.Result{}, err
 		}
 		for i, a := range in.Attachments {

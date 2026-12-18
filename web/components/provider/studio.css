@@ -1,0 +1,10 @@
+.studio-editor{max-width:38rem;margin:auto;padding:20px;line-height:1.9}
+.studio-editor :is(nav,section,fieldset){display:grid;gap:12px;min-width:0}
+.studio-editor nav,.studio-editor section div{display:flex;justify-content:space-between;flex-wrap:wrap}
+.studio-editor section{border:1px solid #87999966;padding:14px;border-radius:16px}
+.studio-editor :is(input:not([type=checkbox]),textarea,select,button){border:1px solid #87999988;background:transparent;color:inherit;padding:8px;border-radius:10px;min-height:44px}
+.studio-editor :is(input:not([type]),textarea){display:block;width:100%}
+.studio-editor button:disabled{opacity:.45}
+.studio-editor button[type=submit]{background:#126659;color:white}
+.studio-editor :is(h1,h2){font-weight:700;font-size:1.3rem;margin:20px 0 8px}
+.studio-editor p{margin-bottom:16px}

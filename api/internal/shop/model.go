@@ -48,6 +48,7 @@ type Service struct {
 	ApprovalRequired bool   `json:"approval_required,omitempty"`
 }
 type Document struct {
+	Studio                *StudioForm `json:"studio_form,omitempty"`
 	CustomRequestsEnabled *bool       `json:"custom_requests_enabled,omitempty"`
 	Bio                   string      `json:"bio,omitempty"`
 	Name                  string      `json:"name"`
@@ -59,6 +60,7 @@ type Document struct {
 	Exceptions            []Exception `json:"exceptions"`
 }
 type Workspace struct {
+	BusinessType string `json:"business_type,omitempty"`
 	// PublicURL is set at the HTTP boundary from the current site entitlement.
 	PublicURL       string   `json:"public_url,omitempty"`
 	PublicSubdomain string   `json:"public_subdomain,omitempty"`
@@ -202,6 +204,17 @@ func validate(d Document) error {
 }
 func complete(d Document) bool {
 	if strings.TrimSpace(d.Name) == "" || strings.TrimSpace(d.OwnerName) == "" || strings.TrimSpace(d.Address) == "" || strings.TrimSpace(d.Neighborhood) == "" {
+		return false
+	}
+	if d.Studio != nil {
+		if !d.Studio.valid() || !d.Studio.Confirmed || len(d.Services) > 0 {
+			return false
+		}
+		for _, day := range d.Week {
+			if len(day.Intervals) > 0 {
+				return true
+			}
+		}
 		return false
 	}
 	for _, s := range d.Services {

@@ -64,9 +64,16 @@ export function CustomBookingRequest({handle}:{handle:string}){
  const router=useRouter();
  const {session,status,profile,suspended,error:accountError}=useSession('customer');
  const [shop,setShop]=useState<Workspace|null>(null),[readError,setReadError]=useState<Error|null>(null),[load,setLoad]=useState(0);
+ const [answers,setAnswers]=useState<Record<string,string>>({});
+ const form=shop?.document.studio_form;
+ const [preview,setPreview]=useState('');
  const [note,setNote]=useState(''),[files,setFiles]=useState<Attachment[]>([]),[verify,setVerify]=useState(false);
  const [busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState<Error|null>(null);
  const [mediaFeedback, setMediaFeedback] = useState<MediaFeedback | null>(null);
+ useEffect(()=>{
+  if(!form||!files.length){setPreview('');return}
+  const url=URL.createObjectURL(files[0].file);setPreview(url);return ()=>URL.revokeObjectURL(url);
+ },[files,form]);
  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
  const [recording, setRecording] = useState<VoiceState>('off');
  const attempt=useRef<Attempt|null>(null),lock=useRef(false),account=useRef('');
@@ -110,7 +117,7 @@ export function CustomBookingRequest({handle}:{handle:string}){
   const next=profile?.id??'';
   if(account.current && account.current!==next){
    // Drafts from one authenticated account may never submit as another.
-   setNote('');setFiles([]);setError(null);setUncertain(false);attempt.current=null;
+   setAnswers({});setNote('');setFiles([]);setError(null);setUncertain(false);attempt.current=null;
    currentFiles.current = [];
    moveMicFocus.current = restoreMicFocus.current = false;
    if (tape.current) releaseVoice(tape.current);
@@ -276,6 +283,7 @@ export function CustomBookingRequest({handle}:{handle:string}){
    const body=new FormData();
    body.set('username',handle);
    body.set('note',note.trim());
+   if(form)body.set('brief',JSON.stringify({version:form.version,answers}));
    for(const {file} of currentFiles.current)body.append('attachment',file,'attachment');
    attempt.current={key:commandKey(),body,actor:profile.id};
   }
@@ -331,17 +339,30 @@ export function CustomBookingRequest({handle}:{handle:string}){
   </div></header>
   <main id="main" className="booking-main">
    <section className="booking-content handshake-panel" aria-labelledby="custom-booking-title">
-    <h1 id="custom-booking-title">درخواست سرویس اختصاصی</h1>
-    {shop&&<><p>{shop.document.name}</p><p>بگو چه کاری می‌خواهی. کسب‌وکار قیمت و مدت را پیشنهاد می‌دهد؛ الان نه زمانی رزرو می‌شود، نه پرداختی انجام می‌دهی.</p></>}
+    <h1 id="custom-booking-title">{form?'ارسال طرح':'درخواست اختصاصی'}</h1>
+    {shop&&<><p>{shop.document.name}</p><p>زمان و مدت پیشنهادی را بررسی کن. نوبت پس از تأیید تو ثبت می‌شود.</p></>}
     <RequestState error={readError||accountError} pending={!shop&&!readError} retry={()=>{setLoad(v=>v+1);void session.ensure(true)}}/>
     {shop&&(verify?<div>
      <CustomerAuth autoContinueKnownName onReady={()=>{setVerify(false);void session.ensure(true)}}/>
      <Button type="button" variant="outline" onClick={()=>setVerify(false)}>بازگشت به درخواست</Button>
     </div>:<form className="custom-request-form" onSubmit={event=>{event.preventDefault();void submit()}}>
      <div className="custom-request-description"><label htmlFor={id + '-note'}>توضیحات درخواست</label>
-      <textarea id={id + '-note'} required rows={5} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)} disabled={editingBlocked} placeholder="مثلاً طرح تتو، اندازه، محل و سبک دلخواه"/>
+      <textarea id={id + '-note'} required rows={5} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)} disabled={editingBlocked} placeholder="روزها و ساعت‌های مناسب برای شما"/>
      </div>
-     <details
+     {form?<fieldset disabled={editingBlocked} style={{display:'grid',gap:12,minWidth:0}}>
+       <label>تصویر طرح یا نمونه‌ای که در نظر دارید را بارگذاری کنید
+       <input type="file" accept="image/png,image/jpeg" required={!files.length} onChange={e=>{
+        const file=e.target.files?.[0];if(!file)return;
+        updateFiles([]);addFiles([file]);e.target.value='';
+       }}/></label>
+       <small>فقط شما و هنرمند این تصویر را می‌بینید. یک تصویر تا ۵ مگابایت انتخاب کنید. برای جایگزینی دوباره انتخاب کنید.</small>
+       {preview&&<img src={preview} alt="پیش‌نمایش خصوصی" style={{maxHeight:220,maxWidth:'100%'}}/>}
+       {form.questions.map(q=>{
+        const props={required:q.required,value:answers[q.id]??'',onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>)=>setAnswers({...answers,[q.id]:e.target.value})};
+        return <label key={q.id}>{q.label}{q.required?' *':''}
+        {q.kind==='choice'?<select {...props}><option value="">انتخاب کنید</option>{q.choices?.map(v=><option key={v}>{v}</option>)}</select>:q.kind==='long'?<textarea {...props} maxLength={1000}/>:<input {...props} maxLength={160}/>}</label>
+       })}
+     </fieldset>:     <details
       className="custom-attach" ref={details} open={attachmentsOpen}
       onToggle={event => {
        const open = event.currentTarget.open;
@@ -381,10 +402,10 @@ export function CustomBookingRequest({handle}:{handle:string}){
        <button type="button" className="text-action custom-file-remove" aria-label={'حذف '+item.file.name} disabled={editingBlocked}
         onClick={event => removeFile(item,event)}><X size={15} aria-hidden="true"/>حذف</button>
       </li>)}</ul>}
-     </details>
+     </details>}
      {!attachmentsOpen && mediaMessage}
      <RequestState error={error} retry={uncertain?()=>void submit():undefined}/>
-     <Button type="submit" disabled={editingBlocked||!note.trim()||status==='unknown'||status==='error'||suspended}>{busy?'در حال ارسال…':profile?.name.trim()?'ارسال درخواست':'ادامه و تأیید شماره'}</Button>
+     <Button type="submit" disabled={editingBlocked||(!!form&&!files.length)||!note.trim()||status==='unknown'||status==='error'||suspended}>{busy?'در حال ارسال…':profile?.name.trim()?'ارسال درخواست':'ادامه و تأیید شماره'}</Button>
     </form>)}
    </section>
   </main>

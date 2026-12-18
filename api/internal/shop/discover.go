@@ -20,7 +20,7 @@ const (
 
 	discoverBaseSQL    = `SELECT id,version,document,username,business_type,custom_requests_enabled FROM businesses WHERE published AND id>$1`
 	discoverPageSQL    = ` ORDER BY id LIMIT 20`
-	discoverEntrySQL   = `SELECT b.id,b.version,b.document,b.username,CASE WHEN b.business_type='salon' THEN b.custom_requests_enabled END,COALESCE(m.id,'') FROM (`
+	discoverEntrySQL   = `SELECT b.id,b.version,b.document,b.username,CASE WHEN b.business_type='salon' THEN b.custom_requests_enabled END,COALESCE(b.business_type,''),COALESCE(m.id,'') FROM (`
 	discoverAvatarsSQL = `) b
 		LEFT JOIN shop_media_profile p ON p.business_id=b.id
 		LEFT JOIN shop_media m ON (m.business_id,m.id)=(b.id,p.avatar_media_id) AND m.mime IN ('image/jpeg','image/png')

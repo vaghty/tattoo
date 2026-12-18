@@ -15,6 +15,7 @@ import { useScrollPosition } from './use-scroll-position';
 import dynamic from 'next/dynamic';
 import './workspace.css';
 import './workspace-navigation.css';
+const Studio = dynamic(() => import('./studio'), {ssr:false,loading:()=> <SessionLoading/>});
 const Enrollment = dynamic(() => import('./enrollment'), {ssr:false,loading:()=> <SessionLoading/>});
 const NotificationCenter = dynamic(() => import('./notification-center').then(m => m.NotificationCenter), { ssr: false, loading: () => <span className="inbox-placeholder" aria-hidden="true"/> });
 const WorkspaceMenu = dynamic(() => import('./workspace-menu').then(m => m.WorkspaceMenu), {
@@ -81,6 +82,7 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
   if (status === 'error') return <main id="main" className="session-error"><img src="/logo.svg" alt="وقتی" width={52} height={52}/><RequestState error={error} retry={() => void session.ensure(true)}/></main>;
   if (!profile) return <SessionLoading />;
   const conceal = suspended || offline.unavailable;
+  if(workspace?.business_type==="tattoo" && ["/","/provider/setup/","/provider/services/","/provider/profile/"].includes(active))return conceal?<SessionLoading/>:<Studio key={workspace.id} profile={profile} workspace={workspace} api={session.api} setWorkspace={session.setWorkspace}/>;
   const pageHeading = active !== '/' && !calendar && !ownHeading;
   const onProfile = active === '/provider/profile/';
   return <div className={"provider-shell provider-workspace" + (calendar ? " provider-shell-calendar" : "")}>

@@ -31,12 +31,15 @@ func parseCustomBookingRequest(w http.ResponseWriter, r *http.Request) (shop.Cus
 		}
 		name := part.FormName()
 		switch name {
-		case "username", "note":
+		case "username", "note", "brief":
 			if part.FileName() != "" || seen[name] {
 				return in, shop.ErrInvalid
 			}
 			seen[name] = true
 			limit := int64(8000)
+			if name == "brief" {
+				limit = 65536
+			}
 			if name == "username" {
 				limit = 120
 			}
@@ -49,6 +52,8 @@ func parseCustomBookingRequest(w http.ResponseWriter, r *http.Request) (shop.Cus
 			}
 			if name == "username" {
 				in.Username = string(raw)
+			} else if name == "brief" {
+				in.Brief = string(raw)
 			} else {
 				in.Note = string(raw)
 			}

@@ -8,9 +8,27 @@ import (
 
 const schedulingVersion = "schedule-v1"
 
-// Until publication has an immutable questionnaire, no studio may
-// enter either the catalogue or an unvalidated custom brief.
 func schedulingAccess(ctx context.Context, tx pgx.Tx, w Workspace, newCustom bool) error {
+	if w.BusinessType == "tattoo" {
+		f := w.Document.Studio
+		if !w.Published || !f.valid() || !f.Confirmed || len(w.Document.Services) != 0 {
+			return ErrBookingUnavailable
+		}
+		var current bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM businesses b JOIN studio_forms f ON f.business_id=b.id WHERE b.id=$1 AND b.published AND b.business_type='tattoo' AND f.version=$2 AND f.definition=b.document->'studio_form')`, w.ID, f.Version).Scan(&current); err != nil {
+			return err
+		}
+		if current {
+			paid, err := subscription.PaidForScheduling(ctx, tx, w.ID)
+			if err != nil {
+				return err
+			}
+			if paid {
+				return nil
+			}
+		}
+		return ErrBookingUnavailable
+	}
 	var eligible bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM businesses WHERE id=$1 AND published AND business_type='salon' AND (NOT $2 OR custom_requests_enabled))`, w.ID, newCustom).Scan(&eligible); err != nil {
 		return err

@@ -191,6 +191,14 @@ export function PublicBusiness() {
     catch { setNotice('نشانی را از همین صفحه انتخاب و کپی کن.'); }
   }
 
+  if(shop?.business_type==='tattoo')return <main id="main" className="business-page" style={{padding:24,maxWidth:680,margin:'auto'}}>
+    <a href={platformURL('/discover/')}>کسب‌وکارها</a>
+    <h1>{shop.document.name}</h1><p>{shop.document.bio}</p><p>{shop.document.address}</p>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>{posts.map(item=><ProfileImage key={item.id} id={item.media_id} alt={item.caption||'نمونه‌کار'}/>)}</div>
+    <p>تصویر و پاسخ‌ها خصوصی‌اند. هنرمند طرح را بررسی می‌کند و زمان پیشنهادی را برای تأییدت می‌فرستد.</p>
+    {shop.document.studio_form?.confirmed&&<Button asChild><a href={'/booking/?'+new URLSearchParams({business:shop.username,custom:'1'})}>ارسال طرح</a></Button>}
+  </main>;
+
   return <div className="business-page">
     <header className="business-header" ref={header}><div className="business-header-inner">
       <a href={siteReady ? platformURL('/discover/') : '/discover/'} className="business-back" aria-label="بازگشت به کسب‌وکارها">

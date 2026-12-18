@@ -118,7 +118,7 @@ func (s Store) PublicUsername(ctx context.Context, input string) (Workspace, err
 		return empty(), ErrMissing
 	}
 	return publicWorkspaceRow(s.DB.QueryRow(ctx, `
-		SELECT b.id,b.version,b.document,b.username,CASE WHEN b.business_type='salon' THEN b.custom_requests_enabled END
+		SELECT b.id,b.version,b.document,b.username,CASE WHEN b.business_type='salon' THEN b.custom_requests_enabled END,COALESCE(b.business_type,'')
 		FROM business_usernames u JOIN businesses b ON b.id=u.business_id
 		WHERE u.username=$1 AND b.published`, username))
 }

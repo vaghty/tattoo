@@ -11247,6 +11247,7 @@
                     "minLength": 1,
                     "maxLength": 2000
                   },
+                  "brief":{"type":"string","description":"Studio JSON string with version and answers keyed by question ID. One private reference image required."},
                   "attachment": {
                     "type": "array",
                     "maxItems": 5,
@@ -12137,9 +12138,12 @@
         ],
         "additionalProperties": false
       },
+      "StudioQuestion":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["short","long","choice"]},"label":{"type":"string"},"required":{"type":"boolean"},"choices":{"type":"array","items":{"type":"string"}}},"required":["id","kind","label","required"]},
+      "StudioForm":{"type":"object","properties":{"version":{"type":"integer"},"confirmed":{"type":"boolean"},"questions":{"type":"array","items":{"$ref":"#/components/schemas/StudioQuestion"}}},"required":["version","confirmed","questions"]},
       "ShopDocument": {
         "type": "object",
         "properties": {
+          "studio_form":{"$ref":"#/components/schemas/StudioForm"},
           "custom_requests_enabled": {"type":"boolean"},
           "name": {
             "type": "string"
@@ -12287,6 +12291,7 @@
       "Workspace": {
         "type": "object",
         "properties": {
+          "business_type":{"type":"string","enum":["salon","tattoo"]},
           "public_subdomain": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,28}[a-z0-9]$"},
           "public_url": {
             "type": "string"
@@ -12319,6 +12324,7 @@
       "DiscoveryEntry": {
         "type": "object",
         "properties": {
+          "business_type":{"type":"string","enum":["salon","tattoo"]},
           "id": { "type": "string" },
           "version": { "type": "integer" },
           "published": { "type": "boolean" },

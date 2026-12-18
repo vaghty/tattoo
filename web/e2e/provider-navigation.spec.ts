@@ -40,6 +40,33 @@ for (const width of [320, 390, 768, 1280]) {
   });
 }
 
+for (const width of [320, 390, 1280]) {
+  test(`Services opens from provider home navigation and settings at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 });
+    await premiumFixture(page);
+    await page.goto('/');
+
+    const nav = page.getByRole('navigation', { name: 'ناوبری اصلی کسب‌وکار' });
+    const services = nav.getByRole('link', { name: 'خدمات', exact: true });
+    await expect(services).toHaveCount(1);
+    await services.click();
+    await expect(page).toHaveURL(/\/provider\/services\/$/);
+    const heading = page.getByRole('heading', { name: 'خدمات و قیمت‌ها', level: 1, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(services).toHaveAttribute('aria-current', 'page');
+
+    await page.goto('/provider/profile/');
+    await page.getByRole('button', { name: 'تنظیمات و مدیریت' }).click();
+    const settings = page.getByRole('dialog', { name: 'تنظیمات و مدیریت' });
+    const menuServices = settings.getByRole('link', { name: 'خدمات', exact: true });
+    await expect(menuServices).toHaveCount(1);
+    await menuServices.click();
+    await expect(settings).toHaveCount(0);
+    await expect(page).toHaveURL(/\/provider\/services\/$/);
+    await expect(heading).toBeVisible();
+  });
+}
+
 test('settings is a keyboard dialog with grouped destinations and persistent appearance', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });

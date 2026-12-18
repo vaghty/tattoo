@@ -37,3 +37,9 @@ Base: `7792485d6b03faa7b358fd83ae707c341a421378`; feature branch `feature/vaghty
 
 
 Local: isolated branch and synthetic-only tests. Staging: not deployed or exercised. Production: unchanged; release SHA not verified. Rollback must preserve committed scheduling/financial history and use a payment-safe compatible artifact, not restore an older database over newer work.
+
+## Continuation from 21d73603befbc4b738249c89d2969f1369294511
+
+Integration heads unchanged at 7792485d6b03faa7b358fd83ae707c341a421378. Preserved seven prior feature commits, separate work/production-zero-cost still three commits ahead of dev. Isolated branch feature/typed-scheduling-continuation. Git transport required unavailable authentication. Materialized sources through GitHub and reconstructed the feature tree 2c7729b851d17c5347329a345049b761fdc953c5 from the 1,506-entry baseline inventory and 24 changed or added paths. No edits to existing branches.
+
+Phase 0 refresh, A14/A16 partial. Go 1.26.11 go test -p 2 -count=1 ./... passed without integration dependencies after clearing inherited OTEL_TRACES_SAMPLER, OTEL_TRACES_SAMPLER_ARG and OTEL_RESOURCE_ATTRIBUTES. Before that adjustment the tracing test observed zero spans. Yarn 4.18 immutable installs, tests (110 web, 15 admin), builds, typechecks and export checks (29 web, 20 admin) passed. Admin verify required fetching the PRD and feature matrix. Static Playwright export with synthetic premiumFixture, Chromium fallback, provider-navigation and offline-read passed 14/14 in 28.2 seconds. Temporary harness added only screenshot capture and browser selection. See screens/Services-{320,390,1280}.png. Editor accessible by home and settings. Deposit copy remains. No new production browser check or authenticated upgrade from the deployed build. No live data or traffic measurements.

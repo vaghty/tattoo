@@ -33,9 +33,10 @@ func isolateEnrollment(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := dsn.Query()
-	q.Set("search_path", schema+",public")
+	q.Set("search_path", quoted+",public")
 	dsn.RawQuery = q.Encode()
 	t.Setenv("TEST_DATABASE_URL", dsn.String())
+	t.Setenv("EXPECTED_ENROLLMENT_SCHEMA", schema)
 	if _, err = root.DB.Exec(ctx, "CREATE TABLE "+quoted+".schema_migrations (LIKE public.schema_migrations INCLUDING ALL)"); err != nil {
 		t.Fatal(err)
 	}
@@ -45,6 +46,7 @@ func TestBusinessEnrollment(t *testing.T) {
 	ctx := context.Background()
 	for _, kind := range []businesspolicy.BusinessType{"salon", "tattoo"} {
 		s, actor := fixture(t)
+		assertEnrollmentSchema(t, s)
 		for _, bad := range []businesspolicy.BusinessType{"", "spa", "barber", "Tattoo"} {
 			if _, e := s.Enroll(ctx, actor, "invalid-kind", Enrollment{Name: "نمونه", Type: bad}); !errors.Is(e, ErrInvalid) {
 				t.Fatalf("invalid type %q: %v", bad, e)
@@ -104,5 +106,12 @@ func TestConfirmLegacyBusinessType(t *testing.T) {
 	var ok bool
 	if e = s.DB.QueryRow(ctx, `SELECT document='{"name":"نمونه"}'::jsonb AND business_type='salon' AND NOT published FROM businesses WHERE id=$1`, id).Scan(&ok); e != nil || !ok {
 		t.Fatalf("legacy data: %v", e)
+	}
+}
+func assertEnrollmentSchema(t *testing.T, s Store) {
+	t.Helper()
+	var schema string
+	if err := s.DB.QueryRow(t.Context(), "SELECT current_schema()").Scan(&schema); err != nil || schema != os.Getenv("EXPECTED_ENROLLMENT_SCHEMA") {
+		t.Fatalf("fixture is not isolated: %s %v", schema, err)
 	}
 }

@@ -27,6 +27,15 @@ func (s Store) offerQuote(ctx context.Context, tx offers.Query, w Workspace, in 
 	if e != nil {
 		return q, offerPrice{}, e
 	}
+	if s.SchedulingOnly && q.Total == "" {
+		if in.OfferID != "" {
+			return q, offerPrice{}, ErrInvalid
+		}
+		if customer > 0 {
+			q.CustomerKey = s.Identity.SignBookingQuote([]byte(fmt.Sprintf("offers.customer:%d", customer)))
+		}
+		return q, offerPrice{}, nil
+	}
 	if q.ApprovalRequired {
 		if in.OfferID != "" || in.Prepayment != "" {
 			return q, offerPrice{}, ErrApprovalPromotion

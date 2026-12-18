@@ -67,7 +67,7 @@ export function PublicBusiness() {
 
   const chosenServices = services.filter(service => selectedServiceIds.includes(service.id));
   const selectedDuration = chosenServices.reduce((sum, service) => sum + service.duration_minutes, 0);
-  const selectedPrice = chosenServices.reduce((sum, service) => sum + BigInt(service.price_rial), 0n);
+  const selectedPrice = chosenServices.some(s=>!s.price_rial)?null:chosenServices.reduce((sum, service) => sum + BigInt(service.price_rial), 0n);
   const currentWeekday = new Date(new Date().toLocaleString('en-US', {timeZone:'Asia/Tehran'})).getDay();
   const canBook = Boolean(shop?.username && services.length);
   const bookingHref = canBook && shop?.username
@@ -249,7 +249,7 @@ export function PublicBusiness() {
                 <Scissors size={17} aria-hidden="true"/><strong>{services.length.toLocaleString('fa-IR')}</strong><span>خدمت</span>
               </button>
             </div>
-            {shop.username&&<Button asChild variant="outline" className="business-custom-request"><a href={'/booking/?'+new URLSearchParams({business:shop.username,custom:'1'})}>درخواست سرویس اختصاصی</a></Button>}
+            {shop.username&&shop.document.custom_requests_enabled===true&&<Button asChild variant="outline" className="business-custom-request"><a href={'/booking/?'+new URLSearchParams({business:shop.username,custom:'1'})}>درخواست سرویس اختصاصی</a></Button>}
             {siteReady && shop.id && shop.username && <BusinessFavorite businessID={shop.id} username={shop.username}/>}
           </div>
         </section>
@@ -276,11 +276,10 @@ export function PublicBusiness() {
                       <div className="business-service-copy">
                         <h3>{service.name}</h3>
                         <p><Clock size={14} aria-hidden="true"/>{service.duration_minutes.toLocaleString('fa-IR')} دقیقه
-                          {service.deposit_percent ? <span>بیعانه {service.deposit_percent.toLocaleString('fa-IR')}٪</span> : null}
                         </p>
-                        <strong className="offer-inline-price">{offer ? <>
+                        <strong className="offer-inline-price">{offer && service.price_rial ? <>
                           <del>{money(service.price_rial)}</del>{money(offer.final_rial)}<small>پیشنهاد ویژه برای شما</small>
-                        </> : money(service.price_rial)}</strong>
+                        </> : service.price_rial?money(service.price_rial):'قیمت با هماهنگی'}</strong>
                       </div>
                       {canBook ? <button className="business-service-select" aria-pressed={active} aria-label={'انتخاب ' + service.name}
                         onClick={() => setSelectedServiceIds(ids => active ? ids.filter(id => id !== service.id) : [...ids, service.id])}>
@@ -296,7 +295,7 @@ export function PublicBusiness() {
                 </div>
                 {chosenServices.length ? <div className="business-selection-summary">
                   <p>{chosenServices.length.toLocaleString('fa-IR')} خدمت · {selectedDuration.toLocaleString('fa-IR')} دقیقه
-                    <strong>{money(selectedPrice.toString())}</strong>
+                    <strong>{selectedPrice===null?'قیمت با هماهنگی':money(selectedPrice.toString())}</strong>
                     <small>مبلغ نهایی پس از بررسی پیشنهادها مشخص می‌شود.</small>
                   </p>
                   <Button onClick={() => changeTab('calendar', true)}>مشاهده وقت‌های آزاد<ChevronLeft size={18} aria-hidden="true"/></Button>

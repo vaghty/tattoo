@@ -36,7 +36,7 @@ func read(ctx context.Context, q query, actor int64, lock bool) (Workspace, erro
 	if lock {
 		suffix = " FOR UPDATE"
 	}
-	e := q.QueryRow(ctx, `SELECT id,version,published,document,username FROM businesses WHERE owner_id=$1`+suffix, actor).Scan(&w.ID, &w.Version, &w.Published, &doc, &w.Username)
+	e := q.QueryRow(ctx, `SELECT id,version,published,document,username,CASE WHEN business_type='salon' THEN custom_requests_enabled END FROM businesses WHERE owner_id=$1`+suffix, actor).Scan(&w.ID, &w.Version, &w.Published, &doc, &w.Username, &w.Document.CustomRequestsEnabled)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return empty(), nil
 	}
@@ -96,6 +96,14 @@ func (s Store) Save(ctx context.Context, actor int64, key string, version int64,
 // explicitly authorized administrative commands. The caller owns authorization and audit.
 func (s Store) SaveInTransaction(ctx context.Context, tx pgx.Tx, actor, version int64, in Save) (any, error) {
 	in.Document.Services = append([]Service(nil), in.Document.Services...)
+	if s.SchedulingOnly {
+		for i, svc := range in.Document.Services {
+			if !validSchedulePrice(svc.Price) {
+				return nil, ErrInvalid
+			}
+			in.Document.Services[i].Deposit = 0
+		}
+	}
 	if e := validate(in.Document); e != nil {
 		return nil, e
 	}
@@ -179,11 +187,21 @@ func (s Store) SaveInTransaction(ctx context.Context, tx pgx.Tx, actor, version 
 	if in.Document.Exceptions == nil {
 		in.Document.Exceptions = []Exception{}
 	}
+	custom := in.Document.CustomRequestsEnabled
+	if custom == nil {
+		custom = w.Document.CustomRequestsEnabled
+	}
+	if custom != nil && w.Document.CustomRequestsEnabled == nil {
+		return nil, ErrInvalid
+	}
+	// Keep the flag on the business row, never inside the stored document.
+	in.Document.CustomRequestsEnabled = nil
 	doc, _ := json.Marshal(in.Document)
 	w.Document = in.Document
+	w.Document.CustomRequestsEnabled = custom
 	w.Published = in.Published
 	w.Version++
-	_, e = tx.Exec(ctx, `UPDATE businesses SET document=$2,published=$3,version=$4 WHERE id=$1`, w.ID, doc, w.Published, w.Version)
+	_, e = tx.Exec(ctx, `UPDATE businesses SET document=$2,published=$3,version=$4,custom_requests_enabled=COALESCE($5,custom_requests_enabled) WHERE id=$1`, w.ID, doc, w.Published, w.Version, custom)
 	if e != nil {
 		return nil, e
 	}
@@ -265,7 +283,7 @@ func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar
 	if w.ID == "" {
 		return out, nil
 	}
-	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,a.price_rial::text,a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid','refunded')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
+	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,COALESCE(a.price_rial::text,''),a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid','refunded')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
 	if e != nil {
 		return out, e
 	}
@@ -380,9 +398,13 @@ func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (post
 		if e != nil {
 			return nil, e
 		}
-		a.Price = pricing.Total
+		if svc.Price != "" {
+			a.Price = pricing.Total
+		} else {
+			pricing = offers.Pricing{}
+		}
 		checkout, _ := json.Marshal(pricing)
-		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at,services,checkout) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, a.ID, w.ID, a.ClientID, a.ServiceID, a.ServiceName, a.Price, a.Start, a.End, lineItems, checkout)
+		_, e = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at,services,checkout) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, a.ID, w.ID, a.ClientID, a.ServiceID, a.ServiceName, appointmentPrice(a.Price), a.Start, a.End, lineItems, checkout)
 		var pe *pgconn.PgError
 		if errors.As(e, &pe) && pe.Code == "23P01" {
 			return nil, ErrConflict
@@ -418,13 +440,13 @@ func (s Store) Cancel(ctx context.Context, actor int64, key, id string, version 
 
 // Public catalog contains only published shop details; it never includes contact/session data.
 func (s Store) Public(ctx context.Context, id string) (Workspace, error) {
-	return publicWorkspaceRow(s.DB.QueryRow(ctx, `SELECT id,version,document,username FROM businesses WHERE id=$1 AND published`, id))
+	return publicWorkspaceRow(s.DB.QueryRow(ctx, `SELECT id,version,document,username,CASE WHEN business_type='salon' THEN custom_requests_enabled END FROM businesses WHERE id=$1 AND published`, id))
 }
 
 func publicWorkspaceRow(row pgx.Row, extra ...any) (Workspace, error) {
 	w := empty()
 	var doc []byte
-	e := row.Scan(append([]any{&w.ID, &w.Version, &doc, &w.Username}, extra...)...)
+	e := row.Scan(append([]any{&w.ID, &w.Version, &doc, &w.Username, &w.Document.CustomRequestsEnabled}, extra...)...)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return w, ErrMissing
 	}

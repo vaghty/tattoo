@@ -220,6 +220,9 @@ func customSelectTime(q *BookingQuote, w Workspace, date, start string, now time
 
 func (s Store) customProposal(ctx context.Context, tx pgx.Tx, r requestRow, w Workspace, in BookingRequestAction) (BookingQuote, error) {
 	total, ok := customOfferAmount(in.Total)
+	if s.SchedulingOnly {
+		ok = in.Total == "" || (ok && total > 0)
+	}
 	dep := int64(0)
 	if !ok || in.Duration < 5 || in.Duration > 480 || in.Duration%5 != 0 {
 		return BookingQuote{}, ErrInvalid
@@ -245,6 +248,9 @@ func (s Store) customProposal(ctx context.Context, tx pgx.Tx, r requestRow, w Wo
 	q.Deposit = strconv.FormatInt(dep, 10)
 	q.Prepayment, q.DueNow, q.Guarantee = q.Deposit, q.Deposit, "0"
 	q.Remaining = strconv.FormatInt(total-dep, 10)
+	if q.Total == "" {
+		q.Remaining = ""
+	}
 	q.MockPayment = s.MockPayments
 	q.ApprovalRequired = true
 	// A snapshot line for accounting and receipts; it is not in the catalogue.

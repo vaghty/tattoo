@@ -14,7 +14,8 @@ test('money accepts both local digit sets and preserves exact Rial/Toman values'
 test('service validation respects canonical floor and API duration limits', () => {
   const service = { name: 'کوتاهی مو', price_rial: '200000', duration_minutes: 30 };
   assert.equal(serviceError(service), '');
-  for (const price_rial of ['', '199999', '100000000001', 'NaN']) assert.ok(serviceError({ ...service, price_rial }));
+  for (const price_rial of ['', null, undefined]) assert.equal(serviceError({ ...service, price_rial }), '');
+  for (const price_rial of ['0','199999', '100000000001', 'NaN']) assert.ok(serviceError({ ...service, price_rial }));
   for (const duration_minutes of [0, 6, 485]) assert.ok(serviceError({ ...service, duration_minutes }));
   assert.equal(durationLabel(90), '۱ ساعت و ۳۰ دقیقه');
 });

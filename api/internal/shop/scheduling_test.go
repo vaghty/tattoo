@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/subscription"
@@ -13,10 +14,12 @@ import (
 func TestPaidSchedulingRace(t *testing.T) {
 	isolateEnrollment(t)
 	s, owner := fixture(t)
+	assertEnrollmentSchema(t, s)
 	ctx := context.Background()
 	s.SchedulingOnly = true
 	doc := document()
 	doc.Services[0].Deposit = 20
+	doc.Services = append(doc.Services, Service{Name: "نمونه", Duration: 15})
 	r, e := s.Save(ctx, owner, "salon-setup", 1, Save{Document: doc, Published: true})
 	w := decode[Workspace](t, r, e)
 	if _, e = s.DB.Exec(ctx, "UPDATE businesses SET business_type='salon' WHERE id=$1", w.ID); e != nil {
@@ -52,7 +55,7 @@ func TestPaidSchedulingRace(t *testing.T) {
 		t.Fatal(e)
 	}
 	q, e := s.Quote(ctx, w.Username, in)
-	if e != nil || q.DueNow != "0" || q.Deposit != "0" || q.PolicyVersion != "schedule-v1" {
+	if e != nil || q.Total != "" || q.DueNow != "0" || q.Deposit != "0" || q.PolicyVersion != "schedule-v1" {
 		t.Fatalf("quote %v %s", e, q.PolicyVersion)
 	}
 	input := checkoutInput(t, w.Username, in, q)
@@ -62,14 +65,27 @@ func TestPaidSchedulingRace(t *testing.T) {
 		t.Fatalf("disabled intake %v", err)
 	}
 	toggle := func(on bool) {
-		if _, err := s.DB.Exec(ctx, "UPDATE businesses SET custom_requests_enabled=$2 WHERE id=$1", w.ID, on); err != nil {
+		current, err := s.Get(ctx, owner)
+		if err != nil {
 			t.Fatal(err)
+		}
+		current.Document.CustomRequestsEnabled = &on
+		r, e := s.Save(ctx, owner, identity.NewID("toggle"), current.Version, Save{Document: current.Document, Published: true})
+		w = decode[Workspace](t, r, e)
+		public, err := s.PublicUsername(ctx, w.Username)
+		if err != nil || public.Document.CustomRequestsEnabled == nil || *public.Document.CustomRequestsEnabled != on {
+			t.Fatalf("public switch %v", err)
 		}
 	}
 	toggle(true)
 	brief := createCustom(t, s, w, applicant)
 	offer := offerCustom(t, s, owner, brief, BookingRequestAction{Duration: 30, Total: "21000000"})
 	toggle(false)
+	q, e = s.Quote(ctx, w.Username, in)
+	if e != nil {
+		t.Fatal(e)
+	}
+	input = checkoutInput(t, w.Username, in, q)
 	accept := BookingRequestAction{Action: "accept", Version: offer.Version, Revision: 1, Date: in.Date, Start: in.Start}
 	results := make(chan error, 4)
 	for range 2 {
@@ -105,5 +121,29 @@ func TestPaidSchedulingRace(t *testing.T) {
 	var count, charges int
 	if e = s.DB.QueryRow(ctx, "SELECT (SELECT count(*) FROM appointments WHERE business_id=$1 AND status='confirmed'),(SELECT count(*) FROM money_payments WHERE purpose<>'subscription')", w.ID).Scan(&count, &charges); e != nil || count != 1 || successes != 1 || charges != 0 {
 		t.Fatalf("appointments %d successes %d charges %d err %v", count, successes, charges, e)
+	}
+}
+
+func TestSchedulingOptionalPrice(t *testing.T) {
+	s := Store{SchedulingOnly: true}
+	d := document()
+	d.Services[0].ID = "first"
+	d.Services = append(d.Services, Service{ID: "second", Name: "مدل", Duration: 20})
+	w := Workspace{Document: d}
+	if e := validate(d); e != nil {
+		t.Fatal(e)
+	}
+	q, e := s.makeQuote(w, bookingInput(t, w, "10:00"), time.Now())
+	if e != nil || q.Duration != 50 || q.Total != "" || q.Services[0].Price != "2500000" || q.Services[1].Price != "" {
+		t.Errorf("mixed total %q duration %d: %v", q.Total, q.Duration, e)
+	}
+	for _, value := range []string{"0", "-1", "bad", "  ", "199999", "100000000001"} {
+		if validSchedulePrice(value) {
+			t.Errorf("accepted %q", value)
+		}
+	}
+	d.Services[1].Duration = 0
+	if validate(d) == nil {
+		t.Error("missing duration")
 	}
 }

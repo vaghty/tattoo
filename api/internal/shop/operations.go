@@ -24,6 +24,12 @@ type Stats struct {
 }
 
 func (s Store) Progress(ctx context.Context, actor int64, key, id string, version int64, in Progress) (postgres.Result, error) {
+	if s.SchedulingOnly {
+		if in.Collected != "" && in.Collected != "0" {
+			return postgres.Result{}, ErrInvalid
+		}
+		in.Collected = "0"
+	}
 	amount, e := strconv.ParseInt(in.Collected, 10, 64)
 	if e != nil || amount < 0 || amount > 100000000000 || (in.Status != "in_progress" && in.Status != "completed") || (in.Status != "completed" && amount != 0) {
 		return postgres.Result{}, ErrInvalid

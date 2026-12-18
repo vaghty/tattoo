@@ -34,7 +34,7 @@ func (s Store) BookingDetails(ctx context.Context, realm string, actor int64, id
  e:=s.DB.QueryRow(ctx,`SELECT a.id,a.status,a.version,a.starts_at,a.ends_at,a.created_at,a.services,b.id,b.document->>'name',COALESCE(b.document->>'address',''),b.username,
  COALESCE(NULLIF(cu.name,''),c.name),COALESCE(cu.phone_cipher,c.phone_cipher),
  COALESCE(NULLIF(b.document->>'owner_name',''),NULLIF(p.name,''),b.document->>'name'),sc.phone_cipher,
- a.price_rial::text,a.online_rial::text,a.offline_rial::text,a.service_name
+ COALESCE(a.price_rial::text,''),a.online_rial::text,a.offline_rial::text,a.service_name
  FROM appointments a JOIN businesses b ON b.id=a.business_id JOIN providers p ON p.id=b.owner_id
  JOIN shop_clients c ON c.id=a.client_id AND c.business_id=b.id LEFT JOIN customers cu ON cu.id=a.customer_id
  LEFT JOIN sms_contacts sc ON sc.provider_id=b.owner_id

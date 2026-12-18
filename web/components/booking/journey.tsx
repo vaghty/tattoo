@@ -149,7 +149,7 @@ function Journey(){
   return()=>controller.abort();
  },[api,step,handle,date,idsKey,requestedAvailability]);
  async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError(null);try{await action()}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{lock.current=false;setBusy(false)}}
- const services=shop?.document.services.filter(s=>!s.archived)??[],chosen=services.filter(s=>ids.includes(s.id)),duration=chosen.reduce((n,s)=>n+s.duration_minutes,0),subtotal=chosen.reduce((n,s)=>n+Number(s.price_rial),0);
+ const services=shop?.document.services.filter(s=>!s.archived)??[],chosen=services.filter(s=>ids.includes(s.id)),duration=chosen.reduce((n,s)=>n+s.duration_minutes,0),subtotal=chosen.some(s=>!s.price_rial)?'':chosen.reduce((n,s)=>n+BigInt(s.price_rial),0n).toString();
  function edit(next:number){if(busy||uncertain)return;setReadyAccount('');setError(null);setQuote(null);setPrepayment('');intent.current=null;setStep(next)}
  const approvalChoice = chosen.some(service => service.approval_required);
  // The server computes the signed default when no override is supplied.

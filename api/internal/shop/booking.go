@@ -104,6 +104,9 @@ func selectServices(w Workspace, ids []string) ([]Service, int, int64, int64, er
 		for _, svc := range w.Document.Services {
 			if svc.ID == id && !svc.Archived {
 				price, e := strconv.ParseInt(svc.Price, 10, 64)
+				if svc.Price == "" {
+					e = nil
+				}
 				if e != nil || price < 0 || price > 100000000000 {
 					return nil, 0, 0, 0, ErrInvalid
 				}
@@ -165,6 +168,13 @@ func (s Store) makeQuote(w Workspace, in QuoteInput, now time.Time) (BookingQuot
 
 	q = BookingQuote{ApprovalRequired: approvalRequired(services), BusinessID: w.ID, Username: w.Username, BusinessName: w.Document.Name, Address: w.Document.Address, WorkspaceVersion: w.Version, Services: services, Date: in.Date, Start: in.Start, StartsAt: start, EndsAt: end, Duration: duration, Total: strconv.FormatInt(total, 10), Deposit: strconv.FormatInt(deposit, 10), Prepayment: strconv.FormatInt(prepayment, 10), Guarantee: strconv.FormatInt(guarantee, 10), DueNow: strconv.FormatInt(prepayment+guarantee, 10), Remaining: strconv.FormatInt(total-prepayment, 10), PolicyVersion: "free-wallet-v1", ExpiresAt: now.Add(10 * time.Minute), MockPayment: s.MockPayments}
 	if s.SchedulingOnly {
+		for _, line := range services {
+			if line.Price == "" {
+				q.Total = ""
+				q.Remaining = ""
+				break
+			}
+		}
 		q.PolicyVersion = schedulingVersion
 		q.MockPayment = false
 	}
@@ -571,7 +581,7 @@ func (s Store) insertBookingHold(ctx context.Context, tx pgx.Tx, customer int64,
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,customer_id,service_id,service_name,price_rial,starts_at,ends_at,status,services,checkout,quote_key,hold_expires_at,payment_mode,payment_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'held',$10,$11,$12,$13,$14,'pending')`, id, quote.BusinessID, clientID, customer, quote.Services[0].ID, strings.Join(names, " + "), quote.Total, quote.StartsAt, quote.EndsAt, services, snapshot, quoteKey, expiry, mode)
+	_, err = tx.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,customer_id,service_id,service_name,price_rial,starts_at,ends_at,status,services,checkout,quote_key,hold_expires_at,payment_mode,payment_status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'held',$10,$11,$12,$13,$14,'pending')`, id, quote.BusinessID, clientID, customer, quote.Services[0].ID, strings.Join(names, " + "), appointmentPrice(quote.Total), quote.StartsAt, quote.EndsAt, services, snapshot, quoteKey, expiry, mode)
 	return id, expiry, overlapError(err)
 }
 

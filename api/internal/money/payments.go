@@ -144,7 +144,7 @@ func lockBooking(ctx context.Context, tx pgx.Tx, customer int64, id string) (own
 	if err != nil {
 		return
 	}
-	err = tx.QueryRow(ctx, `SELECT status,price_rial,online_rial,offline_rial,hold_expires_at,settlement_requested FROM appointments WHERE id=$1 FOR UPDATE`, id).Scan(&status, &total, &paid, &offline, &expires, &requested)
+	err = tx.QueryRow(ctx, `SELECT status,COALESCE(price_rial,0),online_rial,offline_rial,hold_expires_at,settlement_requested FROM appointments WHERE id=$1 FOR UPDATE`, id).Scan(&status, &total, &paid, &offline, &expires, &requested)
 	return
 }
 func allocate(ctx context.Context, tx pgx.Tx, customer int64, booking string, n int64) error {
@@ -590,7 +590,7 @@ func (s *Store) RequestSettlement(ctx context.Context, provider int64, key, id s
 	})
 }
 func (s *Store) Bookings(ctx context.Context, customer int64) ([]map[string]any, error) {
-	rows, e := s.DB.Query(ctx, `SELECT id,status,starts_at,service_name,price_rial::text,online_rial::text,offline_rial::text,settlement_requested FROM appointments WHERE customer_id=$1 ORDER BY starts_at DESC LIMIT 100`, customer)
+	rows, e := s.DB.Query(ctx, `SELECT id,status,starts_at,service_name,COALESCE(price_rial::text,''),online_rial::text,offline_rial::text,settlement_requested FROM appointments WHERE customer_id=$1 ORDER BY starts_at DESC LIMIT 100`, customer)
 	if e != nil {
 		return nil, e
 	}

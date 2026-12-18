@@ -12140,6 +12140,7 @@
       "ShopDocument": {
         "type": "object",
         "properties": {
+          "custom_requests_enabled": {"type":"boolean"},
           "name": {
             "type": "string"
           },

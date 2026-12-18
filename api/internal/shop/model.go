@@ -48,14 +48,15 @@ type Service struct {
 	ApprovalRequired bool   `json:"approval_required,omitempty"`
 }
 type Document struct {
-	Bio          string      `json:"bio,omitempty"`
-	Name         string      `json:"name"`
-	OwnerName    string      `json:"owner_name"`
-	Address      string      `json:"address"`
-	Neighborhood string      `json:"neighborhood"`
-	Services     []Service   `json:"services"`
-	Week         []Day       `json:"week"`
-	Exceptions   []Exception `json:"exceptions"`
+	CustomRequestsEnabled *bool       `json:"custom_requests_enabled,omitempty"`
+	Bio                   string      `json:"bio,omitempty"`
+	Name                  string      `json:"name"`
+	OwnerName             string      `json:"owner_name"`
+	Address               string      `json:"address"`
+	Neighborhood          string      `json:"neighborhood"`
+	Services              []Service   `json:"services"`
+	Week                  []Day       `json:"week"`
+	Exceptions            []Exception `json:"exceptions"`
 }
 type Workspace struct {
 	// PublicURL is set at the HTTP boundary from the current site entitlement.
@@ -175,6 +176,9 @@ func validate(d Document) error {
 	ids := map[string]bool{}
 	for _, s := range d.Services {
 		p, e := strconv.ParseInt(s.Price, 10, 64)
+		if s.Price == "" {
+			e = nil
+		}
 		if !validText(s.Name, 100, true) || e != nil || p < 0 || p > 100000000000 || s.Duration < 5 || s.Duration > 480 || s.Duration%5 != 0 || s.Deposit < 0 || s.Deposit > 100 || len(s.ID) > 80 || ids[s.ID] && s.ID != "" {
 			return ErrInvalid
 		}
@@ -274,4 +278,18 @@ func free(d Document, date time.Time, appointments []Appointment) []Interval {
 		}
 	}
 	return out
+}
+
+func validSchedulePrice(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	value, err := strconv.ParseInt(raw, 10, 64)
+	return err == nil && value >= 200000 && value <= 100000000000 && value%10 == 0 && strconv.FormatInt(value, 10) == raw
+}
+func appointmentPrice(raw string) any {
+	if raw == "" {
+		return nil
+	}
+	return raw
 }

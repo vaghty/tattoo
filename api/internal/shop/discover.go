@@ -18,9 +18,9 @@ const (
 	discoverIgnored     = "\u0640\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0653\u0654\u0655\u0656\u0657\u0658\u0659\u065a\u065b\u065c\u065d\u065e\u065f\u0670\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
 	discoverFoldFrom    = clientFoldFrom + discoverLettersFrom + discoverSeparators + discoverIgnored
 
-	discoverBaseSQL    = `SELECT id,version,document,username FROM businesses WHERE published AND id>$1`
+	discoverBaseSQL    = `SELECT id,version,document,username,business_type,custom_requests_enabled FROM businesses WHERE published AND id>$1`
 	discoverPageSQL    = ` ORDER BY id LIMIT 20`
-	discoverEntrySQL   = `SELECT b.id,b.version,b.document,b.username,COALESCE(m.id,'') FROM (`
+	discoverEntrySQL   = `SELECT b.id,b.version,b.document,b.username,CASE WHEN b.business_type='salon' THEN b.custom_requests_enabled END,COALESCE(m.id,'') FROM (`
 	discoverAvatarsSQL = `) b
 		LEFT JOIN shop_media_profile p ON p.business_id=b.id
 		LEFT JOIN shop_media m ON (m.business_id,m.id)=(b.id,p.avatar_media_id) AND m.mime IN ('image/jpeg','image/png')

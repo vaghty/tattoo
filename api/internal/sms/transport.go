@@ -148,7 +148,7 @@ func (t Transport) Send(ctx context.Context, local int64, phone, text string) (D
 		return Delivery{State: "rejected", Code: 413}, nil
 	}
 	var entries []vendorEntry
-	form := url.Values{"receptor": {phone}, "message": {text}, "localid": {strconv.FormatInt(local, 10)}}
+	form := url.Values{"receptor": {canonical(phone)}, "message": {text}, "localid": {strconv.FormatInt(local, 10)}}
 	// Kavenegar selects the account default when sender is omitted. An empty
 	// sender parameter is not the documented default-selection mechanism.
 	if strings.TrimSpace(t.Line) != "" {
@@ -283,10 +283,6 @@ func (t Transport) Details(ctx context.Context, external int64) (Delivery, error
 	}
 	return outcome(entries[0]), nil
 }
-func (t Transport) Lookup(ctx context.Context, phone, code, template string) (Delivery, error) {
-	return t.lookupOTP(ctx, phone, code, template, "")
-}
-
 func (t Transport) lookupOTP(ctx context.Context, phone, code, template, domain string) (Delivery, error) {
 	var entries []vendorEntry
 	fields := url.Values{"receptor": {canonical(phone)}, "token": {code}, "template": {template}, "type": {"sms"}}
@@ -302,26 +298,6 @@ func (t Transport) lookupOTP(ctx context.Context, phone, code, template, domain 
 		return Delivery{}, ErrUnavailable
 	}
 	return d, nil
-}
-func (t Transport) BookingLookup(ctx context.Context, phone, template string, tokens url.Values) (Delivery, error) {
-	tokens.Set("receptor", canonical(phone))
-	tokens.Set("template", template)
-	tokens.Set("type", "sms")
-	var entries []vendorEntry
-	code, err := t.call(ctx, "verify", "lookup", tokens, &entries)
-	if errors.Is(err, ErrNotSubmitted) {
-		return Delivery{State: "retry", Code: 451}, nil
-	}
-	if err != nil {
-		return Delivery{}, err
-	}
-	if code != 200 {
-		return rejection(code)
-	}
-	if len(entries) != 1 || entries[0].ID <= 0 || canonical(entries[0].Receptor) != canonical(phone) {
-		return Delivery{}, ErrUnavailable
-	}
-	return outcome(entries[0]), nil
 }
 func (t Transport) Balance(ctx context.Context) (int64, error) {
 	var entry struct {

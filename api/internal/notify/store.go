@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"log/slog"
-	"net/url"
+
 	"strconv"
 	"strings"
 	"time"
@@ -144,6 +144,21 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 			_, e := tx.Exec(ctx, `UPDATE sms_notification_events SET state='suppressed' WHERE id=$1`, id)
 			return e
 		}
+		if kind == "payment" && s.Transport.Purpose == "transactional" {
+			return suppress()
+		}
+		if kind == "reminder" {
+			var due, valid bool
+			if err := tx.QueryRow(ctx, `SELECT e.due_at<=now(),a.version=e.appointment_version AND a.status='confirmed' AND a.starts_at>now() AND now()<e.due_at+interval '30 minutes' FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id WHERE e.id=$1`, id).Scan(&due, &valid); err != nil {
+				return err
+			}
+			if !valid {
+				return suppress()
+			}
+			if !due {
+				return nil
+			}
+		}
 		if kind == "payment" && current == "held" {
 			return nil
 		}
@@ -209,6 +224,19 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 		if cp == pp {
 			roles = []string{"both"}
 		}
+		if kind == "reminder" {
+			roles = []string{"customer"}
+		}
+		if kind == "confirmed" || kind == "rescheduled" {
+			_, err := tx.Exec(ctx, `INSERT INTO sms_notification_events(event_key,appointment_id,business_id,provider_id,kind,appointment_version,facts,customer_phone,provider_phone,customer_key,provider_key,due_at)
+ SELECT e.event_key||':reminder:'||h,e.appointment_id,e.business_id,e.provider_id,'reminder',e.appointment_version,jsonb_build_object('business',e.facts->>'business','start',a.starts_at),e.customer_phone,e.provider_phone,e.customer_key,e.provider_key,a.starts_at-h*interval '1 hour'
+ FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id CROSS JOIN unnest(ARRAY[24,2]) h
+ WHERE e.id=$1 AND a.version=e.appointment_version AND a.status='confirmed' AND a.starts_at-h*interval '1 hour'>now()
+ ON CONFLICT(event_key) DO NOTHING`, id)
+			if err != nil {
+				return err
+			}
+		}
 		for _, role := range roles {
 			destination := customerPhone
 			phone := cp
@@ -244,6 +272,13 @@ func (s *Store) Expand(ctx context.Context, id int64) error {
 			linkRole := role
 			if linkRole == "both" {
 				linkRole = "provider"
+			}
+			if kind == "confirmed" || kind == "reminder" || s.Transport.Purpose == "transactional" {
+				label := map[string]string{"confirmed": "نوبت ثبت شد", "reminder": "یادآوری نوبت", "cancelled": "نوبت لغو شد", "rescheduled": "زمان نوبت تغییر کرد", "completed": "نوبت انجام شد", "in_progress": "نوبت آغاز شد"}[kind]
+				if label == "" {
+					return suppress()
+				}
+				body = "وقتی | " + clean(f.Business, 40) + "\n" + label + "\n" + date(f.Start)
 			}
 			body += "\nجزئیات خصوصی: " + s.Money.Origin + "/booking/?realm=" + linkRole + "&id=" + appointment
 			key, _, e := s.Identity.ProtectContact(phone)
@@ -305,7 +340,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 	}
 	var result sms.Delivery
 	if state == "queued" {
-		if !s.Enabled || s.BookingOnly && kind != "confirmed" {
+		if !s.Enabled || s.BookingOnly && kind != "confirmed" && kind != "reminder" {
 			return nil
 		}
 		if !bytes.Equal(snapshot, currentPhone) || (kind == "confirmed" && current == "cancelled") || (kind == "payment" && current == "cancelled") {
@@ -325,51 +360,18 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		if e != nil {
 			return e
 		}
-		var template string
-		var tokens url.Values
-		if kind == "confirmed" {
+		if kind == "confirmed" || kind == "reminder" {
 			var valid bool
-			var appointment, service string
-			var start time.Time
-			var other []byte
-			e = conn.QueryRow(ctx, `SELECT a.id,e.facts->>'service',a.starts_at,a.status IN ('confirmed','in_progress') AND a.starts_at=(e.facts->>'start')::timestamptz AND e.created_at>clock_timestamp()-interval '24 hours',
-			CASE WHEN $2='customer' THEN sc.phone_cipher ELSE COALESCE(cu.phone_cipher,c.phone_cipher) END
-			FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id JOIN shop_clients c ON c.id=a.client_id LEFT JOIN customers cu ON cu.id=a.customer_id LEFT JOIN sms_contacts sc ON sc.provider_id=e.provider_id WHERE e.id=$1`, event, role).Scan(&appointment, &service, &start, &valid, &other)
+			e = conn.QueryRow(ctx, `SELECT a.status='confirmed' AND a.starts_at=(e.facts->>'start')::timestamptz AND a.starts_at>now() AND
+ CASE WHEN e.kind='reminder' THEN e.appointment_version=a.version AND now() BETWEEN e.due_at AND e.due_at+interval '30 minutes' ELSE e.created_at>now()-interval '24 hours' END
+ FROM sms_notification_events e JOIN appointments a ON a.id=e.appointment_id WHERE e.id=$1`, event).Scan(&valid)
 			if e != nil {
 				return e
 			}
 			if !valid {
-				_, e = conn.Exec(ctx, `UPDATE sms_notices SET state='suppressed',error_code='superseded_or_expired' WHERE id=$1`, id)
+				_, e = conn.Exec(ctx, "UPDATE sms_notices SET state='suppressed',error_code='superseded_or_expired' WHERE id=$1", id)
 				return e
 			}
-			linkRole := "provider"
-			if role == "customer" {
-				linkRole = "customer"
-			}
-			template = "booking" + linkRole
-			if e = s.Transport.ApprovedTemplate(ctx, template); e != nil {
-				return e
-			}
-			contact := "ثبت‌نشده"
-			if len(other) > 0 {
-				contact, e = s.Identity.ReadContact(other)
-				if e != nil {
-					return e
-				}
-			}
-			ref := appointment
-			if len(ref) > 8 {
-				ref = ref[len(ref)-8:]
-			}
-			words := strings.Fields(clean(service, 80))
-			if len(words) > 10 {
-				words = words[:10]
-			}
-			label := strings.Join(words, " ")
-			if label == "" {
-				label = "خدمت"
-			}
-			tokens = url.Values{"token": {contact}, "token2": {ref}, "token3": {s.Money.Origin + "/booking/?realm=" + linkRole + "&id=" + url.QueryEscape(appointment)}, "token10": {label}, "token20": {date(start)}}
 		}
 		if e = postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 			if s.Transport.Control != nil {
@@ -382,11 +384,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 		}); e != nil {
 			return e
 		}
-		if template != "" {
-			result, e = s.Transport.BookingLookup(ctx, p, template, tokens)
-		} else {
-			result, e = s.Transport.Send(ctx, id, p, text)
-		}
+		result, e = s.Transport.Send(ctx, id, p, text)
 		if e != nil {
 			return e
 		}
@@ -426,7 +424,7 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 			return
 		case <-timer.C:
 			cleanup, cancelCleanup := context.WithTimeout(attempts, 2*time.Second)
-			_, _ = s.Money.DB.Exec(cleanup, `UPDATE sms_notification_events SET state='suppressed' WHERE state='pending' AND created_at<clock_timestamp()-interval '24 hours'`)
+			_, _ = s.Money.DB.Exec(cleanup, `UPDATE sms_notification_events SET state='suppressed' WHERE state='pending' AND COALESCE(due_at,created_at)<clock_timestamp()-interval '24 hours'`)
 			_, _ = s.Money.DB.Exec(cleanup, `UPDATE sms_notices SET state='suppressed',error_code='expired' WHERE state='queued' AND created_at<clock_timestamp()-interval '24 hours'`)
 			cancelCleanup()
 			if s.Transport.Control != nil && s.Transport.Key != "" && time.Since(maintenanceAt) > time.Minute {
@@ -436,7 +434,7 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 				x()
 			}
 			var ids []int64
-			rows, e := s.Money.DB.Query(claims, `SELECT id FROM sms_notification_events WHERE state='pending' ORDER BY id LIMIT 50`)
+			rows, e := s.Money.DB.Query(claims, `SELECT id FROM sms_notification_events WHERE state='pending' AND (due_at IS NULL OR due_at<=now()) ORDER BY id LIMIT 50`)
 			if e != nil {
 				continue
 			}
@@ -461,7 +459,7 @@ func (s *Store) RunWorker(claims, attempts context.Context) {
 				continue
 			} // render durable notices without vendor credentials
 			ids = nil
-			rows, e = s.Money.DB.Query(claims, `SELECT n.id FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE n.state IN ('queued','submitting','accepted') AND (NOT $1 OR n.state<>'queued' OR e.kind='confirmed') AND n.next_at<=clock_timestamp() ORDER BY CASE WHEN n.state='queued' THEN 1 ELSE 0 END,n.next_at,n.id LIMIT 20`, s.BookingOnly)
+			rows, e = s.Money.DB.Query(claims, `SELECT n.id FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE n.state IN ('queued','submitting','accepted') AND (NOT $1 OR n.state<>'queued' OR e.kind IN ('confirmed','reminder')) AND n.next_at<=clock_timestamp() ORDER BY CASE WHEN n.state='queued' THEN 1 ELSE 0 END,n.next_at,n.id LIMIT 20`, s.BookingOnly)
 			if e != nil {
 				continue
 			}

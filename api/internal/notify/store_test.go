@@ -250,6 +250,9 @@ func TestRescheduleBatchSuppressesOldUnsentConfirmation(t *testing.T) {
 	s.Enabled = true
 	s.Transport = sms.Transport{Key: "notify-fixture", Purpose: "transactional", HTTP: &http.Client{Transport: mockHTTP(func(r *http.Request) (*http.Response, error) {
 		calls++
+		if !strings.HasSuffix(r.URL.Path, "/sms/send.json") {
+			t.Fatal("unexpected transactional endpoint")
+		}
 		_ = r.ParseForm()
 		if !strings.Contains(r.Form.Get("message"), "زمان نوبت تغییر کرد") {
 			t.Fatal("stale confirmation reached vendor")
@@ -296,12 +299,12 @@ func TestRescheduleBatchSuppressesOldUnsentConfirmation(t *testing.T) {
 		t.Fatal(e)
 	}
 	var suppressed, accepted int
-	if e = s.Money.DB.QueryRow(ctx, `SELECT count(*) FILTER(WHERE n.state='suppressed'),count(*) FILTER(WHERE n.state='accepted') FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE e.appointment_id=$1`, id).Scan(&suppressed, &accepted); e != nil || suppressed != 2 || accepted != 2 || calls != 1 {
+	if e = s.Money.DB.QueryRow(ctx, `SELECT count(*) FILTER(WHERE n.state='suppressed'),count(*) FILTER(WHERE n.state='accepted') FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE e.appointment_id=$1`, id).Scan(&suppressed, &accepted); e != nil || suppressed != 2 || accepted != 2 || calls != 2 {
 		t.Fatal(suppressed, accepted, calls, e)
 	}
 }
 
-func TestBookingTemplateDeliveries(t *testing.T) {
+func TestBookingDynamicDeliveries(t *testing.T) {
 	s, booking, owner := fixture(t)
 	ctx := context.Background()
 	s.Enabled, s.BookingOnly = true, true
@@ -326,22 +329,20 @@ func TestBookingTemplateDeliveries(t *testing.T) {
 	}
 	seen := map[string]int{}
 	s.Transport = sms.Transport{HTTP: &http.Client{Transport: mockHTTP(func(r *http.Request) (*http.Response, error) {
-		response := `{"return":{"status":200},"entries":[{"name":"bookingcustomer","approvalstatus":"Approved"},{"name":"bookingprovider","approvalstatus":"Approved"}]}`
-		if strings.HasSuffix(r.URL.Path, "/lookup.json") {
-			if err := r.ParseForm(); err != nil {
-				t.Fatal(err)
-			}
-			role := strings.TrimPrefix(r.Form.Get("template"), "booking")
-			contact, receptor := "+989123456003", "09123456002"
-			if role == "provider" {
-				contact, receptor = "+989123456002", "09123456001"
-			}
-			if r.Form.Get("token") != contact || r.Form.Get("receptor") != receptor || r.Form.Get("token2") == "" || r.Form.Get("token3") != s.Money.Origin+"/booking/?realm="+role+"&id="+booking || r.Form.Get("token10") != "کوتاهی" || !strings.Contains(r.Form.Get("token20"), "ساعت") || r.Form.Has("sender") {
-				t.Fatal("incorrect booking template fields", role)
-			}
-			seen[role]++
-			response = fmt.Sprintf(`{"return":{"status":200},"entries":[{"messageid":%d,"status":1,"receptor":%q}]}`, 100+len(seen), receptor)
+		if !strings.HasSuffix(r.URL.Path, "/sms/send.json") {
+			t.Fatal("non-OTP request used wrong endpoint", r.URL.Path)
 		}
+		if err := r.ParseForm(); err != nil {
+			t.Fatal(err)
+		}
+		receptor := r.Form.Get("receptor")
+		role := map[string]string{"09123456002": "customer", "09123456001": "provider"}[receptor]
+		body := r.Form.Get("message")
+		if role == "" || r.Form.Get("localid") == "" || r.Form.Has("token") || r.Form.Has("template") || r.Form.Has("sender") || !strings.Contains(body, s.Money.Origin+"/booking/?realm="+role+"&id="+booking) || !strings.Contains(body, "ساعت") || strings.Contains(body, "0912") || strings.Contains(body, "+989") || strings.Contains(body, "کوتاهی") {
+			t.Fatal("unsafe or incomplete operational SMS", role)
+		}
+		seen[role]++
+		response := fmt.Sprintf(`{"return":{"status":200},"entries":[{"messageid":%d,"status":1,"receptor":%q}]}`, 100+len(seen), receptor)
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
 	})}}
 	for i := 0; i < 2; i++ {
@@ -351,5 +352,30 @@ func TestBookingTemplateDeliveries(t *testing.T) {
 	}
 	if seen["provider"] != 1 || seen["customer"] != 1 {
 		t.Fatal(seen)
+	}
+}
+
+func TestReminderWindows(t *testing.T) {
+	s, booking, _ := fixture(t)
+	ctx := context.Background()
+	var event int64
+	db := s.Money.DB
+	if err := db.QueryRow(ctx, "SELECT id FROM sms_notification_events WHERE appointment_id=$1 AND kind='confirmed'", booking).Scan(&event); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := s.Expand(ctx, event); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM sms_notification_events WHERE appointment_id=$1 AND kind='reminder' AND due_at>now() AND state='pending'", booking).Scan(&n); err != nil || n != 2 {
+		t.Fatal(n, err)
+	}
+	if _, err := db.Exec(ctx, "UPDATE appointments SET status='cancelled',version=version+1 WHERE id=$1", booking); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM sms_notification_events WHERE appointment_id=$1 AND kind='reminder' AND state='pending'", booking).Scan(&n); err != nil || n != 0 {
+		t.Fatal(n, err)
 	}
 }

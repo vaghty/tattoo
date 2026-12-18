@@ -17,7 +17,7 @@ func (s *Store) Batch(ctx context.Context, ids []int64) error {
 	if !s.Enabled || len(ids) == 0 {
 		return nil
 	}
-	// Lookup submissions have individual vendor IDs and cannot use sendarray.
+	// Confirmations and reminders recheck the active appointment immediately before submission.
 	rowsByRoute, err := s.Money.DB.Query(ctx, `SELECT n.id,e.kind FROM sms_notices n JOIN sms_notification_events e ON e.id=n.event_id WHERE n.id=ANY($1) AND n.state='queued' ORDER BY n.id`, ids)
 	if err != nil {
 		return err
@@ -30,7 +30,7 @@ func (s *Store) Batch(ctx context.Context, ids []int64) error {
 			rowsByRoute.Close()
 			return err
 		}
-		if kind == "confirmed" {
+		if kind == "confirmed" || kind == "reminder" {
 			confirmations = append(confirmations, id)
 		} else {
 			regular = append(regular, id)
@@ -122,7 +122,7 @@ func (s *Store) Batch(ctx context.Context, ids []int64) error {
 	owners := map[int64]int64{}
 	total := 0
 	for _, i := range items {
-		if !i.valid || !bytes.Equal(i.snapshot, i.current) || (i.kind == "confirmed" || i.kind == "payment") && i.status == "cancelled" || time.Since(i.created) > 24*time.Hour {
+		if i.kind == "payment" || !i.valid || !bytes.Equal(i.snapshot, i.current) || (i.kind == "confirmed" || i.kind == "payment") && i.status == "cancelled" || time.Since(i.created) > 24*time.Hour {
 			if _, e = tx.Exec(ctx, `UPDATE sms_notices SET state='suppressed',error_code='superseded_or_expired' WHERE id=$1`, i.id); e != nil {
 				return e
 			}
@@ -168,11 +168,12 @@ func (s *Store) Batch(ctx context.Context, ids []int64) error {
 	if len(messages) == 0 {
 		return nil
 	}
-	results, e := s.Transport.Batch(ctx, messages)
-	if e != nil {
-		return e
-	}
-	for local, d := range results {
+	for _, message := range messages {
+		local := message.Local
+		d, err := s.Transport.Send(ctx, local, message.Phone, message.Text)
+		if err != nil {
+			continue
+		}
 		if d.State == "unknown" {
 			continue
 		}

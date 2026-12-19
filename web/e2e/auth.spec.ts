@@ -72,7 +72,7 @@ for(const realm of ['customer','provider'] as const)test(`${realm}: expired acce
 });
 test('320px login is keyboard accessible and has no horizontal overflow',async({page},testInfo)=>{
  await page.setViewportSize({width:320,height:720});await page.goto('/login/');await page.waitForLoadState('networkidle');
- await expect(page.getByRole('heading',{name:'ورود آرایشگر به وقتی'})).toBeVisible();await page.getByLabel('شمارهٔ موبایل').focus();await expect(page.getByLabel('شمارهٔ موبایل')).toBeFocused();
+ await expect(page.getByRole('heading',{name:'ورود کسب‌وکار به وقتی'})).toBeVisible();await page.getByLabel('شمارهٔ موبایل').focus();await expect(page.getByLabel('شمارهٔ موبایل')).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  await page.screenshot({path:testInfo.outputPath('login-320.png'),fullPage:true});
 });

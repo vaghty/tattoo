@@ -253,3 +253,12 @@ html:has(.mkt-home-v2){scroll-padding-top:16px}
     background: linear-gradient(135deg, #252019d9, #25201933), var(--feature) url('/images/landing/studio-640.avif') center / cover no-repeat;
   }
 }
+
+/* Preserve a full touch target for each action without splitting the login label. */
+@media(max-width:359px){
+ .mkt-header-inner{column-gap:4px}
+ .mkt-header .mkt-brand{font-size:25px;gap:4px}
+ .mkt-header .mkt-brand img{inline-size:26px;block-size:26px}
+ .mkt-account{gap:4px}
+ .mkt-login svg{display:none}
+}

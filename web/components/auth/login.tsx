@@ -56,8 +56,8 @@ export default function Login() {
  }
  if(legacyInvite||status==='unknown'||status==='authenticated'||suspended)return <SessionLoading/>;
  if(status==='error')return <AppShell title="بررسی حساب"><div className="auth-panel"><RequestState error={sessionError} retry={()=>void session.ensure(true)}/><Link className="auth-text-button" href="/landing/">بازگشت به وقتی</Link></div></AppShell>;
- return <AppShell title="ورود آرایشگر به وقتی"><div className="auth-panel">
-  <p className="auth-intro">با شمارهٔ موبایلت وارد دفتر آرایشگاه شو و نوبت‌های امروزت را ببین.</p>
+ return <AppShell title="ورود کسب‌وکار به وقتی"><div className="auth-panel">
+  <p className="auth-intro">با شمارهٔ موبایلت وارد دفتر کسب‌وکارت شو و نوبت‌های امروزت را ببین.</p>
   {!challenge?<form onSubmit={e=>{e.preventDefault();void requestCode()}}>
    <label>شمارهٔ موبایل<input type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="0912 345 6789" maxLength={32} value={phone} onChange={e=>setPhone(e.target.value)} required disabled={busy} /></label>
    <Button type="submit" disabled={busy||!phone.trim()}>{busy?'در حال ارسال…':'دریافت کد ورود'}</Button>

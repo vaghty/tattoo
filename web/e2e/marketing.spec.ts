@@ -485,3 +485,29 @@ for (const [width, height] of [[568, 320], [640, 360], [320, 400]]) {
     expect(writes).toEqual([]);
   });
 }
+
+for(const width of [320,360,390])test('provider entry stays readable and keyboard reachable at '+width,async({page})=>{
+ await exported(page);await anonymous(page);
+ await page.setViewportSize({width,height:640});
+ await page.goto('/landing/');
+ const login=page.locator('.mkt-header a.mkt-login');
+ await expect(login).toHaveAccessibleName('ورود کسب‌وکار');
+ await page.evaluate(()=>document.fonts.ready);
+ if(process.env.HEADER_SHOT)await page.screenshot({path:process.env.HEADER_SHOT+width+'.png'});
+ const lines=await login.evaluate(node=>{
+  const range=document.createRange();
+  range.selectNodeContents(node.firstChild!);
+  return new Set([...range.getClientRects()].map(r=>Math.round(r.top))).size;
+ });
+ expect(lines).toBe(1);
+ await page.locator('.mkt-header .mkt-brand').focus();
+ await page.keyboard.press('Tab');
+ await expect(page.locator('.mkt-header .theme-toggle')).toBeFocused();
+ await page.keyboard.press('Tab');
+ await expect(login).toBeFocused();
+ await page.keyboard.press('Tab');
+ await expect(page.locator('.mkt-menu-trigger')).toBeFocused();
+ await page.evaluate(()=>{document.documentElement.style.fontSize='200%'});
+ await expect(login).toBeInViewport();
+ expect(await page.locator('.mkt-header').evaluate(node=>node.scrollWidth-node.clientWidth)).toBeLessThanOrEqual(1);
+});

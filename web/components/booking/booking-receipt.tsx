@@ -73,7 +73,7 @@ export function BookingReceipt({
       ) : null}
       </>}
       <div className="booking-receipt-actions">
-        {!complete ? (
+        {!complete && (quote.policy_version !== "schedule-v1" || booking.status === "cancelled") ? (
           <Button asChild>
             <a
               href={

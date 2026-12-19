@@ -16,7 +16,7 @@ test.beforeEach(async({page})=>{
   try{await route.fulfill({body:await readFile(file),contentType:types[extname(file)]||'application/octet-stream'})}catch{await route.fulfill({status:404,body:''})}
  });
 });
-async function setup(page:Page,{schedule=false,empty=false,conflict=false,walletMode=false,expiredHold=false,exactDefault=false,activeAccount=false,explicitOverride=''}={}){
+async function setup(page:Page,{schedule=false,awaiting=false,empty=false,conflict=false,walletMode=false,expiredHold=false,exactDefault=false,activeAccount=false,explicitOverride=''}={}){
  let customer=activeAccount,booking:any=null;const calls:string[]=[];
  const services=[{id:'hair',name:'کوتاهی مو',price_rial:'3000000',duration_minutes:30,deposit_percent:20,archived:false},{id:'beard',name:'اصلاح ریش',price_rial:'1000000',duration_minutes:15,deposit_percent:20,archived:false}];
  if(exactDefault) { services[0]={...services[0],price_rial:'200005',deposit_percent:100}; services.splice(1); }
@@ -45,7 +45,7 @@ async function setup(page:Page,{schedule=false,empty=false,conflict=false,wallet
    const input=route.request().postDataJSON().quote;
    if(exactDefault) expect(input).not.toHaveProperty('prepayment_rial');
    if(explicitOverride) expect(input).toMatchObject({prepayment_rial:explicitOverride,start:'10:00'});
-   booking={id:'apt_test',status:'held',quote:quote(input),hold_expires_at:new Date(Date.now()+(expiredHold?-1000:300000)).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};if(schedule)booking={...booking,status:'confirmed',payment_mode:'none',payment_status:'none',hold_expires_at:null};return send(booking);
+   booking={id:'apt_test',status:'held',quote:quote(input),hold_expires_at:new Date(Date.now()+(expiredHold?-1000:300000)).toISOString(),payment_mode:walletMode?'wallet':'mock',payment_status:'pending',created_at:new Date().toISOString()};if(schedule)booking={...booking,status:awaiting?'pending':'confirmed',payment_mode:'none',payment_status:'none',hold_expires_at:null};return send(booking);
   }
   if(path==='/v1/customer/wallet')return send({available_rial:'2000000',held_rial:'0',transactions:[],payments:[],outgoing:[],payments_enabled:true,refunds_enabled:true});
   if(path==='/v1/customer/bookings/apt_test/money')return send({total_rial:booking.quote.total_rial,online_rial:booking.status==='confirmed'?booking.quote.prepayment_rial:'0',offline_rial:'0',settlement_requested:false,available_rial:'2000000',payments_enabled:true,refunds_enabled:true,pending_payment:null});
@@ -396,4 +396,20 @@ test('schedule-v1 confirms directly without finance',async({page,baseURL})=>{
  await expect(page.getByText(/بیعانه|پرداخت/)).toHaveCount(0);
  await page.screenshot({path:process.env.BOOKED_SCREENSHOT??'test-results/Booked.png',fullPage:true});
  expect(calls.filter(p=>/\/(money|payments|fund|wallet|confirm)$/.test(p))).toEqual([]);
+});
+
+test('pending schedule receipt stays read-only and never enters financial confirmation',async({page,baseURL})=>{
+ const calls=await setup(page,{activeAccount:true,schedule:true,awaiting:true});
+ await page.context().addCookies([{name:'customer_csrf',value:'fixture-csrf',url:baseURL!}]);
+ await selectAndReview(page);
+ await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
+ await page.getByRole('button',{name:'ادامه با این حساب'}).click();
+ await page.getByRole('button',{name:'تأیید نهایی نوبت'}).click();
+ await expect(page.getByText('این نوبت هنوز تأیید نشده است.')).toBeVisible();
+ await expect(page.getByText('نوبتت ثبت شد')).toHaveCount(0);
+ await expect(page.getByText(/بیعانه|پرداخت|انتخاب زمان تازه/)).toHaveCount(0);
+ await page.getByRole('button',{name:'به‌روزرسانی وضعیت'}).click();
+ await expect.poll(()=>calls.filter(p=>p.endsWith('/bookings/apt_test')).length).toBeGreaterThan(0);
+ expect(calls.filter(p=>/\/(money|payments|fund|wallet|confirm)$/.test(p))).toEqual([]);
+ expect(calls.filter(p=>p.endsWith('/customer/bookings'))).toHaveLength(1);
 });

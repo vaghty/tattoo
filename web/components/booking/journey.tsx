@@ -1,4 +1,5 @@
 "use client";
+import {displayTotal,needsReview,receiptStep} from './receipt-state';
 import dynamic from 'next/dynamic';
 const BookingReceipt=dynamic(()=>import('./booking-receipt').then(m=>m.BookingReceipt),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن رسید…</p>});
 const BookingFunds=dynamic(()=>import('@/components/money/booking-funds').then(m=>m.BookingFunds),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن پرداخت…</p>});
@@ -96,7 +97,7 @@ function Journey(){
    throw error;
   }
  }
- async function readReceipt(id:string){const epoch=sessionEpoch.current,controller=beginReceiptRead(),b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(b.status==='held'?4:5);return b}
+ async function readReceipt(id:string){const epoch=sessionEpoch.current,controller=beginReceiptRead(),b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(receiptStep(b));return b}
  useEffect(()=>{let live=true;const epoch=sessionEpoch.current;setLoading(true);setError(null);const a=api,c=customer;
  if(receiptID){void readReceipt(receiptID).catch(e=>{if(live&&epoch===sessionEpoch.current&&!(e instanceof Error&&e.name==='AbortError')){if(e instanceof RequestError&&e.status===401){setReceiptAuth(true);setStep(3)}else setError(e)}}).finally(()=>{if(live&&epoch===sessionEpoch.current)setLoading(false)});}
  else if(handle){void a.request<PublicWorkspace>('/v1/public/businesses/'+encodeURIComponent(handle)).then(w=>{if(!live)return;setShop(w);let saved:{ids?:unknown;date?:unknown;start?:unknown}={};
@@ -127,7 +128,7 @@ function Journey(){
  useEffect(()=>{if(!observesSession)return;let active=true;const id=receiptID||booking?.id;
  // The route keeps the receipt identity while its private display is cleared.
  // This also covers a session change before the first receipt read completes.
- const refresh=()=>{setProtectedBlocked(true);const epoch=++sessionEpoch.current,controller=beginReceiptRead();if(id){setBooking(null);setQuote(null)}if(document.visibilityState==='hidden')return;setLoading(true);void readCustomer<AuthProfile>('/v1/customer/profile',controller,epoch).then(async p=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(customerID.current&&customerID.current!==p.id){intent.current=null;confirmKey.current='';setReadyAccount('');if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}}customerID.current=p.id;if(id){const b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(b.status==='held'?4:5)}setProtectedBlocked(false);setError(null)}).catch(e=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(e instanceof RequestError&&(e.status===401||e.status===403)){intent.current=null;confirmKey.current='';customerID.current='';setReadyAccount('');setBooking(null);if(id)setQuote(null);setReceiptAuth(Boolean(id));setProtectedBlocked(false);if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}else setStep(3)}else setError(e)}).finally(()=>{if(active&&epoch===sessionEpoch.current&&!controller.signal.aborted)setLoading(false)})};revalidate.current=refresh;
+ const refresh=()=>{setProtectedBlocked(true);const epoch=++sessionEpoch.current,controller=beginReceiptRead();if(id){setBooking(null);setQuote(null)}if(document.visibilityState==='hidden')return;setLoading(true);void readCustomer<AuthProfile>('/v1/customer/profile',controller,epoch).then(async p=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(customerID.current&&customerID.current!==p.id){intent.current=null;confirmKey.current='';setReadyAccount('');if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}}customerID.current=p.id;if(id){const b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(receiptStep(b))}setProtectedBlocked(false);setError(null)}).catch(e=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(e instanceof RequestError&&(e.status===401||e.status===403)){intent.current=null;confirmKey.current='';customerID.current='';setReadyAccount('');setBooking(null);if(id)setQuote(null);setReceiptAuth(Boolean(id));setProtectedBlocked(false);if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}else setStep(3)}else setError(e)}).finally(()=>{if(active&&epoch===sessionEpoch.current&&!controller.signal.aborted)setLoading(false)})};revalidate.current=refresh;
  const changed=(event:Event)=>{if((event as CustomEvent<{realm?:string}>).detail?.realm==='customer')refresh()};
  const channel='BroadcastChannel' in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=e=>{if(e.data?.realm==='customer')refresh()};document.addEventListener('visibilitychange',refresh);window.addEventListener('barbers-session',changed);return()=>{active=false;receiptRead.current?.abort();channel?.close();document.removeEventListener('visibilitychange',refresh);window.removeEventListener('barbers-session',changed)}},[receiptID,observesSession]); // eslint-disable-line react-hooks/exhaustive-deps
  const idsKey=ids.join(',');
@@ -169,7 +170,12 @@ function Journey(){
    const q=await customer.call<Quote>('/v1/customer/businesses/'+encodeURIComponent(handle)+'/quote',{method:'POST',body});
    if(epoch!==sessionEpoch.current)return;
    setQuote(q);setPrepayment(q.prepayment_rial);
-   if(Boolean(q.approval_required)!==Boolean(approval)){setStep(2);return}
+   if(needsReview(quote,q)){
+    setReadyAccount('');
+    setStep(2);
+    setError(new Error('جزئیات نوبت تغییر کرده است. زمان و خدمات را دوباره بررسی کن.'));
+    return;
+   }
    intent.current={key:commandKey(),body:{username:handle,quote:body,quote_token:q.token,...(approval&&requestNote.trim()?{note:requestNote.trim()}:{})}};
   }
   if(approval){
@@ -185,7 +191,7 @@ function Journey(){
  if(b.status==='confirmed'){
  setCelebrate(true);setStep(5);
  try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}
- }else setStep(4)
+ }else setStep(receiptStep(b))
  })}
  function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setCelebrate(true);setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
  const expired=booking?.hold_expires_at?now>=Date.parse(booking.hold_expires_at):false,seconds=booking?.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;
@@ -300,7 +306,7 @@ function Journey(){
      {selectedDay ? <p><CalendarDays size={15} aria-hidden="true"/>{persianDate(selectedDay)}{(quote?.start || start) ? <bdi>{quote?.start ?? start}</bdi> : null}</p> : null}
      {summaryServices.length ? <>
        <p><Clock size={15} aria-hidden="true"/>{(quote?.duration_minutes ?? duration).toLocaleString('fa-IR')} دقیقه</p>
-       <div className="booking-summary-total"><small>جمع قیمت خدمات</small><strong>{toman(quote?.total_rial ?? subtotal)}</strong></div>
+       <div className="booking-summary-total"><small>جمع قیمت خدمات</small><strong>{toman(quote ? displayTotal(quote) : subtotal)}</strong></div>
       </> : null}
     </aside> : null}
    </div>

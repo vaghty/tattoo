@@ -22,5 +22,8 @@
 |P09-003, P07-001|af06b67|Inspected 320×568 old and new discover and calendar renders. See evidence/.|
 |P05-004|13008a5|review-thread keys the in-memory composer by role, actor, workspace and review. public-business-reviews-redesign reproduces Escape data loss and verifies cancellation, retarget, discard and opener focus. ID reconciliation and cross-role interruption tests remain.|
 |P09-001, P09-002|3969e43|playwright.lab.config.ts and export-lab.spec.ts exercise six mobile routes, five fresh contexts each and same-tab reloads. See lab.tsv for samples.|
-|P02-005|f24148a on PR 5|Yarn dedupe removed the 7.8.5 lock entry on a separate branch. No change to the animation package. Review pending.|
+|P02-005|f24148a on PR 5|Yarn dedupe removed the 7.8.5 lock entry on a separate branch. No change to the animation package. Merged at 1eaf0a1.|
 |P09-002|3870bb3|Feature-specific readiness guards remove shell-only captures. 30 paired lab cases passed. Raw timings in lab.tsv.|
+|P05-004, P02-004|65ac3bf, 7b29d74|use-command returns the response through an optional caller-owned reference. review-thread checks the accepted reply ID against the latest page. public-business-reviews-redesign covers a lost response, same-key retry, stale first read, refresh without a third POST, rejection, notification entry and isolation after customer and provider changes.|
+|P05-004|7d5f0bb|Inspected the refresh action at 320px after scrolling. Literal HTML in the synthetic comment is intentional escaping coverage.|
+|P02-005|1eaf0a1|PR 5 merged through GitHub. Merged lockfile hash 985c3ff8a03ced4ed012848957b2d13c2a19d4f7 matches the combined validation. Hosted checks unavailable after two failures with no steps.|

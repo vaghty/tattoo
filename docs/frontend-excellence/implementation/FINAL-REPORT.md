@@ -1,6 +1,183 @@
-# Interim implementation report
-Release assessment remains open. Audit d539baf3fe6675f0e0568e09d90389f745e13f20 to feature/frontend-excellence and dev 3870bb38799327c00e44a54f443c5afcb51948e2. At this checkpoint the comparison includes roadmap documentation and synthetic evidence, 28 commits, 49 files added, 52 changed, 3 removed. The separate lockfile PR is excluded.
-Only FE-P01-001 has a verified disposition. Two tasks are implemented, one is in verification, 18 are in progress and 25 remain unstarted. See TASKS. The full product maturity rubric cannot yet be scored reliably.
-The profile checklist now uses explicit saves. Other improvements include actor-scoped drafts, publication recovery, subscription offer recovery, consultation image validation, role-specific calendars, offline studio discovery and review draft protection. See LEDGER for changes, REGRESSIONS for reproduced defects and DECISIONS for the service-free studio booking dependency.
-The production export passed 116 unit and 356 Chromium checks with one development-only skip. All 319 shell viewport checks passed. Earlier selected Firefox, WebKit and automated accessibility checks require a final rerun. See evidence/ for synthetic visual comparisons, including the calendar and discovery at 320px.
-Aggregate JavaScript gzip grew from 1,769,141 to 1,789,599 bytes and CSS from 73,610 to 73,832 bytes. Existing route budgets pass. The largest guarded lab LCP was 1,720 ms on the profile. See VERIFICATION for methods and caveats, lab.tsv for traces and route-bytes.tsv for per-route changes. Physical devices, production field data, full state coverage, semantic file review, hosted CI and external product validation remain incomplete. No deployment.
+# Vaghty frontend implementation report · 20 December 2026
+
+**All implementation changes are on dev. The roadmap is partially implemented and release approval remains open.** No production deployment. The hosted check failure, remaining product work and incomplete external verification prevent a release-ready assessment.
+
+|Checkpoint|GitHub reference|
+|---|---|
+|Original integration baseline|d539baf3fe6675f0e0568e09d90389f745e13f20|
+|Roadmap|b5624b6f80a4b3ce44de4964818e9b3a7056cc0f|
+|Application and dependency integration on dev and feature/frontend-excellence|[1eaf0a1b322cc6d39947b3ba12cfafbd64c15827](https://github.com/vaghty/tattoo/commit/1eaf0a1b322cc6d39947b3ba12cfafbd64c15827)|
+|Separate dependency change|[PR 5](https://github.com/vaghty/tattoo/pull/5) merged after local combined validation. Hosted jobs failed twice with no visible job steps.|
+|Implementation history|[34 commits from the baseline](https://github.com/vaghty/tattoo/compare/d539baf3fe6675f0e0568e09d90389f745e13f20...1eaf0a1b322cc6d39947b3ba12cfafbd64c15827), 51 files added, 54 modified and 3 removed, including audit assets and documentation.|
+|Final documentation checkpoint|The commit containing this report adds one documentation-only checkpoint. See [dev history](https://github.com/vaghty/tattoo/commits/dev/) for its SHA.|
+|Unchanged main|7792485d6b03faa7b358fd83ae707c341a421378|
+
+## Product and engineering assessment
+
+The checklist fix prevents navigation from submitting an unfinished profile. Setup, Studio, enrollment and account forms now use narrower submission boundaries and scoped draft storage. Studio Today surfaces daily operations. A tattoo profile can show consultation information without advertising an empty salon catalogue. Salon booking retains optional pricing. The booking receipt and review flows distinguish command acceptance from subsequent reads. Provider activation still depends on server entitlement.
+
+The main release risks are unresolved command outcomes across reloads, incomplete draft conflict recovery, the remaining legacy finance entry points, entitlement changes during reconnection and unverified private media access. Studio operators cannot create a manual appointment without a service under the current Book contract. The frontend routes them to requests. See [DECISIONS.md](DECISIONS.md) for the missing contract. No production deployment, live OTP, payment or SMS test was performed.
+
+### Verification and limitations
+
+|Measure|Audited reference|Combined validation|
+|---|---:|---:|
+|Unit tests passed|110|116|
+|Chromium export tests passed|287|357|
+|Development-only skips|1|1|
+|API operations checked|189|189|
+|Route budgets passed|29|29|
+|Aggregate JS gzip bytes|1,769,141|1,789,873|
+|Aggregate CSS gzip bytes|73,610|73,832|
+
+The 29 shells passed geometry checks at 11 sizes from 320×568 to 1920×1080. The matrix tests one synthetic route state and allows one CSS pixel of rounding. It cannot certify every keyboard or sticky control interaction. The latest 63 changed or added frontend files in the combined workspace matched their source blob hashes. A full semantic review of every historical inventory entry is outstanding. The earlier 64-file review cannot be extrapolated to all 413 text files.
+
+Earlier selected Firefox and WebKit suites passed 51 cases each and a later subset passed 19 each. Axe reported zero selected-rule violations on nine earlier synthetic states. These checks do not certify the final revision for all engines, physical devices, assistive technology or WCAG 2.2 AA. Hosted Actions failed before any visible steps on [run 50547435327](https://github.com/vaghty/tattoo/actions/runs/50547435327). No root cause was available from the job logs.
+
+The lab at 3870bb3 captured 60 synthetic observations on Chromium with fourfold CPU slowdown. Fresh-context median LCP ranged from 208 ms on discovery to 1,492 ms on the public profile. Maximum LCP was 1,720 ms. A prior method had captured loading shells, including a 2,904 ms setup sample. The methods differ. There is no measured speedup claim. HTTP caching was disabled and INP, field p75 and windowed CLS are unmeasured. Profile layout movement deserves investigation. Discovery has 57 JS gzip bytes of headroom and the business route has 51. Existing limits were preserved.
+
+See [VERIFICATION.md](VERIFICATION.md), [lab.tsv](lab.tsv), [route-bytes.tsv](route-bytes.tsv), [REGRESSIONS.md](REGRESSIONS.md) and [LEDGER.md](LEDGER.md) for commands, evidence and commit references.
+
+### Visual evidence
+
+|Synthetic view|Earlier|Updated|
+|---|---|---|
+|Provider access|[320px](evidence/header-before320.webp)|[320px](evidence/header-after320.webp)|
+|Studio editor|[Before](evidence/studio-before.webp)|[After](evidence/studio-after.webp)|
+|Consultation|[Before](evidence/brief-before.webp)|[After](evidence/brief-after.webp)|
+|Studio calendar|[320px](evidence/calendar-old-320.webp)|[320px](evidence/calendar-new-320.webp)|
+|Discovery|[320px](evidence/discover-old-320.webp)|[320px](evidence/discover-new-320.webp)|
+|Today|[Updated mobile](evidence/day-after320.webp)|[Updated desktop](evidence/day-after1440.webp)|
+|Reply readback|No paired capture|[320px](evidence/reply-readback-320.webp)|
+
+### Expert maturity judgment
+
+The [original rubric](../Vaghty-Frontend-Roadmap.md#32-frontend-maturity-scorecard) rates 5 as usable but inconsistent and 7 as cohesive and resilient. The provisional overall estimate is **6/10**, up from 5/10. The target is 8. This judgment excludes unassessed dimensions and is separate from test results.
+
+|Dimension|Original|Current estimate|Basis|
+|---|---|---|---|
+|Mobile and navigation|5, 4|6, 5|Reflow coverage and provider destinations improved. Back and safe areas remain open.|
+|Visual and identity|5, 6|5, 6|Targeted refinements retain the palette. Token consolidation remains.|
+|UX and emotional quality|5, unknown|6, unknown|Fewer unintended submissions. No user study.|
+|Booking and provider|5, 5|6, 6|Receipt states, requests and Today improved. Manual studio contract missing.|
+|Onboarding and design system|5, 4|6, 4|Explicit submission and enrollment recovery. Shared styles still diverge.|
+|State and architecture|5, 6|6, 6|Scoped drafts, shared decoding and immutable retries. Complex journeys remain.|
+|Code and maintainability|6, 5|6, 5|Three orphan components removed. Large modules remain.|
+|Performance and accessibility|unknown, unknown|unassessed, unassessed|Limited laboratory and automated evidence.|
+|Persian RTL, reliability and testing|6, 5, 7|6, 6, 7|Clearer language and stronger recovery tests. Full language and device review pending.|
+
+## All 47 tasks
+
+One task has a verified disposition. Two are implemented pending broader validation, two are in verification, 19 are in progress and 23 have not started. The release gate stays open. [TASKS.md](TASKS.md) links each task to findings, scope, dependencies and acceptance criteria. The next critical work is draft conflict recovery and interrupted navigation, followed by remaining booking and entitlement checks.
+
+### 00 · Baseline
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P00-001 · Pin complete baseline and independently certify runtime evidence|IN_PROGRESS|Inventory and regression baseline reproduced. Hosted CI and complete semantic review remain open.|
+
+### 01 · Critical reliability
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P01-001 · Make checklist Edit navigational only|VERIFIED|Checklist Edit made navigation-only. Six dirty transitions and three deliberate submissions checked.|
+|FE-P01-002 · Scope and expire safe drafts|IN_PROGRESS|Actor, revision, schema, size, expiry and discard controls landed. Exercise every editor under storage denial and conflicting revision recovery.|
+|FE-P01-003 · Make studio publish recover after outcome unknown|IMPLEMENTED|Studio publish reconciles uncertain responses. Validate reload and real API conflicts.|
+|FE-P01-004 · Verify polymorphic button and dialog semantics|IMPLEMENTED|Disabled button and dialog focus fixes landed. Complete keyboard and assistive-technology coverage.|
+
+### 02 · Architecture and state
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P02-001 · Model booking transitions explicitly|IN_PROGRESS|Typed receipt states and changed-term checks landed. Extract the remaining booking transitions.|
+|FE-P02-002 · Normalize read ownership and measure invalidation|NOT_STARTED|Measure duplicate reads, cancellation and invalidation across journeys.|
+|FE-P02-003 · Extract domain transition and selector seams before reorganizing|IN_PROGRESS|Shared route decoder rejects malformed receipts. More domain selectors remain.|
+|FE-P02-004 · Fence uncertain commands by immutable intent|IN_PROGRESS|Immutable retry covered for publication, enrollment and replies. Audit remaining command owners.|
+|FE-P02-005 · Separate build advisories from runtime changes|IN_PROGRESS|Playwright build dependency deduplicated in PR 5. Animation deprecation and macOS checks remain.|
+|FE-P02-006 · Verify unused imports before pruning|IN_PROGRESS|Removed three unreachable components. Complete import and bundle review.|
+
+### 03 · Design system
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P03-001 · Resolve competing semantic CSS tokens|NOT_STARTED|Consolidate competing CSS token definitions and verify themes.|
+|FE-P03-002 · Bring Studio editor into shared landmarks and primitives|IN_PROGRESS|Studio editor and publication recovery improved. Finish primitive and landmark migration.|
+|FE-P03-003 · Replace non-actionable dashboard card clutter|NOT_STARTED|Reduce repeated dashboard metrics and empty panels.|
+
+### 04 · Application shell
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P04-001 · Use one role-aware navigation model and canonical Studio routes|VERIFYING|Today and requests separated from Studio setup. Finish legacy route aliases.|
+|FE-P04-002 · Unify viewport and safe-area behavior|NOT_STARTED|Unify dynamic viewport, keyboard and safe-area handling.|
+|FE-P04-003 · Make navigation and scroll restoration interruption-safe|NOT_STARTED|Exercise interrupted navigation and deep scroll recovery.|
+
+### 05 · Customer experience
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P05-001 · Bind discovery results and pagination to the filter that produced them|IN_PROGRESS|Submitted query labels, failure recovery and deduplication landed. Recheck deep pagination after Back.|
+|FE-P05-002 · Give public profiles one type-driven next action|NOT_STARTED|Make the profile primary action type-specific.|
+|FE-P05-003 · Create a coherent appointments and requests hub|NOT_STARTED|Unify appointment and consultation history.|
+|FE-P05-004 · Keep review replies bound to the right thread|VERIFYING|Dirty reply guard, scoped editor and ID readback pass synthetic tests. Navigation dependency and real session validation remain.|
+
+### 06 · Booking and consultation
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P06-001 · Keep typed appointment confirmation payment-free|IN_PROGRESS|Payment-free receipt checks and pending-state guards landed. Verify every payment retirement path.|
+|FE-P06-002 · Make mandatory studio image explicit and safely recover upload|IN_PROGRESS|Required image and replacement, removal and upload recovery covered. Verify the complete consultation lifecycle.|
+|FE-P06-003 · Make private reference visibility clear and test its boundaries|NOT_STARTED|Validate private media visibility across roles and expiry.|
+
+### 07 · Provider operations
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P07-001 · Enable the right manual appointment action and request shortcut|IN_PROGRESS|Studios route to requests and salons respect custom intake. Manual studio entries require a service-free API.|
+|FE-P07-002 · Give calendar an equivalent list path and operable touch targets|NOT_STARTED|Complete equivalent agenda operations and touch targets.|
+|FE-P07-003 · Retire legacy initiation without dropping valid historical access|NOT_STARTED|Remove obsolete initiation paths after verifying historical recovery.|
+|FE-P07-004 · Make partial contact import reviewable|NOT_STARTED|Make partial imports reviewable without losing accepted contacts.|
+|FE-P07-005 · Separate offer audience selection from publication|NOT_STARTED|Separate audience selection from offer publication.|
+
+### 08 · Enrollment and subscriptions
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P08-001 · Separate sales closure from retryable offers failures|IN_PROGRESS|Enrollment now distinguishes closed sales, empty offers and retryable failures. Verify server-backed eligibility.|
+|FE-P08-002 · Explain activation, renewal and gateway return from actual state|NOT_STARTED|Verify gateway return, renewal and restoration against authoritative entitlement.|
+|FE-P08-003 · Cover profile/account/username/media write boundaries independently|NOT_STARTED|Expand independent profile, account, handle and media mutation tests.|
+
+### 09 · Performance and resilience
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P09-001 · Guard restored setup budget and scroll position|IN_PROGRESS|Budgets preserved. Repeat delayed catalogue restoration and trace startup costs.|
+|FE-P09-002 · Create route performance baselines and media policy|IN_PROGRESS|Six-route lab and image guidance landed. Attribute shifts and collect genuine device traces.|
+|FE-P09-003 · Render public offline snapshots by business type without live claims|IN_PROGRESS|Mixed offline cards now distinguish studios, reject outdated schemas and omit live actions. Confirm expiry during extended offline use.|
+|FE-P09-004 · Validate offline and restored-session entitlement|NOT_STARTED|Test restored session entitlement offline and after reconnect.|
+|FE-P09-005 · Measure and harden inbox reconnect, ordering and announcements|NOT_STARTED|Measure inbox ordering, reconnect and announcements.|
+|FE-P09-006 · Make notification interruptions and read recovery predictable|NOT_STARTED|Harden notification interruptions and read recovery.|
+
+### 10 · Accessibility and Persian
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P10-001 · Neutral shared metadata and role-native Persian copy|IN_PROGRESS|Neutralized shared copy and removed misleading free claims. Complete string inventory.|
+|FE-P10-002 · Govern mixed-direction inputs, dates and status|NOT_STARTED|Audit mixed-direction inputs, date handling and status vocabulary.|
+|FE-P10-003 · Make auth and app feedback usable at zoom and by screen reader|NOT_STARTED|Validate enlarged text, screen readers and dynamic feedback.|
+|FE-P10-004 · Inspect external links, unsubscribe/return and contact import privacy|NOT_STARTED|Inspect outbound links, unsubscribe, redirects and contact privacy.|
+|FE-P10-005 · Align narrow landing header with provider access|IN_PROGRESS|Narrow provider access improved. Check 200% root text and tab order in loading states.|
+
+### 11 · Refinement
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P11-001 · Apply editorial discovery and restraint|NOT_STARTED|Refine discovery hierarchy across content densities.|
+|FE-P11-002 · Make confirmed, submitted and awaiting action feel different|NOT_STARTED|Differentiate confirmed, submitted and awaiting-action feedback across journeys.|
+
+### 12 · Release verification
+
+|Task|State|Implementation and remaining acceptance work|
+|---|---|---|
+|FE-P12-001 · Run cross-role release matrix and rehearse rollback|IN_PROGRESS|Chromium and reflow matrix run. Final cross-engine, physical device, real API and rollback checks remain.|
+|FE-P12-002 · Establish privacy-first product metrics and validation cadence|NOT_STARTED|Define privacy-safe product measures and validation cadence.|

@@ -75,10 +75,24 @@ export function DialogContent({
       }}
       onCloseAutoFocus={event => {
         onCloseAutoFocus?.(event);
-        if (!event.defaultPrevented && opener.current?.isConnected) {
-          event.preventDefault();
-          opener.current.focus({ preventScroll: true });
+        // Preserve Radix trigger handling when the browser never focused the opener.
+        const previous = opener.current;
+        if (event.defaultPrevented || !previous) return;
+        event.preventDefault();
+        if (previous.isConnected) {
+          previous.focus({ preventScroll: true });
+          if (document.activeElement === previous) return;
         }
+        // A completed action can remove its own trigger. Respect a replacement
+        // dialog or a new focus destination chosen by the parent workflow.
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const fallback = document.querySelector<HTMLElement>('.app-dialog[data-state="open"]')
+          ?? document.querySelector<HTMLElement>('main:not([hidden])');
+        if (!fallback) return;
+        const temporary = !fallback.hasAttribute('tabindex');
+        if (temporary) fallback.tabIndex = -1;
+        fallback.focus();
+        if (temporary) fallback.addEventListener('blur', () => fallback.removeAttribute('tabindex'), { once: true });
       }}
     >
       <div className="app-dialog-chrome">

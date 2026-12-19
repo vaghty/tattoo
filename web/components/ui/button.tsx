@@ -13,8 +13,21 @@ const buttonVariants = cva(
   }, size: { default: "", sm: "min-h-11 px-3 py-2 text-xs", icon: "size-11 p-0" } }, defaultVariants: { variant: "default", size: "default" } }
 );
 
-function Button({ className, variant, size, asChild = false, loading = false, loadingLabel = "در حال ذخیره…", disabled, children, ...props }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean; loading?: boolean; loadingLabel?: string }) {
-  const Component = asChild ? Slot.Root : "button";
-  return <Component data-slot="button" className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || loading} aria-busy={loading || undefined} aria-label={loading ? loadingLabel : props['aria-label']} {...props}>{asChild ? children : loading ? <><span className="button-label-pending" aria-hidden="true">{children}</span><span className="button-pending"><Loading label={loadingLabel} size="sm" layout="inline" hideLabel/></span></> : children}</Component>;
+// Slotted links navigate. Only a native button can enforce a pending command.
+type ButtonProps = Omit<React.ComponentProps<"button">, "disabled"> & VariantProps<typeof buttonVariants> & (
+  | { asChild: true; disabled?: never; loading?: never; loadingLabel?: never }
+  | { asChild?: false; disabled?: boolean; loading?: boolean; loadingLabel?: string }
+);
+
+function Button({ className, variant, size, asChild, loading, loadingLabel = "در حال ذخیره…", disabled, children, ...props }: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, className }));
+  if (asChild) return <Slot.Root {...props} data-slot="button" className={classes}>{children}</Slot.Root>;
+  return <button {...props} data-slot="button" className={classes} disabled={disabled || loading}
+    aria-busy={loading || props["aria-busy"]} aria-label={loading ? loadingLabel : props["aria-label"]}>
+    {loading ? <>
+      <span className="button-label-pending" aria-hidden="true">{children}</span>
+      <span className="button-pending"><Loading label={loadingLabel} size="sm" layout="inline" hideLabel/></span>
+    </> : children}
+  </button>;
 }
 export { Button, buttonVariants };

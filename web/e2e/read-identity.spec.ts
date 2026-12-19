@@ -194,32 +194,16 @@ test('a second online event validates the new actor without joining the old dela
   expect(f.mutations).toEqual([]);
 });
 
-test('same-actor online validation retains an unknown wallet command until an exact explicit retry', async ({ page }) => {
-  const f = await fixture(page); f.state.refundFailure = true;
+test('customer reconnect never replays retired refund commands', async ({ page }) => {
+  const f = await fixture(page);
   await page.goto('/wallet/');
-  await page.getByRole('button', { name: 'بازگشت اعتبار', exact: true }).click();
-  await page.getByRole('textbox', { name: 'مبلغ تومان', exact: true }).fill('12345');
-  await page.getByRole('button', { name: 'درخواست بازگشت وجه', exact: true }).click();
-  const retry = page.getByRole('button', { name: 'بررسی همان درخواست', exact: true });
-  await expect(retry).toBeVisible();
-  expect(f.commands).toHaveLength(1);
-  const original = structuredClone(f.commands[0]);
-  expect(original).toMatchObject({ path: '/v1/customer/wallet/refunds', body: { amount_rial: '123450' } });
-  expect(original.key).toBeTruthy();
-  f.state.delayProfileA = true;
-  const profileReads = f.reads.filter(r => r.path === '/v1/customer/profile').length;
+  await expect(page.locator('#bookings')).toBeVisible();
+  const before = f.reads.filter(r => r.path === '/v1/customer/profile').length;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  try {
-    await expect.poll(() => f.reads.filter(r => r.path === '/v1/customer/profile').length).toBe(profileReads + 1);
-    await expect(retry).not.toBeVisible();
-    expect(f.commands).toHaveLength(1);
-  } finally { f.releaseProfileA(); }
-  await expect(retry).toBeVisible();
-  expect(f.commands).toHaveLength(1);
-  f.state.refundFailure = false;
-  await retry.click();
-  await expect(page.getByRole('status').filter({ hasText: 'درخواست ثبت شد' })).toBeVisible();
-  expect(f.commands).toEqual([original, original]);
+  await expect.poll(() => f.reads.filter(r => r.path === '/v1/customer/profile').length).toBeGreaterThan(before);
+  await expect(page.locator('#bookings')).toBeVisible();
+  expect(f.reads.some(r => r.path.includes('/wallet'))).toBe(false);
+  expect(f.commands).toEqual([]);
 });
 
 test('a delayed CustomerAuth profile cannot replace the new account after a local session event', async ({ page }) => {

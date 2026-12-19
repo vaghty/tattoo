@@ -79,6 +79,7 @@ test('settings is a keyboard dialog with grouped destinations and persistent app
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'تنظیمات و مدیریت' });
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator('a[href="/provider/money/"]')).toHaveCount(0);
   expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
   for (const [label, href] of [
     ['حساب و تنظیمات', '/provider/account/'],
@@ -88,7 +89,6 @@ test('settings is a keyboard dialog with grouped destinations and persistent app
     ['خدمات', '/provider/services/'],
     ['گزارش‌ها', '/provider/reports/'],
     ['پیشنهادها و تخفیف‌ها', '/provider/offers/'],
-    ['کیف پول', '/provider/money/'],
     ['اشتراک من', '/provider/subscription/'],
     ['پیامک', '/provider/campaigns/'],
   ]) await expect(dialog.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', href);
@@ -150,3 +150,15 @@ test('declining to leave a dirty setup keeps the draft and settings sheet', asyn
     await expect(businessName).toHaveValue('پیش‌نویس محفوظ');
   } finally { release(); }
 });
+for (const action of ['withdraw','topup','otp','sms']) {
+ test(`retired provider wallet ignores ${action} deep links`, async ({page})=>{
+  await premiumFixture(page);
+  const requests:string[]=[];
+  page.on('request',req=>{if(new URL(req.url()).pathname.includes('/v1/')) requests.push(req.url())});
+  await page.goto('/provider/money/?action='+action);
+  await expect(page.getByRole('heading',{name:'این بخش دیگر در دسترس نیست'})).toBeVisible();
+  await expect(page.getByRole('link',{name:'مدیریت اشتراک'})).toHaveAttribute('href','/provider/subscription/');
+  await expect(page.locator('form,button,input')).toHaveCount(0);
+  expect(requests).toEqual([]);
+ });
+}

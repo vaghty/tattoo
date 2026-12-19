@@ -44,3 +44,15 @@ test('cold restart can show public directory, never presume a private actor',asy
  f.state.online=false;await page.reload();const publicIndex=page.getByLabel('فهرست عمومی ذخیره‌شده');await expect(publicIndex.getByRole('heading',{name:workspace.document.name})).toBeVisible();await expect(publicIndex.getByRole('button')).toHaveCount(0);await expect(publicIndex.getByRole('link')).toHaveCount(0);
  await page.goto('/provider/services/');await expect(page.getByTestId('offline-read-panel')).toContainText('اطلاعات آفلاین قابل نمایش نیست');expect(f.writes).toEqual([]);
 });
+
+test('customer history links to appointments without balance reads or payment actions',async({page})=>{
+ await fixture(page);
+ const calls:string[]=[];
+ page.on('request',req=>{if(/\/v1\/customer\/(wallet|payments)/.test(req.url())) calls.push(req.url())});
+ await page.goto('/wallet/?action=topup');
+ const link=page.locator('#bookings a').filter({hasText:'private-customer-service'});
+ await expect(link).toHaveAttribute('href',/\/booking\/\?id=/);
+ await page.getByRole('button',{name:/به‌روزرسانی نوبت/}).click();
+ await expect(page.locator('.money-page form')).toHaveCount(0);
+ expect(calls).toEqual([]);
+});

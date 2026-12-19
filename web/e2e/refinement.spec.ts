@@ -44,6 +44,12 @@ for(const width of [320,768,1280,1920])test(`shared provider pages and navigatio
  await fixture(page);await page.setViewportSize({width,height:900});
  for(const route of ['clients','profile','services','hours','account','money','campaigns','setup']){
   await page.goto('/provider/'+route+'/');
+  if(route==='money'){
+   await expect(page.locator('.provider-shell')).toHaveCount(0);
+   await expect(page.getByRole('link',{name:'مدیریت اشتراک'})).toBeInViewport();
+   await fits(page);
+   continue;
+  }
   await expect(page.locator('.provider-shell')).toBeVisible();
   await expect(page.getByRole('button',{name:'اعلان‌ها',exact:true})).toBeVisible();
   await expect(page.locator('.loading-skeleton')).toHaveCount(0);
@@ -120,7 +126,7 @@ test('portfolio and bookings failures cannot masquerade as empty successful read
  await page.goto('/business/?id=w1');await expect(page.locator('main .request-state[role=alert]')).toBeVisible();await expect(page.getByText('هنوز نمونه‌کاری منتشر نشده')).toHaveCount(0);
  await page.route('**/v1/customer/bookings',r=>r.fulfill({status:503,json:{code:'service.unavailable',message:'نوبت‌ها دریافت نشد'}}));
  await page.goto('/wallet/');await expect(page.locator('.booking-list [role=alert]')).toBeVisible();await expect(page.getByText('هنوز نوبتی ثبت نکرده‌ای.')).toHaveCount(0);
- await expect(page.getByText('۵۰۰٬۰۰۰ تومان',{exact:true})).toBeVisible();
+ await expect(page.getByText('۵۰۰٬۰۰۰ تومان',{exact:true})).toHaveCount(0);
  await page.unroute('**/v1/customer/bookings');await page.locator('.booking-list').getByRole('button',{name:/تلاش|دوباره/}).click();await expect(page.getByText('هنوز نوبتی ثبت نکرده‌ای.')).toBeVisible();
 });
 

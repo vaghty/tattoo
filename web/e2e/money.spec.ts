@@ -26,70 +26,12 @@ async function fixture(page:Page){
  return send({items:[]});
  });return{calls,paid:()=>{state='paid'},fresh:()=>{needsFresh=true},simulator:()=>{simulated=true}};
 }
-test('customer tops up and sees authoritative payment status', async ({page},info) => {
- const fixtureState = await fixture(page);
- const gateway = 'https://ipg.vandar.io/v4/token';
- let visits = 0;
- await page.route(gateway, route => {
-   visits++;
-   return route.fulfill({ contentType: 'text/html', body: '<title>Simulated gateway</title>' });
- });
- await page.setViewportSize({width:390,height:844});
- await page.goto('/wallet/');
- await expect(page.getByRole('heading',{name:'نوبت‌های من'})).toBeVisible();
- await page.getByRole('button',{name:'ادامه و پرداخت'}).click();
- await expect(page).toHaveURL(gateway);
- const request = fixtureState.calls.find(call => call.path === '/v1/customer/payments');
- expect(request?.body).toEqual({amount_rial:'1000000',quantity:0});
- expect(request?.key).toBeTruthy();
- fixtureState.paid();
- await page.goBack();
- await expect(page).toHaveURL(/payment\/\?realm=customer&id=pay_test$/);
- await expect(page.getByText('پرداخت تأیید شد',{exact:true})).toBeVisible({timeout:10000});
- await expect(page.locator('a[href="'+gateway+'"]')).toHaveCount(0);
- expect(visits).toBe(1);
- await page.screenshot({path:info.outputPath('payment-mobile.png')});
-});
-test('provider withdraws to verified bank without naming vendor',async({page},info)=>{const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/provider/money/');await expect(page.getByText('IR •••• 1234')).toBeVisible();await page.getByRole('button',{name:'درخواست برداشت'}).click();await expect(page.getByRole('status').filter({hasText:'درخواست ثبت شد'})).toBeVisible();expect(f.calls.find(c=>c.path.endsWith('/withdrawals'))?.body).toEqual({amount_rial:'1000000'});await expect(page.locator('body')).not.toContainText(/vandar|وندار/i);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath('provider-money-mobile.png')})});
 test('campaign records consent, previews segment cost, then sends',async({page},info)=>{const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/provider/campaigns/');await expect(page.getByRole('checkbox',{name:'انتخاب رضا'})).toBeDisabled();await page.getByRole('button',{name:'ثبت اجازه',exact:true}).click();await page.getByLabel('اجازه را چگونه دریافت کردی؟').fill('اجازهٔ حضوری امروز');await page.getByRole('button',{name:'ثبت اجازهٔ مشتری'}).click();await page.getByRole('checkbox',{name:'انتخاب علی'}).check();await page.getByLabel('عنوان برای خودت').fill('دعوت دوباره');await page.getByLabel('متن پیام').fill('سلام');await page.getByRole('button',{name:'ذخیره و بررسی هزینه'}).click();await expect(page.getByText(/۳ اعتبار/)).toBeVisible();await page.screenshot({path:info.outputPath('campaign-mobile.png')});await page.getByRole('button',{name:'تأیید و ارسال'}).click();expect(f.calls.some(c=>c.path.endsWith('/send')&&c.body.version===1)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)});
 test('unsubscribe is explicit and does not run on page load',async({page})=>{const f=await fixture(page);await page.goto('/unsubscribe/?token=un_test');expect(f.calls).toHaveLength(0);await page.getByRole('button',{name:'تأیید لغو دریافت'}).click();await expect(page.getByText('دیگر پیامک تبلیغاتی این آرایشگاه را دریافت نمی‌کنی.')).toBeVisible();expect(f.calls[0].body).toEqual({token:'un_test'})});
 
-test('provider top-up uses purchased funds action without withdrawing income',async({page})=>{
- const f=await fixture(page);await page.goto('/provider/money/');
- await expect(page.getByRole('heading',{name:'اعتبار خریداری‌شده'})).toBeVisible();
- await page.getByRole('button',{name:'افزایش اعتبار',exact:true}).click();
- await page.getByRole('button',{name:'ادامه و پرداخت'}).click();
- await expect(page).toHaveURL(/payment\/\?realm=provider&id=pay_test/);
- expect(f.calls.find(c=>c.path==='/v1/provider/payments')?.body).toEqual({amount_rial:'1000000',quantity:0});
- expect(f.calls.some(c=>c.path.endsWith('/withdrawals'))).toBe(false);
-});
-
-test('provider renews OTP inline before retrying withdrawal',async({page})=>{
- const f=await fixture(page);f.fresh();await page.goto('/provider/money/');
- await page.getByLabel('مبلغ برداشت').fill('25000');
- await page.getByRole('button',{name:'درخواست برداشت',exact:true}).click();
- await expect(page.getByRole('heading',{name:'تأیید دوبارهٔ شماره'})).toBeVisible();
- await page.getByRole('button',{name:'دریافت کد تازه'}).click();
- await page.getByLabel('کد تأیید',{exact:true}).fill('123456');
- await page.getByRole('button',{name:'تأیید شماره',exact:true}).click();
- await expect(page.getByRole('heading',{name:'تأیید دوبارهٔ شماره'})).toHaveCount(0);
- await page.getByRole('button',{name:'درخواست برداشت',exact:true}).click();
- await expect(page.getByRole('status').filter({hasText:'درخواست ثبت شد'})).toBeVisible();
- expect(f.calls.filter(c=>c.path.endsWith('/withdrawals'))).toHaveLength(2);
- expect(f.calls.filter(c=>c.path.endsWith('/withdrawals')).map(c=>c.body)).toEqual([{amount_rial:'250000'},{amount_rial:'250000'}]);
- expect(f.calls.some(c=>c.path.endsWith('/logout'))).toBe(false);
-});
 test('simulator capture stays in app and uses ordinary payment status',async({page})=>{
  const f=await fixture(page);f.simulator();await page.goto('/payment/?realm=customer&id=pay_test');
  await page.getByRole('button',{name:'شبیه‌سازی پرداخت موفق'}).click();
  await expect(page.getByText('پرداخت تأیید شد',{exact:true})).toBeVisible();
  expect(f.calls.find(c=>c.path.endsWith('/simulate'))?.body).toEqual({state:'settled'});
-});
-test('provider buys SMS credits from purchased balance',async({page})=>{
- const f=await fixture(page);await page.goto('/provider/money/');
- await page.getByRole('button',{name:'خرید پیامک از اعتبار',exact:true}).click();
- await page.getByLabel('تعداد پیامک').fill('10');
- await page.getByRole('button',{name:'خرید اعتبار پیامک',exact:true}).click();
- await expect(page.getByRole('status').filter({hasText:'درخواست ثبت شد'})).toBeVisible();
- expect(f.calls.find(c=>c.path.endsWith('/wallet/sms'))?.body).toEqual({quantity:10});
 });

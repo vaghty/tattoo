@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   CalendarClock, ChartNoAxesCombined, ChevronLeft, Clock3, CreditCard, Gift,
-  Menu, MessageSquare, PencilLine, Scissors, Settings2, Users, Wallet,
+  Menu, MessageSquare, PencilLine, Scissors, Settings2, Users,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -26,8 +26,7 @@ const groups = [
     [PROVIDER_REPORTS_HREF, 'گزارش‌ها', ChartNoAxesCombined],
     ['/provider/offers/', 'پیشنهادها و تخفیف‌ها', Gift],
   ] },
-  { title: 'مالی و ارتباط', links: [
-    ['/provider/money/', 'کیف پول', Wallet],
+  { title: 'اشتراک و ارتباط', links: [
     ['/provider/subscription/', 'اشتراک من', CreditCard],
     ['/provider/campaigns/', 'پیامک', MessageSquare],
   ] },

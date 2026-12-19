@@ -26,7 +26,9 @@ import { publicProfileURL } from '@/lib/public-site';
 const ShareKit = dynamic(() => import('./share-kit').then(m=>m.ShareKit), {ssr:false,loading:()=> <LoadingPanel label="در حال آماده‌کردن ابزار معرفی صفحه…"/>});
 import { intervalError, minutesOf, tomanPreview } from '@/lib/setup/fields';
 import { useLeaveGuard } from './use-leave-guard';
-import { ServiceCatalogue } from './service-catalogue';
+const ServiceCatalogue = dynamic(() => import('./service-catalogue').then(m => m.ServiceCatalogue), {
+ loading: () => <LoadingPanel label="در حال آماده‌کردن خدمات…" size="sm" minHeight={96}/>,
+});
 import { checkoutReturnFromSetup } from '@/lib/subscription';
 import './fast-setup.css';
 

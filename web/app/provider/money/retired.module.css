@@ -1,0 +1,17 @@
+.notice {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 3rem 1.25rem;
+}
+
+.notice h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.notice a {
+  padding-block: .75rem;
+  text-decoration: underline;
+}

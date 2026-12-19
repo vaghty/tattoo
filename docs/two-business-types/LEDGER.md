@@ -129,3 +129,11 @@ PostgreSQL 17.12 loopback, migration 079 and Moto S3. Full go test -p 2 -count=1
 | A16 | Partial. Persian Chromium fixtures exercise both paths. Physical mobile, live integration and accessibility review open. |
 
 Release remains held. Do not deploy. Keep financial shutdown and schema on rollback. Freeze writes and dispatch unless a compatible build is verified. No staging, production, real MinIO, vendor or sustained peak-load certification.
+
+## 19 December — A12 wallet entry points
+
+Parent 0445ed7. Red browser cases reproduced the settings link, four legacy deep links, customer payment form and balance display on a failed bookings read. Removed provider wallet navigation and replaced the old route with a static subscription link. Customer /wallet/ retains booking history, retry, offline aggregate and appointment links without wallet reads, forms or refund retries. Removed obsolete positive wallet purchase tests. The service catalogue loads on its step to keep startup within budget. The notice uses scoped CSS. No performance threshold changed.
+
+Web yarn build, verify (189 operations, 29 routes), typecheck and 110 unit tests passed. Chromium export run before CSS scoping had 283 passes, one development-only skip and four layout failures expecting private chrome on the retired page. Updated those assertions to require no private shell, a visible subscription link and no overflow. All four passed on the final export at 320/768/1280/1920. Thirteen focused cases and one reconnect case also passed there. The complete suite was not repeated after CSS scoping.
+
+A12 remains partial. Booking funds, legacy payment screens, SMS credit purchase, admin and CLI surfaces still require retirement. Keep the financial shutdown on rollback. No live operations.

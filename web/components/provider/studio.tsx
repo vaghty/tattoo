@@ -82,7 +82,7 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
   }finally{sending.current=false;lock(false)}
  }
  return <main className="studio-editor" id="main" dir="rtl">
- <nav aria-label="مدیریت استودیو"><a href="/provider/calendar/?request=list">درخواست‌ها</a><a href="/provider/calendar/">تقویم</a><a href="/provider/subscription/">اشتراک</a></nav>
+ <nav aria-label="مدیریت استودیو"><a href="/">امروز</a><a href="/provider/calendar/?request=list">درخواست‌ها</a><a href="/provider/calendar/">تقویم</a><a href="/provider/subscription/">اشتراک</a></nav>
  <h1>پرسش‌های طراحی</h1>
  <p>تصویر طرح یا نمونه‌ای که در نظر دارید را بارگذاری کنید · الزامی و خصوصی</p>
  <form onSubmit={e=>{e.preventDefault();void save()}}><fieldset disabled={busy||!!pending}>

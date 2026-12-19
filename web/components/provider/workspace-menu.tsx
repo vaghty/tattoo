@@ -32,7 +32,7 @@ const groups = [
   ] },
 ] as const;
 
-export function WorkspaceMenu({ active }: { active: string }) {
+export function WorkspaceMenu({ active, studio=false }: { active: string; studio?:boolean }) {
   const [open, setOpen] = useState(false);
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild>
@@ -47,9 +47,9 @@ export function WorkspaceMenu({ active }: { active: string }) {
         <h3>{title}</h3>
         <ul>
           {open && title === accountGroup ? <AccountSwitch current="provider" onNavigate={() => setOpen(false)}/> : null}
-          {links.map(([href, label, Icon]) => <li key={href}>
+          {links.filter(([href])=>!studio||![PROVIDER_SERVICES_HREF,'/provider/offers/','/provider/hours/'].includes(href)).map(([href, label, Icon]) => <li key={href}>
           <Link href={href} prefetch={false} onNavigate={() => setOpen(false)} aria-current={active === href ? 'page' : undefined}>
-            <Icon size={20} aria-hidden="true"/><span>{label}</span>
+            <Icon size={20} aria-hidden="true"/><span>{studio && href===PROVIDER_SETUP_HREF?'صفحه و پرسش‌های استودیو':label}</span>
             <ChevronLeft size={17} aria-hidden="true"/>
           </Link>
         </li>)}

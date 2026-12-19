@@ -19,7 +19,7 @@ for (const outcome of ['committed','unknown','conflict','invalid'] as const) {
  test('studio publication recovery: '+outcome, async ({page}) => {
   await page.setViewportSize({width:320,height:568});
   await premiumFixture(page);
-  const initial = {...workspace,business_type:'tattoo',published:false,document:{...workspace.document,services:[]}};
+  const initial = {...workspace,business_type:'tattoo',published:false,document:{...workspace.document,name:'استودیو نیلی',services:[]}};
   let server = initial;
   const writes: {key:string; body:string; version:string}[] = [];
   await page.route('**/v1/provider/workspace*', async route => {
@@ -63,5 +63,26 @@ for (const outcome of ['committed','unknown','conflict','invalid'] as const) {
   expect(writes[0].version).toBe('"1"');
   if(outcome==='unknown')expect(writes[1]).toEqual(writes[0]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ });
+}
+
+for(const width of [320,390,1440]){
+ test('studio opens daily operations without a service catalogue at '+width,async({page})=>{
+  await page.setViewportSize({width,height:width===320?568:900});
+  await premiumFixture(page);
+  const studio={...workspace,business_type:'tattoo',document:{...workspace.document,name:'استودیو نیلی',services:[]}};
+  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:studio}));
+  await page.goto('/provider/');
+  const nav=page.getByRole('navigation',{name:'ناوبری اصلی کسب‌وکار'});
+  await expect(nav.getByRole('link',{name:'امروز'})).toHaveAttribute('aria-current','page');
+  await expect(nav.getByRole('link',{name:'درخواست‌ها'})).toHaveAttribute('href','/provider/calendar/?request=list');
+  await expect(page.locator('.studio-editor')).toHaveCount(0);
+  await expect(page.locator('#next-heading')).toBeVisible();
+  if(process.env.TODAY_SHOT)await page.screenshot({path:process.env.TODAY_SHOT+width+'.png'});
+  await expect(page.getByText('خدمات',{exact:true})).toHaveCount(0);
+  await page.locator('.provider-menu-trigger').click();
+  await expect(page.getByRole('dialog').getByText('خدمات',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByRole('link',{name:'صفحه و پرسش‌های استودیو'})).toHaveAttribute('href','/provider/setup/');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  });
 }

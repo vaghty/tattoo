@@ -163,8 +163,10 @@ function Home({ ctx }: { ctx: ProviderContext }) {
     }
   }
 
-  const ready = Boolean(workspace.id && workspace.document.services.some(service => !service.archived) && workspace.document.week.some(day => day.intervals.length));
-  const newBookingHref = ready ? calendarHref(date, undefined, '') : newWorkspaceHref;
+  const studio = workspace.business_type === 'tattoo';
+  const configured = studio ? workspace.published : workspace.document.services.some(service => !service.archived);
+  const ready = Boolean(workspace.id && configured && workspace.document.week.some(day => day.intervals.length));
+  const newBookingHref = !ready ? newWorkspaceHref : studio ? PROVIDER_REQUESTS_HREF : calendarHref(date, undefined, '');
   const isStale = !live.online || Boolean(error);
   const isLive = live.connected && !isStale;
   let freshness = 'در حال دریافت';
@@ -199,11 +201,11 @@ function Home({ ctx }: { ctx: ProviderContext }) {
             <RefreshCw size={17} className={loading ? 'dh-refreshing' : undefined} aria-hidden="true"/>
           </button>
         </div>
-        <Button asChild><Link href={newBookingHref}><Plus aria-hidden="true"/>{ready ? 'نوبت تازه' : 'تکمیل دفتر'}</Link></Button>
+        <Button asChild><Link href={newBookingHref}>{!studio && <Plus aria-hidden="true"/>}{!ready ? 'تکمیل دفتر' : studio ? 'درخواست‌ها' : 'نوبت تازه'}</Link></Button>
       </div>
     </header>
 
-    {workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href={PROVIDER_REQUESTS_HREF}>درخواست‌های نوبت</Link>}
+    {!studio&&workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href={PROVIDER_REQUESTS_HREF}>درخواست‌های نوبت</Link>}
     {workspace.id&&workspace.published&&<TodayCustomRequests api={api}/>}
     <RequestState error={error} retry={() => void load(true)}/>
     {!live.online && <p className="dh-offline" role="status">آفلاین هستی. برای دیدن تغییرات تازه، دوباره به اینترنت وصل شو.</p>}
@@ -238,7 +240,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
         </> : <div className="dh-next-main dh-next-empty">
           <div>
             <h2 id="next-heading">{emptyNextHeading}</h2>
-            <p>{data.summary.completed ? 'دریافتی‌ها و برنامهٔ روزهای بعد را مرور کن.' : ready ? 'برای مراجعهٔ حضوری یا تلفنی می‌توانی نوبت ثبت کنی.' : 'خدمات و ساعت کاری را اضافه کن تا نوبت‌گذاری شروع شود.'}</p>
+            <p>{studio ? (ready ? 'درخواست‌های مشاوره را مرور کن و زمان پیشنهادی بده.' : 'پرسش‌ها و ساعت کاری را تکمیل و صفحه را منتشر کن.') : data.summary.completed ? 'دریافتی‌ها و برنامهٔ روزهای بعد را مرور کن.' : ready ? 'برای مراجعهٔ حضوری یا تلفنی می‌توانی نوبت ثبت کنی.' : 'خدمات و ساعت کاری را اضافه کن تا نوبت‌گذاری شروع شود.'}</p>
           </div>
         </div>}
       </section>
@@ -274,13 +276,13 @@ function Home({ ctx }: { ctx: ProviderContext }) {
               <progress value={Math.min(data.summary.booked_minutes, data.summary.working_minutes)} max={data.summary.working_minutes} aria-label="زمان اشغال‌شده از ساعت کاری"/>
               <div className="dh-capacity-legend"><span>{duration(data.summary.booked_minutes)} اشغال‌شده</span><span>{duration(data.summary.working_minutes)} کاری</span></div>
             </> : <p className="dh-caption">برای امروز ساعت کاری تعیین نشده است.</p>}
-            {slots.length > 0 && <div className="dh-free-times">
+            {!studio && slots.length > 0 && <div className="dh-free-times">
               {slots.slice(0, 3).map(slot => <Link key={slot.start} href={calendarHref(date, undefined, slot.start)}>
                 <bdi dir="ltr">{timeLabel(`${date}T${slot.start}:00+03:30`)} — {slot.end === '24:00' ? '۲۴:۰۰' : timeLabel(`${date}T${slot.end}:00+03:30`)}</bdi>
                 <Plus size={16} aria-hidden="true"/><span className="sr-only">ثبت نوبت در بازهٔ آزاد</span>
               </Link>)}
             </div>}
-            <Link className="dh-section-link" href={data.summary.working_minutes ? calendarHref(date) : '/provider/hours/'}>
+            <Link className="dh-section-link" href={data.summary.working_minutes ? calendarHref(date) : studio ? PROVIDER_SETUP_HREF : '/provider/hours/'}>
               {slots.length > 3 ? 'همهٔ بازه‌های آزاد' : data.summary.working_minutes ? 'مشاهدهٔ تقویم' : 'تنظیم ساعت کاری'}<ArrowLeft size={16} aria-hidden="true"/>
             </Link>
           </section>

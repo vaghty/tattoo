@@ -1,9 +1,9 @@
 "use client";
-import { PROVIDER_SERVICES_HREF, PROVIDER_SERVICES_LABEL } from '@/lib/provider/links';
-import { Activity, useEffect, useRef } from 'react';
+import { PROVIDER_REQUESTS_HREF, PROVIDER_SETUP_HREF, PROVIDER_SERVICES_HREF, PROVIDER_SERVICES_LABEL } from '@/lib/provider/links';
+import { Activity, Suspense, useEffect, useRef } from 'react';
 import Link, { useLinkStatus } from 'next/link';
-import { useRouter } from 'next/navigation';
-import { CalendarDays, CircleUserRound, House, Scissors } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { MessageSquare, CalendarDays, CircleUserRound, House, Scissors } from 'lucide-react';
 import type { AuthProfile, Workspace } from '@/lib/api/contract';
 import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,10 +37,18 @@ function primarySection(active: string) {
   return '/provider/profile/';
 }
 
-function WorkspaceNavigation({ active }: { active: string }) {
-  const section = primarySection(active);
+function StudioNavigation({active}:{active:string}) {
+  const params=useSearchParams();
+  const requests=active==='/provider/calendar/' && !!params.get('request');
+  return <WorkspaceNavigation active={requests ? PROVIDER_REQUESTS_HREF : active} studio/>;
+}
+
+function WorkspaceNavigation({ active, studio=false }: { active: string; studio?:boolean }) {
+  const destinations=studio ? [links[0], links[1], [PROVIDER_REQUESTS_HREF,'درخواست‌ها',MessageSquare] as const,
+    [PROVIDER_SETUP_HREF,'صفحهٔ من',CircleUserRound] as const] : links;
+  const section = active===PROVIDER_REQUESTS_HREF ? active : primarySection(active);
   return <aside className="provider-sidebar">
-    <nav aria-label="ناوبری اصلی کسب‌وکار">{links.map(([href, label, Icon]) =>
+    <nav aria-label="ناوبری اصلی کسب‌وکار">{destinations.map(([href, label, Icon]) =>
       <Link key={href} href={href} aria-current={active === href ? 'page' : section === href ? 'location' : undefined}>
         <span className="provider-nav-icon"><Icon size={23} aria-hidden="true"/></span><span>{label}</span><NavigationPending/>
       </Link>
@@ -82,7 +90,8 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
   if (status === 'error') return <main id="main" className="session-error"><img src="/logo.svg" alt="وقتی" width={52} height={52}/><RequestState error={error} retry={() => void session.ensure(true)}/></main>;
   if (!profile) return <SessionLoading />;
   const conceal = suspended || offline.unavailable;
-  if(workspace?.business_type==="tattoo" && ["/","/provider/setup/","/provider/services/","/provider/profile/"].includes(active))return conceal?<SessionLoading/>:<Studio key={workspace.id} profile={profile} workspace={workspace} api={session.api} setWorkspace={session.setWorkspace}/>;
+  const studio=workspace?.business_type==="tattoo";
+  if(studio && workspace && ["/provider/setup/","/provider/services/","/provider/profile/"].includes(active))return conceal?<SessionLoading/>:<Studio key={profile.id+":"+workspace.id} profile={profile} workspace={workspace} api={session.api} setWorkspace={session.setWorkspace}/>;
   const pageHeading = active !== '/' && !calendar && !ownHeading;
   const onProfile = active === '/provider/profile/';
   return <div className={"provider-shell provider-workspace" + (calendar ? " provider-shell-calendar" : "")}>
@@ -94,11 +103,11 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
       </div>
       <div className="provider-header-actions">{!conceal ? <>
         <ShellInbox key={profile.id} api={session.api}/>
-        <WorkspaceMenu key={profile.id} active={active}/>
+        <WorkspaceMenu key={profile.id} active={active} studio={studio}/>
       </> : null}</div>
     </header>
     <div className="provider-layout">
-      <WorkspaceNavigation active={active}/>
+      {studio ? <Suspense fallback={<WorkspaceNavigation active={active} studio/>}><StudioNavigation active={active}/></Suspense> : <WorkspaceNavigation active={active}/>}
       <main id="main" className={'provider-main' + (pageHeading ? ' provider-main-titled' : '')}>
         {pageHeading ? <div className="page-heading"><h1>{title}</h1></div> : null}
         {offline.unavailable ? panel : null}

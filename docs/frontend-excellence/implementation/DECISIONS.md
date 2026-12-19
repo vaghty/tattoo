@@ -1,2 +1,5 @@
 # Decisions
 The current founder policy supersedes older free-plan and deposit copy. Preserve historical read and recovery paths until each API boundary is checked. Subscription entitlement remains server-owned. Reuse the existing calendar request list for tattoo businesses. Never infer payment success from query parameters.
+
+## Studio calendar
+The Go shop Book input and TypeScript ManualBooking require service_id. Studio operators cannot supply a fabricated service. Use consultation proposals for scheduling. Direct manual studio creation remains BLOCKED_EXTERNAL under P07-001. A future authenticated provider command would need a workspace-scoped client or new contact, date, start, duration, summary and idempotency key. Require active entitlement and validate workspace access, client ownership, duration, conflicts and hours. Return the authoritative appointment and version, reject invalid fields, forbidden access and conflicting slots, and support reconciliation by command identity after timeout.

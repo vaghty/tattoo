@@ -9,3 +9,14 @@
 |P01-003 and P03-002|2df7288|provider/studio reads back ambiguous publication and preserves the immutable request. studio-form covers committed, uncertain, conflicting and invalid outcomes. Pending request identity is in memory only.|
 |P04-001|d1e14da|Provider shell, workspace menu, home and Studio share the existing request list. Today no longer opens setup. Three studio-form viewport checks pass. Legacy profile and services aliases still lead to Studio.|
 |P10-001|9293bbe|Shared metadata, landing, FAQ, static walkthrough, discovery and booking labels. Updated marketing and refinement assertions. Full copy inventory and legacy plan comparisons pending.|
+|P00-001|6eef7a7|playwright.matrix.config.ts and export viewport checks cover 29 shells at 11 sizes. Stateful journeys require additional inspection.|
+|P01-002|67fe9f3|Setup, Studio and account discard return to the saved version. 41 focused tests.|
+|P06-002|24049cf|Private reference required, invalid replacement retains prior image, removal and HTTP 413 recovery. Six browser scenarios.|
+|P02-006|8edf8ab, 29af6fe, 2108a9b|Removed unreferenced public-calendar, subdomain-benefit and money/reauthenticate. Kept shared dialog styles.|
+|P06-001, P02-001|5f2dbb8|Booking receipt-state guards pending outcomes, changed terms and unknown totals.|
+|P02-003|5092bbf|Shared entry and history decoding rejects malformed receipt links before private reads.|
+|P10-005|f608d37, f9c08c5|Narrow provider entry, copy and visual evidence.|
+|P08-001|b743fa9|Provider enrollment distinguishes closed sales, empty plans and transport failure. Actor-bound draft and immutable unresolved submission tested in enrollment and session suites.|
+|P09-003, P05-001|1eeb889|public-directory-cache, cached-directory and discover distinguish studio cards and reject obsolete snapshots. offline-views and public-discovery-photos-redesign test mixed results, expiry, no photo or booking actions and redaction.|
+|P07-001|76c565b|Provider calendar, clients and home suppress unsupported service booking for studios and expose custom requests for salons. home and studio-form exercise both routes. Manual studio booking needs an API change.|
+|P09-003, P07-001|af06b67|Inspected 320×568 old and new discover and calendar renders. See evidence/.|

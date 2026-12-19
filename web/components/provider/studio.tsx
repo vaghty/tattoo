@@ -1,7 +1,7 @@
 "use client";
 import {readDraft,writeDraft} from '@/lib/setup/draft';
-import {useEffect,useState} from 'react';
-import {commandKey} from '@/lib/api/client';
+import {useEffect,useRef,useState} from 'react';
+import {commandKey,RequestError} from '@/lib/api/client';
 import type {StudioQuestion,Workspace} from '@/lib/api/contract';
 import type {ProviderContext} from './shell';
 import './studio.css';
@@ -9,6 +9,14 @@ import './studio.css';
 const starter:StudioQuestion[]=['محل اجرای طرح کجاست؟','اندازه تقریبی چند سانتی‌متر است؟','چه سبک یا رنگی مدنظر دارید؟','چه روزهایی برایتان مناسب است؟'].map((label,i)=>({id:'q'+i,label,kind:'short',required:i<2}));
 const fields={name:'نام استودیو',owner_name:'نام هنرمند',neighborhood:'محله',address:'نشانی'};
 const days=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+
+// API field order is immaterial. Question and interval order is meaningful.
+function sameFields(a:unknown,b:unknown):boolean{
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ return [...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>
+  sameFields((a as Record<string,unknown>)[k],(b as Record<string,unknown>)[k]));
+}
 
 export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderContext){
  const key='studio:'+profile.id+':'+w.id+':'+w.version;
@@ -20,22 +28,66 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  function change(next:StudioQuestion[]){set(next);confirm(false);say('')}
  function patch(id:string,delta:Partial<StudioQuestion>){change(questions.map(q=>q.id===id?{...q,...delta}:q))}
  function move(i:number,j:number){const next=[...questions];next.splice(j,0,...next.splice(i,1));change(next)}
- async function save(){
- if(busy||!confirmed)return;
- lock(true);say('');
- try{
- const body={published:true,document:{...doc,studio_form:{version:doc.studio_form?.version??0,confirmed,questions}}};
- const result=await api.call<Workspace>('/v1/provider/workspace',{method:'POST',key:commandKey(),version:w.version,body});
- writeDraft(key);setWorkspace(result);setDoc(result.document);set(result.document.studio_form?.questions??starter);say('صفحه و پرسش‌ها منتشر شدند.');
- }catch{say('انتشار انجام نشد. اطلاعات، ساعت کاری و آخرین نسخه را بررسی کن.')}finally{lock(false)}
+ const sending=useRef(false);
+ type Intent={body:Pick<Workspace,'document'|'published'>;version:number;key:string};
+ const [pending,setPending]=useState<Intent|null>(null);
+ const [conflict,setConflict]=useState<Workspace|null>(null);
+ function adopt(result:Workspace,message:string){
+  writeDraft(key);
+  setWorkspace(result);
+  setDoc(result.document);
+  set(result.document.studio_form?.questions??starter);
+  confirm(false);
+  setPending(null);
+  setConflict(null);
+  say(message);
+ }
+ async function save(retry=false){
+  if(sending.current||!confirmed||conflict||Boolean(pending)!==retry)return;
+  const intent:Intent=pending??{
+   key:commandKey(),version:w.version,
+   body:{published:true,document:{...doc,studio_form:{version:doc.studio_form?.version??0,confirmed,questions}}}
+  };
+  sending.current=true;
+  lock(true);
+  say('');
+  const path='/v1/provider/workspace';
+  try{
+   const result=await api.call<Workspace>(path,{method:'POST',...intent});
+   if(result.id!==w.id||!result.published||!result.document?.studio_form?.confirmed||result.version<=intent.version)
+    throw new Error('incomplete publication receipt');
+   adopt(result,'صفحه و پرسش‌ها منتشر شدند.');
+  }catch(error){
+   const stale=error instanceof RequestError && [409,412].includes(error.status);
+   if(error instanceof RequestError&&!error.outcomeUnknown&&!stale&&!retry){
+    say('انتشار انجام نشد. اطلاعات و ساعت کاری را بررسی کن.');
+    return;
+   }
+   setPending(intent);
+   say('نتیجهٔ انتشار مشخص نیست. برای پیگیری همین درخواست، دوباره بررسی کن.');
+   try{
+    const current=await api.call<Workspace>(path,{signal:new AbortController().signal});
+    if(current.id!==w.id||current.version<=intent.version)return;
+    const form=current.document.studio_form;
+    if(current.published&&form?.confirmed&&sameFields(
+     {...current.document,studio_form:{...form,version:0}},
+     {...intent.body.document,studio_form:{...intent.body.document.studio_form,version:0}}
+    )){
+     adopt(current,'صفحه و پرسش‌ها منتشر شدند.');
+    }else{
+     setConflict(current);
+     say('نسخهٔ تازه‌ای روی سرور وجود دارد. تغییرات تو هنوز در فرم باقی مانده‌اند.');
+    }
+   }catch{/* Keep the original request available for explicit recovery. */}
+  }finally{sending.current=false;lock(false)}
  }
  return <main className="studio-editor" id="main" dir="rtl">
- <nav><a href="/provider/calendar/?request=list">درخواست‌ها</a><a href="/provider/calendar/">تقویم</a><a href="/provider/subscription/">اشتراک</a></nav>
+ <nav aria-label="مدیریت استودیو"><a href="/provider/calendar/?request=list">درخواست‌ها</a><a href="/provider/calendar/">تقویم</a><a href="/provider/subscription/">اشتراک</a></nav>
  <h1>پرسش‌های طراحی</h1>
  <p>تصویر طرح یا نمونه‌ای که در نظر دارید را بارگذاری کنید · الزامی و خصوصی</p>
- <form onSubmit={e=>{e.preventDefault();void save()}}><fieldset disabled={busy}>
+ <form onSubmit={e=>{e.preventDefault();void save()}}><fieldset disabled={busy||!!pending}>
  {questions.map((q,i)=><section key={q.id}>
- <label>پرسش {i+1}<input required maxLength={160} value={q.label} onChange={e=>patch(q.id,{label:e.target.value})}/></label>
+ <label>پرسش {(i+1).toLocaleString('fa-IR')}<input required maxLength={160} value={q.label} onChange={e=>patch(q.id,{label:e.target.value})}/></label>
  <select aria-label={'نوع پاسخ '+(i+1)} value={q.kind} onChange={e=>patch(q.id,{kind:e.target.value as StudioQuestion['kind'],choices:undefined})}><option value="short">پاسخ کوتاه</option><option value="long">توضیح بلند</option><option value="choice">تک‌انتخابی</option></select>
  {q.kind==='choice'&&<label>۲ تا ۱۰ گزینه، هر کدام در یک سطر<textarea required value={q.choices?.join('\n')??''} onChange={e=>patch(q.id,{choices:e.target.value.split('\n')})}/></label>}
  <label><input type="checkbox" checked={q.required} onChange={e=>patch(q.id,{required:e.target.checked})}/> الزامی</label>
@@ -53,5 +105,12 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  })}
  <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> پرسش‌ها را تأیید می‌کنم</label>
  <button type="submit" disabled={!confirmed||!doc.week.some(d=>d.intervals.length)}>انتشار</button>
- <p role="status">{notice}</p></fieldset></form></main>
+ </fieldset></form>
+ <p role="status">{notice}</p>
+ {conflict?<section>
+  <h2>نسخهٔ سرور</h2>
+  <p>{conflict.document.name} · {conflict.document.address}</p>
+  {conflict.document.studio_form?.questions.map(q=><p key={q.id}>{q.label}</p>)}
+  <button type="button" onClick={()=>adopt(conflict,'نسخهٔ سرور جایگزین شد.')}>کنار گذاشتن تغییرات من و دریافت نسخهٔ سرور</button>
+ </section>:pending?<button type="button" disabled={busy} onClick={()=>void save(true)}>بررسی دوبارهٔ انتشار</button>:null}</main>
 }

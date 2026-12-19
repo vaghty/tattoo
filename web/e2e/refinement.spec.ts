@@ -142,10 +142,11 @@ test('missing payment and consent links offer recovery instead of endless loadin
  await page.goto('/unsubscribe/');await expect(page.locator('main [role=alert]')).toBeVisible();await expect(page.getByRole('button',{name:'تأیید لغو دریافت'})).toBeDisabled();
 });
 
-for(const width of [320,1280])test(`landing has honest freemium copy and a readable layout at ${width}px`,async({page},info)=>{
+for(const width of [320,1280])test(`landing has subscription disclosure and a readable layout at ${width}px`,async({page},info)=>{
  await page.setViewportSize({width,height:900});await page.route('**/v1/**',r=>r.fulfill({status:401,json:{code:'auth.session_expired',message:'وارد شوید'}}));await page.goto('/landing/');
  await expect(page.locator('.hero h1')).toBeVisible();await expect(page.locator('main')).not.toContainText(/کمیسیون|کارمزد|۳٪|3%/);
- await expect(page.getByRole('link',{name:'ساخت صفحهٔ رایگان'}).first()).toHaveAttribute('href','/login/?next=%2Fprovider%2Fsetup%2F');
+ await expect(page.locator('#landing-pricing-title')).toContainText('اشتراک');
+ await expect(page.getByRole('link',{name:'ساخت صفحهٔ کسب‌وکار'}).first()).toHaveAttribute('href','/login/?next=%2Fprovider%2Fsetup%2F');
  await fits(page);await page.screenshot({path:info.outputPath('landing-'+width+'.png'),fullPage:true,animations:'disabled'});
 });
 

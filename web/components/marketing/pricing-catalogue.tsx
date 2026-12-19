@@ -25,7 +25,7 @@ function CatalogueWithReferral() {
         : catalogue ? <>
             {invalidInvite && <p role="status">این لینک دعوت معتبر نیست. می‌توانی بدون آن ادامه بدهی.</p>}
             <PlanComparison priceRial={catalogue.pro[0].price_rial} closed={!catalogue.sales_enabled}
-              basicAction={<a className="mkt-text-link" href="/provider/setup/">راه‌اندازی رایگان</a>}
+              basicAction={<a className="mkt-text-link" href="/provider/setup/">شروع راه‌اندازی</a>}
               proAction={catalogue.sales_enabled
                 ? <Button asChild><a href={checkoutURL({ offer: catalogue.pro[0].id, invite })}>
                     {invalidInvite ? 'ادامهٔ خرید پرو بدون لینک دعوت' : 'انتخاب مدت و خرید پرو'}

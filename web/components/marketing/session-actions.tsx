@@ -67,7 +67,7 @@ export function StartLink({ children, intent = 'setup' }: { children?: ReactNode
     {entry.kind === 'pending' ? <MarketingButton className="mkt-entry-pending" data-marketing-primary disabled><Loading label={entry.label} size="sm" layout="inline"/></MarketingButton>
       : entry.kind === 'error' ? <MarketingButton data-marketing-primary onClick={retry}>تلاش دوباره<RefreshCw size={18} aria-hidden="true"/></MarketingButton>
       : <a className="mkt-action" data-slot="button" data-marketing-primary href={href}>{label}<ArrowLeft size={18} aria-hidden="true"/></a>}
-    <noscript><style>{'.mkt-entry-pending{display:none!important}'}</style><a className="mkt-noscript-start" href={startURL}>ساخت صفحهٔ رایگان</a></noscript>
+    <noscript><style>{'.mkt-entry-pending{display:none!important}'}</style><a className="mkt-noscript-start" href={startURL}>ساخت صفحهٔ کسب‌وکار</a></noscript>
   </>;
 }
 
@@ -79,7 +79,7 @@ export function MarketingAccount() {
     {entry.kind === 'pending' ? <span className="mkt-account-pending"><Loading label="بررسی حساب…" size="sm" layout="inline"/></span>
       : entry.kind === 'error' ? <button className="mkt-login" onClick={retry}>بررسی حساب<RefreshCw size={16} aria-hidden="true"/></button>
       : profile ? <><a className="mkt-workspace-link" href={profile.realm === 'provider' ? '/' : '/wallet/'}>{profile.realm === 'provider' ? 'دفتر من' : 'نوبت‌های من'}</a><Suspense fallback={<a className="mkt-account-fallback" href={profile.realm === 'provider' ? '/provider/account/' : '/account/'}>حساب من</a>}><ProfileMenu knownProfile={profile} profileLoading={false}/></Suspense></>
-      : <a className="mkt-login" href="/login/">ورود آرایشگر<ArrowLeft size={16} aria-hidden="true"/></a>}
+      : <a className="mkt-login" href="/login/">ورود کسب‌وکار<ArrowLeft size={16} aria-hidden="true"/></a>}
   </div>;
 }
 
@@ -93,12 +93,12 @@ function EntryHelper() {
 export function MarketingHeroCopy() {
   const { entry, publicHref } = useMarketing();
   return <>
-    <p className="mkt-category">نوبت‌دهی آنلاین برای آرایشگرها</p>
+    <p className="mkt-category">نوبت‌دهی آنلاین برای سالن‌ها و استودیوهای تتو</p>
     <h1>{entry.headline.join(' ')}</h1>
     <p className="mkt-lead">{entry.lead}</p>
     <div className="mkt-actions"><StartLink/>{publicHref ? <a className="mkt-text-link" href={publicHref}>دیدن صفحهٔ من<ArrowLeft size={18} aria-hidden="true"/></a> : <a className="mkt-text-link" href="#demo">رزرو نمونه را امتحان کن<ArrowLeft size={18} aria-hidden="true"/></a>}</div>
-    {entry.kind === 'guest' || entry.kind === 'pending' ? <ul className="mkt-hero-points"><li><Check size={16} aria-hidden="true"/>ابزارهای پایه رایگان</li><li><Check size={16} aria-hidden="true"/>مشتری بدون نصب برنامه رزرو می‌کند</li></ul> : <EntryHelper/>}
-    {entry.kind === 'customer' ? <a className="mkt-provider-entry" href={startURL}>آرایشگر هستی؟ صفحهٔ کسب‌وکارت را بساز</a> : null}
+    {entry.kind === 'guest' || entry.kind === 'pending' ? <ul className="mkt-hero-points"><li><Check size={16} aria-hidden="true"/>فعال‌سازی با اشتراک</li><li><Check size={16} aria-hidden="true"/>مشتری بدون نصب برنامه رزرو می‌کند</li></ul> : <EntryHelper/>}
+    {entry.kind === 'customer' ? <a className="mkt-provider-entry" href={startURL}>صفحهٔ کسب‌وکارت را بساز</a> : null}
   </>;
 }
 
@@ -107,7 +107,7 @@ export function MarketingStart() {
   const published = entry.kind === 'published', customer = entry.kind === 'customer';
   const provider = !['pending', 'error', 'guest', 'customer'].includes(entry.kind);
   const steps = customer ? [
-    { title: 'آرایشگاهت را پیدا کن', text: 'صفحهٔ آرایشگاه‌ها و سبک کارشان را ببین.', href: '/discover/' },
+    { title: 'سالن یا استودیو پیدا کن', text: 'صفحهٔ کسب‌وکارها و سبک کارشان را ببین.', href: '/discover/' },
     { title: 'خدمت و زمان را انتخاب کن', text: 'جزئیات و قیمت را پیش از تأیید رزرو مرور کن.', href: '/discover/' },
     { title: 'نوبتت را دنبال کن', text: 'وضعیت نوبت و رسیدت در حساب خودت در دسترس است.', href: '/wallet/' },
   ] : published ? [
@@ -115,7 +115,7 @@ export function MarketingStart() {
     { title: 'لینکت را به مشتری‌ها بده', text: 'از ابزار معرفی صفحه، لینک و کد QR خودت را بردار.', href: '/provider/profile/' },
     { title: 'برنامه‌ات را ببین', text: 'نوبت‌های آنلاین و دستی را در تقویمت دنبال کن.', href: '/provider/calendar/' },
   ] : [
-    { title: 'آرایشگاهت را معرفی کن', text: 'نام و نشانی را بنویس.' },
+    { title: 'کسب‌وکارت را معرفی کن', text: 'نام و نشانی را بنویس.' },
     { title: 'خدمات و ساعت کاری را بچین', text: 'دست‌کم یک خدمت، قیمت و مدت آن و یک بازهٔ کاری مناسب را وارد کن.' },
     { title: 'صفحه را منتشر کن و لینکت را بده', text: 'پیش‌نمایش را مرور کن؛ وقتی آماده بودی خودت منتشرش کن و لینک را در بیو یا پیام بفرست.' },
   ];

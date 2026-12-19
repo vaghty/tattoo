@@ -37,7 +37,7 @@ export function BookingWalkthrough() {
           <p>مرور نوبت</p>
           <dl>
             <div><dt>جمع خدمات</dt><dd>{toman(summary.total)} تومان</dd></div>
-            <div><dt>بیعانهٔ نمونه</dt><dd>{toman(summary.deposit)} تومان</dd></div>
+            <div><dt>مدت نوبت</dt><dd>{fa(summary.minutes)} دقیقه</dd></div>
           </dl>
         </div>
       </li>

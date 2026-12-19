@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { MarketingHome } from '@/components/marketing/home';
 
 const path = '/landing/';
-const title = 'وقتی | نوبت‌دهی آنلاین رایگان برای آرایشگرها';
-const description = 'خدمات، نمونه‌کارها و وقت‌های آزادت را در صفحهٔ آرایشگاهت بگذار. رزرو آنلاین، تقویم و دفتر مشتری‌ها در طرح پایهٔ رایگان وقتی.';
+const title = 'وقتی | نوبت‌دهی آنلاین برای سالن‌ها و استودیوهای تتو';
+const description = 'نمونه‌کارهایت را معرفی کن و نوبت‌ها و درخواست‌های مشاوره را با اشتراک کسب‌وکار مدیریت کن.';
 
 export const metadata: Metadata = {
   title,

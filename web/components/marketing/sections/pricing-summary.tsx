@@ -13,14 +13,14 @@ export function PricingSummary() {
     <section className="mkt-shell mkt-free" id="pricing" data-landing-section="pricing" aria-labelledby="landing-pricing-title">
       <div>
         <p className="mkt-category">طرح پایه (<bdi dir="ltr">Basic</bdi>)</p>
-        <h2 id="landing-pricing-title">صفحه و تقویمت، رایگان.</h2>
+        <h2 id="landing-pricing-title">برای فعال‌سازی به اشتراک نیاز داری.</h2>
         <p>نمونه‌کارها و خدماتت را معرفی کن، نوبت آنلاین بگیر و دفتر مشتری‌هایت را مرتب نگه دار. خرید پیامک برای استفاده از این ابزارها لازم نیست.</p>
         <a className="mkt-text-link" href="/pricing/">
           دیدن طرح‌ها و تعرفه‌ها<ArrowLeft size={18} aria-hidden="true"/>
         </a>
       </div>
       <div className="mkt-free-detail">
-        <span className="mkt-free-word">رایگان</span>
+        <span className="mkt-free-word">اشتراک</span>
         <ul className="mkt-check-list">
           {basicTools.map(tool => <li key={tool}><Check aria-hidden="true"/>{tool}</li>)}
         </ul>

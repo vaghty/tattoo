@@ -9,10 +9,10 @@ export type MarketingEntry = {
 };
 
 export const guestEntry: MarketingEntry = {
-  kind: 'guest', label: 'ساخت صفحهٔ رایگان', href: startURL,
+  kind: 'guest', label: 'ساخت صفحهٔ کسب‌وکار', href: startURL,
   headline: ['وقتت برای مشتری‌هات؛', 'نه هماهنگی نوبت‌ها.'],
   lead: 'نمونه‌کارها، خدمات و وقت‌های آزادت را در یک صفحه بگذار. مشتری خودش وقت آزاد را انتخاب می‌کند؛ برنامهٔ کاری دست توست.',
-  helper: 'شروع با شمارهٔ موبایل؛ ابزارهای پایه رایگان‌اند.',
+  helper: 'با شمارهٔ موبایل شروع کن. برای فعال‌سازی، اشتراک لازم است.',
 };
 export const pendingEntry: MarketingEntry = { ...guestEntry, kind: 'pending', label: 'در حال بررسی حساب…', href: '', helper: 'یک لحظه، حسابت را بررسی می‌کنیم.' };
 export const errorEntry: MarketingEntry = { ...guestEntry, kind: 'error', label: 'تلاش دوباره', href: '', helper: 'وضعیت حسابت دریافت نشد. برای بررسی دوباره تلاش کن.' };

@@ -46,7 +46,7 @@ test.describe('static first impression', () => {
     await expect(page.locator('.mkt-hero .mkt-poster')).toBeVisible();
     await expect(page.locator('.mkt-hero .mkt-poster')).toContainText('صفحهٔ نمایشی');
     await expect(page.locator('.mkt-hero .loading-skeleton')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'ساخت صفحهٔ رایگان' }).first()).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
+    await expect(page.getByRole('link', { name: 'ساخت صفحهٔ کسب‌وکار' }).first()).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
   });
 });
 
@@ -327,7 +327,7 @@ for (const width of [320, 390, 430]) test(`mobile first impression and complete 
   await demo.getByRole('button', { name: 'انتخاب زمان', exact: true }).click();
   await demo.locator('.time-options button').first().click(); await demo.getByRole('button', { name: 'دیدن جزئیات رزرو' }).click();
   await page.getByRole('button', { name: 'پایان تجربهٔ آزمایشی' }).click();
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'ساخت صفحهٔ رایگان' })).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'ساخت صفحهٔ کسب‌وکار' })).toHaveAttribute('href', '/login/?next=%2Fprovider%2Fsetup%2F');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(writes).toEqual([]); expect(errors).toEqual([]);
 });
@@ -443,7 +443,7 @@ test.describe('landing A11 static reading order', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('main')).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('main').getByRole('link', { name: 'ساخت صفحهٔ رایگان' }).first()).toBeFocused();
+    await expect(page.getByRole('main').getByRole('link', { name: 'ساخت صفحهٔ کسب‌وکار' }).first()).toBeFocused();
   });
 });
 

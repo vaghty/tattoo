@@ -109,14 +109,14 @@ export function Discover() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <CustomerShell title="آرایشگاه‌ها">
+  return <CustomerShell title="کشف">
     <div className="discover">
       <section className="discover-hero" aria-labelledby="discover-title">
         <div className="discover-hero-content">
           <div className="discover-hero-heading">
             <div>
               <h2 id="discover-title">وقت خوب، نزدیک تو</h2>
-              <p>آرایشگاه پیدا کن و آنلاین نوبت بگیر.</p>
+              <p>سالن یا استودیوی دلخواهت را پیدا کن.</p>
             </div>
           </div>
           <form className="discover-query" role="search" onSubmit={event => {
@@ -137,7 +137,7 @@ export function Discover() {
 
       <section className="discover-results" aria-labelledby="discover-results-title">
         <div className="discover-results-heading">
-          <h2 ref={title} tabIndex={-1} id="discover-results-title">{applied ? 'نتایج جست‌وجو' : 'آرایشگاه‌ها را ببین'}</h2>
+          <h2 ref={title} tabIndex={-1} id="discover-results-title">{applied ? 'نتایج جست‌وجو' : 'سالن‌ها و استودیوها'}</h2>
           {applied ? <button type="button" className="discover-filter" onClick={() => search('')}
             aria-label={'حذف فیلتر ' + applied}><MapPin size={15} aria-hidden="true"/><bdi>{applied}</bdi><X size={15} aria-hidden="true"/></button> : null}
         </div>
@@ -161,11 +161,11 @@ export function Discover() {
           </LoadingLayer>}
         {!loading && !error && !items.length && !preview ? <div className="discover-empty">
           <span><Search size={24} aria-hidden="true"/></span>
-          <h3>{applied ? 'آرایشگاهی با این جست‌وجو پیدا نشد' : 'هنوز آرایشگاهی منتشر نشده'}</h3>
-          {applied ? <Button variant="outline" onClick={() => search('')}>همهٔ آرایشگاه‌ها</Button> : null}
+          <h3>{applied ? 'نتیجه‌ای برای این جست‌وجو پیدا نشد' : 'هنوز صفحه‌ای منتشر نشده'}</h3>
+          {applied ? <Button variant="outline" onClick={() => search('')}>همهٔ کسب‌وکارها</Button> : null}
         </div> : null}
         {cursor && !error ? <div className="discover-more"><Button variant="outline" loading={loading}
-          loadingLabel="در حال دریافت آرایشگاه‌ها…" onClick={() => void load(cursor, applied)}>نمایش بیشتر</Button></div> : null}
+          loadingLabel="در حال دریافت نتایج…" onClick={() => void load(cursor, applied)}>نمایش بیشتر</Button></div> : null}
       </section>
     </div>
   </CustomerShell>;

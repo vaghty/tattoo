@@ -1,5 +1,7 @@
 # Evidence, limitations and handoff
 
+For independently repeated build, budget and Chromium checks at the newer dev tree, see [Revalidation d539baf3](Revalidation-d539baf3.md). The figures below describe the historical audit revision.
+
 Audited integration commit: [dd696300e61e37123a6b450de2b96c8ca667c846](https://github.com/vaghty/tattoo/commit/dd696300e61e37123a6b450de2b96c8ca667c846). Node 24.24.0, installed locked Yarn 4.18.0 tree from the matching dependency manifest/lock (not a fresh dependency download), Chromium 152.0.7977.0 fallback for local Playwright, synthetic Persian/Tehran test data only. Remote heads and compare fetched via GitHub. No production or backend app server started. Offline tests used a loopback file/fixture server by design, not an actual app.
 
 ## Fresh run results

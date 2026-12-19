@@ -1,5 +1,7 @@
 # Vaghty frontend excellence roadmap
 
+**Latest dev revalidation:** [d539baf3 evidence and priority corrections](Revalidation-d539baf3.md). The static export budget and the two OTP cases now pass; two checklist Edit buttons still write the draft without explicit submit. The earlier assessment is retained below as historical evidence.
+
 **Continuation status (19 Dec 2026):** [Additional source review and CI checkpoint](Continuation-2026-12-19.md) extends the ledger to 87 targeted source paths and 41 proposed tasks. The audit remains partial; original runtime evidence below is from the prior checkpoint, not a new run.
 
 **Decision:** start with correctness at navigation, profile draft and booking boundaries, then give salon and studio users distinct workflows in one recognizable shell. Do not start with a visual rewrite. The UI can feel more premium immediately by making the next action clear, preserving work, and distinguishing intent from confirmation.

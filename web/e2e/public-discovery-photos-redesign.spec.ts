@@ -19,7 +19,7 @@ test('discovery displays only usable public avatar links and keeps photos out of
   await page.route('**/v1/public/businesses?**', route => networkAvailable ? route.fulfill({ json: [
     entry('arad', 'آرایشگاه آراد', avatar),
     entry('bahar', 'بهار', missing),
-    entry('saba', 'صبا'),
+    {...entry('saba', 'صبا'),business_type:'tattoo'},
     entry('navid', 'نوید', 'https://invalid.example/non-avatar.png'),
   ] }) : route.abort('internetdisconnected'));
   await page.route('**/v1/public/media/*', async route => {
@@ -48,6 +48,7 @@ test('discovery displays only usable public avatar links and keeps photos out of
   expect([...new Set(imageReads)].sort()).toEqual(['/v1/public/media/' + avatar, '/v1/public/media/' + missing]);
   expect(contentReads).toEqual([]);
 
+  await expect(card('صبا')).toContainText('نمونه‌کار و مشاورهٔ تتو');
   const cached = await page.evaluate(() => localStorage.getItem('vaghty-public-directory-1'));
   expect(cached).toContain('آرایشگاه آراد');
   expect(cached).not.toContain('avatar_media_id');
@@ -60,5 +61,7 @@ test('discovery displays only usable public avatar links and keeps photos out of
   const cachedDirectory = page.getByLabel('فهرست عمومی ذخیره‌شده');
   await expect(cachedDirectory.getByRole('heading', { name: 'آرایشگاه آراد' })).toBeVisible();
   await expect(cachedDirectory.locator('img')).toHaveCount(0);
+  await expect(cachedDirectory).toContainText('استودیوی تتو');
+  await expect(cachedDirectory.getByRole('link')).toHaveCount(0);
   expect(imageReads.length).toBe(previousImageReads);
 });

@@ -70,7 +70,7 @@ test('cold restart reads only unfiltered first-page public projections; no searc
  const store=storage();let at=10;const d=publicDirectory(store,()=>at);
  for(const p of [workspace,directory+'Place',directory.replace('cursor=','cursor=next')])d.save(p,[row]);assert.equal(store.map.size,0);
  d.save(directory,[row,{...row,published:false,username:'hidden'},{...row,username:'../../account'}]);assert.equal(store.map.size,1);assert.doesNotMatch([...store.map.values()][0],/secret|999900|csrf|address|price|hidden|\.\.\//);
- assert.deepEqual(publicDirectory(store,()=>at).read()?.cards,[{username:'studio',name:'Studio',services:1,preview:{name:'Haircut',minutes:30}}]);at+=directoryTTL;assert.equal(d.read(),null);assert.equal(store.map.size,0);
+ assert.deepEqual(publicDirectory(store,()=>at).read()?.cards,[{kind:'unknown',username:'studio',name:'Studio',services:1,preview:{name:'Haircut',minutes:30}}]);at+=directoryTTL;assert.equal(d.read(),null);assert.equal(store.map.size,0);
 });
 test('corrupt data, future clocks, unsupported storage and quota failures do not leak or block live use',()=>{
  const s=storage(),d=publicDirectory(s,()=>1);d.save(directory,[row]);const k=[...s.map.keys()][0];
@@ -81,4 +81,17 @@ test('visible refresh coalesces hints, cannot overlap, and stops when hidden, of
  let allowed=true,inFlight=0,peak=0,release;const calls=[],first=new Promise(ok=>release=ok);
  const g=createRefreshGate(async force=>{peak=Math.max(peak,++inFlight);calls.push(force);if(calls.length===1)await first;inFlight--},()=>allowed,1);
  g.schedule();g.schedule(true);await new Promise(r=>setTimeout(r,15));assert.deepEqual(calls,[true]);g.schedule(true);g.schedule();release();await new Promise(r=>setTimeout(r,20));assert.deepEqual(calls,[true,true]);assert.equal(peak,1);allowed=false;g.schedule(true);await new Promise(r=>setTimeout(r,8));allowed=true;g.schedule();g.close();await new Promise(r=>setTimeout(r,8));assert.deepEqual(calls,[true,true]);
+});
+
+test('mixed public directory excludes studio services, phone numbers and stale schemas',()=>{
+ const store=storage(), cache=publicDirectory(store,()=>100);
+ cache.save(directory,[{...row,business_type:'tattoo'},{...row,business_type:'salon',username:'salon'},
+  {...row,username:'۰۹۱۲۱۲۳۴۵۶۷'},{...row,document:{...row.document,name:'تماس ۰۹۱۲ ۱۲۳ ۴۵۶۷'}}]);
+ const cards=cache.read().cards;
+ assert.equal(cards.length,2);
+ assert.deepEqual(cards[0],{kind:'tattoo',username:'studio',name:'Studio',services:0,preview:null});
+ assert.equal(cards[1].preview.minutes,30);
+ store.setItem('vaghty-public-directory-1',JSON.stringify({at:100,cards}));
+ assert.equal(cache.read(),null);
+ assert.equal(store.map.size,0);
 });

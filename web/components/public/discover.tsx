@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Clock, MapPin, Scissors, Search, X } from 'lucide-react';
+import { MapPin, Search } from 'lucide-react';
 import { CustomerShell } from '@/components/customer-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
@@ -139,7 +139,7 @@ export function Discover() {
         <div className="discover-results-heading">
           <h2 ref={title} tabIndex={-1} id="discover-results-title">{applied ? 'نتایج جست‌وجو' : 'سالن‌ها و استودیوها'}</h2>
           {applied ? <button type="button" className="discover-filter" onClick={() => search('')}
-            aria-label={'حذف فیلتر ' + applied}><MapPin size={15} aria-hidden="true"/><bdi>{applied}</bdi><X size={15} aria-hidden="true"/></button> : null}
+            aria-label={'حذف فیلتر ' + applied}><MapPin size={15} aria-hidden="true"/><bdi>{applied}</bdi><span aria-hidden="true">×</span></button> : null}
         </div>
         <RequestState error={error} retry={() => {
           title.current?.focus({preventScroll:true});
@@ -177,25 +177,26 @@ function DiscoveryCard({ workspace }: { workspace: DiscoveryEntry }) {
   const [failedAvatar, setFailedAvatar] = useState('');
   const showAvatar = avatar && avatar !== failedAvatar && /^img_[0-9A-HJKMNP-TV-Z]{26}$/.test(avatar);
   const available = services.filter(service => !service.archived);
-  const preview = available[0];
+  const studio = workspace.business_type === 'tattoo';
+  const preview = studio ? undefined : available[0];
   return <a className="discover-card" href={'/business/@' + encodeURIComponent(workspace.username)}>
     <div className="discover-card-header">
       <span className="discover-card-initial" aria-hidden="true">
         {showAvatar ? <img src={'/v1/public/media/' + avatar} alt="" width={52} height={52} loading="lazy"
-          decoding="async" fetchPriority="low" onError={() => setFailedAvatar(avatar)}/> : name.slice(0, 1) || <Scissors size={23}/>}
+          decoding="async" fetchPriority="low" onError={() => setFailedAvatar(avatar)}/> : name.slice(0, 1) || workspace.username.slice(0, 1)}
       </span>
       <div className="discover-card-copy">
         <h3>{name}</h3>
         {neighborhood ? <p><MapPin size={14} aria-hidden="true"/>{neighborhood}</p> : null}
       </div>
-      <span className="discover-card-arrow"><ArrowLeft size={18} aria-hidden="true"/></span>
+      <span className="discover-card-arrow"><span aria-hidden="true">←</span></span>
     </div>
     <div className="discover-card-details">
       {preview ? <div className="discover-service-preview">
-        <div><span>{preview.name}</span><small><Clock size={13} aria-hidden="true"/>{preview.duration_minutes.toLocaleString('fa-IR')} دقیقه</small></div>
-        <strong>{money(preview.price_rial)}</strong>
+        <div><span>{preview.name}</span><small>{preview.duration_minutes.toLocaleString('fa-IR')} دقیقه</small></div>
+        <strong>{preview.price_rial == null ? 'قیمت با هماهنگی' : money(preview.price_rial)}</strong>
       </div> : null}
-      <span className="discover-service-count">{available.length ? available.length.toLocaleString('fa-IR') + ' خدمت' : 'خدمات هنوز منتشر نشده‌اند'}</span>
+      <span className="discover-service-count">{studio ? 'نمونه‌کار و مشاورهٔ تتو' : available.length ? available.length.toLocaleString('fa-IR') + ' خدمت' : 'خدمات هنوز منتشر نشده‌اند'}</span>
     </div>
   </a>;
 }

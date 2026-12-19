@@ -57,6 +57,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
   guard:React.RefObject<boolean>; draft:React.RefObject<boolean>;
 }) {
   const [http] = useState(createClient);
+  const [replyID, setReplyID] = useState("");
   const [committed, setCommitted] = useState("");
   const [text, setText] = useState("");
   const [task, setTask] = useState<Task | null>(null);
@@ -70,6 +71,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
     : "/v1/" + (signed ? "customer" : "public") + "/businesses/" + encodeURIComponent(username ?? "") + "/comments/" + encodeURIComponent(review);
   const path = base + "/replies";
   const command = useCommand(sessionApi);
+  const awaitingReply = Boolean(replyID && !page?.items.some(item => item.id === replyID));
   const locked = command.busy || command.unknown;
   const stale = command.error instanceof RequestError && command.error.code === "reviews.version_conflict";
   const closed = error instanceof RequestError && error.status === 404;
@@ -92,6 +94,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
   function begin(mode: Task["mode"], item: BusinessReviewReply) {
     if (locked || (text.trim() && !discardReply())) return;
     command.clear();setTask({mode,item});setText(mode === "edit" ? item.comment : "");
+    setReplyID("");
     setCommitted("");
     if (mode!=="delete") requestAnimationFrame(() => focus.current?.focus());
   }
@@ -106,7 +109,18 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
     } else if (task?.mode === "delete") {
       ok=await command.run(dest, {method:"DELETE", version:task.item.version});
     } else {
-      ok=await command.run(path, {method:"POST",body:{comment:text.trim(), ...(task?.mode==="reply" ? {reply_to_id:task.item.id} : {})}});
+      const result = {current: null as unknown};
+      ok=await command.run(path, {method:"POST",body:{comment:text.trim(), ...(task?.mode==="reply" ? {reply_to_id:task.item.id} : {})}}, result);
+      if (ok) {
+        const data = result.current;
+        const id = data && typeof data === "object" && "id" in data && typeof data.id === "string" ? data.id : "";
+        setReplyID(id);
+        setTask(null);
+        setText("");
+        setCommitted(id ? "پاسخت ثبت شد." : "فهرست پاسخ‌ها را بررسی کن.");
+        latest();
+      }
+      return;
     }
     if (ok) {setTask(null);setText("");setCommitted("تغییر گفت‌وگو ثبت شد.");latest();}
   }
@@ -144,7 +158,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
       {task?.mode === "delete" ? <p>از حذف متن این پاسخ مطمئنی؟ جای آن در گفت‌وگو باقی می‌ماند.</p> :
         <label className="review-field">{task?.mode === "hide" ? "دلیل پنهان‌کردن پاسخ" : "متن پاسخ"}
           <textarea ref={focus} rows={3} maxLength={task?.mode === "hide" ? 500 : 1000} value={text}
-            onChange={event => setText(event.target.value)} disabled={locked}/>
+            onChange={event => {setCommitted("");setReplyID("");setText(event.target.value);}} disabled={locked}/>
         </label>}
       <RequestState error={command.error} retry={command.unknown ? () => void submit() : stale ? () => { if (text.trim() && !discardReply()) return; command.clear();setTask(null);setText("");latest(); } : undefined}/>
       <div className="thread-actions">
@@ -154,6 +168,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
         {task ? <Button type="button" variant="outline" disabled={locked} onClick={() => {if (text.trim() && !discardReply()) return;command.clear();setTask(null);setText("");}}>انصراف</Button> : null}
       </div>
       {committed && <p role="status">{committed}</p>}
+      {awaitingReply && !pending && !cursor && <Button type="button" variant="outline" onClick={latest}>تازه‌سازی پاسخ‌ها</Button>}
     </form> : null}
   </div>;
 }

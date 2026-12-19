@@ -27,11 +27,23 @@ test("mobile customer can post multiple comments without rating, repair rejected
   });
   const reply={id:"rpl_first",role:"provider",comment:"پاسخ رسمی",state:"active",created_at:fixed.created_at,updated_at:fixed.updated_at};
   let replies:unknown[]=[reply];
+  const keys:string[]=[];
+  let lag=false;
   await page.route(/\/v1\/customer\/businesses\/arad\/comments\/cmt_1\/replies(?:\?.*)?$/,async route=>{
-    if(route.request().method()==="GET")return route.fulfill({json:{items:replies,count:replies.length,next_cursor:""}});
+    if(route.request().method()==="GET"){
+      const items=lag?[reply]:replies;
+      lag=false;
+      return route.fulfill({json:{items,count:items.length,next_cursor:""}});
+    }
+    keys.push(route.request().headers()["idempotency-key"]);
     expect(route.request().postDataJSON()).toEqual({comment:"پاسخ من",reply_to_id:reply.id});
     const newReply={...reply,id:"rpl_second",role:"customer",comment:"پاسخ من",mine:true,version:1,reply_to_id:reply.id,reply_to_role:"provider"};
-    replies=[newReply,...replies];return route.fulfill({json:{id:newReply.id,version:1}});
+    if(keys.length===1){
+      replies=[newReply,...replies];
+      return route.abort("connectionreset");
+    }
+    lag=true;
+    return route.fulfill({json:{id:newReply.id,version:1}});
   });
 
   await page.goto("/business/@arad");
@@ -77,7 +89,17 @@ test("mobile customer can post multiple comments without rating, repair rejected
     await expect(editor).toHaveValue("پاسخ من");
   }
   await dialog.getByRole("button",{name:"ارسال پاسخ",exact:true}).click();
+  await expect(editor).toBeDisabled();
+  await expect(editor).toHaveValue("پاسخ من");
+  await dialog.getByRole("button",{name:"بررسی وضعیت"}).click();
+  const refresh=dialog.getByRole("button",{name:"تازه‌سازی پاسخ‌ها"});
+  await expect(refresh).toBeVisible();
+  expect(keys[0]).toBeTruthy();
+  expect(keys).toEqual([keys[0],keys[0]]);
+  await refresh.click();
   await expect(dialog.getByText("در پاسخ به کسب‌وکار")).toBeVisible();
+  await expect(dialog.getByRole("status").filter({hasText:"پاسخت ثبت شد."})).toHaveCount(1);
+  expect(keys).toHaveLength(2);
   await expect(dialog.getByText("پاسخ من",{exact:true})).toBeVisible();
   await editor.fill("حذف پیش‌نویس");
   page.once("dialog", prompt => prompt.accept());
@@ -113,4 +135,38 @@ test("business owner hides a comment with reason and version, removing its conve
   await expect(panel.getByText("هنوز کامنتی ثبت نشده است.")).toBeVisible();
   await expect(panel.getByRole("button",{name:"گفت‌وگو"})).toHaveCount(0);
   await expect(panel.getByText("نظر آزمایشی")).toHaveCount(0);
+});
+
+test("notice reply survives rejection, then clears on customer identity change",async({page})=>{
+  await premiumFixture(page);
+  let actor="reader-a";
+  const writes:string[]=[];
+  await page.route("**/v1/customer/profile",route=>route.fulfill({json:{
+    id:actor, realm:"customer", name:"خواننده", version:1, csrf_token:"fixture", memberships:[], test_mode:true
+  }}));
+  await page.route(/\/v1\/(public|customer)\/businesses\/arad\/comments(?:\?.*)?$/,route=>
+    route.fulfill({json:{items:[fixed],count:1,next_cursor:""}}));
+  await page.route(/\/v1\/(public|customer)\/businesses\/arad\/comments\/cmt_test\/replies(?:\?.*)?$/,route=>{
+    if(route.request().method()==="GET")return route.fulfill({json:{items:[],count:0,next_cursor:""}});
+    writes.push(actor);
+    return route.fulfill({status:400,json:{code:"reviews.comment_blocked",message:"متن پاسخ را بازبینی کن.",request_id:"fixture"}});
+  });
+  await page.goto("/business/@arad?review=cmt_test");
+  const dialog=page.getByRole("dialog",{name:"گفت‌وگوی نظر"});
+  const editor=dialog.getByLabel("متن پاسخ");
+  const privateText="پرسش پیش‌نویس خواننده";
+  await editor.fill(privateText);
+  await dialog.getByRole("button",{name:"ارسال پاسخ"}).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(editor).toHaveValue(privateText);
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent("barbers-session",{detail:{realm:"provider"}})));
+  await expect(editor).toHaveValue(privateText);
+  actor="reader-b";
+  const next=page.waitForResponse("**/v1/customer/profile");
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent("barbers-session",{detail:{realm:"customer"}})));
+  await next;
+  await expect(editor).toHaveValue("");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain(privateText);
+  expect(writes).toEqual(["reader-a"]);
 });

@@ -114,6 +114,15 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   try{const w=await api.call<Workspace>('/v1/provider/workspace',{method:'POST',body:attempt.body,version:attempt.version,key:attempt.key});writeDraft(draftKey);setWorkspace(w);setDraft(copyJSON(w.document));setPublished(w.published);setPending(null);setLatest(null);setSaved(w.published?'تغییرات ذخیره شد؛ صفحهٔ آرایشگاه منتشر است.':'پیشرفتت ذخیره شد.');if(next)setStep(next);return w}catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ ذخیره روشن نیست؛ همان درخواست را بررسی کن.'):e);if(e instanceof RequestError&&e.status===412){setPending(null);try{setLatest(await api.call<Workspace>('/v1/provider/workspace',{fresh:true}))}catch{}}else if(e instanceof RequestError&&!e.outcomeUnknown&&e.code!=='command.in_flight')setPending(null);return false}finally{lock.current=false;setBusy(false);if(!next)requestAnimationFrame(()=>{if(!error&&focused?.isConnected&&globalThis.document.activeElement===globalThis.document.body)focused.focus()})}
  }
  useEffect(()=>{if(!latest&&!busy)writeDraft(draftKey,dirty?draft:undefined)},[draftKey,draft,dirty,latest,busy]);
+ function discardPage(){
+  if(lock.current||busy||pending||latest||service||usernameLocked||!window.confirm('تغییرات ذخیره‌نشدهٔ این صفحه حذف شوند؟'))return;
+  writeDraft(draftKey);
+  setDraft(copyJSON(workspace.document));
+  setPublished(workspace.published);
+  setError(null);
+  setSaved('پیش‌نویس این صفحه حذف شد.');
+  heading.current?.focus();
+ }
  const current=steps.findIndex(s=>s.id===step);
  const complete=[checks[0],checks[1]&&checks[2]&&serviceFits,published];
  return <div className={initial?'setup-workspace':'setup-workspace fast-setup'}>
@@ -161,6 +170,8 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
    </>:null}
   </fieldset>
   {!initial&&step==='publish'&&workspace.published&&!dirty?<ShareKit key={workspace.username} username={workspace.username} name={workspace.document.name} address={workspace.document.address} publicURL={workspace.public_url} publicSubdomain={workspace.public_subdomain}/>:null}
+  {dirty&&!busy&&!pending&&!latest&&!service&&!usernameLocked?
+   <Button type="button" variant="outline" onClick={discardPage}>حذف پیش‌نویس این صفحه</Button>:null}
   {saved&&!service?<p role="status" className="autosave-toast"><Check size={18}/>{saved}</p>:null}
   {!initial&&checkoutReturn&&workspace.id&&!dirty&&!busy&&!pending&&!latest&&!service?<div className="action-row"><Button asChild><Link href={checkoutReturn}>ادامهٔ خرید پرو <ArrowLeft size={16} aria-hidden="true"/></Link></Button></div>:null}
   {initial!=='services'||busy||dirty||pending||latest||error?<div className="save-bar"><span>{busy?'در حال ذخیره…':(dirty||usernameLocked)?'تغییرات هنوز ذخیره نشده‌اند':'همهٔ تغییرات ذخیره شده‌اند'}</span><div className="action-row">{initial&&dirty?<Button disabled={busy||!!pending||!!latest||usernameLocked} onClick={()=>void save()}>ذخیره تغییرات</Button>:null}{!initial&&current>0?<Button variant="ghost" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>setStep(steps[current-1].id)}>مرحلهٔ قبل</Button>:null}{!initial&&current<steps.length-1?<Button disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current+1].id)}>ادامه<ArrowLeft size={16}/></Button>:<Button asChild variant="outline"><Link href="/provider/">رفتن به دفتر نوبت</Link></Button>}</div></div>:null}

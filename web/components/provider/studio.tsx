@@ -19,11 +19,15 @@ function sameFields(a:unknown,b:unknown):boolean{
 }
 
 export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderContext){
- const key='studio:'+profile.id+':'+w.id+':'+w.version;
+ const [baseVersion,setBaseVersion]=useState(w.version);
+ const key='studio:'+profile.id+':'+w.id+':'+baseVersion;
  const [stored]=useState(()=>readDraft(key,{doc:w.document,questions:w.document.studio_form?.questions??starter}));
  const [doc,setDoc]=useState(stored.doc);
  const [questions,set]=useState(stored.questions);
- useEffect(()=>{writeDraft(key,doc===w.document&&questions===(doc.studio_form?.questions??starter)?undefined:{doc,questions})},[key,w.document,doc,questions]);
+ const changed=doc!==w.document||questions!==(doc.studio_form?.questions??starter);
+ useEffect(()=>{
+  if(baseVersion===w.version)writeDraft(key,changed?{doc,questions}:undefined);
+ },[key,w.version,baseVersion,changed,doc,questions]);
  const [confirmed,confirm]=useState(false),[busy,lock]=useState(false),[notice,say]=useState('');
  function change(next:StudioQuestion[]){set(next);confirm(false);say('')}
  function patch(id:string,delta:Partial<StudioQuestion>){change(questions.map(q=>q.id===id?{...q,...delta}:q))}
@@ -34,6 +38,7 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  const [conflict,setConflict]=useState<Workspace|null>(null);
  function adopt(result:Workspace,message:string){
   writeDraft(key);
+  setBaseVersion(result.version);
   setWorkspace(result);
   setDoc(result.document);
   set(result.document.studio_form?.questions??starter);
@@ -43,7 +48,7 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
   say(message);
  }
  async function save(retry=false){
-  if(sending.current||!confirmed||conflict||Boolean(pending)!==retry)return;
+  if(w.version!==baseVersion||sending.current||!confirmed||conflict||Boolean(pending)!==retry)return;
   const intent:Intent=pending??{
    key:commandKey(),version:w.version,
    body:{published:true,document:{...doc,studio_form:{version:doc.studio_form?.version??0,confirmed,questions}}}
@@ -85,7 +90,7 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  <nav aria-label="مدیریت استودیو"><a href="/">امروز</a><a href="/provider/calendar/?request=list">درخواست‌ها</a><a href="/provider/calendar/">تقویم</a><a href="/provider/subscription/">اشتراک</a></nav>
  <h1>پرسش‌های طراحی</h1>
  <p>تصویر طرح یا نمونه‌ای که در نظر دارید را بارگذاری کنید · الزامی و خصوصی</p>
- <form onSubmit={e=>{e.preventDefault();void save()}}><fieldset disabled={busy||!!pending}>
+ <form onSubmit={e=>{e.preventDefault();void save()}}><fieldset disabled={busy||!!pending||w.version!==baseVersion}>
  {questions.map((q,i)=><section key={q.id}>
  <label>پرسش {(i+1).toLocaleString('fa-IR')}<input required maxLength={160} value={q.label} onChange={e=>patch(q.id,{label:e.target.value})}/></label>
  <select aria-label={'نوع پاسخ '+(i+1)} value={q.kind} onChange={e=>patch(q.id,{kind:e.target.value as StudioQuestion['kind'],choices:undefined})}><option value="short">پاسخ کوتاه</option><option value="long">توضیح بلند</option><option value="choice">تک‌انتخابی</option></select>
@@ -107,10 +112,16 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  <button type="submit" disabled={!confirmed||!doc.week.some(d=>d.intervals.length)}>انتشار</button>
  </fieldset></form>
  <p role="status">{notice}</p>
- {conflict?<section>
+ {w.version!==baseVersion?<section>
+  <h2>اطلاعات استودیو تغییر کرده است</h2>
+  <p>برای جلوگیری از جایگزینی نسخهٔ تازه، انتشار متوقف شد. پیش‌نویس قبلی در فرم دیده می‌شود.</p>
+  <button type="button" onClick={()=>adopt(w,'نسخهٔ تازه دریافت شد.')}>کنار گذاشتن تغییرات و دریافت نسخهٔ تازه</button>
+ </section>:conflict?<section>
   <h2>نسخهٔ سرور</h2>
   <p>{conflict.document.name} · {conflict.document.address}</p>
   {conflict.document.studio_form?.questions.map(q=><p key={q.id}>{q.label}</p>)}
   <button type="button" onClick={()=>adopt(conflict,'نسخهٔ سرور جایگزین شد.')}>کنار گذاشتن تغییرات من و دریافت نسخهٔ سرور</button>
- </section>:pending?<button type="button" disabled={busy} onClick={()=>void save(true)}>بررسی دوبارهٔ انتشار</button>:null}</main>
+ </section>:pending?<button type="button" disabled={busy} onClick={()=>void save(true)}>بررسی دوبارهٔ انتشار</button>:changed?<button type="button" disabled={busy} onClick={()=>{
+   if(!sending.current&&window.confirm('تغییرات ذخیره‌نشدهٔ استودیو حذف شوند؟'))adopt(w,'پیش‌نویس استودیو حذف شد.');
+  }}>حذف پیش‌نویس استودیو</button>:null}</main>
 }

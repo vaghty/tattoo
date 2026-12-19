@@ -95,3 +95,27 @@ test('storage denial and duplicate Continue clicks do not autosave or duplicate 
  await expect.poll(()=>model.document.address).toBe('تهران، کوچه دوم');
  expect(writes).toBe(1);
 });
+
+test('discard removes local workspace edits without submitting or resurrecting them',async({page})=>{
+ await premiumFixture(page);
+ let writes=0;
+ const model={...workspace,published:false,document:{...workspace.document,address:''}};
+ await page.route('**/v1/provider/workspace*',route=>{
+  if(route.request().method()==='POST')writes++;
+  return route.fulfill({json:model});
+ });
+ await page.goto('/provider/setup/');
+ const name=page.locator('input[name=name]');
+ await name.fill('نسخهٔ موقت');
+ const discard=page.getByRole('button',{name:'حذف پیش‌نویس این صفحه'});
+ page.once('dialog',dialog=>dialog.dismiss());
+ await discard.click();
+ await expect(name).toHaveValue('نسخهٔ موقت');
+ page.once('dialog',dialog=>dialog.accept());
+ await discard.click();
+ await expect(name).toHaveValue(model.document.name);
+ await expect(discard).toHaveCount(0);
+ await page.reload();
+ await expect(name).toHaveValue(model.document.name);
+ expect(writes).toBe(0);
+});

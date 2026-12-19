@@ -86,3 +86,25 @@ for(const width of [320,390,1440]){
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  });
 }
+
+test('discard studio draft restores the published form without a mutation',async({page})=>{
+ await premiumFixture(page);
+ const studio={...workspace,business_type:'tattoo',document:{...workspace.document,name:'استودیو نیلی',services:[]}};
+ let writes=0;
+ await page.route('**/v1/provider/workspace*',route=>{
+  if(route.request().method()==='POST')writes++;
+  return route.fulfill({json:studio});
+ });
+ await page.goto('/provider/setup/');
+ const name=page.getByLabel('نام استودیو');
+ await name.fill('نسخهٔ محلی');
+ await expect.poll(()=>page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('draft:studio:')))).toBe(true);
+ await page.reload();
+ await expect(name).toHaveValue('نسخهٔ محلی');
+ page.once('dialog',dialog=>dialog.accept());
+ await page.getByRole('button',{name:'حذف پیش‌نویس استودیو'}).click();
+ await expect(name).toHaveValue(studio.document.name);
+ await page.reload();
+ await expect(name).toHaveValue(studio.document.name);
+ expect(writes).toBe(0);
+});

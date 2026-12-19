@@ -98,7 +98,15 @@ export default function Account({realm}:{realm:Realm}) {
  const identityFields = profile ? <>
    <p>{isProvider?<ShieldCheck size={17} aria-hidden="true"/>:null}شمارهٔ تأییدشده: <bdi dir="ltr">{profile.phone}</bdi></p>
    <form onSubmit={e=>{e.preventDefault();void save()}}>
-     <label>نام و نام خانوادگی<input ref={nameInput} autoComplete="name" maxLength={100} value={name} onChange={e=>{writeDraft(draftKey,e.target.value);setName(e.target.value);setSaved(false)}} disabled={busy}/></label>
+     <label>نام و نام خانوادگی<input ref={nameInput} autoComplete="name" maxLength={100} value={name} onChange={e=>{writeDraft(draftKey,e.target.value===profile.name?undefined:e.target.value);setName(e.target.value);setSaved(false)}} disabled={busy}/></label>
+     {name!==profile.name&&!busy?<button type="button" className="auth-text-button" onClick={()=>{
+      if(lock.current)return;
+      writeDraft(draftKey);
+      setName(profile.name);
+      setError(null);
+      setSaved(false);
+      nameInput.current?.focus();
+     }}>بازگرداندن نام ثبت‌شده</button>:null}
      <button type="submit" disabled={busy||!name.trim()||name===profile.name}>ذخیره نام</button>
    </form>
    {saved?<p role="status" className="autosave-toast">نام ذخیره شد.</p>:null}

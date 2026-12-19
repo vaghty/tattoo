@@ -168,5 +168,14 @@ test("notice reply survives rejection, then clears on customer identity change",
   await expect(editor).toHaveValue("");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain(privateText);
+  await editor.fill("سؤال مشتری دوم");
+  await page.route(/\/v1\/provider\/comments\?/,route=>route.fulfill({json:{
+    items:[fixed],count:1,next_cursor:"",
+  }}));
+  await page.route("**/v1/provider/comments/cmt_test/replies?*",route=>route.fulfill({json:{items:[],count:0,next_cursor:""}}));
+  await page.goto("/provider/profile/");
+  await page.getByRole("button",{name:"مدیریت نظرها",exact:true}).click();
+  await page.getByRole("button",{name:"گفت‌وگو",exact:true}).click();
+  await expect(page.getByRole("dialog",{name:"گفت‌وگوی نظر"}).getByLabel("متن پاسخ")).toHaveValue("");
   expect(writes).toEqual(["reader-a"]);
 });

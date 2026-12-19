@@ -143,3 +143,29 @@ func TestPaymentReturnWakesVerificationWithoutTrustingBrowserStatus(t *testing.T
 		t.Fatal("duplicate gateway verification", fmt.Sprint(gateway.calls.Load()))
 	}
 }
+
+func TestRestrictedReturnCannotReopenLegacyCheckout(t *testing.T) {
+	f := newSecurityFixture(t)
+	provider := f.sessions["provider"].Principal
+	id := identity.NewID("pay")
+	if _, err := f.db.Exec(f.ctx, `INSERT INTO money_payments(id,realm,actor_id,purpose,amount,state,token,next_attempt_at) VALUES($1,'provider',$2,'topup',100000,'ready',$3,clock_timestamp()+interval '1 hour')`, id, provider, identity.NewID("token")); err != nil {
+		t.Fatal(err)
+	}
+	gateway := &callbackVerificationGateway{}
+	store := &money.Store{DB: f.db, Gateway: gateway, Origin: "https://merchant.test"}
+	store.RestrictToSubscriptions()
+	mux := http.NewServeMux()
+	Auth{Money: store, Origin: store.Origin}.RegisterMoney(mux)
+	for _, key := range []string{id, id, identity.NewID("missing")} {
+		req := httptest.NewRequest("GET", "/v1/payments/return?id="+key+"&payment_status=OK&realm=provider", nil)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+		if w.Code != http.StatusNotFound || w.Header().Get("Location") != "" || w.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("legacy return reopened checkout: %d %v", w.Code, w.Header())
+		}
+	}
+	var unchanged bool
+	if err := f.db.QueryRow(f.ctx, `SELECT state='ready' AND attempts=0 AND next_attempt_at>now() FROM money_payments WHERE id=$1`, id).Scan(&unchanged); err != nil || !unchanged || gateway.calls.Load() != 0 {
+		t.Fatal("legacy payment changed", err)
+	}
+}

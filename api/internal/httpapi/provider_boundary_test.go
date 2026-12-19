@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/shop"
@@ -19,6 +20,9 @@ func TestProviderBoundaryRejectsUnpaidOperations(t *testing.T) {
 		req.AddCookie(&http.Cookie{Name: "provider_session", Value: f.sessions["provider"].Access})
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
+		if strings.HasPrefix(path, "provider/") && !strings.Contains(w.Header().Get("Cache-Control"), "no-store") {
+			t.Errorf("cacheable provider response: %s %s", method, path)
+		}
 		if w.Code != want {
 			t.Errorf("%s %s: %d", method, path, w.Code)
 		}
@@ -36,4 +40,27 @@ func TestProviderBoundaryRejectsUnpaidOperations(t *testing.T) {
 	check("GET", "provider/payments/id", 204)
 	check("POST", "provider/subscription/purchase", 204)
 	check("GET", "customer/bookings", 204)
+	// Pin the exceptions independently of recoveryEndpoint. A 204 here only
+	// means the downstream handler is responsible for owner and CSRF checks.
+	protected, forwarded := 0, 0
+	for _, route := range securityPrivateRoutes(t) {
+		if route.realm != "provider" {
+			continue
+		}
+		path := strings.TrimPrefix(route.path, "/v1/")
+		switch route.method + " " + path {
+		case "GET provider/profile", "GET provider/capabilities", "GET provider/subscription", "GET provider/subscription/offers", "POST provider/enrollment", "POST provider/subscription/purchase", "GET provider/payments/{id}", "POST provider/payments/{id}/simulate":
+			check(route.method, path, 204)
+			forwarded++
+		default:
+			check(route.method, path, 403)
+			protected++
+		}
+	}
+	if protected != 97 || forwarded != 8 {
+		t.Fatalf("review provider boundary: %d protected, %d forwarded", protected, forwarded)
+	}
+	check("HEAD", "provider/media/secret", 403)
+	check("POST", "provider/subscription/offers", 403)
+	check("GET", "provider/subscription/purchase", 403)
 }

@@ -247,11 +247,15 @@ func (a Auth) RegisterMoney(mux *http.ServeMux) {
 		command(w, r, out, e)
 	})
 
-	// A return cannot assert payment success. Durable inquiry works without cookies.
+	// A return is an unauthenticated hint. Filter archived purposes without
+	// reading provider-scoped orders here. The worker verifies order ownership
+	// and price before any gateway call; the receipt requires the owner session.
 	mux.HandleFunc("GET /v1/payments/return", func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("id")
 		var realm, returnHost, returnBusiness string
-		e := s.DB.QueryRow(r.Context(), `SELECT realm,return_host,COALESCE(return_business_id,'') FROM money_payments WHERE id=$1`, id).Scan(&realm, &returnHost, &returnBusiness)
+		e := s.DB.QueryRow(r.Context(), `SELECT realm,return_host,COALESCE(return_business_id,'') FROM money_payments p
+ WHERE p.id=$1 AND (NOT $2 OR (p.realm='provider' AND p.purpose='subscription'
+ AND p.quantity=0 AND p.booking_id IS NULL))`, id, s.SubscriptionOnly()).Scan(&realm, &returnHost, &returnBusiness)
 		if e != nil {
 			moneyFail(w, r, money.ErrMissing)
 			return

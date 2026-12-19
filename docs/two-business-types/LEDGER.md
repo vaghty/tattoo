@@ -100,3 +100,32 @@ Web checkpoint. Removed deposit controls from negotiated offers, made positive p
 The first 278-case Chromium run had 11 failures and one development-only skip. The rebuilt export passed 280 with one skip before logout cleanup. Focused session, setup, profile, studio and custom journey rerun 30 passed, including denial and logout cases. A temporary nested copy using symlinked dependencies exceeded setup JS budget; the ordinary web directory production build, typecheck, unit tests and verify passed original budgets unchanged (189 operations, 29 routes). Rollback must preserve explicit submit and disable custom intake if no compatible reader exists.
 
 Migration 079 complete regression on isolated PostgreSQL with Moto fixture: go test -p 2 -count=1 -json ./... exit 0, 1550 test/subtest entries passed and zero test skips. go vet -p 2 ./... exit 0. No production or staging actions.
+
+A12 red. TestRestrictedReturnCannotReopenLegacyCheckout reproduced two HTTP 303 redirects to an archived top-up despite worker restrictions.
+
+## 19 December integration verification
+
+Restricted callback now accepts only provider subscription hints without a booking or quantity. Legacy top-up and unknown IDs both return 404 without a checkout redirect. Provider middleware inventory exercised 105 documented non-auth operations, 97 denied and 8 passed on for downstream checks. Added denial after grant revocation and subsequent renewal before the mixed acceptance race. Four race-detector repetitions passed. A first parallel callback run encountered a PostgreSQL deadlock between two DROP SCHEMA cleanup statements. Three repetitions passed with packages serialized and concurrent callback goroutines retained.
+
+PostgreSQL 17.12 loopback, migration 079 and Moto S3. Full go test -p 2 -count=1 -json ./... and go vet -p 2 ./... exited 0 with 1,551 passing test entries and no test skips. The additional grant-interruption assertions were exercised separately with -race -count=4. Web 110 tests, admin 15. Static production builds, typechecks, 189-operation contract, 29 web and 20 admin route checks passed. Chromium export 282 passed, 1 development-only skip. Synthetic RTL captures in screens/Salon-1219.png, Studio-1219.png and Brief-1219.png. The brief uses a one-pixel fixture and the provider response is mocked. No physical device or live API claim.
+
+| ID | Isolated evidence and release gap |
+|---|---|
+| A01 | Pass for two registration types, rejected alternatives and SQL immutability. |
+| A02 | Partial. Method matrix passed. Offline lapse and downstream file access still need full proof. |
+| A03 | Partial. Closed sales and repeated enrollment covered. External timeout recovery open. |
+| A04 | Pass in the synthetic eight-worker capture, grant and journal replay fixture. |
+| A05 | Pass in concurrent archive, stale edit and final active service tests. |
+| A06 | Partial. Blank, invalid and mixed price checks pass. Null wire format incomplete. |
+| A07 | Pass in opt-in and opt-out browser fixtures and the existing-offer database flow. |
+| A08 | Partial. Mandatory image, validation and isolation covered. Retention and access auditing open. |
+| A09 | Partial. Unchanged form reuse, stale refresh and encryption tested. Full historical authorization matrix open. |
+| A10 | Partial. Mixed race produced one appointment with zero non-subscription payments. Older revision coverage incomplete. |
+| A11 | Partial. Revocation and renewal tested. Exact wall-clock expiry during acceptance remains open. |
+| A12 | Partial. Callback, route and recording worker checks passed. Legacy UI, admin and CLI retirement open. |
+| A13 | Partial. Local ID inquiry, dynamic sends, supersession, blocks and quarantine tested. Missing events and operational monitoring open. |
+| A14 | Partial. Logout cleanup, blocked storage and mixed session tests passed. Full tenant and cache matrix open. |
+| A15 | Partial. Upgrade twice and restricted worker restart preserved evidence. Full binary rollback and production-shaped cohort open. |
+| A16 | Partial. Persian Chromium fixtures exercise both paths. Physical mobile, live integration and accessibility review open. |
+
+Release remains held. Do not deploy. Keep financial shutdown and schema on rollback. Freeze writes and dispatch unless a compatible build is verified. No staging, production, real MinIO, vendor or sustained peak-load certification.

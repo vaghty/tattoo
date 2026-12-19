@@ -87,6 +87,40 @@ func TestPaidSchedulingRace(t *testing.T) {
 	}
 	input = checkoutInput(t, w.Username, in, q)
 	accept := BookingRequestAction{Action: "accept", Version: offer.Version, Revision: 1, Date: in.Date, Start: in.Start}
+	// Lose verified access after quotation. Neither a saved customer offer nor
+	// a fresh instant quote may bypass the final policy check.
+	if tag, err := s.DB.Exec(ctx, `UPDATE subscription_grants SET state='revoked',
+ reversal_reference='fixture-reversal',reversal_reason='synthetic access interruption'
+ WHERE business_id=$1 AND source_kind='paid' AND state='active'`, w.ID); err != nil || tag.RowsAffected() != 1 {
+		t.Fatal("access fixture", err)
+	}
+	if _, err := s.RespondBookingRequest(ctx, "customer", applicant, "", offer.ID, "locked-offer", accept); !errors.Is(err, ErrBookingUnavailable) {
+		t.Fatal("offer bypass after access loss", err)
+	}
+	if _, err := s.CreateBooking(ctx, bookingCustomer(t, s), "locked-instant", input); !errors.Is(err, ErrBookingUnavailable) {
+		t.Fatal("instant bypass after access loss", err)
+	}
+	var appointments int
+	if err := s.DB.QueryRow(ctx, "SELECT count(*) FROM appointments WHERE business_id=$1", w.ID).Scan(&appointments); err != nil || appointments != 0 {
+		t.Fatal("appointment survived denial", appointments, err)
+	}
+	r, e = m.PurchaseSubscription(ctx, owner, "renew-after-interruption", "pro-1m-v1")
+	if e != nil {
+		t.Fatal(e)
+	}
+	previous := purchase.ID
+	if err := json.Unmarshal(r.Body, &purchase); err != nil || purchase.ID == previous {
+		t.Fatal("missing renewal", err)
+	}
+	if err := m.Process(ctx, "payment", purchase.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := sim.Control(ctx, purchase.ID, "settled"); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Process(ctx, "payment", purchase.ID); err != nil {
+		t.Fatal(err)
+	}
 	results := make(chan error, 4)
 	for range 2 {
 		go func() {

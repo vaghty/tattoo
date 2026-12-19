@@ -1,6 +1,36 @@
 import {test,expect} from '@playwright/test';
 import {premiumFixture,workspace} from './helpers/premium-fixture';
-test('profile changes stay local across blur and reload until step submit',async({page})=>{
+for (const width of [320, 390, 1440]) {
+ for (const [index, destination] of ['input[name=name]', '.service-catalogue-heading'].entries()) {
+  test(`dirty checklist Edit ${index} stays local at ${width}px`, async ({page}) => {
+   await page.setViewportSize({width, height: width === 320 ? 568 : 844});
+   await premiumFixture(page);
+   const writes: string[] = [];
+   page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/v1/provider/') &&
+        !['GET', 'HEAD', 'OPTIONS'].includes(request.method())) writes.push(request.url());
+   });
+   await page.addInitScript(document => {
+    const key = 'draft:setup:identity-fixture:premium-fixture:1';
+    if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify(document));
+   }, {...workspace.document, name:'تغییر محلی'});
+   await page.goto('/provider/setup/');
+   const preview = page.locator('.publish-preview h2');
+   await expect(preview).toHaveText('تغییر محلی');
+   const edit = page.locator('.completion-list button').nth(index);
+   await edit.focus();
+   await edit.press('Enter');
+   await expect(page.locator(destination)).toBeVisible();
+   await page.keyboard.press('Tab');
+   page.on('dialog', dialog => dialog.accept());
+   await page.reload();
+   await expect(preview).toHaveText('تغییر محلی');
+   expect(writes).toEqual([]);
+  });
+ }
+
+ test(`profile changes stay local across blur and reload until step submit at ${width}px`,async({page})=>{
+ await page.setViewportSize({width, height: width === 320 ? 568 : 844});
  await premiumFixture(page);
  let writes=0;
  const model={...workspace,published:false,document:{...workspace.document,address:''}};
@@ -32,6 +62,8 @@ test('profile changes stay local across blur and reload until step submit',async
  expect(writes).toBe(1);
  expect(model.document.name).toBe('آبی');
 });
+
+}
 
 test('storage denial and duplicate Continue clicks do not autosave or duplicate a step',async({page})=>{
  await page.addInitScript(()=>{

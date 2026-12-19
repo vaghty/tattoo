@@ -13,22 +13,27 @@ import "./review-thread.css";
 
 type Props = { review: Pick<BusinessComment, "id" | "state" | "comment">; username?: string; providerApi?: SessionAPI; fromNotice?: boolean };
 
+function discardReply() {
+  return window.confirm("پاسخ ارسال نشده است. متن را کنار می‌گذاری؟");
+}
+
 export function ReviewThread(props: Props) {
   const [open, setOpen] = useState(Boolean(props.fromNotice));
   const lock = useRef(false);
+  const draft = useRef(false);
   if (props.review.state !== "active") return null;
-  return <Dialog open={open} onOpenChange={state => { if (state || !lock.current) setOpen(state); }}>
+  return <Dialog open={open} onOpenChange={state => { if (state || (!lock.current && (!draft.current || discardReply()))) setOpen(state); }}>
     <DialogTrigger asChild><Button type="button" variant="outline">{props.fromNotice ? "گفت‌وگوی این اعلان" : "گفت‌وگو"}</Button></DialogTrigger>
-    {open ? <ThreadDialog {...props} guard={lock}/> : null}
+    {open ? <ThreadDialog {...props} guard={lock} draft={draft}/> : null}
   </Dialog>;
 }
 
-function ThreadDialog({ review, username, providerApi, guard }: Props & { guard: React.RefObject<boolean> }) {
-  const { session, profile, status, suspended, error } = useSession("customer");
+function ThreadDialog({ review, username, providerApi, guard, draft }: Props & { guard: React.RefObject<boolean>; draft: React.RefObject<boolean> }) {
+  const { session, profile, workspace, status, suspended, error } = useSession(providerApi ? "provider" : "customer");
   const [login, setLogin] = useState(false);
-  const draft = useRef(false);
   useEffect(() => { if (!providerApi) void session.ensure(); }, [providerApi, session]);
   const signed = Boolean(providerApi) || (status === "authenticated" && Boolean(profile) && !suspended);
+  const owner = JSON.stringify([review.id, username, providerApi ? "provider" : "customer", profile?.id, workspace?.id, signed]);
   return <DialogContent className="review-dialog thread-dialog"
     onEscapeKeyDown={event => { if (guard.current) event.preventDefault(); }}
     onPointerDownOutside={event => { if (guard.current || draft.current || (login && !signed)) event.preventDefault(); }}>
@@ -38,7 +43,7 @@ function ThreadDialog({ review, username, providerApi, guard }: Props & { guard:
     {!providerApi && error ? <RequestState error={error} retry={() => void session.ensure(true)}/> : null}
     {!providerApi && login && !signed && status === "anonymous" && !suspended
       ? <CustomerAuth allowUnnamed onReady={() => void session.ensure(true)}/> : null}
-    <ThreadContents key={providerApi ? "provider" : (signed ? profile?.id : "public")} review={review.id} username={username}
+    <ThreadContents key={owner} review={review.id} username={username}
       signed={signed} sessionApi={providerApi ?? session.api} provider={Boolean(providerApi)}
       askLogin={!providerApi && !signed && !login ? () => setLogin(true) : undefined} guard={guard} draft={draft}/>
   </DialogContent>;
@@ -71,7 +76,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
   const latest = useCallback(() => { setCursor(""); setEpoch(i=>i+1); }, []);
   useEffect(() => () => http.dispose(), [http]);
   useEffect(() => { guard.current = locked; return () => { guard.current = false; }; }, [guard, locked]);
-  useEffect(() => { draft.current = Boolean(task || text.trim()); return () => { draft.current = false; }; }, [draft, task, text]);
+  useEffect(() => { draft.current = Boolean(text.trim()); return () => { draft.current = false; }; }, [draft, text]);
   useEffect(() => {
     const ctrl = new AbortController();
     const url = path + "?" + new URLSearchParams({cursor});
@@ -85,13 +90,13 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
     return () => ctrl.abort();
   }, [sessionApi, http, path, cursor, epoch, signed]);
   function begin(mode: Task["mode"], item: BusinessReviewReply) {
-    if (locked) return;
+    if (locked || (text.trim() && !discardReply())) return;
     command.clear();setTask({mode,item});setText(mode === "edit" ? item.comment : "");
     setCommitted("");
     if (mode!=="delete") requestAnimationFrame(() => focus.current?.focus());
   }
   async function submit() {
-    if (!signed || closed) return;
+    if (!signed || closed || pending || stale || command.busy) return;
     const dest = task ? path + "/" + encodeURIComponent(task.item.id) : path;
     let ok: boolean;
     if (task?.mode === "hide") {
@@ -141,12 +146,12 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
           <textarea ref={focus} rows={3} maxLength={task?.mode === "hide" ? 500 : 1000} value={text}
             onChange={event => setText(event.target.value)} disabled={locked}/>
         </label>}
-      <RequestState error={command.error} retry={command.unknown ? () => void submit() : stale ? () => { command.clear();setTask(null);setText("");latest(); } : undefined}/>
+      <RequestState error={command.error} retry={command.unknown ? () => void submit() : stale ? () => { if (text.trim() && !discardReply()) return; command.clear();setTask(null);setText("");latest(); } : undefined}/>
       <div className="thread-actions">
         <Button type="submit" disabled={locked || stale || pending || (task?.mode !== "delete" && text.trim().length < (task?.mode === "hide" ? 8 : 1))}>
           {task?.mode === "hide" ? "تأیید پنهان‌کردن پاسخ" : task?.mode === "delete" ? "تأیید حذف پاسخ" : task?.mode === "edit" ? "ذخیرهٔ پاسخ" : "ارسال پاسخ"}
         </Button>
-        {task ? <Button type="button" variant="outline" disabled={locked} onClick={() => {command.clear();setTask(null);setText("");}}>انصراف</Button> : null}
+        {task ? <Button type="button" variant="outline" disabled={locked} onClick={() => {if (text.trim() && !discardReply()) return;command.clear();setTask(null);setText("");}}>انصراف</Button> : null}
       </div>
       {committed && <p role="status">{committed}</p>}
     </form> : null}

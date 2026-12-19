@@ -64,9 +64,26 @@ test("mobile customer can post multiple comments without rating, repair rejected
   await dialog.getByRole("button",{name:"پاسخ",exact:true}).click();
   await expect(dialog.getByLabel("متن پاسخ")).toBeFocused();
   await dialog.getByLabel("متن پاسخ").fill("پاسخ من");
+  const editor = dialog.getByLabel("متن پاسخ");
+  for (const action of ["escape", "retarget", "cancel"]) {
+    const prompts: string[] = [];
+    page.once("dialog", async prompt => {
+      prompts.push(prompt.message());
+      await prompt.dismiss();
+    });
+    if (action === "escape") await page.keyboard.press("Escape");
+    else await dialog.getByRole("button",{name:action === "cancel" ? "انصراف" : "پاسخ",exact:true}).click();
+    expect(prompts).toEqual(["پاسخ ارسال نشده است. متن را کنار می‌گذاری؟"]);
+    await expect(editor).toHaveValue("پاسخ من");
+  }
   await dialog.getByRole("button",{name:"ارسال پاسخ",exact:true}).click();
   await expect(dialog.getByText("در پاسخ به کسب‌وکار")).toBeVisible();
   await expect(dialog.getByText("پاسخ من",{exact:true})).toBeVisible();
+  await editor.fill("حذف پیش‌نویس");
+  page.once("dialog", prompt => prompt.accept());
+  await page.keyboard.press("Escape");
+  await first.getByRole("button",{name:"گفت‌وگو"}).click();
+  await expect(dialog.getByLabel("متن پاسخ")).toHaveValue("");
   await page.keyboard.press("Escape");
   await expect(first.getByRole("button",{name:"گفت‌وگو"})).toBeFocused();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

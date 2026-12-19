@@ -1,0 +1,30 @@
+shell	entry	first edges	transitive query candidates incl shared modules	js gzip	css gzip	html gzip
+/provider/subscription/	web/app/provider/subscription/page.tsx	web/components/ui/loading.tsx,web/components/subscription/status.tsx		164767	15964	3821
+/offers/	web/app/offers/page.tsx	web/components/offers/customer.tsx		185148	20677	4287
+/provider/offers/	web/app/provider/offers/page.tsx	web/components/offers/provider.tsx,web/components/ui/loading.tsx	client,id,realm,slot_end,slot_start	187292	21031	3867
+/pricing/	web/app/pricing/page.tsx	web/components/marketing/articles.css,web/components/marketing/frame.tsx,web/components/marketing/legacy-plan-interest.tsx,web/components/marketing/pricing-catalogue.tsx		162624	19220	5333
+/help/	web/app/help/page.tsx	web/components/marketing/articles.css,web/components/marketing/frame.tsx		148542	18512	7443
+/privacy/	web/app/privacy/page.tsx	web/components/marketing/articles.css,web/components/marketing/frame.tsx		148542	18512	6064
+/terms/	web/app/terms/page.tsx	web/components/marketing/articles.css,web/components/marketing/frame.tsx		148542	18512	6132
+/provider/reports/	web/app/provider/reports/page.tsx	web/components/provider/reports.tsx	id,realm	169418	21187	3778
+/wallet/	web/app/wallet/page.tsx	web/components/money/wallet.tsx		168614	16202	4171
+/payment/	web/app/payment/page.tsx	web/components/ui/loading.tsx,web/components/money/payment.tsx	id,realm,start	175644	20870	3739
+/provider/money/	web/app/provider/money/page.tsx	web/app/provider/money/retired.module.css		144333	13249	3604
+/provider/campaigns/	web/app/provider/campaigns/page.tsx	web/components/money/campaigns.tsx	id,realm	175740	19677	3757
+/unsubscribe/	web/app/unsubscribe/page.tsx	web/components/ui/loading.tsx,web/components/money/unsubscribe.tsx	token	154092	15462	3537
+/	web/app/page.tsx	web/components/provider/home-entry.tsx,web/app/landing/page.tsx	id,realm	151712	18714	15217
+/landing/	web/app/landing/page.tsx	web/components/marketing/home.tsx		149890	18714	15385
+/booking/	web/app/booking/page.tsx	web/components/ui/loading.tsx,web/components/booking/journey.tsx	business,custom,date,id,offer,realm,request,services,start	166788	16046	3540
+/login/	web/app/login/page.tsx	web/components/ui/loading.tsx,web/components/auth/login.tsx	next	162669	13081	3459
+/account/	web/app/account/page.tsx	web/components/auth/account.tsx	id,realm	143167	13081	3327
+/provider/account/	web/app/provider/account/page.tsx	web/components/auth/account.tsx	id,realm	143167	13081	3552
+/provider/	web/app/provider/page.tsx	web/components/provider/home.tsx	id,realm	172671	19569	3689
+/provider/setup/	web/app/provider/setup/page.tsx	web/components/provider/setup.tsx	id,realm	185819	19381	3775
+/provider/calendar/	web/app/provider/calendar/page.tsx	web/components/provider/calendar-entry.tsx	appointment,book,client,date,id,realm,request,start	164755	16556	3653
+/provider/calendar/history/	web/app/provider/calendar/history/page.tsx	web/components/provider/appointment-history.tsx	id,realm,status	168571	20920	3764
+/provider/clients/	web/app/provider/clients/page.tsx	web/components/provider/clients.tsx	id,realm	166724	17220	3708
+/provider/services/	web/app/provider/services/page.tsx	web/components/provider/setup.tsx	id,realm	185818	19381	3790
+/provider/hours/	web/app/provider/hours/page.tsx	web/components/provider/setup.tsx	id,realm	185819	19381	3777
+/provider/profile/	web/app/provider/profile/page.tsx	web/components/provider/profile.tsx	id,realm	169941	17947	3690
+/business/	web/app/business/page.tsx	web/components/ui/loading.tsx,web/components/public/business.tsx	id,realm,review,services	180550	17023	3565
+/discover/	web/app/discover/page.tsx	web/components/public/discover.tsx		164056	15143	4592

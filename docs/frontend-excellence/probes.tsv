@@ -1,0 +1,83 @@
+condition	engine	width	height	route	overflow_px	body_excerpt	short_box_candidates	FCP_ms_zero_if_absent	api_requests	axe_rule_counts_if_run
+standard	chromium	390	844	/account/	0	رفتن به محتوای اصلی وقتی حساب من در حال آماده‌	1	76	2	
+standard	chromium	390	844	/booking/	0	رفتن به محتوای اصلی رزرو نوبت ۱ خدمات ۲ زمان ۳	0	128	0	
+standard	chromium	390	844	/business/	0	رفتن به محتوای اصلی این صفحه باز نشد بارگذاری	0	92	1	
+standard	chromium	390	844	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	120	1	
+standard	chromium	390	844	/help/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر از اولین	1	156	2	
+standard	chromium	390	844	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	288	2	
+standard	chromium	390	844	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	140	1	
+standard	chromium	390	844	/offers/	0	رفتن به محتوای اصلی وقتی پیشنهادهای من حساب مش	1	156	2	
+standard	chromium	390	844	/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	220	2	
+standard	chromium	390	844	/payment/	0	رفتن به محتوای اصلی وقتی وضعیت پرداخت حساب مشت	1	100	2	
+standard	chromium	390	844	/pricing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر اشتراک ک	0	156	3	
+standard	chromium	390	844	/privacy/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر دربارهٔ 	0	116	2	
+standard	chromium	390	844	/provider/account/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	120	1	
+standard	chromium	390	844	/provider/calendar/history/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	96	1	
+standard	chromium	390	844	/provider/calendar/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	136	1	
+standard	chromium	390	844	/provider/campaigns/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	144	1	
+standard	chromium	390	844	/provider/clients/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	148	1	
+standard	chromium	390	844	/provider/hours/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	92	1	
+standard	chromium	390	844	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	60	0	
+standard	chromium	390	844	/provider/offers/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	96	1	
+standard	chromium	390	844	/provider/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	112	1	
+standard	chromium	390	844	/provider/profile/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	84	1	
+standard	chromium	390	844	/provider/reports/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	68	1	
+standard	chromium	390	844	/provider/services/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	72	1	
+standard	chromium	390	844	/provider/setup/	0	رفتن به محتوای اصلی ورود به وقتی در حال آماده‌	0	120	1	
+standard	chromium	390	844	/provider/subscription/	0	رفتن به محتوای اصلی وقتی دفتر من حساب من اشترا	2	260	1	
+standard	chromium	390	844	/terms/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر پیش از ا	0	96	2	
+standard	chromium	390	844	/unsubscribe/	0	رفتن به محتوای اصلی لغو دریافت پیامک با تأیید	0	84	0	
+standard	chromium	390	844	/wallet/	0	رفتن به محتوای اصلی وقتی نوبت‌های من حساب مشتر	1	144	2	
+standard	chromium	390	844	/business/@audit/	0	رفتن به محتوای اصلی این صفحه باز نشد بارگذاری	0	88	1	
+standard	chromium	320	568	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	108	1	
+standard	chromium	320	568	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	52	0	
+standard	chromium	320	568	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	292	2	
+standard	chromium	320	568	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	52	1	
+standard	chromium	360	800	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	100	1	
+standard	chromium	360	800	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	56	0	
+standard	chromium	360	800	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	136	2	
+standard	chromium	360	800	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	60	1	
+standard	chromium	375	667	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	76	1	
+standard	chromium	375	667	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	56	0	
+standard	chromium	375	667	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	144	2	
+standard	chromium	375	667	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	80	1	
+standard	chromium	393	852	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	84	1	
+standard	chromium	393	852	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	164	0	
+standard	chromium	393	852	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	140	2	
+standard	chromium	393	852	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	60	1	
+standard	chromium	412	915	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	136	1	
+standard	chromium	412	915	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	116	0	
+standard	chromium	412	915	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	292	2	
+standard	chromium	412	915	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	116	1	
+standard	chromium	430	932	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	72	1	
+standard	chromium	430	932	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	60	0	
+standard	chromium	430	932	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	108	2	
+standard	chromium	430	932	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	128	1	
+standard	chromium	768	1024	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	0	100	1	
+standard	chromium	768	1024	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	96	0	
+standard	chromium	768	1024	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	180	2	
+standard	chromium	768	1024	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	0	80	1	
+standard	chromium	1024	768	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	0	92	1	
+standard	chromium	1024	768	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	56	0	
+standard	chromium	1024	768	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	112	2	
+standard	chromium	1024	768	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	0	48	1	
+standard	chromium	1440	900	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	0	100	1	
+standard	chromium	1440	900	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	132	0	
+standard	chromium	1440	900	/landing/	0	رفتن به محتوای اصلی وقتی امکانات نمونهٔ رزرو ا	0	120	2	
+standard	chromium	1440	900	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	0	56	1	
+standard	chromium	1920	1080	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	0	112	1	
+standard	chromium	1920	1080	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	68	0	
+standard	chromium	1920	1080	/landing/	0	رفتن به محتوای اصلی وقتی امکانات نمونهٔ رزرو ا	0	172	2	
+standard	chromium	1920	1080	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	0	100	1	
+standard	firefox	390	844	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	467	1	
+standard	firefox	390	844	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	277	0	
+standard	firefox	390	844	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	187	2	
+standard	firefox	390	844	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	264	1	
+standard	webkit	390	844	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	307	1	
+standard	webkit	390	844	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	0	0	
+standard	webkit	390	844	/landing/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر نوبت‌ده	0	0	2	
+standard	webkit	390	844	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	323	1	
+stress	chromium	320	568	/discover/	0	رفتن به محتوای اصلی وقتی آرایشگاه‌ها وقت خوب، 	1	768	1	
+stress	chromium	320	568	/provider/money/	0	رفتن به محتوای اصلی این بخش دیگر در دسترس نیست	0	660	0	
+stress	chromium	320	568	/landing/	0	رفتن به محتوای اصلی وقتی بررسی حساب… نوبت‌دهی	0	788	2	
+stress	chromium	320	568	/login/	0	رفتن به محتوای اصلی وقتی ورود آرایشگر به وقتی 	1	708	1	

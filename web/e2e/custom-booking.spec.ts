@@ -168,12 +168,34 @@ test('studio reference and answers stay private through offer acceptance at 360p
  await expect(submitButton).toBeDisabled();
  await page.getByLabel(/تصویر طرح یا نمونه/).setInputFiles({name:'reference.png',mimeType:'image/png',buffer:png});
  await expect(page.getByAltText('پیش‌نمایش خصوصی')).toBeVisible();
+ const replace=page.getByLabel('جایگزینی تصویر طرح');
+ const preview=page.getByAltText('پیش‌نمایش خصوصی');
+ const original=await preview.getAttribute('src');
+ await replace.setInputFiles([]);
+ await expect(preview).toHaveAttribute('src',original!);
+ await replace.setInputFiles({name:'invalid.mp3',mimeType:'audio/mpeg',buffer:png});
+ await expect(page.getByText(/یک تصویر PNG یا JPEG تا/)).toBeVisible();
+ await expect(preview).toHaveAttribute('src',original!);
+ await replace.setInputFiles({name:'second.png',mimeType:'image/png',buffer:png});
+ await expect(preview).not.toHaveAttribute('src',original!);
+ await page.getByRole('button',{name:'حذف تصویر طرح'}).click();
+ await expect(preview).toHaveCount(0);
+ await expect(submitButton).toBeDisabled();
+ await page.getByLabel(/تصویر طرح یا نمونه/).setInputFiles({name:'reference.png',mimeType:'image/png',buffer:png});
  await submitButton.click();
  expect(writes).toHaveLength(0);
  await page.getByLabel(/اندازه تقریبی/).fill('private-size-123');
  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('private-size-123');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  if(process.env.BRIEF_SCREENSHOT)await page.screenshot({path:process.env.BRIEF_SCREENSHOT,fullPage:true});
+ await page.route('**/v1/customer/booking-requests/custom',route=>route.fulfill({
+  status:413,json:{code:'booking_request.attachment_invalid',message:'too large'}
+ }),{times:1});
+ await submitButton.click();
+ await expect(page.getByText(/تصویر پذیرفته نشد/)).toBeVisible();
+ await expect(submitButton).toBeDisabled();
+ await expect(page.getByLabel(/اندازه تقریبی/)).toHaveValue('private-size-123');
+ await page.getByLabel(/تصویر طرح یا نمونه/).setInputFiles({name:'smaller.png',mimeType:'image/png',buffer:png});
  await submitButton.click();
  await expect(page).toHaveURL(new RegExp('request='+requestID));
  expect(writes[0].body).toContain('"version":6');

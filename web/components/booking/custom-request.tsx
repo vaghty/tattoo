@@ -140,6 +140,10 @@ function RequestDraft({handle}:{handle:string}){
     if(controller.signal.aborted)return;
     const old=previousShop.current;
     const next=w.document.studio_form;
+    if(w.business_type==='tattoo' && (!next?.confirmed||!Array.isArray(next.questions))){
+     setReadError(new Error('پرسش‌های استودیو در دسترس نیست. دوباره تلاش کن.'));
+     return;
+    }
     if(old && (old.id!==w.id || old.business_type!==w.business_type || Boolean(next)!==Boolean(old.document.studio_form))){
      setNote('');setAnswers({});updateFiles([]);setMediaFeedback(null);attempt.current=null;setUncertain(false);
     }else if(old?.document.studio_form && next){
@@ -298,6 +302,7 @@ function RequestDraft({handle}:{handle:string}){
 
  async function submit(){
   if(lock.current||suspended||!shop||!note.trim()||recording!=='off')return;
+  if(form && currentFiles.current.length!==1)return;
   if(status!=='authenticated'||!profile?.name.trim()){
    setVerify(true);return;
   }
@@ -331,6 +336,7 @@ function RequestDraft({handle}:{handle:string}){
      ? 'حجم پیوست‌ها پذیرفته نشد. یکی را حذف کن یا فایل کوچک‌تری انتخاب کن.'
      : 'یکی از پیوست‌ها پذیرفته نشد. آن را حذف کن و عکس JPEG/PNG، ویدیوی کوتاه MP4 یا فایل صوتی معتبر انتخاب کن.';
     if(form){
+     updateFiles([]);
      setMediaFeedback({kind:'error',message:'تصویر پذیرفته نشد. یک تصویر PNG یا JPEG تا ۵ مگابایت انتخاب کن.'});return;
     }
     if (details.current) details.current.open = true;
@@ -380,7 +386,8 @@ function RequestDraft({handle}:{handle:string}){
      </div>
      {form?<fieldset disabled={editingBlocked} className="studio-brief">
        <label className="custom-file-picker"><Paperclip size={18} aria-hidden="true"/><span>{files.length?'جایگزینی تصویر طرح':'انتخاب تصویر طرح یا نمونه'}</span>
-       <input type="file" accept="image/png,image/jpeg" required={!files.length} onChange={e=>{
+       <input id={id+'-reference'} type="file" accept="image/png,image/jpeg" required={!files.length}
+        aria-describedby={id+'-reference-help'} onChange={e=>{
         const file=e.target.files?.[0];if(!file)return;
         e.target.value='';
         if(!['image/jpeg','image/png'].includes(file.type)||attachmentError([file],0,0)){
@@ -388,8 +395,13 @@ function RequestDraft({handle}:{handle:string}){
         }
         updateFiles([]);addFiles([file]);
        }}/></label>
-       <small>فقط شما و هنرمند این تصویر را می‌بینید. یک تصویر تا ۵ مگابایت انتخاب کنید. برای جایگزینی دوباره انتخاب کنید.</small>
+       <small id={id+'-reference-help'}>تصویر خصوصی و الزامی است. یک عکس PNG یا JPEG تا ۵ مگابایت انتخاب کن.</small>
        {preview&&<img src={preview} alt="پیش‌نمایش خصوصی" />}
+       {files.length>0&&<Button type="button" variant="outline" onClick={()=>{
+        updateFiles([]);
+        setMediaFeedback({kind:'notice',message:'تصویر حذف شد. برای ارسال، تصویر دیگری انتخاب کن.'});
+        document.getElementById(id+'-reference')?.focus();
+       }}>حذف تصویر طرح</Button>}
        {form.questions.map(q=>{
         const props={required:q.required,value:answers[q.id]??'',onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>)=>setAnswers({...answers,[q.id]:e.target.value})};
         return <label key={q.id}>{q.label}{q.required?' *':''}

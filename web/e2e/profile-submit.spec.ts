@@ -12,7 +12,7 @@ for (const width of [320, 390, 1440]) {
    });
    await page.addInitScript(document => {
     const key = 'draft:setup:identity-fixture:premium-fixture:1';
-    if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify(document));
+    if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify({schema:1,key:key.slice(6),at:Date.now(),value:document}));
    }, {...workspace.document, name:'تغییر محلی'});
    await page.goto('/provider/setup/');
    const preview = page.locator('.publish-preview h2');

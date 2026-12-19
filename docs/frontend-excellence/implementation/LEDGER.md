@@ -20,3 +20,7 @@
 |P09-003, P05-001|1eeb889|public-directory-cache, cached-directory and discover distinguish studio cards and reject obsolete snapshots. offline-views and public-discovery-photos-redesign test mixed results, expiry, no photo or booking actions and redaction.|
 |P07-001|76c565b|Provider calendar, clients and home suppress unsupported service booking for studios and expose custom requests for salons. home and studio-form exercise both routes. Manual studio booking needs an API change.|
 |P09-003, P07-001|af06b67|Inspected 320×568 old and new discover and calendar renders. See evidence/.|
+|P05-004|13008a5|review-thread keys the in-memory composer by role, actor, workspace and review. public-business-reviews-redesign reproduces Escape data loss and verifies cancellation, retarget, discard and opener focus. ID reconciliation and cross-role interruption tests remain.|
+|P09-001, P09-002|3969e43|playwright.lab.config.ts and export-lab.spec.ts exercise six mobile routes, five fresh contexts each and same-tab reloads. See lab.tsv for samples.|
+|P02-005|f24148a on PR 5|Yarn dedupe removed the 7.8.5 lock entry on a separate branch. No change to the animation package. Review pending.|
+|P09-002|3870bb3|Feature-specific readiness guards remove shell-only captures. 30 paired lab cases passed. Raw timings in lab.tsv.|

@@ -13,7 +13,7 @@ Each ID links to source files, scope and acceptance criteria. Phase is encoded b
 |[FE-P02-002](../Vaghty-Frontend-Roadmap.md#fe-p02-002--normalize-read-ownership-and-measure-invalidation)|DATA-002|P2|M|FE-P00-001|NOT_STARTED|
 |[FE-P02-003](../Vaghty-Frontend-Roadmap.md#fe-p02-003--extract-domain-transition-and-selector-seams-before-reorganizing)|ARCH-001|P2|M|FE-P02-001|IN_PROGRESS|
 |[FE-P02-004](../Vaghty-Frontend-Roadmap.md#fe-p02-004--fence-uncertain-commands-by-immutable-intent)|STATE-102|P1|M|FE-P01-003, FE-P02-001|NOT_STARTED|
-|[FE-P02-005](../Vaghty-Frontend-Roadmap.md#fe-p02-005--separate-build-advisories-from-runtime-changes)|CODE-001|P2|S|FE-P00-001|NOT_STARTED|
+|[FE-P02-005](../Vaghty-Frontend-Roadmap.md#fe-p02-005--separate-build-advisories-from-runtime-changes)|CODE-001|P2|S|FE-P00-001|IN_PROGRESS|
 |[FE-P02-006](../Vaghty-Frontend-Roadmap.md#fe-p02-006--verify-unused-imports-before-pruning)|ARCH-002|P2|S|FE-P02-003|IN_PROGRESS|
 |[FE-P03-001](../Vaghty-Frontend-Roadmap.md#fe-p03-001--resolve-competing-semantic-css-tokens)|DS-001|P1|M|FE-P00-001|NOT_STARTED|
 |[FE-P03-002](../Vaghty-Frontend-Roadmap.md#fe-p03-002--bring-studio-editor-into-shared-landmarks-and-primitives)|UI-001|P1|M|FE-P03-001, FE-P04-001|IN_PROGRESS|
@@ -24,7 +24,7 @@ Each ID links to source files, scope and acceptance criteria. Phase is encoded b
 |[FE-P05-001](../Vaghty-Frontend-Roadmap.md#fe-p05-001--bind-discovery-results-and-pagination-to-the-filter-that-produced-them)|DATA-101|P1|M|FE-P02-002|IN_PROGRESS|
 |[FE-P05-002](../Vaghty-Frontend-Roadmap.md#fe-p05-002--give-public-profiles-one-type-driven-next-action)|UX-104|P1|M|FE-P05-001, FE-P10-001|NOT_STARTED|
 |[FE-P05-003](../Vaghty-Frontend-Roadmap.md#fe-p05-003--create-a-coherent-appointments-and-requests-hub)|UX-101|P1|M|FE-P04-001, FE-P06-001|NOT_STARTED|
-|[FE-P05-004](../Vaghty-Frontend-Roadmap.md#fe-p05-004--keep-review-replies-bound-to-the-right-thread)|UX-206|P2|M|FE-P04-003|NOT_STARTED|
+|[FE-P05-004](../Vaghty-Frontend-Roadmap.md#fe-p05-004--keep-review-replies-bound-to-the-right-thread)|UX-206|P2|M|FE-P04-003|IN_PROGRESS|
 |[FE-P06-001](../Vaghty-Frontend-Roadmap.md#fe-p06-001--keep-typed-appointment-confirmation-payment-free)|UX-102|P1|L|FE-P02-001, FE-P08-002|IN_PROGRESS|
 |[FE-P06-002](../Vaghty-Frontend-Roadmap.md#fe-p06-002--make-mandatory-studio-image-explicit-and-safely-recover-upload)|UX-103|P1|M|FE-P02-001|IN_PROGRESS|
 |[FE-P06-003](../Vaghty-Frontend-Roadmap.md#fe-p06-003--make-private-reference-visibility-clear-and-test-its-boundaries)|SEC-003|P1|M|FE-P06-002, FE-P01-002|NOT_STARTED|
@@ -36,7 +36,7 @@ Each ID links to source files, scope and acceptance criteria. Phase is encoded b
 |[FE-P08-001](../Vaghty-Frontend-Roadmap.md#fe-p08-001--separate-sales-closure-from-retryable-offers-failures)|UX-203|P1|M|FE-P01-002, FE-P04-001|IN_PROGRESS|
 |[FE-P08-002](../Vaghty-Frontend-Roadmap.md#fe-p08-002--explain-activation-renewal-and-gateway-return-from-actual-state)|UX-205|P1|L|FE-P08-001, FE-P01-003|NOT_STARTED|
 |[FE-P08-003](../Vaghty-Frontend-Roadmap.md#fe-p08-003--cover-profileaccountusernamemedia-write-boundaries-independently)|TEST-201|P1|M|FE-P01-001, FE-P01-002|NOT_STARTED|
-|[FE-P09-001](../Vaghty-Frontend-Roadmap.md#fe-p09-001--guard-restored-setup-budget-and-scroll-position)|PERF-001|P1|S|FE-P00-001|NOT_STARTED|
+|[FE-P09-001](../Vaghty-Frontend-Roadmap.md#fe-p09-001--guard-restored-setup-budget-and-scroll-position)|PERF-001|P1|S|FE-P00-001|IN_PROGRESS|
 |[FE-P09-002](../Vaghty-Frontend-Roadmap.md#fe-p09-002--create-route-performance-baselines-and-media-policy)|PERF-002|P2|M|FE-P09-001|IN_PROGRESS|
 |[FE-P09-003](../Vaghty-Frontend-Roadmap.md#fe-p09-003--render-public-offline-snapshots-by-business-type-without-live-claims)|DATA-003|P2|M|FE-P05-001|IN_PROGRESS|
 |[FE-P09-004](../Vaghty-Frontend-Roadmap.md#fe-p09-004--validate-offline-and-restored-session-entitlement)|SEC-002|P1|M|FE-P08-002, FE-P09-003|NOT_STARTED|

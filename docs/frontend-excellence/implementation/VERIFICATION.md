@@ -13,3 +13,19 @@ Run in web with repository lockfile dependencies. Use npm run build, npm run typ
 - Run npm run build, npm run verify, npm run typecheck and npm test from web. Use the export-only playwright.provider-experience.config.ts for Chromium and playwright.matrix.config.ts for reflow. Browser checks use synthetic routes.
 - b743fa9 full export Chromium passed 354 with one development-only skip.
 - 76c565b passed typecheck, production build, verify, 116 unit and 70 focused Chromium tests covering calendar, clients, home, offline reads, discovery, Studio and premium surfaces. Aggregate gzip JS 1,789,328 bytes, CSS 73,832. Discovery 164,389 of 164,448 JS bytes. See route-bytes.tsv for route breakdown.
+
+## Mobile lab and release checks
+Chromium, 390×844, DPR 2, 4× CPU slowdown, intercepted local export. Run PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium corepack yarn playwright test -c playwright.lab.config.ts from web. Each of six routes ran in five new contexts and five same-tab reloads. Routing disables HTTP cache. Each sample waits for route content, fonts and network idle. Shared host load and synthetic responses limit comparisons. lab.tsv reports LCP in ms, unwindowed shift sum excluding recent input, long-task excess over 50 ms, element tag and resource counts. Neither INP nor field p75 was measured.
+
+|Route|Fresh median LCP ms|Reload median LCP ms|Max LCP ms|Max shift sum|
+|---|---:|---:|---:|---:|
+|booking|824|760|856|0.0001|
+|calendar|1076|528|1300|0|
+|discovery|208|144|560|0|
+|profile|1492|616|1720|0.0717|
+|setup|1260|780|1344|0|
+|today|280|420|484|0.0001|
+
+At 13008a5 the Chromium export suite passed 356 with one development-only skip. The layout matrix passed 29 shells × 11 viewport sizes with one synthetic state per shell. The 3969e43 lab config and 3870bb3 readiness update passed typechecking and the latter passed 30 paired lab cases. The earlier unguarded run included a 2,904 ms setup sample. This is a measurement protocol change, not evidence of faster application code.
+Node 24.24.0 and Corepack Yarn 4.18.0 immutable install, build, typecheck, 116 unit tests and verify passed in a separate directory with the original lock and again after the isolated semver change. Both passed 189 API operations and all 29 budgets with 1,789,599 JS and 73,832 CSS aggregate gzip bytes. JS entry and webpack hashes differed. Generated CSS was identical. Linux only.
+PR 5 Actions run 50547435327 failed all four jobs twice, with zero steps reported. Verify logs returned 404 BlobNotFound on both attempts. Root cause unknown. Local results do not resolve hosted CI.

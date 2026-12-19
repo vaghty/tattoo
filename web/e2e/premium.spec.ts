@@ -84,6 +84,7 @@ test('provider tabs restore their own scroll and offline chrome fits the viewpor
   await settled(page);
   // More rows arriving later must not erase the saved position.
   await page.locator('.provider-content').evaluate(el => { const space=document.createElement('div');space.style.height='1600px';el.append(space); });
+  await expect(page.locator(".service-catalogue")).toBeVisible();
   await expect.poll(() => page.locator('.provider-content').evaluate(el => el.scrollTop)).toBe(500);
   await offline(page);
   await expect(page.locator('.connection-banner')).toBeVisible();

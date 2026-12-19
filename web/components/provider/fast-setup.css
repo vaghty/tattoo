@@ -9,3 +9,7 @@
 .fast-setup-preview-url{overflow-wrap:anywhere;max-inline-size:100%}
 .fast-setup-avatar{display:grid;gap:12px;margin-block:14px}
 .fast-setup-avatar .action-row{flex-wrap:wrap}
+
+/* The provider shell restores a numeric history offset. Loading the service
+   catalogue above it must not apply a second browser scroll adjustment. */
+.provider-content:has(.setup-workspace) { overflow-anchor: none; }

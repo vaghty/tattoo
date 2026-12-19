@@ -137,3 +137,9 @@ Parent 0445ed7. Red browser cases reproduced the settings link, four legacy deep
 Web yarn build, verify (189 operations, 29 routes), typecheck and 110 unit tests passed. Chromium export run before CSS scoping had 283 passes, one development-only skip and four layout failures expecting private chrome on the retired page. Updated those assertions to require no private shell, a visible subscription link and no overflow. All four passed on the final export at 320/768/1280/1920. Thirteen focused cases and one reconnect case also passed there. The complete suite was not repeated after CSS scoping.
 
 A12 remains partial. Booking funds, legacy payment screens, SMS credit purchase, admin and CLI surfaces still require retirement. Keep the financial shutdown on rollback. No live operations.
+
+## 19 December — service navigation follow-up
+
+Full rerun on 3094bc4 exposed a scroll restoration regression after deferred catalogue loading. Chromium restored 628px instead of 500px. Four of five isolated repeats failed. The provider shell already restores the numeric offset, so disable browser scroll anchoring inside the setup scroll container and assert the position after the catalogue is visible.
+
+Final web yarn build, yarn verify, yarn typecheck and yarn test passed (189 operations, 29 route budgets, 110 tests). Five isolated scroll repeats passed. Complete Chromium export suite with four workers passed 287 tests in 2 minutes, skipping only the development effect replay test. Synthetic fixtures include historical finance interactions and do not certify shutdown of all legacy surfaces. A12 and release hold remain open.

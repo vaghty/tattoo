@@ -19,7 +19,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { RequestState } from '@/components/ui/request-state';
 import { createClient, commandKey, RequestError } from '@/lib/api/client';
 import { authClient, csrf } from '@/lib/api/auth';
-import { bookingReceiptRealm } from '@/lib/booking-receipt-query';
+import { decodeBookingEntry, restoreBookingStep } from '@/lib/booking-receipt-query';
 import type { AuthProfile, BookingRequestCommand, Workspace } from '@/lib/api/contract';
 import type { Booking, Quote, QuoteInput } from './types';
 const QuoteDetails = dynamic(() => import('./quote-details').then(module => module.QuoteDetails), { loading: () => <Skeleton label="در حال دریافت جزئیات نوبت…"/> });
@@ -33,18 +33,19 @@ import './experience.css';
 const titles=['چه خدماتی می‌خواهی؟','چه زمانی برایت مناسب است؟','جزئیات نوبت','تأیید شماره برای ثبت نوبت','تأیید نهایی نوبت','نوبتت ثبت شد'];
 type PublicWorkspace=Workspace&{username?:string};
 export function BookingJourney(){
- const search=useSearchParams(),id=search.get('id')??'';
- if(bookingReceiptRealm(search)!=='customer')return <ProviderReceipt query={search.toString()}/>;
- const request=search.get('request');
- if(request&&!id)return <RequestReceipt key={request} id={request}/>;
- if(search.get('custom')==='1'&&!request&&!id){
-  const handle=search.get('business')??getPublicSite()?.username??'';
-  return <CustomBookingRequest key={handle} handle={handle}/>;
+ const search=useSearchParams();
+ const entry=decodeBookingEntry(search,getPublicSite()?.username);
+ switch(entry.kind){
+  case 'invalid': return <ProviderReceipt query=""/>;
+  case 'provider': return <ProviderReceipt query={search.toString()}/>;
+  case 'request': return <RequestReceipt key={entry.id} id={entry.id}/>;
+  case 'custom': return <CustomBookingRequest key={entry.handle} handle={entry.handle}/>;
+  case 'receipt': return <Journey key={'receipt:'+entry.id} handle="" receiptID={entry.id}/>;
+  case 'standard': return <Journey key={'business:'+entry.handle} handle={entry.handle} receiptID=""/>;
  }
- return <Journey key={id?'receipt:'+id:'business:'+(search.get('business')??getPublicSite()?.username??'')}/>;
 }
-function Journey(){
- const search=useSearchParams(),handle=search.get('business')??getPublicSite()?.username??'',receiptID=search.get('id')??'';
+function Journey({handle,receiptID}:{handle:string;receiptID:string}){
+ const search=useSearchParams();
  const [selectedOffer,setSelectedOffer]=useState(search.get('offer')??'');
  const [celebrate,setCelebrate]=useState(false);
  useEffect(()=>{if(!celebrate)return;const timer=setTimeout(()=>setCelebrate(false),600);return()=>clearTimeout(timer)},[celebrate]);
@@ -56,7 +57,7 @@ function Journey(){
  const [availabilityLoading,setAvailabilityLoading]=useState(false);
  const readyFocus=useRef('');
  const [slotNotice,setSlotNotice]=useState('');
- const stageHistory=useRef(false),stage=useRef({step,busy,quote});stage.current={step,busy,quote};
+ const stageHistory=useRef(false);
  const uncertain=error instanceof RequestError&&(error.outcomeUnknown||error.code==='command.in_flight');
  useLeaveGuard(busy||uncertain,()=>lock.current||uncertain);
  // Commit the stage marker before the browser can display the new stage.
@@ -71,8 +72,12 @@ function Journey(){
  },[handle,receiptID,booking,step]);
  useEffect(()=>{
   if(receiptID||booking)return;
-  const back=(event:PopStateEvent)=>{const marker=event.state?.vaghtyBookingStep;if(marker?.business!==handle||!Number.isInteger(marker.step)||marker.step<0||marker.step>3)return;
-   const next=marker.step>=2&&!stage.current.quote?1:marker.step;setError(null);setStep(next);
+  const back=(event:PopStateEvent)=>{
+   const marker=event.state?.vaghtyBookingStep;
+   const next=restoreBookingStep(marker,handle,Boolean(quoteRef.current));
+   if(next===null)return;
+   setError(null);
+   setStep(next);
    // Update only public stage metadata; private quotes stay in mounted memory.
    if(next!==marker.step)window.history.replaceState({...window.history.state,vaghtyBookingStep:{business:handle,step:next}},'');
   };
@@ -104,7 +109,8 @@ function Journey(){
  try{const draft=JSON.parse(sessionStorage.getItem('booking-draft-v1:'+w.id)??'{}');if(draft&&typeof draft==='object')saved=draft}catch{}
  const linkedServices=search.get('services');
  const selected=linkedServices!==null?linkedServices.split(','):Array.isArray(saved.ids)?saved.ids:[];
- setIDs(selected.filter((id):id is string=>typeof id==='string'&&w.document.services.some(s=>s.id===id&&!s.archived)));
+ const available=new Set(w.document.services.filter(s=>!s.archived).map(s=>s.id));
+ setIDs([...new Set(selected.filter((id):id is string=>typeof id==='string'&&available.has(id)))]);
  const requestedDate=search.get('date')??saved.date;
  const requestedStart=search.get('start')??(!search.has('date')&&linkedServices===null?saved.start:'');
  const firstDay=today();

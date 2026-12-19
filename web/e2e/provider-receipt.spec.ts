@@ -79,6 +79,7 @@ for (const status of [403, 404]) test(`provider ${status} stays in the provider 
 });
 
 for (const query of [
+  '?request=a&request=b', '?request=../private', '?id=apt_x&request=req_x', '?custom=1&id=apt_test',
   '?realm=staff&id=apt_obligation', '?realm=&id=apt_obligation',
   '?realm=provider&realm=customer&id=apt_obligation', '?realm=provider&id=apt_obligation&id=other',
   '?realm=provider&business=arad', '?realm=provider&id=../private',

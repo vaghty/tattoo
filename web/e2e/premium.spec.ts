@@ -101,6 +101,7 @@ test('search failure labels previous results and retries the requested neighborh
   await page.getByLabel('شهر و محله').fill('محلهٔ تازه');
   await page.getByRole('button', { name: 'جست‌وجو', exact:true }).click();
   await expect(page.locator('.discover-refresh-note')).toBeVisible();
+  await expect(page.locator('.discover-refresh-note bdi')).toHaveText('همهٔ محله‌ها');
   await page.locator('.request-state').getByRole('button', { name:'تلاش دوباره' }).click();
   await expect(page.locator('.discover-refresh-note')).toHaveCount(0);
   expect(queries).toEqual(['محلهٔ تازه','محلهٔ تازه']);
@@ -188,4 +189,28 @@ for (const colorScheme of ['light', 'dark'] as const) test(`entry and recovery s
   await page.goto('/business/@arad'); await expect(page.locator('.request-state')).toBeVisible(); await settled(page);
   await expect(page.getByRole('link',{name:'دیدن کسب‌وکارها',exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath('profile-error-'+colorScheme+'.png'),fullPage:true});
+});
+
+test('discovery retries the failed page with its submitted query and deduplicates overlaps', async ({page}) => {
+  await fixture(page);
+  const first = Array.from({length:20}, (_, i) => ({...workspace, id:'row'+i}));
+  const attempts:string[][] = [];
+  await page.route('**/v1/public/businesses?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const cursor = params.get('cursor') || '';
+    if (!cursor) return route.fulfill({json:first});
+    attempts.push([params.get('neighborhood') || '', cursor]);
+    return attempts.length === 1
+      ? route.fulfill({status:503, json:{code:'fixture.offline', message:'ادامه دریافت نشد'}})
+      : route.fulfill({json:[first[19], {...workspace, id:'row20'}]});
+  });
+  await page.goto('/discover/?neighborhood=ونک');
+  await expect(page.locator('.discover-card')).toHaveCount(20);
+  await page.getByLabel('شهر و محله').fill('تجریش');
+  await page.getByRole('button',{name:'نمایش بیشتر', exact:true}).click();
+  await expect(page.locator('.discover-refresh-note')).toContainText('ادامه');
+  await page.locator('.request-state').getByRole('button',{name:'تلاش دوباره'}).click();
+  await expect(page.locator('.discover-card')).toHaveCount(21);
+  expect(attempts).toEqual([['ونک','row19'],['ونک','row19']]);
+  await expect(page.getByLabel('شهر و محله')).toHaveValue('تجریش');
 });

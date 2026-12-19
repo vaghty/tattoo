@@ -21,40 +21,54 @@ const PAGE_SIZE = 20;
 export function Discover() {
   const [api] = useState(createClient);
   const read = useRef<AbortController | null>(null);
-  const [items, setItems] = useState<DiscoveryEntry[]>([]);
+  const [results, setResults] = useState<{query:string; items:DiscoveryEntry[]; cursor:string} | null>(null);
+  const [requested, setRequested] = useState({query:'', cursor:''});
+  const restoreY = useRef<number | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [neighborhood, setNeighborhood] = useState('');
-  const [applied, setApplied] = useState('');
-  const [cursor, setCursor] = useState('');
   const [error, setError] = useState<Error | null>(null);
+  const applied = requested.query;
+  const matching = results?.query === applied;
+  const items = results && (matching || error) ? results.items : [];
+  const cursor = matching ? results.cursor : '';
   const [loading, setLoading] = useState(true);
   const [preview,setPreview]=useState<{at:number;cards:DirectoryCard[]}|null>(null);
   const defaultPage=useRef(true);
   useEffect(()=>{if(!preview)return;const t=setTimeout(()=>setPreview(null),Math.max(1,preview.at+directoryTTL-Date.now()));return()=>clearTimeout(t)},[preview]);
 
+  useEffect(() => {
+    if (!matching || restoreY.current === null || loading || error) return;
+    window.scrollTo({top:restoreY.current, behavior:'instant'});
+    restoreY.current = null;
+  }, [results, matching, loading, error]);
+
   async function load(next: string, query: string, silent=false) {
     if(silent&&read.current)return;
+    if (next && (results?.query !== query || results.cursor !== next)) return;
     const directory=browserDirectory();defaultPage.current=!next&&!query;
     if(!silent)setPreview(!next&&!query?directory.read():null);
     read.current?.abort();
     const controller = new AbortController();
     read.current = controller;
     if(!silent){setLoading(true);setError(null)}
-    if (!next) {
-      setApplied(query);
-      setCursor('');
-    }
+    setRequested({query, cursor:next});
     try {
       const params = new URLSearchParams({ cursor: next, neighborhood: query });
       const path='/v1/public/businesses?'+params;
       const rows=await api.request<DiscoveryEntry[]>(path,{signal:controller.signal});
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || read.current !== controller) return;
       directory.save(path,rows);setPreview(null);
-      setItems(old => next ? [...old, ...rows.filter(row => !old.some(item => item.id === row.id))] : rows);
-      setApplied(query);
-      setCursor(rows.length === PAGE_SIZE ? rows[rows.length - 1].id : '');
+      setResults(old => {
+        if (next && (old?.query !== query || old.cursor !== next)) return old;
+        const byId = new Map((next && old ? old.items : []).map(item => [item.id, item]));
+        for (const row of rows) byId.set(row.id, row);
+        const cursor = rows.length === PAGE_SIZE ? rows[rows.length - 1].id : '';
+        return {query, items:[...byId.values()], cursor:cursor === next ? '' : cursor};
+      });
+      setError(null);
     } catch (cause) {
       if(!controller.signal.aborted&&cause instanceof Error){
-       if(cause instanceof RequestError&&cause.status!==0){setPreview(null);if([401,403,404,410].includes(cause.status)){if(!query&&!next)directory.remove();setItems([])}}
+       if(cause instanceof RequestError&&cause.status!==0){setPreview(null);if([401,403,404,410].includes(cause.status)){if(!query&&!next)directory.remove();setResults(null);setRequested({query,cursor:''})}}
        setError(cause);
       }
     } finally {
@@ -67,6 +81,8 @@ export function Discover() {
     query = query.trim();
     if (query) url.searchParams.set('neighborhood', query);
     else url.searchParams.delete('neighborhood');
+    restoreY.current = null;
+    window.history.replaceState({...history.state, discoveryY:window.scrollY}, '');
     window.history.pushState(null, '', url.pathname + url.search);
     setNeighborhood(query);
     void load('', query);
@@ -75,6 +91,8 @@ export function Discover() {
   useEffect(() => {
     const restore = () => {
       const query = new URLSearchParams(window.location.search).get('neighborhood') ?? '';
+      const y = window.history.state?.discoveryY;
+      restoreY.current = Number.isFinite(y) && y >= 0 ? y : null;
       setNeighborhood(query);
       void load('', query);
     };
@@ -119,16 +137,25 @@ export function Discover() {
 
       <section className="discover-results" aria-labelledby="discover-results-title">
         <div className="discover-results-heading">
-          <h2 id="discover-results-title">{applied ? 'نتایج جست‌وجو' : 'آرایشگاه‌ها را ببین'}</h2>
+          <h2 ref={title} tabIndex={-1} id="discover-results-title">{applied ? 'نتایج جست‌وجو' : 'آرایشگاه‌ها را ببین'}</h2>
           {applied ? <button type="button" className="discover-filter" onClick={() => search('')}
             aria-label={'حذف فیلتر ' + applied}><MapPin size={15} aria-hidden="true"/><bdi>{applied}</bdi><X size={15} aria-hidden="true"/></button> : null}
         </div>
-        <RequestState error={error} retry={() => void load('', applied)}/>
-        {error && items.length ? <p className="discover-refresh-note" role="status">نتایج قبلی نمایش داده می‌شوند؛ جست‌وجوی تازه دریافت نشد.</p> : null}
+        <RequestState error={error} retry={() => {
+          title.current?.focus({preventScroll:true});
+          void load(requested.cursor, applied);
+        }}/>
+        {error && items.length ? <p className="discover-refresh-note" role="status">
+          {requested.cursor ? 'ادامهٔ فهرست دریافت نشد.' : <>جست‌وجوی تازه دریافت نشد. نتایج قبلی برای <bdi>{results?.query || 'همهٔ محله‌ها'}</bdi> نمایش داده می‌شود.</>}
+        </p> : null}
         {preview&&!items.length&&<div aria-label="فهرست عمومی ذخیره‌شده"><p role="status">فهرست آخرین دریافت · <time dateTime={new Date(preview.at).toISOString()}>{new Date(preview.at).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})}</time>. برای قیمت و رزرو به اتصال نیاز است.</p><div className="discovery-list">{preview.cards.map(card=><CachedDirectoryCard key={card.username} card={card}/>)}</div></div>}
         {loading && !items.length && !preview ? <Skeleton label="در حال جست‌وجو…"/> :
           <LoadingLayer pending={loading}>
-            <div className="discovery-list" aria-busy={loading}>
+            <div className="discovery-list" aria-busy={loading} onClick={event => {
+              if (event.target instanceof Element && event.target.closest('a')) {
+                window.history.replaceState({...history.state, discoveryY:window.scrollY}, '');
+              }
+            }}>
               {items.map(workspace => <DiscoveryCard key={workspace.id} workspace={workspace}/>)}
             </div>
           </LoadingLayer>}
@@ -137,7 +164,7 @@ export function Discover() {
           <h3>{applied ? 'آرایشگاهی با این جست‌وجو پیدا نشد' : 'هنوز آرایشگاهی منتشر نشده'}</h3>
           {applied ? <Button variant="outline" onClick={() => search('')}>همهٔ آرایشگاه‌ها</Button> : null}
         </div> : null}
-        {cursor ? <div className="discover-more"><Button variant="outline" loading={loading}
+        {cursor && !error ? <div className="discover-more"><Button variant="outline" loading={loading}
           loadingLabel="در حال دریافت آرایشگاه‌ها…" onClick={() => void load(cursor, applied)}>نمایش بیشتر</Button></div> : null}
       </section>
     </div>

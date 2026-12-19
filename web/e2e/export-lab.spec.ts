@@ -8,7 +8,14 @@ const routes = {
   today: '/', calendar: '/provider/calendar/', setup: '/provider/setup/',
 };
 
-for (const [journey, path] of Object.entries(routes)) {
+// The static shell and the authenticated route can both render a main landmark.
+const ready: Record<keyof typeof routes, string> = {
+  discovery: '.discover-card', profile: '.business-actions', booking: '.booking-service',
+  today: '.dh-overview', calendar: '.calendar-workspace', setup: '.fast-setup-address',
+};
+
+for (const journey of Object.keys(routes) as Array<keyof typeof routes>) {
+  const path = routes[journey];
   for (let run = 1; run <= 5; run++) {
     test(journey + ' sample ' + run, async ({page, browserName}, info) => {
       test.skip(browserName !== 'chromium' || process.env.PLAYWRIGHT_EXPORT !== '1');
@@ -37,6 +44,7 @@ for (const [journey, path] of Object.entries(routes)) {
       for (const mode of ['fresh', 'reload']) {
         if (mode === 'fresh') await page.goto(path);
         else await page.reload();
+        await expect(page.locator(ready[journey]).first()).toBeVisible({timeout: 15000});
         await settled(page);
         await page.waitForLoadState('networkidle');
         expect(new URL(page.url()).pathname.replace(/\/$/, '')).toEqual(path.split('?')[0].replace(/\/$/, ''));

@@ -180,7 +180,7 @@ test('successful provider logout clears provider drafts only',async({page})=>{
  const logout=page.getByRole('button',{name:'خروج از حساب',exact:true});
  await expect(logout).toBeVisible();
  await page.evaluate(()=>{
-  for(const key of ['setup:p1:b:1','setup:p1:b:1:new','studio:b:2','username:p1:b:3','provider:name:p1:2','customer:name:c:1'])sessionStorage.setItem('draft:'+key,'{}');
+  for(const key of ['enroll:p1:1','setup:p1:b:1','setup:p1:b:1:new','studio:b:2','username:p1:b:3','provider:name:p1:2','customer:name:c:1'])sessionStorage.setItem('draft:'+key,'{}');
   sessionStorage.setItem('unrelated','keep');
  });
  await logout.click();

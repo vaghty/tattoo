@@ -31,7 +31,12 @@ const shop = record({
  studio_form:optional(record({version:integer,confirmed:bool,questions}))
 });
 const studio = record({doc:shop,questions});
+const enrollment=record({
+ name:v=>typeof v==='string' && v.length<=100,
+ business_type:v=>v===''||v==='tattoo'||v==='salon'
+});
 function allowed(key:string, value:unknown) {
+ if (/^enroll:[^:]+:\d+$/.test(key))return enrollment(value);
  if (/^(customer|provider):name:[^:]+:\d+$/.test(key) || /^username:[^:]+:[^:]*:\d+$/.test(key)) return string(value);
  if (/^studio:[^:]+:[^:]*:\d+$/.test(key)) return studio(value);
  if (/^setup:[^:]+:[^:]*:\d+$/.test(key)) return shop(value);

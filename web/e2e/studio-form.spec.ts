@@ -108,3 +108,18 @@ test('discard studio draft restores the published form without a mutation',async
  await expect(name).toHaveValue(studio.document.name);
  expect(writes).toBe(0);
 });
+
+test('studio calendar ignores catalogue booking links and offers requests instead',async({page})=>{
+ await page.setViewportSize({width:320,height:568});
+ await premiumFixture(page);
+ const studio={...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[]}};
+ await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:studio}));
+ await page.goto('/provider/calendar/?book=1&start=10:00');
+ const calendar=page.locator('.calendar-workspace');
+ await expect(calendar.getByRole('link',{name:'درخواست‌ها',exact:true})).toHaveAttribute('href','/provider/calendar/?request=list');
+ await expect(calendar.getByRole('link',{name:'ویرایش ساعت کاری'})).toHaveAttribute('href','/provider/setup/');
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await expect(calendar.getByRole('button',{name:'نوبت دستی'})).toHaveCount(0);
+ await expect(calendar.locator('.setup-nudge')).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

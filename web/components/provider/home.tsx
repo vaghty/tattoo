@@ -205,7 +205,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
       </div>
     </header>
 
-    {!studio&&workspace.document.services.some(s=>!s.archived&&s.approval_required) && <Link href={PROVIDER_REQUESTS_HREF}>درخواست‌های نوبت</Link>}
+    {!studio && (workspace.document.custom_requests_enabled || workspace.document.services.some(s=>!s.archived&&s.approval_required)) && <Link href={PROVIDER_REQUESTS_HREF}>درخواست‌های نوبت</Link>}
     {workspace.id&&workspace.published&&<TodayCustomRequests api={api}/>}
     <RequestState error={error} retry={() => void load(true)}/>
     {!live.online && <p className="dh-offline" role="status">آفلاین هستی. برای دیدن تغییرات تازه، دوباره به اینترنت وصل شو.</p>}

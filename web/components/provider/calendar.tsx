@@ -1,4 +1,5 @@
 "use client";
+import { PROVIDER_REQUESTS_HREF, PROVIDER_SETUP_HREF } from '@/lib/provider/links';
 import { AmountInput } from '@/components/ui/amount-input';
 import { RequestError } from '@/lib/api/client';
 import { isDateKey, shiftDate } from '@/lib/persian-date';
@@ -106,7 +107,8 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
  const live = useCalendarLive(() => setRevision(n => n + 1));
  const cmd = useCommand(ctx.api);
  const active = ctx.workspace.document.services.filter(s => !s.archived);
- const ready = Boolean(ctx.workspace.id && active.length && ctx.workspace.document.week.some(d => d.intervals.length));
+ const studio = ctx.workspace.business_type === 'tattoo';
+ const ready = !studio && Boolean(ctx.workspace.id && active.length && ctx.workspace.document.week.some(d => d.intervals.length));
  const load = useCallback((from: string, to: string, signal: AbortSignal) => ctx.api.call<CalendarRange>(`/v1/provider/calendar/range?from=${from}&to=${to}`, { signal, fresh: true }), [ctx.api]);
  const linkedDay = useMemo(() => target.appointment && !target.request ? linkedDayRead(target.date, load) : null, [target, load]);
  // Cancellation history resolves notice links but must not cover a free slot.
@@ -125,7 +127,7 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
  }
  useEffect(() => {
   if (target.request) return;
-  if (target.booking) {
+  if (target.booking && !studio) {
    begin({ date: target.date, start: target.start, end: '' }, 'book');
    if (target.client) setClientID(target.client);
   }
@@ -147,7 +149,7 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
    if (pendingLink.current === controller) pendingLink.current = null;
    linkedDay.reset();
   };
- }, [target, linkedDay]); // eslint-disable-line react-hooks/exhaustive-deps
+ }, [target, linkedDay, studio]); // eslint-disable-line react-hooks/exhaustive-deps
  async function done(message: string, workspaceChanged = false) {
   setEditor(null); setEdited(false); setSaved(message); setRevision(n => n + 1); chooseDate(selection.date);
   if (workspaceChanged) try { ctx.setWorkspace(await ctx.api.call<Workspace>('/v1/provider/workspace', { fresh: true })); } catch (e) { if (e instanceof Error) setError(e); }
@@ -174,6 +176,7 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
    }
   }
   if (editor === 'book') {
+   if (!ready || !active.some(item => item.id === service)) return;
    if (!cmd.unknown) {
     if (!active.some(item => item.id === service)) return invalid('خدمت فعال را انتخاب کن.', '[name="appointment-service"]');
     if (!newClient && !clientID) return invalid('یک مشتری انتخاب کن یا «مشتری تازه» را بزن.', '.calendar-client-fields select');
@@ -207,11 +210,11 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
     <div><h1 ref={heading} tabIndex={-1}>تقویم نوبت‌ها</h1><div className={'calendar-connection ' + (live ? 'is-live' : '')}><i/>{live ? 'متصل' : 'تازه‌سازی هر ۳۰ ثانیه'}<span> · تهران</span></div></div>
     <div className="calendar-workspace-actions">
       <Link href="/provider/calendar/history/" className="calendar-hours-link" aria-label="تاریخچهٔ نوبت‌ها" title="تاریخچهٔ نوبت‌ها"><History size={18} aria-hidden="true"/><span>تاریخچه</span></Link>
-      <Link href="/provider/hours/" className="calendar-hours-link" aria-label="ویرایش ساعت کاری" title="ویرایش ساعت کاری"><Settings2 size={18} aria-hidden="true"/><span>ساعت کاری</span></Link>
-      <Button disabled={!ready || dragCommand.busy || dragCommand.unknown} onClick={() => begin({ date, start: '', end: '' }, 'book')}><Plus size={18} aria-hidden="true"/>نوبت دستی</Button>
+      <Link href={studio ? PROVIDER_SETUP_HREF : '/provider/hours/'} className="calendar-hours-link" aria-label="ویرایش ساعت کاری" title="ویرایش ساعت کاری"><Settings2 size={18} aria-hidden="true"/><span>ساعت کاری</span></Link>
+      {studio ? <Button asChild><Link href={PROVIDER_REQUESTS_HREF}>درخواست‌ها</Link></Button> : <Button disabled={!ready || dragCommand.busy || dragCommand.unknown} onClick={() => begin({ date, start: '', end: '' }, 'book')}><Plus size={18} aria-hidden="true"/>نوبت دستی</Button>}
     </div>
   </div>
-  {!ready ? <div className="setup-nudge"><Clock3/><p>برای نوبت‌گذاری، یک خدمت و ساعت کاری ذخیره کن.</p><Link href="/provider/setup/">تکمیل پروفایل</Link></div> : null}
+  {!studio && !ready ? <div className="setup-nudge"><Clock3/><p>برای نوبت‌گذاری، یک خدمت و ساعت کاری ذخیره کن.</p><Link href="/provider/setup/">تکمیل پروفایل</Link></div> : null}
   {saved ? <p role="status" className="saved-banner">{saved}</p> : null}
   {!editor ? <RequestState error={error}/> : null}
   <RequestState error={dragCommand.error}/>
@@ -226,7 +229,7 @@ export function Calendar({ ctx }: { ctx: ProviderContext }) {
    else heading.current?.focus({ preventScroll: true });
   }}><DialogTitle className="dialog-title">{editor ? titles[editor] : ''}</DialogTitle><DialogDescription>{dateLabel(selection.date)}؛ ساعت‌ها به وقت تهران هستند.</DialogDescription>
    <RequestState error={(invalidField ? null : error) ?? commandError}/>
-   {editor === 'select' ? <><p className="calendar-selection-question">{selectedState === 'closed' ? 'چه مقدار از این زمان بسته را برای رزرو باز کنیم؟' : 'مدت دلخواهت را انتخاب کن، بعد نوبت ثبت کن یا این زمان را ببند.'}</p><DurationPicker value={selection} onChange={setSelection}/><div className="calendar-choice">{selectedState === 'closed' ? <Button onClick={() => setEditor('open')}>بازکردن بازه</Button> : <><Button disabled={!ready || minute(selection.end) - minute(selection.start) > 480} onClick={() => setEditor('book')}>ثبت نوبت</Button><Button variant="outline" onClick={() => setEditor('close')}>بستن بازه</Button>{selection.start&&selection.end?<SlotOfferLink selection={selection}/>:null}</>}</div></> : null}
+   {editor === 'select' ? <><p className="calendar-selection-question">{selectedState === 'closed' ? 'چه مقدار از این زمان بسته را برای رزرو باز کنیم؟' : studio ? 'مدت بسته بودن این بازه را انتخاب کن.' : 'مدت دلخواهت را انتخاب کن، بعد نوبت ثبت کن یا این زمان را ببند.'}</p><DurationPicker value={selection} onChange={setSelection}/><div className="calendar-choice">{selectedState === 'closed' ? <Button onClick={() => setEditor('open')}>بازکردن بازه</Button> : <>{!studio && <Button disabled={!ready || minute(selection.end) - minute(selection.start) > 480} onClick={() => setEditor('book')}>ثبت نوبت</Button>}<Button variant="outline" onClick={() => setEditor('close')}>بستن بازه</Button>{!studio&&selection.start&&selection.end?<SlotOfferLink selection={selection}/>:null}</>}</div></> : null}
    {editor === 'detail' && appointment ? <><div className="calendar-editor-summary"><strong>{appointment.client_name}</strong><span>{appointment.service_name}</span><span>{timeLabel(appointment.starts_at)} — {timeLabel(appointment.ends_at)}</span><span>{money(appointment.price_rial)}</span>{appointment.online_rial?<span>آنلاین: {money(appointment.online_rial)} · حضوری: {money(appointment.offline_rial??'0')}</span>:null}<span>{appointment.status === 'cancelled' ? 'لغو شده؛ زمان نوبت آزاد است' : appointmentStatusLabels[appointment.status]}</span></div><AppointmentSMSHistory key={appointment.id} api={ctx.api} id={appointment.id}/><div className="calendar-editor-actions">{appointment.customer_booking&&appointment.payment_mode!=='mock'&&['confirmed','in_progress','completed'].includes(appointment.status)?<Button variant="outline" disabled={cmd.busy} onClick={()=>{void cmd.run('/v1/provider/appointments/'+appointment.id+'/settlement-request',{method:'POST',body:{}}).then(ok=>{if(ok)setSaved('درخواست پرداخت ثبت شد؛ مشتری می‌تواند از بخش نوبت‌های خود پرداخت کند.')})}}>درخواست پرداخت مانده</Button>:null}{appointment.status === 'confirmed' ? <><Button variant="outline" onClick={() => { setSelection({ date: selection.date, start: '', end: '' }); setEditor('move'); }}>جابجایی</Button><Button variant="outline" onClick={() => setEditor('cancel')}>لغو نوبت</Button></> : null}{appointment.status==='completed'&&appointment.payment_mode!=='mock'?<div><AmountInput label="دریافت حضوری مانده (تومان)" value={collected} onChange={value=>{setEdited(true);setCollected(value)}} disabled={frozen}/><Button variant="outline" disabled={cmd.busy||!Number(collected)} onClick={()=>{void cmd.run('/v1/provider/appointments/'+appointment.id+'/cash',{method:'POST',body:{amount_rial:collected}}).then(ok=>{if(ok){setEditor(null);setEdited(false);setRevision(v=>v+1);setSaved('دریافت حضوری ثبت شد.')}})}}>ثبت دریافت حضوری</Button></div>:null}{['confirmed', 'in_progress'].includes(appointment.status) && selection.date <= today() ? <Button onClick={() => { setCollected('0'); setEditor('progress'); }}>{appointment.status === 'confirmed' ? 'شروع خدمت' : 'پایان خدمت'}</Button> : null}</div></> : null}
    {editor && !['select', 'detail'].includes(editor) ? <form ref={form} noValidate={editor === 'book'} onChange={() => {setEdited(true);setError(null);setInvalidField(null);if(!cmd.unknown)cmd.clear();}} onSubmit={e => { e.preventDefault(); void submit(); }}><fieldset disabled={frozen}>
     {['book', 'close', 'open', 'move'].includes(editor) ? <><DatePicker label={editor === 'move' ? 'تاریخ تازه' : 'تاریخ نوبت'} value={selection.date} min={today()} max={editor === 'book' || editor === 'move' ? shiftDate(today(),180) : undefined} onChange={date => {setEdited(true);setError(null);cmd.clear();setSelection(s => ({ ...s, date }))}} disabled={frozen}/>{editor === 'move' ? <TimePicker label="ساعت شروع" value={selection.start} onChange={start => {setEdited(true);setError(null);cmd.clear();setSelection(s => ({ ...s, start }))}} disabled={frozen}/> : <DurationPicker value={selection} onChange={value=>{setEdited(true);setError(null);cmd.clear();setSelection(value)}} disabled={frozen} defaultDuration={editor==='book'?active.find(item=>item.id===service)?.duration_minutes??30:30} maxDuration={editor === 'book' ? 480 : 1439}/>}</> : null}

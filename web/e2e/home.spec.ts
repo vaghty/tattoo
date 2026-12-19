@@ -14,7 +14,7 @@ test.beforeEach(async({page})=>{
   try{await route.fulfill({body:await readFile(file),contentType:types[extname(file)]||'application/octet-stream'})}catch{await route.fulfill({status:404,body:''})}
  });
 });
-async function fixture(page:Page, signedIn=true, fail=false, empty=false){
+async function fixture(page:Page, signedIn=true, fail=false, empty=false, custom=false){
  const calls:string[]=[];
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran'}).format(new Date());
  await page.route('**/v1/**',async route=>{
@@ -24,7 +24,7 @@ async function fixture(page:Page, signedIn=true, fail=false, empty=false){
   if(path.endsWith('/auth/otp/verify')){signedIn=true;return send({realm:'provider'})}
   if(!signedIn||path.startsWith('/v1/customer/'))return send({code:'auth.session_expired',message:'وارد شوید',request_id:'test'},401);
   if(path.endsWith('/profile'))return send({id:'provider-test',realm:'provider',name:'آراد رحیمی',phone:'+989120000000',version:1,csrf_token:'test',memberships:[],test_mode:true});
-  if(path.endsWith('/workspace'))return send({id:'shop-test',version:1,published:true,document:{name:'آرایشگاه آراد',services:[{id:'service-test',name:'کوتاهی مو',price_rial:'3000000',duration_minutes:30,archived:false}],week:[{day:0,intervals:[{start:'09:00',end:'18:00'}]}],exceptions:[]}});
+  if(path.endsWith('/workspace'))return send({id:'shop-test',version:1,published:true,business_type:'salon',document:{custom_requests_enabled:custom,name:'آرایشگاه آراد',services:[{id:'service-test',name:'کوتاهی مو',price_rial:'3000000',duration_minutes:30,archived:false}],week:[{day:0,intervals:[{start:'09:00',end:'18:00'}]}],exceptions:[]}});
   if(path.endsWith('/notifications/stream'))return route.abort();
   if(path.endsWith('/notifications'))return send({items:[],next_cursor:'',unread_count:0});
   if(path.endsWith('/home')){
@@ -107,4 +107,11 @@ test('protected shell reserves loading space with reduced motion',async({page})=
  await expect(page.locator('.dh-overview')).toHaveCount(0);
  release();await expect(page.locator('.dh-overview')).toBeVisible();
  await expect(skeleton).toHaveCount(0);
+});
+
+test('salon with custom intake and no approval service offers both actions', async ({page})=>{
+ await fixture(page,true,false,false,true);
+ await page.goto('/');
+ await expect(page.getByRole('link',{name:'درخواست‌های نوبت',exact:true}).first()).toHaveAttribute('href','/provider/calendar/?request=list');
+ await expect(page.getByRole('link',{name:'نوبت تازه',exact:true}).first()).toBeVisible();
 });

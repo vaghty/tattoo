@@ -1,5 +1,15 @@
 # Vaghty frontend implementation report · 20 December 2026
 
+## V3 checkpoint · 20 December 2026
+
+Feature and dev verified at 2eca61b322add13625eb8bea18184112a3236f42 after 11 commits from a9c1a8b43783cc44d0edbf7b902d709f5ac3e1e3. GitHub compare showed 9 added and 22 modified files, zero removed. No production changes. Main remained at 7792485d6b03faa7b358fd83ae707c341a421378. No new PR. The branch list reported dev unprotected. Integration used a non-forced expected-SHA fast-forward.
+
+The 47-task register has 1 verified, 2 implemented, 2 verifying, 23 in progress and 19 unstarted at this checkpoint. The earlier 6/10 estimate remains provisional. Release approval is open. See VERIFICATION.md for this revision and LEDGER.md for changes. The earlier assessment below describes the preceding integration. In particular its test totals and performance figures are historical.
+
+The executor restarted during subsequent financial retirement and read-cache work. Those edits were outside this checkpoint. The full Chromium repeat was interrupted. The latest complete visual matrix covered 319 shell sizes. Physical devices, assisted reading, complete cross-engine coverage, private session restoration, production metrics and the remaining semantic review are open.
+
+## Previous integration
+
 **All implementation changes are on dev. The roadmap is partially implemented and release approval remains open.** No production deployment. The hosted check failure, remaining product work and incomplete external verification prevent a release-ready assessment.
 
 |Checkpoint|GitHub reference|
@@ -68,7 +78,7 @@ The [original rubric](../Vaghty-Frontend-Roadmap.md#32-frontend-maturity-scoreca
 
 ## All 47 tasks
 
-One task has a verified disposition. Two are implemented pending broader validation, two are in verification, 19 are in progress and 23 have not started. The release gate stays open. [TASKS.md](TASKS.md) links each task to findings, scope, dependencies and acceptance criteria. The next critical work is draft conflict recovery and interrupted navigation, followed by remaining booking and entitlement checks.
+One task has a verified disposition. Two are implemented pending broader validation, two are in verification, 23 are in progress and 19 have not started. The release gate stays open. [TASKS.md](TASKS.md) links each task to findings, scope, dependencies and acceptance criteria. The next critical work is draft conflict recovery and interrupted navigation, followed by remaining booking and entitlement checks.
 
 ### 00 · Baseline
 
@@ -110,7 +120,7 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P04-001 · Use one role-aware navigation model and canonical Studio routes|VERIFYING|Today and requests separated from Studio setup. Finish legacy route aliases.|
 |FE-P04-002 · Unify viewport and safe-area behavior|NOT_STARTED|Unify dynamic viewport, keyboard and safe-area handling.|
-|FE-P04-003 · Make navigation and scroll restoration interruption-safe|NOT_STARTED|Exercise interrupted navigation and deep scroll recovery.|
+|FE-P04-003 · Make navigation and scroll restoration interruption-safe|IN_PROGRESS|Exercise interrupted navigation and deep scroll recovery.|
 
 ### 05 · Customer experience
 
@@ -145,7 +155,7 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P08-001 · Separate sales closure from retryable offers failures|IN_PROGRESS|Enrollment now distinguishes closed sales, empty offers and retryable failures. Verify server-backed eligibility.|
 |FE-P08-002 · Explain activation, renewal and gateway return from actual state|NOT_STARTED|Verify gateway return, renewal and restoration against authoritative entitlement.|
-|FE-P08-003 · Cover profile/account/username/media write boundaries independently|NOT_STARTED|Expand independent profile, account, handle and media mutation tests.|
+|FE-P08-003 · Cover profile/account/username/media write boundaries independently|IN_PROGRESS|Expand independent profile, account, handle and media mutation tests.|
 
 ### 09 · Performance and resilience
 
@@ -164,7 +174,7 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P10-001 · Neutral shared metadata and role-native Persian copy|IN_PROGRESS|Neutralized shared copy and removed misleading free claims. Complete string inventory.|
 |FE-P10-002 · Govern mixed-direction inputs, dates and status|NOT_STARTED|Audit mixed-direction inputs, date handling and status vocabulary.|
-|FE-P10-003 · Make auth and app feedback usable at zoom and by screen reader|NOT_STARTED|Validate enlarged text, screen readers and dynamic feedback.|
+|FE-P10-003 · Make auth and app feedback usable at zoom and by screen reader|IN_PROGRESS|Validate enlarged text, screen readers and dynamic feedback.|
 |FE-P10-004 · Inspect external links, unsubscribe/return and contact import privacy|NOT_STARTED|Inspect outbound links, unsubscribe, redirects and contact privacy.|
 |FE-P10-005 · Align narrow landing header with provider access|IN_PROGRESS|Narrow provider access improved. Check 200% root text and tab order in loading states.|
 
@@ -180,4 +190,4 @@ One task has a verified disposition. Two are implemented pending broader validat
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
 |FE-P12-001 · Run cross-role release matrix and rehearse rollback|IN_PROGRESS|Chromium and reflow matrix run. Final cross-engine, physical device, real API and rollback checks remain.|
-|FE-P12-002 · Establish privacy-first product metrics and validation cadence|NOT_STARTED|Define privacy-safe product measures and validation cadence.|
+|FE-P12-002 · Establish privacy-first product metrics and validation cadence|IN_PROGRESS|Define privacy-safe product measures and validation cadence.|

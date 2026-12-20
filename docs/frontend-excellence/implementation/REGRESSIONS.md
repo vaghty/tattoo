@@ -8,3 +8,7 @@ A first immutable installation exited 137 during linking. A single Yarn task wor
 The original lab could record a loading shell while a provider session was still resolving. Samples taken before feature-specific readiness checks are excluded from lab.tsv.
 
 Before 65ac3bf an accepted reply absent from the first stale read offered no direct way to refresh. The new synthetic test first failed on the missing control. It then passed with one same-key replay and read-only refresh. A second test rejects a reply, changes the active customer and opens the same thread as a provider. Neither storage nor the new editor contains the old draft.
+
+## V3
+
+Three new workspace conflict cases failed against the original export. Reapply stalled, discard left a stale draft, and stale readback had no safe retry. Fixed and covered with service reorder and removal. Two username publication failures on the intermediate build led to c2fc11d. A global wrapping utility exceeded profile CSS by four bytes, resolved with local wrapping and no budget changes. axe flagged the visible date missing from the trigger name. 2eca61b resolved it.

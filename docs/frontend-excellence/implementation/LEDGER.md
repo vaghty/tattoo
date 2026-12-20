@@ -27,3 +27,10 @@
 |P05-004, P02-004|65ac3bf, 7b29d74|use-command returns the response through an optional caller-owned reference. review-thread checks the accepted reply ID against the latest page. public-business-reviews-redesign covers a lost response, same-key retry, stale first read, refresh without a third POST, rejection, notification entry and isolation after customer and provider changes.|
 |P05-004|7d5f0bb|Inspected the refresh action at 320px after scrolling. Literal HTML in the synthetic comment is intentional escaping coverage.|
 |P02-005|1eaf0a1|PR 5 merged through GitHub. Merged lockfile hash 985c3ff8a03ced4ed012848957b2d13c2a19d4f7 matches the combined validation. Hosted checks unavailable after two failures with no steps.|
+
+## V3
+
+- ee88480 and 4f82be4 add a consent-gated local schema without collection and stricter offline directory projection checks.
+- 68a77f2 checks draft envelopes, future dates and quota isolation. 4117bfb and 01f2dc0 protect interrupted Studio and review edits.
+- 2b0abd3, c2fc11d and b679fe5 hold revisions, compare Persian profile edits, resolve service IDs after reorder, block removed services and require account-name review. See evidence/conflict-before-320.png and conflict-after-320.png.
+- 985e7aa records the largest shift window separately. 2eca61b includes visible Persian dates in picker names.

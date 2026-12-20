@@ -10,7 +10,7 @@ import (
 	"vaghty.com/barbers/internal/shop"
 )
 
-func (a Auth) RegisterReviewComments(mux *http.ServeMux) {
+func (a Auth) RegisterReviewComments(mux routeRegistrar) {
 	if a.Shop == nil {
 		return
 	}

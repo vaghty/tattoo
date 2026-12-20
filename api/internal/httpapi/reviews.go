@@ -41,7 +41,7 @@ func reviewFail(w http.ResponseWriter, r *http.Request, e error) {
 	}
 }
 
-func (a Auth) RegisterReviews(mux *http.ServeMux) {
+func (a Auth) RegisterReviews(mux routeRegistrar) {
 	if a.Shop == nil {
 		return
 	}

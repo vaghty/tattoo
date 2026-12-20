@@ -9,7 +9,7 @@ import (
 
 // RegisterPlans exposes prices before authentication, without customer or
 // marketer identity. Private finance controls fail closed for new sales.
-func RegisterPlans(mux *http.ServeMux, finance ...*money.Store) {
+func RegisterPlans(mux routeRegistrar, finance ...*money.Store) {
 	var store *money.Store
 	if len(finance) > 0 {
 		store = finance[0]

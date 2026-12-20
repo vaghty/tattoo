@@ -19,7 +19,7 @@ func favoriteFail(w http.ResponseWriter, r *http.Request, err error) {
 	shopFail(w, r, err)
 }
 
-func (a Auth) mountFavorites(mux *http.ServeMux) {
+func (a Auth) mountFavorites(mux routeRegistrar) {
 	mount := func(method, path string, fn func(http.ResponseWriter, *http.Request, int64)) {
 		mux.Handle(method+" /v1/customer/favorites"+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// The production tenant allowlist already rejects these global

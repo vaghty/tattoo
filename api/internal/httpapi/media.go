@@ -18,7 +18,7 @@ import (
 	"vaghty.com/barbers/internal/postgres"
 )
 
-func (a Auth) RegisterMedia(mux *http.ServeMux) {
+func (a Auth) RegisterMedia(mux routeRegistrar) {
 	if a.Media == nil {
 		return
 	}

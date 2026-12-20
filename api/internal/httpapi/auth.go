@@ -36,7 +36,14 @@ type Auth struct {
 	Sites        *publicsite.Config
 }
 
-func (a Auth) Register(mux *http.ServeMux) {
+// routeRegistrar keeps registration independent from request dispatch.
+// Tests can inventory the actual patterns without inspecting ServeMux internals.
+type routeRegistrar interface {
+	Handle(string, http.Handler)
+	HandleFunc(string, func(http.ResponseWriter, *http.Request))
+}
+
+func (a Auth) Register(mux routeRegistrar) {
 	if a.Admin != nil {
 		a.Admin.Register(mux)
 	}

@@ -11,7 +11,7 @@ import (
 	"vaghty.com/barbers/internal/shop"
 )
 
-func (a Auth) RegisterNotifications(mux *http.ServeMux) {
+func (a Auth) RegisterNotifications(mux routeRegistrar) {
 	if a.Shop == nil {
 		return
 	}

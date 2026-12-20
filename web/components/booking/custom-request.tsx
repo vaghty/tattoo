@@ -1,4 +1,5 @@
 "use client";
+import { recoveryError, requireCommandId } from './command-result';
 import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Camera, Mic, Paperclip, Video, X } from 'lucide-react';
@@ -86,6 +87,7 @@ function RequestDraft({handle}:{handle:string}){
  },[files,form,verify,suspended]);
  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
  const [recording, setRecording] = useState<VoiceState>('off');
+ const completed=useRef(false);
  const attempt=useRef<Attempt|null>(null),lock=useRef(false),account=useRef('');
  const tape = useRef<VoiceRun | null>(null);
  const currentFiles = useRef<Attachment[]>([]), nextFileID = useRef(0);
@@ -126,6 +128,7 @@ function RequestDraft({handle}:{handle:string}){
   if(status==='unknown'||suspended)return;
   const next=profile?.id??'';
   if(account.current && account.current!==next){
+   completed.current=false;
    // Drafts from one authenticated account may never submit as another.
    setAnswers({});setNote('');setFiles([]);setError(null);setUncertain(false);attempt.current=null;
    currentFiles.current = [];
@@ -144,6 +147,10 @@ function RequestDraft({handle}:{handle:string}){
     if(controller.signal.aborted)return;
     const old=previousShop.current;
     const next=w.document.studio_form;
+    if(w.published===false || w.username!==handle || (w.business_type!==undefined && !['salon','tattoo'].includes(w.business_type))){
+     setReadError(new Error('این صفحه برای ثبت درخواست در دسترس نیست.'));
+     return;
+    }
     if(w.business_type==='tattoo' && (!next?.confirmed||!Array.isArray(next.questions))){
      setReadError(new Error('پرسش‌های استودیو در دسترس نیست. دوباره تلاش کن.'));
      return;
@@ -305,7 +312,7 @@ function RequestDraft({handle}:{handle:string}){
  }
 
  async function submit(){
-  if(lock.current||suspended||!shop||!note.trim()||recording!=='off')return;
+  if(completed.current||lock.current||suspended||!shop||!note.trim()||recording!=='off')return;
   if(form && currentFiles.current.length!==1)return;
   if(status!=='authenticated'||!profile?.name.trim()){
    setVerify(true);return;
@@ -324,10 +331,12 @@ function RequestDraft({handle}:{handle:string}){
   try{
    const result=await session.api.call<BookingRequestCommand>('/v1/customer/booking-requests/custom',{method:'POST',body:action.body,key:action.key,timeoutMs:65_000});
    if(account.current!==action.actor||attempt.current!==action||!active.current)return;
-   if(!result.id)throw new RequestError(502,{code:'request.invalid_response',message:'نتیجهٔ ثبت روشن نیست. همان درخواست را دوباره بررسی کن.',request_id:''},null,true);
+   requireCommandId(result?.id);
+   completed.current=true;
    attempt.current=null;setUncertain(false);
    router.replace('/booking/?request='+encodeURIComponent(result.id));
-  }catch(err){
+  }catch(cause){
+   const err=recoveryError(cause,uncertain);
    if(account.current!==action.actor||attempt.current!==action||!active.current)return;
    const unknown=err instanceof RequestError&&(err.outcomeUnknown||err.code==='command.in_flight');
    setUncertain(unknown);
@@ -351,7 +360,7 @@ function RequestDraft({handle}:{handle:string}){
   }finally{lock.current=false;if(active.current)setBusy(false)}
  }
 
- const editingBlocked=busy||uncertain||recording!=='off';
+ const editingBlocked=completed.current||busy||uncertain||recording!=='off';
  const usedBytes = files.reduce((sum, item) => sum + item.file.size, 0);
  const atCapacity = files.length >= MAX_FILES || usedBytes >= MAX_BYTES;
  const mediaDescription = [id + '-limits', id + '-quota', mediaFeedback && id + '-media-feedback'].filter(Boolean).join(' ');

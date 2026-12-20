@@ -1,4 +1,5 @@
 "use client";
+import { recoveryError, requireCommandId, unresolvedCommand } from './command-result';
 import {displayTotal,needsReview,receiptStep} from './receipt-state';
 import dynamic from 'next/dynamic';
 const BookingReceipt=dynamic(()=>import('./booking-receipt').then(m=>m.BookingReceipt),{ssr:false,loading:()=> <p role="status">در حال آماده‌کردن رسید…</p>});
@@ -184,20 +185,27 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
    }
    intent.current={key:commandKey(),body:{username:handle,quote:body,quote_token:q.token,...(approval&&requestNote.trim()?{note:requestNote.trim()}:{})}};
   }
+  try {
   if(approval){
    const result=await customer.call<BookingRequestCommand>('/v1/customer/booking-requests',{method:'POST',body:intent.current.body,key:intent.current.key});
    if(epoch!==sessionEpoch.current)return;
+   requireCommandId(result?.id);
    try{sessionStorage.removeItem('booking-draft-v1:'+quote.business_id)}catch{}
    window.location.assign('/booking/?request='+encodeURIComponent(result.id));
    return;
   }
   const b=await customer.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});
   if(epoch!==sessionEpoch.current)return;
+  requireCommandId(b?.id);
+  if(!b.quote || b.quote.business_id!==quote.business_id || !b.status)throw unresolvedCommand();
   setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());
  if(b.status==='confirmed'){
  setCelebrate(true);setStep(5);
  try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}
  }else setStep(receiptStep(b))
+  } catch (cause) {
+   if(epoch===sessionEpoch.current)throw recoveryError(cause,uncertain);
+  }
  })}
  function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setCelebrate(true);setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
  const expired=booking?.hold_expires_at?now>=Date.parse(booking.hold_expires_at):false,seconds=booking?.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;

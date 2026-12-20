@@ -351,3 +351,32 @@ for (const variant of [{published:false,business_type:'tattoo'}, {published:true
     expect(feeds).toBe(0);
   });
 }
+
+test('custom command survives double submit, an empty success and a busy server without replacing the key', async ({page})=>{
+ const {writes}=await install(page);
+ const keys:string[]=[];
+ await page.route('**/v1/customer/booking-requests/custom', async route=>{
+  keys.push(route.request().headers()['idempotency-key']);
+  if(keys.length===1)return route.fulfill({status:204});
+  if(keys.length===2)return route.fulfill({status:409,json:{code:'command.in_flight'}});
+  return route.fallback();
+ });
+ await page.goto('/booking/?business=arad_barber&custom=1');
+ const note=page.getByLabel('توضیحات درخواست');
+ await note.fill('طرح سفارشی با اندازه مشخص');
+ await page.locator('form.custom-request-form').evaluate((node:HTMLFormElement)=>{
+  node.requestSubmit();
+  node.requestSubmit();
+ });
+ const retry=page.getByRole('button',{name:'بررسی وضعیت'});
+ await expect(retry).toBeVisible();
+ await expect(note).toBeDisabled();
+ expect(keys).toHaveLength(1);
+ await retry.click();
+ await expect(retry).toBeVisible();
+ await retry.click();
+ await expect(page).toHaveURL(new RegExp('request='+requestID));
+ expect(keys[0]).toBeTruthy();
+ expect(keys).toEqual(Array(3).fill(keys[0]));
+ expect(writes).toHaveLength(1);
+});

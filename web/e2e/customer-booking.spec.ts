@@ -413,3 +413,27 @@ test('pending schedule receipt stays read-only and never enters financial confir
  expect(calls.filter(p=>/\/(money|payments|fund|wallet|confirm)$/.test(p))).toEqual([]);
  expect(calls.filter(p=>p.endsWith('/customer/bookings'))).toHaveLength(1);
 });
+
+test('invalid hold receipt and throttled retry preserve the signed original command', async ({page}) => {
+ await setup(page);
+ const attempts: {key:string, body:string|null}[]=[];
+ await page.route('**/v1/customer/bookings', async route=>{
+  const req=route.request();
+  attempts.push({key:req.headers()['idempotency-key'],body:req.postData()});
+  if(attempts.length===1)return route.fulfill({json:{id:'apt_wrong',status:'confirmed',quote:{business_id:'different'}}});
+  if(attempts.length===2)return route.fulfill({status:429,json:{code:'rate.limited'}});
+  return route.fallback();
+ });
+ await selectAndReview(page);
+ await verifyCustomer(page);
+ const retry=page.locator('.booking-recovery button');
+ await expect(page.getByRole('button',{name:'نگه‌داشتن زمان'})).toBeDisabled();
+ await expect(page).not.toHaveURL(/apt_wrong/);
+ await retry.click();
+ await expect(page.getByText(/نتیجهٔ درخواست قبلی/)).toBeVisible();
+ await expect(page.getByRole('button',{name:'بازگشت',exact:true})).toBeDisabled();
+ await retry.click();
+ await expect(page).toHaveURL(/id=apt_test/);
+ expect(attempts[0].key).toBeTruthy();
+ expect(attempts).toEqual(Array(3).fill(attempts[0]));
+});

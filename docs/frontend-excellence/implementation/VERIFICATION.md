@@ -50,3 +50,15 @@ Node 24.24.0, TypeScript 5.9.3, pre-existing local dependencies. Typecheck and 1
 ## b837cee · Private media
 
 TypeScript passed. 124 unit tests passed. Webpack static export and verification passed on 29 routes with unchanged budgets (1,791,152 JS and 73,833 CSS aggregate gzip bytes). Chromium 158 passed all 58 selected export cases across custom-booking, custom-request-media, customer-booking, read-identity and mobile-cross-role-journey. The old cross-role scenario timed out on outdated UI assumptions. Updated the salon opt-in, heading, date selector and payment-free proposal flow, retained concurrent 200/409 conflict recovery and added another customer's denied attachment read in the fixture. No live API, real payment or production deployment.
+
+## 20 December 2026 · Export verification
+
+Reconstructed web workspace with cached dependencies, TypeScript noEmit, Node tests and Next webpack static export. Playwright used a local Chromium executable and mocked APIs. Counts below describe separate, overlapping runs and must not be added as unique coverage.
+
+- f58e8db · 95 selected checks passed, including session restoration, theme and Today checks.
+- 37dfa21 · 51 passed, including VisualViewport fallback and boundaries at 640/641 and 760/761. Keyboard and rotation were simulated.
+- c29ed87 · 84 and 73 passed in separate selections. Ten notification hints reconcile together. The measured provider journey now reads workspace once instead of twice. The layout probe resizes each of 29 shells across 15 sizes (435 combinations), without proving authenticated fresh navigation at each size.
+- 7faab47 · 62 passed plus three focused cases for unpublished and unknown profiles, 320px reflow, archived media, keyboard focus restoration and no write on gallery use.
+- b2bac29 · 126 Node tests passed, TypeScript passed and all 29 routes passed existing budgets including the configured tolerance. Export totals were 1,797,372 JS and 74,017 CSS bytes gzip. The first Chromium selection had 116 passes, one dev-only skip and one failure because the mock request list lacked its owner proof. Added ownership to the positive fixture and a separate missing-proof regression. All 31 offline and identity checks then passed. Production ownership checks were unchanged.
+
+No live backend, real account, physical BFCache, hardware keyboard, screen reader or cross-engine verification in this checkpoint. Confirm the request list sends the owner header in integration. Without proof the private offline preview is deliberately unavailable. Profile data alone does not establish exact offline subscription expiry.

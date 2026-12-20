@@ -50,3 +50,12 @@ b837cee advances FE-P06-003 to IN_PROGRESS. Register totals are 1 verified, 2 im
 The studio form identifies the recipient and describes public visibility. The preview follows the selected file and is revoked on replacement, suspension or removal. Changing customer clears the draft. Private request images use same-origin no-store reads without a referrer, temporary object URLs and a read-only retry. A mismatched request ID cannot render its note or media. The privacy page makes no retention deadline promise.
 
 Remaining work includes isolated server tests for authorization across businesses and expired media, response cache headers, retention policy and supported image types. The browser test for a second customer uses a contract fixture only. Video and audio delivery did not change. Continue FE-P09-004 offline entitlement and session restoration, plus the outstanding payment staging checks.
+
+## 20 December 2026 · Continuation
+
+- 07b2707 · FE-P09-003/004. Expire mixed public snapshots, gate restored workspace reads and reject superseded results.
+- f58e8db · FE-P03-001/003. Consolidate tokens, theme the enrollment controls and compact the empty Today inbox.
+- 37dfa21 · FE-P04-002. Coordinate keyboard, zoom, rotation and mobile navigation across roles.
+- c29ed87 · FE-P02-002 and FE-P09-005/006. Reconcile bursts, bound chunk retries, isolate inbox read invalidation and expand the export matrix.
+- 7faab47 · FE-P05-002. Share portfolio viewer, gate consultation and reject unpublished or unsupported public profiles.
+- b2bac29 · FE-P05-003. Reuse paginated requests, prioritize offers within the current page and group appointments in the customer hub.

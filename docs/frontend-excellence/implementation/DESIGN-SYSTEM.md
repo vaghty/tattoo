@@ -9,3 +9,10 @@ Marketing SamplePhoto supplies AVIF and WebP candidates with sizes, dimensions a
 ## Revision feedback
 
 Use the existing Persian warning surface, a focusable heading and an expandable comparison. Avoid raw workspace JSON and redundant sticky save actions while resolving the conflict. Keep text direction isolated for supplied values. At 320×568 the secondary action may require scrolling. See evidence/conflict-before-320.png and evidence/conflict-after-320.png.
+
+## 20 December 2026 · Mobile and public profile conventions
+
+- Keep navigation height and motion timing in experience.css. Enrollment actions consume semantic theme colors. Check foreground/background contrast for both business types.
+- Use one quiet link with a 44px target for an empty inbox. Keep actionable pending items visible and the next appointment reachable above the fold.
+- Share the public header and portfolio viewer across business types. Return focus to the selected post on close. A studio with an unconfirmed form has a textual availability state and no salon fallback.
+- Separate a proposal awaiting review from a confirmed appointment. Prioritize offers within the current request page, sort upcoming appointments soonest first and keep cancelled appointments in history.

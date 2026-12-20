@@ -1,5 +1,19 @@
 # Resume Vaghty frontend
 
+## 20 December 2026 · Restored sessions, mobile layout and customer journeys
+
+Current register across 47 tasks has 1 VERIFIED, 2 IMPLEMENTED, 3 VERIFYING, 34 IN_PROGRESS and 7 NOT_STARTED. These statuses track evidence, not percent completion. Earlier checkpoints are historical.
+
+The provider workspace waits for a new read on restoration. The quiet inbox leaves the next appointment visible. Notification reads refresh the inbox without flushing unrelated workspace data. Studio profiles use the shared portfolio viewer. Customers can now review offers and appointments from /wallet/ without initiating payment.
+
+### Next work in order
+
+1. Reproduce command contention and unknown booking outcomes with isolated API fixtures. Verify private studio references and entitlement expiry across actors. Do not invent a service ID for manual tattoo bookings.
+2. Verify return position from deep links, request pagination and expired offers. Test tenant routing with real origins.
+3. Build the accessible calendar list, partial contact import review and separate audience review before offer publication.
+4. Review Persian mixed-direction inputs, external links, consent, discovery hierarchy and distinct feedback for submitted, pending and confirmed outcomes.
+5. Run the full release matrix against a matching API, Firefox, WebKit and physical mobile devices. Record assistive technology results, scroll restoration and lab performance separately from asset sizes.
+
 ## 20 December 2026 · Studio reference privacy
 
 b837cee advances FE-P06-003 to IN_PROGRESS. Register totals are 1 verified, 2 implemented, 2 verifying, 26 in progress and 16 unstarted. Earlier entries below are historical.

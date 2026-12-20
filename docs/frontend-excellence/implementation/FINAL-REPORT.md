@@ -1,5 +1,19 @@
 # Vaghty frontend implementation report · 20 December 2026
 
+## 20 December 2026 · Restored sessions, mobile layout and customer journeys
+
+Current register across 47 tasks has 1 VERIFIED, 2 IMPLEMENTED, 3 VERIFYING, 34 IN_PROGRESS and 7 NOT_STARTED. These statuses track evidence, not percent completion. Earlier checkpoints are historical.
+
+The provider workspace waits for a new read on restoration. The quiet inbox leaves the next appointment visible. Notification reads refresh the inbox without flushing unrelated workspace data. Studio profiles use the shared portfolio viewer. Customers can now review offers and appointments from /wallet/ without initiating payment.
+
+### Next work in order
+
+1. Reproduce command contention and unknown booking outcomes with isolated API fixtures. Verify private studio references and entitlement expiry across actors. Do not invent a service ID for manual tattoo bookings.
+2. Verify return position from deep links, request pagination and expired offers. Test tenant routing with real origins.
+3. Build the accessible calendar list, partial contact import review and separate audience review before offer publication.
+4. Review Persian mixed-direction inputs, external links, consent, discovery hierarchy and distinct feedback for submitted, pending and confirmed outcomes.
+5. Run the full release matrix against a matching API, Firefox, WebKit and physical mobile devices. Record assistive technology results, scroll restoration and lab performance separately from asset sizes.
+
 ## 20 December 2026 · Studio reference privacy
 
 b837cee advances FE-P06-003 to IN_PROGRESS. Register totals are 1 verified, 2 implemented, 2 verifying, 26 in progress and 16 unstarted. Earlier entries below are historical.
@@ -120,7 +134,7 @@ One task has a verified disposition. Two are implemented pending broader validat
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
 |FE-P02-001 · Model booking transitions explicitly|IN_PROGRESS|Typed receipt states and changed-term checks landed. Extract the remaining booking transitions.|
-|FE-P02-002 · Normalize read ownership and measure invalidation|NOT_STARTED|Measure duplicate reads, cancellation and invalidation across journeys.|
+|FE-P02-002 · Normalize read ownership and measure invalidation|IN_PROGRESS|Notification read invalidation covers exact list and query variants. Measure other commands and journeys.|
 |FE-P02-003 · Extract domain transition and selector seams before reorganizing|IN_PROGRESS|Shared route decoder rejects malformed receipts. More domain selectors remain.|
 |FE-P02-004 · Fence uncertain commands by immutable intent|IN_PROGRESS|Immutable retry covered for publication, enrollment and replies. Audit remaining command owners.|
 |FE-P02-005 · Separate build advisories from runtime changes|IN_PROGRESS|Playwright build dependency deduplicated in PR 5. Animation deprecation and macOS checks remain.|
@@ -130,16 +144,16 @@ One task has a verified disposition. Two are implemented pending broader validat
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
-|FE-P03-001 · Resolve competing semantic CSS tokens|NOT_STARTED|Consolidate competing CSS token definitions and verify themes.|
+|FE-P03-001 · Resolve competing semantic CSS tokens|IN_PROGRESS|Consolidated navigation and motion tokens. Check remaining theme and contrast combinations.|
 |FE-P03-002 · Bring Studio editor into shared landmarks and primitives|IN_PROGRESS|Studio editor and publication recovery improved. Finish primitive and landmark migration.|
-|FE-P03-003 · Replace non-actionable dashboard card clutter|NOT_STARTED|Reduce repeated dashboard metrics and empty panels.|
+|FE-P03-003 · Replace non-actionable dashboard card clutter|IN_PROGRESS|Today collapses the quiet inbox to a link. Review dense dashboard states on devices.|
 
 ### 04 · Application shell
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
 |FE-P04-001 · Use one role-aware navigation model and canonical Studio routes|VERIFYING|Today and requests separated from Studio setup. Finish legacy route aliases.|
-|FE-P04-002 · Unify viewport and safe-area behavior|NOT_STARTED|Unify dynamic viewport, keyboard and safe-area handling.|
+|FE-P04-002 · Unify viewport and safe-area behavior|IN_PROGRESS|Viewport, keyboard, rotation and zoom simulations passed. Verify hardware keyboards and physical safe areas.|
 |FE-P04-003 · Make navigation and scroll restoration interruption-safe|IN_PROGRESS|Exercise interrupted navigation and deep scroll recovery.|
 
 ### 05 · Customer experience
@@ -147,8 +161,8 @@ One task has a verified disposition. Two are implemented pending broader validat
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
 |FE-P05-001 · Bind discovery results and pagination to the filter that produced them|IN_PROGRESS|Submitted query labels, failure recovery and deduplication landed. Recheck deep pagination after Back.|
-|FE-P05-002 · Give public profiles one type-driven next action|NOT_STARTED|Make the profile primary action type-specific.|
-|FE-P05-003 · Create a coherent appointments and requests hub|NOT_STARTED|Unify appointment and consultation history.|
+|FE-P05-002 · Give public profiles one type-driven next action|IN_PROGRESS|Studio shares portfolio, viewer and navigation with guarded consultation. Verify tenant and salon action hierarchy.|
+|FE-P05-003 · Create a coherent appointments and requests hub|IN_PROGRESS|Appointments and offers share one hub with grouped history. Verify Back position and multi-page request freshness.|
 |FE-P05-004 · Keep review replies bound to the right thread|VERIFYING|Dirty reply guard, scoped editor and ID readback pass synthetic tests. Navigation dependency and real session validation remain.|
 
 ### 06 · Booking and consultation
@@ -183,10 +197,10 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P09-001 · Guard restored setup budget and scroll position|IN_PROGRESS|Budgets preserved. Repeat delayed catalogue restoration and trace startup costs.|
 |FE-P09-002 · Create route performance baselines and media policy|IN_PROGRESS|Six-route lab and image guidance landed. Attribute shifts and collect genuine device traces.|
-|FE-P09-003 · Render public offline snapshots by business type without live claims|IN_PROGRESS|Mixed offline cards now distinguish studios, reject outdated schemas and omit live actions. Confirm expiry during extended offline use.|
-|FE-P09-004 · Validate offline and restored-session entitlement|NOT_STARTED|Test restored session entitlement offline and after reconnect.|
-|FE-P09-005 · Measure and harden inbox reconnect, ordering and announcements|NOT_STARTED|Measure inbox ordering, reconnect and announcements.|
-|FE-P09-006 · Make notification interruptions and read recovery predictable|NOT_STARTED|Harden notification interruptions and read recovery.|
+|FE-P09-003 · Render public offline snapshots by business type without live claims|VERIFYING|Mixed directory expiry tested while offline. Verify additional storage and device lifecycle conditions.|
+|FE-P09-004 · Validate offline and restored-session entitlement|IN_PROGRESS|Restored provider reads gated on workspace refresh. Authoritative offline entitlement expiry remains open.|
+|FE-P09-005 · Measure and harden inbox reconnect, ordering and announcements|IN_PROGRESS|Burst reconciliation and cache counts covered. Verify live reconnect ordering and assistive announcements.|
+|FE-P09-006 · Make notification interruptions and read recovery predictable|IN_PROGRESS|Bounded loading recovery and scoped read feedback. Test real network loss and assistive interruption timing.|
 
 ### 10 · Accessibility and Persian
 

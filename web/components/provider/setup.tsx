@@ -14,6 +14,7 @@ import { commandKey, RequestError } from '@/lib/api/client';
 import type { ShopDocument, ShopService, Workspace } from '@/lib/api/contract';
 
 import dynamic from 'next/dynamic';
+const SetupConflict=dynamic(()=>import('./setup-conflict'));
 const HoursFields = dynamic(() => import('./hours-fields').then(module => module.HoursFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن برنامهٔ کاری…" size="sm" minHeight={80}/>});
 const ServicePortfolioEditor = dynamic(() => import('./service-portfolio-editor').then(module => module.ServicePortfolioEditor), {ssr:false,loading:()=> <LoadingPanel label="در حال خواندن نمونه‌کارها…" size="sm" minHeight={80}/>});
 const ServiceFields = dynamic(() => import('./service-fields').then(module => module.ServiceFields),{loading:()=> <LoadingPanel label="در حال آماده‌کردن فرم خدمت…" size="sm" minHeight={80}/>});
@@ -45,9 +46,11 @@ function hasBookableService(document: ShopDocument) {
  return document.services.some(service=>!service.archived&&document.week.some(day=>day.intervals.some(interval=>minutesOf(interval.end)-minutesOf(interval.start)>=service.duration_minutes)));
 }
 const newService=():ShopService=>({id:'',name:'',price_rial:'',duration_minutes:30,deposit_percent:0,archived:false});
-export function SetupScreen({section}:{section?:Section}){return <ProviderGate title={section==='services'?'خدمات و قیمت‌ها':section==='hours'?'ساعت کاری و تعطیلی':'آرایشگاهت را آماده کن'} active={section?`/provider/${section}/`:'/provider/setup/'} ownHeading={section==='services'}>{ctx=><Setup ctx={ctx} initial={section}/>}</ProviderGate>}
+export function SetupScreen({section}:{section?:Section}){return <ProviderGate title={section==='services'?'خدمات و قیمت‌ها':section==='hours'?'ساعت کاری و تعطیلی':'آرایشگاهت را آماده کن'} active={section?`/provider/${section}/`:'/provider/setup/'} ownHeading={section==='services'}>{ctx=><Setup key={ctx.profile.id+':'+ctx.workspace.id} ctx={ctx} initial={section}/>}</ProviderGate>}
 function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
- const {workspace,api,setWorkspace}=ctx;
+ const {workspace:incoming,api,setWorkspace}=ctx;
+ // Hold the original revision for both storage and If-Match until explicit resolution.
+ const [workspace,setBase]=useState(incoming);
  const [checkoutReturn,setCheckoutReturn]=useState('');
  useEffect(()=>{if(!initial)setCheckoutReturn(checkoutReturnFromSetup(new URLSearchParams(window.location.search)));},[initial]);
  const initialStep=!detailsComplete({...workspace.document,owner_name:workspace.document.owner_name||ctx.profile.name})?'details':hasBookableService(workspace.document)?'publish':'services';
@@ -77,17 +80,39 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
  useEffect(()=>{heading.current?.focus()},[step]);
  // Silently adopt newer revisions only if the previous form was pristine.
  // Otherwise use the existing explicit conflict flow, never a delayed autosave.
- const previousWorkspace=useRef(workspace);
- useEffect(()=>{
-  const previous=previousWorkspace.current;
-  if(previous.id===workspace.id&&previous.version===workspace.version)return;
-  previousWorkspace.current=workspace;
-  const matches=(target:Workspace)=>JSON.stringify(draft)===JSON.stringify(target.document)&&published===target.published;
-  if(matches(workspace))return;
-  if(!matches(previous)||busy||pending||service||serviceDirty||portfolioGuard!=='ready'||usernameLocked){setLatest(workspace);return}
-  setDraft(copyJSON(workspace.document));setPublished(workspace.published);
- },[workspace,draft,published,busy,pending,service,serviceDirty,portfolioGuard,usernameLocked]);
  const dirty=JSON.stringify(draft)!==JSON.stringify(workspace.document)||published!==workspace.published;
+ useEffect(()=>{
+  if(incoming.version<=workspace.version||busy||pending)return;
+  if(dirty||service||portfolioGuard!=='ready'||usernameLocked||latest){
+   if(!latest||incoming.version>latest.version)setLatest(incoming);
+   return;
+  }
+  setBase(incoming);setDraft(copyJSON(incoming.document));setPublished(incoming.published);
+ },[workspace,incoming,dirty,busy,pending,service,portfolioGuard,usernameLocked,latest]);
+ async function readConflict(){
+  setError(null);
+  try{
+   const next=await api.call<Workspace>('/v1/provider/workspace',{fresh:true,signal:new AbortController().signal});
+   if(next.id===workspace.id&&next.version>workspace.version){
+    setLatest(old=>old&&old.version>next.version?old:next);return;
+   }
+  }catch{/* Leave the draft locked until a newer revision is available. */}
+  setLatest(old=>old??workspace);
+ }
+ function clearDraft(){
+  writeDraft(draftKey);
+  if(service)writeDraft(draftKey+':'+(service.id||'new'));
+ }
+ const conflict=latest&&!pending?<SetupConflict base={workspace} latest={latest} draft={draft} service={service}
+  retry={async()=>{if(lock.current)return;lock.current=true;setBusy(true);try{await readConflict()}finally{lock.current=false;setBusy(false)}}}
+  resolve={(doc,index)=>{
+   if(lock.current||latest.version<incoming.version)return;
+   clearDraft();
+   if(index===undefined)closeService();else if(service)setServiceIndex(index);
+   setBase(latest);setWorkspace(latest);setDraft(copyJSON(doc));setPublished(latest.published);
+   setLatest(null);setError(null);setSaved('');
+   if(!service||index===undefined)heading.current?.focus();
+  }}/>:null;
  useLeaveGuard(dirty||busy||Boolean(pending)||serviceDirty||portfolioGuard!=='ready'||usernameLocked);
  function change(patch:Partial<ShopDocument>){setDraft(d=>({...d,...patch}));setSaved('');setError(null)}
  const checks=[detailsComplete(draft),draft.services.some(s=>!s.archived),draft.week.some(d=>d.intervals.length),Boolean(workspace.username)];
@@ -111,7 +136,7 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   const focused=document===draft?globalThis.document.activeElement as HTMLElement:null;
   lock.current=true;setBusy(true);setError(null);setSaved('');
   const attempt=retry&&pending?pending:{body:{document:copyJSON(document),published:publish},version:workspace.version,key:commandKey()};setPending(attempt);
-  try{const w=await api.call<Workspace>('/v1/provider/workspace',{method:'POST',body:attempt.body,version:attempt.version,key:attempt.key});writeDraft(draftKey);setWorkspace(w);setDraft(copyJSON(w.document));setPublished(w.published);setPending(null);setLatest(null);setSaved(w.published?'تغییرات ذخیره شد؛ صفحهٔ آرایشگاه منتشر است.':'پیشرفتت ذخیره شد.');if(next)setStep(next);return w}catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ ذخیره روشن نیست؛ همان درخواست را بررسی کن.'):e);if(e instanceof RequestError&&e.status===412){setPending(null);try{setLatest(await api.call<Workspace>('/v1/provider/workspace',{fresh:true}))}catch{}}else if(e instanceof RequestError&&!e.outcomeUnknown&&e.code!=='command.in_flight')setPending(null);return false}finally{lock.current=false;setBusy(false);if(!next)requestAnimationFrame(()=>{if(!error&&focused?.isConnected&&globalThis.document.activeElement===globalThis.document.body)focused.focus()})}
+  try{const w=await api.call<Workspace>('/v1/provider/workspace',{method:'POST',body:attempt.body,version:attempt.version,key:attempt.key});clearDraft();setBase(w);setWorkspace(w);setDraft(copyJSON(w.document));setPublished(w.published);setPending(null);setLatest(null);setSaved(w.published?'تغییرات ذخیره شد؛ صفحهٔ آرایشگاه منتشر است.':'پیشرفتت ذخیره شد.');if(next)setStep(next);return w}catch(e){if(e instanceof Error)setError(e.name==='AbortError'?new Error('نتیجهٔ ذخیره روشن نیست؛ همان درخواست را بررسی کن.'):e);if(e instanceof RequestError&&e.status===412){setPending(null);await readConflict()}else if(e instanceof RequestError&&!e.outcomeUnknown&&e.code!=='command.in_flight')setPending(null);return false}finally{lock.current=false;setBusy(false);if(!next)requestAnimationFrame(()=>{if(!error&&focused?.isConnected&&globalThis.document.activeElement===globalThis.document.body)focused.focus()})}
  }
  useEffect(()=>{if(!latest&&!busy)writeDraft(draftKey,dirty?draft:undefined)},[draftKey,draft,dirty,latest,busy]);
  function discardPage(){
@@ -129,7 +154,7 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   {!initial?<ol className="setup-steps fast-setup-steps" aria-label="مراحل آماده‌سازی">{steps.map((s,i)=><li key={s.id}><button type="button" aria-current={step===s.id?'step':undefined} disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked||i>current} onClick={()=>setStep(s.id)}><span aria-hidden="true">{complete[i]?<Check size={16}/>:i+1}</span>{s.title}</button></li>)}</ol>:null}
   <div ref={heading} tabIndex={-1} className={initial ? 'sr-only' : 'setup-section-label'}>{!initial?`مرحلهٔ ${(current+1).toLocaleString('fa-IR')} از ۳ · `:''}{sectionTitles[step]}</div>
   <div className={error?"autosave-toast autosave-error":undefined}><RequestState error={error}/></div>
-  {latest?<div className="conflict-panel"><h2>پیش‌نویس تو نگه داشته شده</h2><p>نسخهٔ ذخیره‌شده در صفحهٔ دیگر را پیش از جایگزین کردن مقایسه کن.</p><details><summary>نمایش نسخهٔ تازه</summary><pre>{JSON.stringify(latest.document,null,2)}</pre></details><div className="action-row"><Button variant="outline" onClick={()=>{setDraft(copyJSON(latest.document));setPublished(latest.published);setWorkspace(latest);setLatest(null);setError(null)}}>استفاده از نسخهٔ تازه</Button><Button onClick={()=>{setWorkspace(latest);setLatest(null);setError(null)}}>نگه داشتن پیش‌نویس برای ذخیره</Button></div></div>:null}
+  {!service&&conflict}
   {pending&&!busy?<div className="conflict-panel"><p>نتیجهٔ ذخیره هنوز روشن نیست. بررسی دوباره، همان درخواست را دنبال می‌کند.</p><Button onClick={()=>void save(undefined,published,true)}>بررسی نتیجهٔ ذخیره</Button></div>:null}
   <fieldset ref={editor} onInputCapture={e=>{lastField.current=e.target as HTMLElement}} className="workspace-editor" disabled={busy||Boolean(pending)||Boolean(latest)}>
    {step==='details'?<section className="editor-sheet"><div className="sheet-heading"><Store/><div><h2>مشخصات آرایشگاه</h2><p>این مشخصات در صفحهٔ عمومی دیده می‌شوند.</p></div></div><div className="field-grid"><label>نام و نام خانوادگی آرایشگر (ضروری)<input name="owner_name" data-required="true" value={draft.owner_name} maxLength={100} autoComplete="name" onChange={e=>change({owner_name:e.target.value})}/></label><label>نام آرایشگاه (ضروری)<input name="name" data-required="true" value={draft.name} maxLength={100} placeholder="مثلاً آرایشگاه آراد" onChange={e=>change({name:e.target.value})}/></label><label>شهر و محله (ضروری)<input name="neighborhood" data-required="true" value={draft.neighborhood} maxLength={100} placeholder="مثلاً تهران، یوسف‌آباد" onChange={e=>change({neighborhood:e.target.value})}/></label><label className="span-all">آدرس دقیق (ضروری)<textarea name="address" data-required="true" value={draft.address} rows={3} maxLength={300} placeholder="خیابان، کوچه، پلاک و طبقه" onChange={e=>change({address:e.target.value})}/></label><details className="span-all fast-setup-optional"><summary>افزودن معرفی کوتاه (اختیاری)</summary><label>معرفی کوتاه<textarea value={draft.bio??''} rows={2} maxLength={240} onChange={e=>change({bio:e.target.value})}/></label></details></div><p className="field-note">شمارهٔ تأییدشدهٔ حساب: <bdi dir="ltr">{ctx.profile.phone}</bdi> — شماره در صفحهٔ عمومی نمایش داده نمی‌شود.</p></section>:null}
@@ -174,8 +199,8 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
    <Button type="button" variant="outline" onClick={discardPage}>حذف پیش‌نویس این صفحه</Button>:null}
   {saved&&!service?<p role="status" className="autosave-toast"><Check size={18}/>{saved}</p>:null}
   {!initial&&checkoutReturn&&workspace.id&&!dirty&&!busy&&!pending&&!latest&&!service?<div className="action-row"><Button asChild><Link href={checkoutReturn}>ادامهٔ خرید پرو <ArrowLeft size={16} aria-hidden="true"/></Link></Button></div>:null}
-  {initial!=='services'||busy||dirty||pending||latest||error?<div className="save-bar"><span>{busy?'در حال ذخیره…':(dirty||usernameLocked)?'تغییرات هنوز ذخیره نشده‌اند':'همهٔ تغییرات ذخیره شده‌اند'}</span><div className="action-row">{initial&&dirty?<Button disabled={busy||!!pending||!!latest||usernameLocked} onClick={()=>void save()}>ذخیره تغییرات</Button>:null}{!initial&&current>0?<Button variant="ghost" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>setStep(steps[current-1].id)}>مرحلهٔ قبل</Button>:null}{!initial&&current<steps.length-1?<Button disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current+1].id)}>ادامه<ArrowLeft size={16}/></Button>:<Button asChild variant="outline"><Link href="/provider/">رفتن به دفتر نوبت</Link></Button>}</div></div>:null}
-  <Dialog open={Boolean(service)} onOpenChange={open=>{if(busy||pending||latest||portfolioGuard==='blocked')return;if(!open&&(!(serviceDirty||portfolioGuard==='dirty')||window.confirm('تغییرات خدمت ذخیره نشده است. پنجره بسته شود؟')))closeService()}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{error?<div className="autosave-toast autosave-error"><RequestState error={error}/></div>:null}{saved?<p role="status" className="autosave-toast">{saved}</p>:null}{pending&&!busy?<Button onClick={async()=>{if(await save(undefined,published,true)&&portfolioGuard==='ready')closeService()}}>بررسی نتیجهٔ ذخیره</Button>:null}{latest?<div className="conflict-panel"><p>نسخهٔ تازه‌ای ثبت شده؛ پیش‌نویس خدمت نگه داشته شده است.</p><Button onClick={()=>{setWorkspace(latest);setDraft(copyJSON(latest.document));setLatest(null);setError(null)}}>ادامه با نسخهٔ تازه و پیش‌نویس خدمت</Button></div>:null}{service?<ServiceFields draftKey={draftKey+":"+(service.id||"new")} onDirtyChange={setServiceDirty} initial={service} editing={serviceIndex>=0} busy={busy||Boolean(pending)||Boolean(latest)} onSave={async (value,close)=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;const document={...draft,services};const result=await save(undefined,published,false,document);if(result){setServiceDirty(false);if(close&&portfolioGuard==='ready')closeService();else{const index=serviceIndex<0?services.length-1:serviceIndex;setServiceIndex(index);setService(result.document.services[index])}}return Boolean(result)}}/>:null}
+  {!latest&&(initial!=='services'||busy||dirty||pending||error)?<div className="save-bar"><span>{busy?'در حال ذخیره…':(dirty||usernameLocked)?'تغییرات هنوز ذخیره نشده‌اند':'همهٔ تغییرات ذخیره شده‌اند'}</span><div className="action-row">{initial&&dirty?<Button disabled={busy||!!pending||!!latest||usernameLocked} onClick={()=>void save()}>ذخیره تغییرات</Button>:null}{!initial&&current>0?<Button variant="ghost" disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>setStep(steps[current-1].id)}>مرحلهٔ قبل</Button>:null}{!initial&&current<steps.length-1?<Button disabled={busy||Boolean(pending)||Boolean(latest)||usernameLocked} onClick={()=>void save(steps[current+1].id)}>ادامه<ArrowLeft size={16}/></Button>:<Button asChild variant="outline"><Link href="/provider/">رفتن به دفتر نوبت</Link></Button>}</div></div>:null}
+  <Dialog open={Boolean(service)} onOpenChange={open=>{if(busy||pending||latest||portfolioGuard==='blocked')return;if(!open&&(!(serviceDirty||portfolioGuard==='dirty')||window.confirm('تغییرات خدمت ذخیره نشده است. پنجره بسته شود؟'))){if(service)writeDraft(draftKey+":"+(service.id||"new"));closeService()}}}><DialogContent className="workspace-dialog"><DialogTitle className="dialog-title">{serviceIndex<0?'خدمت تازه':'ویرایش خدمت'}</DialogTitle><DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>{error?<div className="autosave-toast autosave-error"><RequestState error={error}/></div>:null}{saved?<p role="status" className="autosave-toast">{saved}</p>:null}{pending&&!busy?<Button onClick={async()=>{if(await save(undefined,published,true)&&portfolioGuard==='ready')closeService()}}>بررسی نتیجهٔ ذخیره</Button>:null}{conflict}{service?<ServiceFields draftKey={draftKey+":"+(service.id||"new")} onDirtyChange={setServiceDirty} initial={service} editing={serviceIndex>=0} busy={busy||Boolean(pending)||Boolean(latest)} onSave={async (value,close)=>{const services=[...draft.services];if(serviceIndex<0)services.push(value);else services[serviceIndex]=value;const document={...draft,services};const result=await save(undefined,published,false,document);if(result){setServiceDirty(false);if(close&&portfolioGuard==='ready')closeService();else{const index=serviceIndex<0?services.length-1:serviceIndex;setServiceIndex(index);setService(result.document.services[index])}}return Boolean(result)}}/>:null}
   {service?.id&&!service.archived && <div className="service-portfolio-entry">
    {!portfolioOpen ? <Button type="button" variant="outline" disabled={busy||Boolean(pending)||Boolean(latest)} onClick={()=>setPortfolioOpen(true)}>نمونه‌کارهای این خدمت</Button>
    :<ServicePortfolioEditor key={service.id} api={api} service={service} onGuardChange={setPortfolioGuard}/>}

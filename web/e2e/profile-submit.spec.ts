@@ -119,3 +119,89 @@ test('discard removes local workspace edits without submitting or resurrecting t
  await expect(name).toHaveValue(model.document.name);
  expect(writes).toBe(0);
 });
+
+for(const recovery of ['reapply','discard','stale'] as const){
+ test('workspace revision conflict '+recovery,async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await premiumFixture(page);
+  const original={...workspace,published:false,document:{...workspace.document,address:''}};
+  const current={...original,version:2,document:{...original.document,bio:'معرفی تازه'}};
+  const writes:Array<{version:string,document:typeof original.document}>=[];
+  let stale=recovery==='stale';
+  await page.route('**/v1/provider/workspace*',route=>{
+   const request=route.request();
+   if(request.method()==='POST'){
+    writes.push({version:request.headers()['if-match'],document:request.postDataJSON().document});
+    if(writes.length===1)return route.fulfill({status:412,json:{code:'workspace.conflict'}});
+    return route.fulfill({json:{...current,version:3,document:writes[1].document}});
+   }
+   return route.fulfill({json:writes.length&&!stale?current:original});
+  });
+  await page.goto('/provider/setup/');
+  const address=page.locator('[name=address]');
+  await address.fill('تهران، کوچه دوم');
+  const submit=page.getByRole('button',{name:'ادامه',exact:true});
+  await submit.click();
+  const panel=page.locator('.conflict-panel').first();
+  if(stale){
+   await expect(page.getByRole('button',{name:'بررسی دوبارهٔ نسخهٔ ذخیره‌شده'})).toBeVisible();
+   stale=false;
+   await page.getByRole('button',{name:'بررسی دوبارهٔ نسخهٔ ذخیره‌شده'}).click({timeout:5000});
+  }
+  await expect(panel).toBeVisible();
+  await expect(submit).toHaveCount(0);
+  await expect(panel.getByRole('heading')).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  if(process.env.CONFLICT_SCREENSHOT&&recovery==='reapply')await page.screenshot({path:process.env.CONFLICT_SCREENSHOT});
+  await panel.getByRole('button',{name:recovery==='discard'?'استفاده از نسخهٔ تازه':'نگه داشتن پیش‌نویس برای ذخیره'}).click();
+  expect(writes).toHaveLength(1);
+  if(recovery==='discard'){
+   await expect(address).toHaveValue('');
+   expect(await page.evaluate(()=>sessionStorage.getItem('draft:setup:identity-fixture:premium-fixture:1'))).toBeNull();
+   return;
+  }
+  await expect(address).toHaveValue('تهران، کوچه دوم');
+  await submit.click();
+  await expect.poll(()=>writes.length).toBe(2);
+  expect(writes[1]).toEqual({version:'"2"',document:{...current.document,address:'تهران، کوچه دوم'}});
+ });
+}
+
+for(const removed of [false,true]){
+ test('service conflict protects identity after '+(removed?'removal':'reorder'),async({page})=>{
+  await premiumFixture(page);
+  const [first,second]=workspace.document.services;
+  const fresh={...workspace,version:2,published:false,document:{...workspace.document,services:removed?[second]:[second,first]}};
+  const writes:Array<typeof workspace>=[];
+  await page.route('**/v1/provider/workspace*',route=>{
+   const request=route.request();
+   if(request.method()==='POST'){
+    writes.push(request.postDataJSON());
+    if(writes.length===1)return route.fulfill({status:412,json:{code:'workspace.conflict'}});
+    return route.fulfill({json:{...fresh,...writes[1],version:3}});
+   }
+   return route.fulfill({json:writes.length?fresh:workspace});
+  });
+  await page.goto('/provider/services/');
+  await page.getByRole('button',{name:'ویرایش '+first.name}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel(/نام خدمت/).fill('خدمت ویرایش‌شده');
+  const submit=dialog.getByRole('button',{name:'ادامه',exact:true});
+  await submit.click();
+  await expect(dialog.getByText('اطلاعات این صفحه تغییر کرده است')).toBeVisible();
+  const keep=dialog.getByRole('button',{name:'نگه داشتن پیش‌نویس برای ذخیره'});
+  if(removed){
+   await expect(keep).toHaveCount(0);
+   await dialog.getByRole('button',{name:'استفاده از نسخهٔ تازه'}).click();
+   await expect(dialog).toHaveCount(0);
+   expect(writes).toHaveLength(1);
+   return;
+  }
+  await keep.click();
+  expect(writes).toHaveLength(1);
+  await submit.click();
+  await expect.poll(()=>writes.length).toBe(2);
+  expect(writes[1].published).toBe(false);
+  expect(writes[1].document.services).toEqual([second,{...first,name:'خدمت ویرایش‌شده'}]);
+ });
+}

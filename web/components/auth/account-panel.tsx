@@ -63,10 +63,28 @@ export default function Account({realm}:{realm:Realm}) {
  useEffect(()=>{void session.ensure()},[session]);
  useEffect(()=>{if(status==='anonymous'&&realm==='provider')router.replace(`/login/?realm=${realm}&next=${encodeURIComponent(path)}`)},[status,realm,path,router]);
  const draftKey=realm+':name:'+profile?.id+':'+profile?.version;
- const previousProfile=useRef<{id:string;name:string}|null>(null);
- useEffect(()=>{const previous=previousProfile.current;setName(current=>!profile?'':previous?.id!==profile.id||current===(previous?.name??'')?readDraft(draftKey,profile.name):current);previousProfile.current=profile?{id:profile.id,name:profile.name}:null},[profile?.id,profile?.name,draftKey]);
+ const [base,setBase]=useState<{actor:string;key:string;name:string}|null>(null);
+ const actor=realm+':'+profile?.id;
+ const owned=base?.actor===actor;
+ const conflict=owned&&base.key!==draftKey&&name!==profile?.name;
+ useEffect(()=>{
+  if(!profile){setBase(null);setName('');return}
+  if(owned&&base.key===draftKey)return;
+  if(owned&&name!==base.name&&name!==profile.name)return;
+  if(owned)writeDraft(base.key);
+  setBase({actor,key:draftKey,name:profile.name});
+  setName(readDraft(draftKey,profile.name));
+ },[actor,owned,base,profile,name,draftKey]);
+ function chooseName(value:string){
+  if(!profile||!base||!owned||lock.current)return;
+  writeDraft(base.key);
+  setBase({actor,key:draftKey,name:profile.name});
+  setName(value);
+  writeDraft(draftKey,value===profile.name?undefined:value);
+  setError(null);setSaved(false);nameInput.current?.focus();
+ }
  async function save(){
-  if(lock.current||!profile||!name.trim()||name===profile.name)return;lock.current=true;setBusy(true);setError(null);setSaved(false);
+  if(!owned||conflict||lock.current||!profile||!name.trim()||name===profile.name)return;lock.current=true;setBusy(true);setError(null);setSaved(false);
   try{session.setProfile(await session.api.call<import('@/lib/api/contract').AuthProfile>(`/v1/${realm}/profile`,{method:'PATCH',body:{name},version:profile.version}));writeDraft(draftKey);setSaved(true)}
   catch(e){
    const uncertain=e instanceof RequestError&&(e.outcomeUnknown||e.status===412)||e instanceof Error&&e.name==='AbortError';
@@ -75,7 +93,7 @@ export default function Account({realm}:{realm:Realm}) {
      if(fresh.id!==profile.id){await session.ensure(true);return}
      session.setProfile(fresh);
      if(fresh.name===name){writeDraft(draftKey);setSaved(true);setError(null)}
-     else setError(new Error('نام ثبت‌شده در حساب «'+fresh.name+'» است. نام واردشده‌ات محفوظ است؛ آن را بررسی کن و دوباره ذخیره کن.'));
+     else setError(fresh.version!==profile.version?null:new Error('نتیجهٔ ذخیره روشن نیست. نام ثبت‌شده را دوباره بررسی کن.'));
     }catch(readError){setError(readError instanceof Error?readError:new Error('نتیجهٔ ذخیره روشن نیست؛ حساب را دوباره بررسی کن.'))}
    }else if(e instanceof Error)setError(e);
   }finally{lock.current=false;setBusy(false)}
@@ -95,19 +113,16 @@ export default function Account({realm}:{realm:Realm}) {
  }
  useLeaveGuard(status==='authenticated'&&!suspended&&name!==(profile?.name??''));
  const isProvider = realm === 'provider';
- const identityFields = profile ? <>
+ const identityFields = profile && owned ? <>
    <p>{isProvider?<ShieldCheck size={17} aria-hidden="true"/>:null}شمارهٔ تأییدشده: <bdi dir="ltr">{profile.phone}</bdi></p>
    <form onSubmit={e=>{e.preventDefault();void save()}}>
-     <label>نام و نام خانوادگی<input ref={nameInput} autoComplete="name" maxLength={100} value={name} onChange={e=>{writeDraft(draftKey,e.target.value===profile.name?undefined:e.target.value);setName(e.target.value);setSaved(false)}} disabled={busy}/></label>
-     {name!==profile.name&&!busy?<button type="button" className="auth-text-button" onClick={()=>{
-      if(lock.current)return;
-      writeDraft(draftKey);
-      setName(profile.name);
-      setError(null);
-      setSaved(false);
-      nameInput.current?.focus();
-     }}>بازگرداندن نام ثبت‌شده</button>:null}
-     <button type="submit" disabled={busy||!name.trim()||name===profile.name}>ذخیره نام</button>
+     <label>نام و نام خانوادگی<input ref={nameInput} autoComplete="name" maxLength={100} value={name} onChange={e=>{writeDraft(draftKey,e.target.value===profile.name?undefined:e.target.value);setName(e.target.value);setSaved(false)}} readOnly={conflict} disabled={busy}/></label>
+     {conflict?<div className="conflict-panel">
+      <p role="alert">نام ثبت‌شده تغییر کرده است. نام فعلی حساب — <bdi>{profile.name}</bdi></p>
+      <button type="button" className="auth-text-button" disabled={busy} onClick={()=>chooseName(name)}>ادامه با نام پیشنهادی</button>
+     </div>:null}
+     {name!==profile.name&&!busy?<button type="button" className="auth-text-button" onClick={()=>chooseName(profile.name)}>بازگرداندن نام ثبت‌شده</button>:null}
+     <button type="submit" disabled={conflict||busy||!name.trim()||name===profile.name}>ذخیره نام</button>
    </form>
    {saved?<p role="status" className="autosave-toast">نام ذخیره شد.</p>:null}
  </> : null;

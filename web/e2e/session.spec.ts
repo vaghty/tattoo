@@ -187,3 +187,40 @@ test('successful provider logout clears provider drafts only',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>Object.keys(sessionStorage).filter(key=>key.startsWith('draft:')).sort())).toEqual(['draft:customer:name:c:1']);
  expect(await page.evaluate(()=>sessionStorage.getItem('unrelated'))).toBe('keep');
 });
+
+test('account version conflict needs explicit review before a second PATCH',async({page})=>{
+ await providerFixture(page);
+ const profile={id:'p1',realm:'provider',name:'آراد',phone:'+989120000000',memberships:[],version:1,csrf_token:'csrf'};
+ const versions:string[]=[];
+ await page.route('**/v1/provider/profile',route=>{
+  const request=route.request();
+  if(request.method()==='PATCH'){
+   versions.push(request.headers()['if-match']);
+   profile.version++;
+   if(versions.length===1){
+    profile.name='نام تازه در حساب';
+    return route.fulfill({status:412,json:{code:'profile.conflict'}});
+   }
+   profile.name=request.postDataJSON().name;
+  }
+  return route.fulfill({json:profile});
+ });
+ await page.goto('/provider/account/');
+ const name=page.getByLabel('نام و نام خانوادگی',{exact:true});
+ await name.fill('نام پیشنهادی');
+ await name.press('Tab');
+ await name.press('Shift+Tab');
+ expect(versions).toEqual([]);
+ const submit=page.getByRole('button',{name:'ذخیره نام',exact:true});
+ await submit.click();
+ const review=page.getByRole('button',{name:'ادامه با نام پیشنهادی'});
+ await expect(review).toBeVisible();
+ await expect(name).toHaveValue('نام پیشنهادی');
+ await expect(submit).toBeDisabled();
+ await review.click();
+ expect(versions).toEqual(['"1"']);
+ await submit.click();
+ await expect(page.getByRole('status')).toContainText('نام ذخیره شد');
+ expect(versions).toEqual(['"1"','"2"']);
+ expect(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('draft:provider:name:')))).toEqual([]);
+});

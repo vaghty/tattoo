@@ -200,3 +200,4 @@
 .agenda-times button { background: var(--primary); color: var(--primary-foreground); }
 .agenda-times :is(select,button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .agenda-times :disabled { opacity: .7; }
+.agenda-times:not(:has(fieldset)) { display: none; }

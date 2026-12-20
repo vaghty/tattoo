@@ -119,3 +119,40 @@ test('version conflict retains contact edits and fresh read requires explicit re
   page.once('dialog', event => event.accept()); await dialog.getByRole('button', { name: 'خواندن مشخصات تازه', exact: true }).click(); await expect(dialog.getByRole('button', { name: 'ویرایش مشخصات', exact: true })).toBeVisible();
   expect(f.contacts).toHaveLength(1); expect(f.detail.client.name).toBe('علی رضایی');
 });
+
+test('incomplete second batch cannot advance or replay the first batch and all failures are reviewable', async ({page})=>{
+  await fixture(page);
+  const attempts:{key:string,body:string|null}[]=[];
+  await page.route('**/v1/provider/clients/import',async route=>{
+    const req=route.request();
+    attempts.push({key:req.headers()['idempotency-key'],body:req.postData()});
+    const rows=req.postDataJSON().contacts;
+    if(attempts.length===1)return route.fallback();
+    return route.fulfill({json:{
+      created:0,existing:0,duplicates:0,invalid:rows.length,
+      items:rows.map((_:unknown,index:number)=>({
+        index:attempts.length===2?0:index,status:'invalid',reason:'invalid_phone'
+      }))
+    }});
+  });
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/provider/clients/');
+  await page.getByRole('button',{name:'وارد کردن مخاطب‌ها',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  const csv='name,phone\n'+Array.from({length:126},(_,i)=>'خصوصی '+i+',0915'+String(i).padStart(7,'0')).join('\n');
+  await dialog.getByLabel('فایل مخاطب‌ها').setInputFiles({name:'contacts.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await dialog.getByRole('button',{name:'وارد کردن ۱۲۶ مخاطب'}).click();
+  await expect(dialog.getByText('۱ بخش از ۲ بررسی شد · ۱ بخش باقی مانده')).toBeVisible();
+  await expect(dialog.getByText(/نتیجهٔ بخش ۲/)).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  await dialog.getByRole('button',{name:'بررسی همان درخواست و ادامه'}).click();
+  await expect(dialog.getByText('ورود مخاطب‌ها تمام شد.')).toBeVisible();
+  expect(attempts).toHaveLength(3);
+  expect(attempts[1].key).toBeTruthy();
+  expect(attempts[1]).toEqual(attempts[2]);
+  expect(attempts[0].key).not.toEqual(attempts[1].key);
+  await dialog.getByText(/مخاطب‌های ردشده در سرور/).click();
+  await dialog.getByRole('button',{name:'خطاهای بعدی'}).click();
+  await expect(dialog.getByText(/خصوصی 125 · شمارهٔ نامعتبر/)).toBeVisible();
+  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('خصوصی 125');
+});

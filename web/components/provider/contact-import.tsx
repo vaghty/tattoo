@@ -16,6 +16,41 @@ type ImportTotals = { created: number; existing: number; duplicates: number; inv
 const emptyTotals = (): ImportTotals => ({ created: 0, existing: 0, duplicates: 0, invalid: 0 });
 const digits = (value: number) => value.toLocaleString('fa-IR');
 
+function completeBatch(result: ClientImportResult, size: number) {
+  if (!Array.isArray(result?.items) || result.items.length !== size) return false;
+  const seen = new Set<number>();
+  const totals = emptyTotals();
+  for (const item of result.items) {
+    if (!Number.isInteger(item?.index) || item.index < 0 || item.index >= size || seen.has(item.index)) return false;
+    seen.add(item.index);
+    switch (item.status) {
+      case 'created': totals.created++; break;
+      case 'existing': totals.existing++; break;
+      case 'duplicate': totals.duplicates++; break;
+      case 'invalid': totals.invalid++; break;
+      default: return false;
+    }
+  }
+  return (Object.keys(totals) as (keyof ImportTotals)[]).every(key => result[key] === totals[key]);
+}
+
+const reasons = { invalid_name: 'نام نامعتبر', invalid_phone: 'شمارهٔ نامعتبر', invalid_details: 'جزئیات نامعتبر' };
+
+function IssueList({items, title}: {items:string[]; title:string}) {
+  const [page,setPage] = useState(0);
+  if (!items.length) return null;
+  return <details>
+    <summary>{title} ({digits(items.length)})</summary>
+    <ul className="contact-import-issues">{items.slice(page*25,page*25+25).map((text,index) =>
+      <li key={page*25+index}>{text}</li>)}</ul>
+    {items.length>25 && <div className="action-row">
+      <Button variant="outline" disabled={!page} onClick={()=>setPage(n=>n-1)}>خطاهای قبلی</Button>
+      <span role="status">صفحهٔ {digits(page+1)} از {digits(Math.ceil(items.length/25))}</span>
+      <Button variant="outline" disabled={(page+1)*25>=items.length} onClick={()=>setPage(n=>n+1)}>خطاهای بعدی</Button>
+    </div>}
+  </details>;
+}
+
 export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContext; onClose: () => void; onChanged: () => void }) {
   const [picker, setPicker] = useState<ContactPicker | null>(null), [preview, setPreview] = useState<ContactPreview | null>(null);
   const [error, setError] = useState<Error | null>(null), [reading, setReading] = useState(false), [busy, setBusy] = useState(false), [unknown, setUnknown] = useState(false);
@@ -23,6 +58,8 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
   const [started, setStarted] = useState(false), [done, setDone] = useState(false), [serverFailures, setServerFailures] = useState<string[]>([]);
   const locked = useRef(false), pause = useRef(false), mounted = useRef(true), pendingKey = useRef(''), current = useRef(0), summary = useRef(emptyTotals());
   const batches = useMemo(() => contactBatches(preview?.contacts.filter((_, i) => !excluded.has(i)) ?? []), [preview, excluded]);
+  const localIssues = useMemo(() => preview?.issues.map(issue =>
+    'ردیف ' + digits(issue.row) + ' · ' + issue.name + ' · ' + issue.reason) ?? [], [preview]);
   const selectedCount = (preview?.contacts.length ?? 0) - excluded.size;
   useLeaveGuard(busy || unknown || (started && !done));
   useEffect(() => {
@@ -66,17 +103,24 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
       while (current.current < batches.length && !pause.current && mounted.current) {
         const batch = batches[current.current]; pendingKey.current ||= commandKey();
         const result = await ctx.api.call<ClientImportResult>('/v1/provider/clients/import', { method: 'POST', key: pendingKey.current, body: { contacts: batch } });
+        if (!completeBatch(result, batch.length)) {
+          throw new RequestError(502, { code:'import.incomplete', request_id:'', message:'پاسخ کامل این بخش دریافت نشد.' }, null, true);
+        }
+        const batchNumber = current.current+1;
         pendingKey.current = ''; current.current++;
         for (const key of ['created', 'existing', 'duplicates', 'invalid'] as const) summary.current[key] += result[key];
         if (!mounted.current) break;
         setOffset(current.current); setTotals({ ...summary.current }); setUnknown(false);
-        setServerFailures(old => [...old, ...result.items.filter(item => item.status === 'invalid').map(item => batch[item.index]?.name || 'مخاطب نامعتبر')].slice(0, 20));
+        const failures = result.items.filter(item => item.status === 'invalid').map(item =>
+          'بخش ' + digits(batchNumber) + '، مورد ' + digits(item.index+1) + ' · ' +
+          batch[item.index].name + ' · ' + (item.reason ? reasons[item.reason] : 'نیاز به اصلاح'));
+        if (failures.length) setServerFailures(old => [...old,...failures]);
       }
       if (mounted.current) { setDone(current.current === batches.length); onChanged(); }
     } catch (cause) {
       if (mounted.current) {
         if (cause instanceof Error) setError(cause);
-        setUnknown((cause instanceof Error && cause.name === 'AbortError') || (cause instanceof RequestError && (cause.outcomeUnknown || cause.code === 'command.in_flight')));
+        setUnknown(previous => previous || (cause instanceof Error && cause.name === 'AbortError') || (cause instanceof RequestError && (cause.outcomeUnknown || cause.code === 'command.in_flight')));
         onChanged();
       }
     } finally { locked.current = false; if (mounted.current) setBusy(false); }
@@ -96,8 +140,16 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
       {!started && preview.contacts.length ? <label className="toggle-label"><input type="checkbox" checked={!excluded.size} onChange={event => setExcluded(event.target.checked ? new Set() : new Set(preview.contacts.map((_, i) => i)))}/>انتخاب همهٔ مخاطب‌های آماده</label> : null}
       {!started ? <div className="contact-import-list">{preview.contacts.slice(page * 50, (page + 1) * 50).map((contact, i) => { const index = page * 50 + i; return <label key={contact.phone}><input type="checkbox" checked={!excluded.has(index)} onChange={event => setExcluded(old => { const next = new Set(old); if (event.target.checked) next.delete(index); else next.add(index); return next; })}/><span>{contact.name}<small dir="ltr">{contact.phone}</small></span></label>; })}</div> : null}
       {!started && preview.contacts.length > 50 ? <div className="action-row"><Button variant="outline" disabled={!page} onClick={() => setPage(value => value - 1)}>قبلی</Button><span>صفحهٔ {digits(page + 1)} از {digits(Math.ceil(preview.contacts.length / 50))}</span><Button variant="outline" disabled={(page + 1) * 50 >= preview.contacts.length} onClick={() => setPage(value => value + 1)}>بعدی</Button></div> : null}
-      {preview.issues.length ? <details><summary>ردیف‌های واردنشده و دلیل آن‌ها</summary><ul className="contact-import-issues">{preview.issues.slice(0, 100).map(issue => <li key={issue.row}>ردیف {digits(issue.row)} {issue.name}: {issue.reason}</li>)}</ul>{preview.issues.length > 100 ? <p>۱۰۰ مورد اول نمایش داده شده است.</p> : null}</details> : null}
-      {started ? <div className="contact-import-progress" role="status"><progress aria-label="پیشرفت ورود مخاطب‌ها" max={batches.length} value={offset}/><p>{digits(totals.created)} مشتری تازه · {digits(totals.existing + totals.duplicates)} موجود یا تکراری · {digits(totals.invalid)} نامعتبر</p>{serverFailures.length ? <p>نیازمند اصلاح در فایل: {serverFailures.join('، ')}{totals.invalid > 20 ? ' (۲۰ مورد اول)' : ''}</p> : null}{done ? <strong>ورود مخاطب‌ها تمام شد.</strong> : <p>{unknown ? 'نتیجهٔ آخرین بخش روشن نیست؛ همان درخواست را بررسی کن.' : 'ورود مرحله‌ای انجام می‌شود؛ بخش‌های ثبت‌شده حفظ می‌شوند.'}</p>}</div> : null}
+      <IssueList key={preview.total+':'+localIssues.length} items={localIssues} title="ردیف‌های واردنشده و دلیل آن‌ها"/>
+      {started ? <div className="contact-import-progress" role="status">
+        <progress aria-label="پیشرفت ورود مخاطب‌ها" max={batches.length} value={offset}/>
+        <p>{digits(offset)} بخش از {digits(batches.length)} بررسی شد · {digits(batches.length-offset)} بخش باقی مانده</p>
+        <p>{digits(totals.created)} مشتری تازه · {digits(totals.existing + totals.duplicates)} موجود یا تکراری · {digits(totals.invalid)} نامعتبر</p>
+        {done ? <strong>ورود مخاطب‌ها تمام شد.</strong> : <p>{unknown
+          ? 'نتیجهٔ بخش ' + digits(offset+1) + ' روشن نیست. ابتدا همان بخش بررسی می‌شود.'
+          : 'ورود از بخش ' + digits(offset+1) + ' ادامه می‌یابد. بخش‌های قبلی دوباره ارسال نمی‌شوند.'}</p>}
+      </div> : null}
+      <IssueList items={serverFailures} title="مخاطب‌های ردشده در سرور"/>
       <div className="action-row">{done ? <Button onClick={onClose}>دیدن مشتری‌ها</Button> : <Button onClick={() => void run()} loading={busy} disabled={busy || !selectedCount}>{unknown ? 'بررسی همان درخواست و ادامه' : started ? 'ادامهٔ ورود مخاطب‌ها' : 'وارد کردن ' + digits(selectedCount) + ' مخاطب'}</Button>}{busy ? <Button variant="outline" onClick={() => { pause.current = true; }}>توقف پس از بخش جاری</Button> : null}</div>
     </> : null}
   </DialogContent></Dialog>;

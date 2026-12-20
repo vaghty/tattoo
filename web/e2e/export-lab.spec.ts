@@ -25,7 +25,8 @@ for (const journey of Object.keys(routes) as Array<keyof typeof routes>) {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', {rate: 4});
       await page.addInitScript(() => {
-        const sample = {lcp: 0, shift: 0, blocking: 0, hero: ''};
+        const sample = {lcp: 0, shift: 0, windowedShift: 0, blocking: 0, hero: ''};
+        let first = 0, last = 0, burst = 0;
         Object.assign(window, {exportSample: sample});
         for (const type of ['largest-contentful-paint', 'layout-shift', 'longtask']) {
           new PerformanceObserver(list => {
@@ -35,7 +36,17 @@ for (const journey of Object.keys(routes) as Array<keyof typeof routes>) {
                 sample.hero = (entry as PerformanceEntry & {element?: Element}).element?.tagName ?? '';
               } else if (type === 'layout-shift') {
                 const shift = entry as PerformanceEntry & {hadRecentInput: boolean; value: number};
-                if (!shift.hadRecentInput) sample.shift += shift.value;
+                if (shift.hadRecentInput) continue;
+                // Keep the historical sum separate from the largest session window.
+                const t = shift.startTime;
+                if (!burst || t - last >= 1000 || t - first >= 5000) {
+                  first = t;
+                  burst = 0;
+                }
+                last = t;
+                burst += shift.value;
+                sample.windowedShift = Math.max(sample.windowedShift, burst);
+                sample.shift += shift.value;
               } else sample.blocking += Math.max(0, entry.duration - 50);
             }
           }).observe({type, buffered: true});
@@ -49,11 +60,12 @@ for (const journey of Object.keys(routes) as Array<keyof typeof routes>) {
         await page.waitForLoadState('networkidle');
         expect(new URL(page.url()).pathname.replace(/\/$/, '')).toEqual(path.split('?')[0].replace(/\/$/, ''));
         const sample = await page.evaluate(() => {
-          const values = (window as Window & typeof globalThis & {exportSample: {lcp:number; shift:number; blocking:number; hero:string}}).exportSample;
+          const values = (window as Window & typeof globalThis & {exportSample: {lcp:number; shift:number; windowedShift:number; blocking:number; hero:string}}).exportSample;
           const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
           return {...values, resources: resources.length, images: resources.filter(r=>r.initiatorType==='img').length};
         });
         expect(sample.lcp).toBeGreaterThan(0);
+        expect(sample.windowedShift).toBeLessThanOrEqual(sample.shift);
         console.log('LAB '+JSON.stringify({journey, run, mode, ...sample}));
       }
     });

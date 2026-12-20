@@ -13,7 +13,7 @@ const prepareDate = preparePicker<DatePopoverProps>(() => import('./date-picker-
 export function DatePicker({ label, value, onChange, min = '2020-01-01', max = '2100-12-31', disabled = false }: Props) {
  const [open, setOpen] = useState(false);
  const triggerRef = useRef<HTMLButtonElement>(null), id = useId();
- const valid = isDateKey(value);
+ const display = isDateKey(value) ? dateLabel(value) : 'انتخاب تاریخ شمسی';
  const blocked = disabled || !isDateKey(min) || !isDateKey(max) || min > max;
  const { Body, failed, warm } = useDeferredPicker(prepareDate, open && !blocked);
  function close(restore = false) { setOpen(false); if (restore) triggerRef.current?.focus({ preventScroll:true }); }
@@ -26,10 +26,10 @@ export function DatePicker({ label, value, onChange, min = '2020-01-01', max = '
  }, [open,Body]);
  return <div className="date-field">
   <span className="control-label">{label}</span>
-  <button ref={triggerRef} className="date-trigger" type="button" disabled={blocked} aria-label={label} aria-haspopup="dialog"
+  <button ref={triggerRef} className="date-trigger" type="button" disabled={blocked} aria-label={label+' '+display} aria-haspopup="dialog"
    aria-expanded={open && !blocked} aria-controls={open && Body ? id : undefined} aria-busy={open && !Body && !failed || undefined}
    onFocus={warm} onPointerEnter={warm} onClick={() => setOpen(v => !v)}>
-    <CalendarDays size={19} aria-hidden="true"/><span>{valid ? dateLabel(value) : 'انتخاب تاریخ شمسی'}</span>
+    <CalendarDays size={19} aria-hidden="true"/><span>{display}</span>
   </button>
   {!blocked && open && Body ? <Body id={id} label={label} value={value} min={min} max={max} onChange={onChange} triggerRef={triggerRef} onClose={close}/> : null}
   {open && !blocked && !Body ? <span className="picker-feedback" role={failed ? 'alert' : 'status'}>{failed ? 'تقویم باز نشد. دوباره روی تاریخ بزن.' : 'در حال آماده‌کردن تقویم…'}</span> : null}

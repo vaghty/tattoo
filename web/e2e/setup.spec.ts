@@ -88,7 +88,7 @@ for (const timezoneId of ['Pacific/Honolulu', 'Pacific/Kiritimati']) {
       const f = await fixture(page, true);
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto('/provider/hours/');
-      await page.getByRole('button', { name: 'تاریخ استثنا', exact: true }).click();
+      await page.getByRole('button', { name: 'تاریخ استثنا انتخاب تاریخ شمسی', exact: true }).click();
       const calendar = page.getByRole('dialog',{ name: 'تاریخ استثنا', exact: true });
       const grid = calendar.getByRole('grid',{ name: 'روزهای تقویم شمسی' });
       await expect(grid).toBeVisible();
@@ -168,7 +168,7 @@ test('desktop schedule and calendar keyboard dismissal keep focus and fit the vi
   await fixture(page, true);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/provider/hours/');
-  const trigger = page.getByRole('button', { name: 'تاریخ استثنا', exact: true });
+  const trigger = page.getByRole('button', { name: 'تاریخ استثنا انتخاب تاریخ شمسی', exact: true });
   await trigger.click();
   await expect(page.getByRole('grid',{name:'روزهای تقویم شمسی'})).toBeVisible();
   await page.keyboard.press('Escape');

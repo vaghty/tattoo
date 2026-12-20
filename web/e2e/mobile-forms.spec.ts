@@ -58,7 +58,7 @@ test('opening the date selector needs no calendar API; repeated openings use its
  await page.setViewportSize({width:320,height:580});
  const f=await fixture(page);await page.goto('/provider/calendar/?date='+date);
  await expect(page.locator('.schedule-column')).toHaveAttribute('data-date',date);
- const trigger=page.getByRole('button',{name:'انتخاب تاریخ تقویم',exact:true});
+ const trigger=page.getByRole('button',{name:/^انتخاب تاریخ تقویم .+$/});
  const start=f.reads.length;
  await trigger.click();
  const calendar=page.getByRole('dialog',{name:'انتخاب تاریخ تقویم',exact:true});
@@ -153,7 +153,7 @@ test.describe('Android-style short viewport and touch',()=>{
   await page.getByRole('radio',{name:'ساعت 14',exact:true}).tap();
   await page.getByRole('radio',{name:'دقیقه 35',exact:true}).tap();
   await expect(form.getByRole('button',{name:'ساعت شروع',exact:true})).toContainText('14:35');
-  await form.getByRole('button',{name:'تاریخ نوبت',exact:true}).tap();
+  await form.getByRole('button',{name:/^تاریخ نوبت .+$/}).tap();
   const pop=page.getByRole('dialog',{name:'تاریخ نوبت',exact:true});
   await expect(pop.getByRole('grid')).toBeVisible();
   expect(await pop.evaluate(node=>node.scrollHeight>node.clientHeight)).toBe(true);

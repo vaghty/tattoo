@@ -58,7 +58,7 @@ test('appointment history can be opened from the calendar and keeps older pages 
 
   await page.getByRole('form').getByRole('button', { name: 'پاک کردن فیلترها' }).click();
   await page.getByText('بازهٔ زمانی', { exact: true }).click();
-  await page.getByRole('button', { name: 'از تاریخ', exact: true }).click();
+  await page.getByRole('button', { name: 'از تاریخ انتخاب تاریخ شمسی', exact: true }).click();
   await page.getByRole('button', { name: 'امروز', exact: true }).click();
   await page.getByRole('button', { name: 'اعمال تاریخ', exact: true }).click();
   await expect.poll(() => requests.at(-1)).toBe(`?from=${today()}`);

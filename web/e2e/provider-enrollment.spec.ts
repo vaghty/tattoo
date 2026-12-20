@@ -3,6 +3,7 @@ import { premiumFixture } from "./helpers/premium-fixture";
 
 for (const kind of ["salon", "tattoo"]) {
   test("unpaid registration " + kind, async ({ page }) => {
+    await page.emulateMedia({colorScheme:kind==="salon"?"light":"dark"});
     await page.setViewportSize({ width: 360, height: 800 });
     await premiumFixture(page);
     await page.route("**/v1/provider/workspace", (r) =>
@@ -39,7 +40,29 @@ for (const kind of ["salon", "tattoo"]) {
       .getByRole("radio", { name: kind === "salon" ? /سالن زیبایی/ : /هنرمند/ })
       .check();
     await page.getByLabel("نام کسب‌وکار").fill("نمونه");
-    await page.getByRole("button", { name: "ثبت و ادامه به اشتراک" }).click();
+    const action = page.getByRole("button", { name: "ثبت و ادامه به اشتراک" });
+    await expect(action).toBeEnabled();
+    const tokens = await action.evaluate(button => {
+      const css = getComputedStyle(button);
+      function luminance(color: string) {
+        const [r,g,b] = color.match(/\d+/g)!.map(Number).map(n => n/255)
+          .map(c => c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4);
+        return 0.2126*r + 0.7152*g + 0.0722*b;
+      }
+      function duration(key: string) {
+        const value = css.getPropertyValue(key).trim();
+        if (!/^([0-9]*\.)?[0-9]+m?s$/.test(value)) throw new Error('Invalid duration '+key);
+        return parseFloat(value)*(value.endsWith('ms')?1:1000);
+      }
+      const a = luminance(css.backgroundColor), b = luminance(css.color);
+      return {
+        contrast: (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05),
+        sizes: [css.getPropertyValue('--nav-height').trim(),duration('--motion-press'),duration('--motion-sheet')],
+      };
+    });
+    expect(tokens.sizes).toEqual(['68px',80,320]);
+    expect(tokens.contrast).toBeGreaterThanOrEqual(4.5);
+    await action.click();
     await expect(page).toHaveURL(/provider\/subscription/);
     expect(saved).toEqual({ name: "نمونه", business_type: kind });
   });

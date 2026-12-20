@@ -823,3 +823,22 @@
   background: var(--warning-bg);
   color: var(--warning-ink);
 }
+
+.dh-inbox-quiet {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  color: var(--primary);
+  font-size: .82rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.dh-inbox-quiet svg { flex: none; }
+.dh-inbox-quiet span:first-of-type {
+  margin-inline-end: auto;
+  color: var(--muted-foreground);
+}
+.dh-inbox-quiet span:last-of-type { font-weight: 700; }
+.dh-inbox-quiet:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

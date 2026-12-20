@@ -28,3 +28,21 @@ for (const width of [320, 768]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
 }
+
+for(const [width,scheme] of [[320,'dark'],[390,'light']] as const){
+ test('empty requests keep the next action in view at '+width,async({page},info)=>{
+  await page.setViewportSize({width,height:width===320?640:844});
+  await page.emulateMedia({colorScheme:scheme,reducedMotion:'reduce'});
+  await premiumFixture(page);
+  await page.route('**/v1/provider/booking-requests?pending_custom=1',route=>route.fulfill({json:{items:[],next_cursor:''}}));
+  await page.goto('/');
+  const inbox=page.getByRole('link',{name:/درخواست تازه‌ای نداری/});
+  await expect(inbox).toHaveAttribute('href','/provider/calendar/?request=list');
+  const box=await inbox.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeLessThanOrEqual(64);
+  await expect(page.locator('.dh-next-action')).toBeInViewport({ratio:1});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('today.png'),animations:'disabled'});
+ });
+}

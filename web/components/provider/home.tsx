@@ -235,7 +235,7 @@ function Home({ ctx }: { ctx: ProviderContext }) {
             </div>
           </div>
           <div className="dh-next-actions">
-            <Button asChild variant="outline" className="dh-next-action"><Link href={calendarHref(date, next.id)}>{next.status === 'in_progress' ? 'پایان خدمت و ثبت دریافت' : 'مشاهده و شروع خدمت'}<ArrowLeft aria-hidden="true"/></Link></Button>
+            <Button asChild variant="outline" className="dh-next-action"><Link href={calendarHref(date, next.id)}>{next.status === 'in_progress' ? 'مشاهدهٔ نوبت' : 'مشاهده و شروع خدمت'}<ArrowLeft aria-hidden="true"/></Link></Button>
           </div>
         </> : <div className="dh-next-main dh-next-empty">
           <div>

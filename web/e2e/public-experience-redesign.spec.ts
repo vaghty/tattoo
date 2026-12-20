@@ -25,7 +25,7 @@ for (const [width, colorScheme] of [[320, 'dark'], [768, 'light']] as const) {
     const nav = page.getByRole('navigation', { name: 'منوی مشتری' });
     const tabs = nav.getByRole('link');
     await expect(tabs).toHaveCount(4);
-    await expect(nav.getByRole('link', { name: 'آرایشگاه‌ها', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'کشف', exact: true })).toHaveAttribute('aria-current', 'page');
     expect(await tabs.evaluateAll(items => items.every(item => item.getBoundingClientRect().height >= 44))).toBe(true);
     await expect(page.getByRole('search')).toBeInViewport();
     await expect(page.locator('.discover-card').first()).toBeInViewport();

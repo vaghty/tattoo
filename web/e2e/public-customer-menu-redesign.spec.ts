@@ -47,7 +47,7 @@ for (const width of [320, 390]) {
     const tabs = page.getByRole('navigation', { name: 'منوی مشتری', exact: true });
     const trigger = page.getByRole('button', { name: 'منوی مشتری', exact: true });
     await expect(tabs.getByRole('link')).toHaveCount(4);
-    await expect(tabs.getByRole('link', { name: 'آرایشگاه‌ها' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.getByRole('link', { name: 'کشف' })).toHaveAttribute('aria-current', 'page');
     await expect(trigger).toBeVisible();
     expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await trigger.boundingBox())!.width).toBeGreaterThanOrEqual(44);

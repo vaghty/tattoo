@@ -61,8 +61,8 @@ test('tenant receipt uses scoped funding data and links global wallet to apex',a
   const f=await fixture(page);
   await page.goto(origin+'/booking/?id=apt_fixture');
   const funds=page.locator('.booking-funds');
-  await expect(funds.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true})).toBeVisible();
-  await expect(funds.getByRole('link',{name:'مشاهدهٔ کیف پول و نوبت‌ها'})).toHaveAttribute('href','https://vaghty.test/wallet/');
+  await expect(funds.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true})).toHaveCount(0);
+  await expect(funds.getByRole('link',{name:'مشاهدهٔ نوبت‌های من'})).toHaveAttribute('href','https://vaghty.test/wallet/');
   await expect(funds.getByText('اعتبار اضافه برای کیف پول (اختیاری)')).toHaveCount(0);
   expect(f.calls.some(path=>path.endsWith('/v1/customer/wallet'))).toBe(false);
   expect(f.errors).toEqual([]);
@@ -74,7 +74,7 @@ test('receipt remains usable after Pro lapse and points back to the Basic profil
   await page.setViewportSize({width:320,height:780});
   await page.goto(origin+'/booking/?id=apt_fixture');
   await expect(page.getByRole('link',{name:'بازگشت به صفحهٔ آرایشگاه'})).toHaveAttribute('href','https://vaghty.test/business/@arad');
-  await expect(page.locator('.booking-funds').getByRole('link',{name:'مشاهدهٔ کیف پول و نوبت‌ها'})).toHaveAttribute('href','https://vaghty.test/wallet/');
+  await expect(page.locator('.booking-funds').getByRole('link',{name:'مشاهدهٔ نوبت‌های من'})).toHaveAttribute('href','https://vaghty.test/wallet/');
   expect(f.calls.every(path=>path.startsWith(origin))).toBe(true);
   expect(f.errors).toEqual([]);
 });

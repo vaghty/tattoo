@@ -138,7 +138,7 @@ test('customer account uses customer OTP without redirecting to provider login',
 });
 
 test('missing payment and consent links offer recovery instead of endless loading',async({page})=>{
- await fixture(page);await page.goto('/payment/');await expect(page.locator('.request-state[role=alert]')).toContainText('شناسهٔ پرداخت');await expect(page.locator('.loading-skeleton')).toHaveCount(0);await expect(page.getByRole('link',{name:'بازگشت به کیف پول'})).toBeVisible();
+ await fixture(page);await page.goto('/payment/');await expect(page.locator('.request-state[role=alert]')).toContainText('شناسهٔ پرداخت');await expect(page.locator('.loading-skeleton')).toHaveCount(0);await expect(page.getByRole('link',{name:'بازگشت به نوبت‌های من'})).toBeVisible();
  await page.goto('/unsubscribe/');await expect(page.locator('main [role=alert]')).toBeVisible();await expect(page.getByRole('button',{name:'تأیید لغو دریافت'})).toBeDisabled();
 });
 

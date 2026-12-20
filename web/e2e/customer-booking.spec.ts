@@ -137,13 +137,13 @@ test('no availability offers another day and never asks for login',async({page})
  await setup(page,{empty:true});await page.goto('/booking/?business=arad_barber&services=hair');await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();await expect(page.getByText('برای این روز زمان مناسبی پیدا نشد.')).toBeVisible();await expect(page.getByRole('button',{name:'دیدن روز بعد'})).toBeVisible();await expect(page.getByLabel('شمارهٔ موبایل')).toHaveCount(0);
 });
 
-test('real wallet confirms a deposit without a gateway or mock payment',async({page})=>{
+test('legacy wallet hold displays history without funding',async({page})=>{
  const calls=await setup(page,{walletMode:true});await selectAndReview(page);
  await verifyCustomer(page);
  await expect(page.getByRole('button',{name:'پرداخت آزمایشی و ثبت نوبت'})).toHaveCount(0);
- await page.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true}).click();
- await expect(page.getByRole('heading',{name:'نوبتت ثبت شد',exact:true})).toBeVisible();
- expect(calls).toContain('/v1/customer/bookings/apt_test/fund');
+ await expect(page.getByText('پرداخت آنلاین برای این نوبت فعال نیست.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true})).toHaveCount(0);
+ expect(calls).not.toContain('/v1/customer/bookings/apt_test/fund');
  expect(calls).not.toContain('/v1/customer/bookings/apt_test/confirm');
 });
 
@@ -191,7 +191,7 @@ test('wallet hold expiry explains recovery and disables new funding',async({page
  await expect(page.locator('.booking-hold')).toContainText('مهلت نگه‌داشتن این زمان تمام شد.');
  await expect(page.getByRole('link',{name:'انتخاب زمان تازه',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'بررسی وضعیت نوبت',exact:true})).toBeVisible();
- await expect(page.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'تأیید پرداخت از کیف پول',exact:true})).toHaveCount(0);
  expect(calls).not.toContain('/v1/customer/bookings/apt_test/fund');
  await page.screenshot({path:info.outputPath('wallet-expired-hold-recovery-390.png'),fullPage:true});
 });

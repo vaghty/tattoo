@@ -5,7 +5,7 @@ import { CalendarDays, Search, UserRound, Gift } from 'lucide-react';
 import './customer-nav.css';
 
 const destinations = [
-  ['/discover/', 'آرایشگاه‌ها', Search],
+  ['/discover/', 'کشف', Search],
   ['/wallet/', 'نوبت‌های من', CalendarDays],
   ['/offers/', 'پیشنهادهای من', Gift, 'پیشنهادها'],
   ['/account/', 'حساب من', UserRound],

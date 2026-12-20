@@ -176,3 +176,29 @@ test('checkout launches only the approved Vandar origin and browser Back does no
   expect(gatewayVisits).toBe(1);
   expect(data.writes).toEqual([{ body: { offer_id: 'pro-3m-v1' }, key: expect.any(String) }]);
 });
+
+for (const [reason, patch] of Object.entries({
+  inactive: { status: 'inactive' },
+  ineffective: { effective: false },
+  expired: { effective_until: now },
+  wrongPayment: { orders: [{ ...order, payment_id: 'pay_other' }] },
+  wrongAmount: { orders: [{ ...order, price_rial: '1' }] },
+})) {
+  test('paid receipt checks access without rebilling after ' + reason, async ({ page }) => {
+    const data = await fixture(page);
+    let restored = false;
+    await page.route('**/v1/provider/subscription', route => route.fulfill({ json: {
+      ...inactive, plan: 'pro', status: 'active', effective: true, effective_until: expires,
+      pro_until: expires, orders: [order], ...(restored ? {} : patch),
+    } }));
+    await page.goto('/payment/?realm=provider&id=pay_pro_fixture&activated=1');
+    const retry = page.getByRole('button', { name: 'بررسی دوبارهٔ دسترسی' });
+    await expect(retry).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'پرداخت اشتراک تأیید شد' })).toBeVisible();
+    await expect(page.locator('.pro-receipt')).toHaveCount(0);
+    restored = true;
+    await retry.click();
+    await expect(page.getByRole('heading', { name: 'اشتراک پرو فعاله' })).toBeVisible();
+    expect(data.writes).toEqual([]);
+  });
+}

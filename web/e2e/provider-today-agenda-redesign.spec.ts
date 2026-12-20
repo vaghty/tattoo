@@ -92,7 +92,7 @@ test('the visible agenda advances without a polling request and catches up on fo
   await page.goto('/');
   const hero = page.locator('.dh-next');
   await expect(hero.getByRole('heading', { name: current.client_name })).toBeVisible();
-  await expect(hero.getByRole('link', { name: 'پایان خدمت و ثبت دریافت' })).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'مشاهدهٔ نوبت' })).toBeVisible();
   const before = reads.length;
   await page.clock.fastForward(2 * 60_000);
   await expect(hero.getByRole('heading', { name: next.client_name })).toBeVisible();
@@ -101,7 +101,7 @@ test('the visible agenda advances without a polling request and catches up on fo
   await page.clock.setSystemTime(tehran(day, '12:00'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(hero.getByText('نیاز به پیگیری', { exact: true })).toBeVisible();
-  await expect(hero.getByRole('link', { name: 'پایان خدمت و ثبت دریافت' })).toHaveAttribute('href', /appointment=current$/);
+  await expect(hero.getByRole('link', { name: 'مشاهدهٔ نوبت' })).toHaveAttribute('href', /appointment=current$/);
 });
 
 test('Tehran midnight hides the old day and fetches the new day once', async ({ page }) => {

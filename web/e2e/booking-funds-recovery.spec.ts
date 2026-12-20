@@ -60,7 +60,7 @@ for (const failure of ['money'] as const) {
     await page.goto('/booking/?id=apt_fixture');
     const funds = page.locator('.booking-funds');
     await expect(funds.getByRole('alert')).toContainText('خواندن اطلاعات پرداخت انجام نشد.');
-    await expect(funds.getByText('در حال بررسی موجودی…', { exact: true })).toHaveCount(0);
+    await expect(funds.getByText('در حال بررسی سوابق…', { exact: true })).toHaveCount(0);
     const retry = funds.getByRole('button', { name: 'تلاش دوباره', exact: true });
     await expect(retry).toBeVisible();
     await expect(funds.getByRole('button', { name: 'تأیید پرداخت از کیف پول', exact: true })).toHaveCount(0);
@@ -69,9 +69,9 @@ for (const failure of ['money'] as const) {
     f.state.fail = '';
     await retry.click();
     await expect(funds.getByRole('alert')).toHaveCount(0);
-    await expect(funds.getByText('در حال بررسی موجودی…', { exact: true })).toHaveCount(0);
+    await expect(funds.getByText('در حال بررسی سوابق…', { exact: true })).toHaveCount(0);
     await expect(funds.locator('.money-row').filter({ hasText: 'پرداخت آنلاین' })).toContainText('۲۰٬۰۰۰ تومان');
-    await expect(funds.getByRole('link', { name: 'مشاهدهٔ کیف پول و نوبت‌ها' })).toBeVisible();
+    await expect(funds.getByRole('link', { name: 'مشاهدهٔ نوبت‌های من' })).toBeVisible();
     expect(f.state.walletReads).toBe(0);
     expect(f.state.moneyReads).toBe(2);
     expect(f.mutations).toEqual([]);
@@ -91,34 +91,36 @@ test('refreshing an unchanged completed receipt reveals a new settlement request
   f.state.settlement = true;
   f.state.online = '300000';
   await page.getByRole('button', { name: 'به‌روزرسانی وضعیت', exact: true }).click();
-  await expect(funds.getByRole('button', { name: 'تأیید پرداخت از کیف پول', exact: true })).toBeVisible();
+  await expect(funds.getByRole('button', { name: 'تأیید پرداخت از کیف پول', exact: true })).toHaveCount(0);
   await expect(funds.locator('.money-row').filter({ hasText: 'پرداخت آنلاین' })).toContainText('۳۰٬۰۰۰ تومان');
-  await expect(funds.locator('.money-row').filter({ hasText: 'از کیف پول' })).toContainText('۷۰٬۰۰۰ تومان');
+  await expect(funds.getByText('پرداخت آنلاین برای این نوبت فعال نیست.')).toBeVisible();
   expect(f.state.receiptReads).toBe(2);
   expect(f.state.moneyReads).toBe(2);
   expect(f.mutations).toEqual([]);
   await page.screenshot({ path: info.outputPath('completed-receipt-new-settlement.png'), fullPage: true });
 });
 
-test('failed refresh removes stale funding actions until its explicit retry succeeds', async ({ page }) => {
+test('failed refresh removes stale payment history until its explicit retry succeeds', async ({ page }) => {
   const f = await fixture(page);
   f.state.settlement = true;
   await page.goto('/booking/?id=apt_fixture');
   const funds = page.locator('.booking-funds');
   const pay = funds.getByRole('button', { name: 'تأیید پرداخت از کیف پول', exact: true });
-  await expect(pay).toBeVisible();
+  await expect(funds.getByText('پرداخت آنلاین', { exact: true })).toBeVisible();
+  await expect(pay).toHaveCount(0);
 
   f.state.fail = 'money';
   await page.getByRole('button', { name: 'به‌روزرسانی وضعیت', exact: true }).click();
   await expect(funds.getByRole('alert')).toBeVisible();
   await expect(pay).toHaveCount(0);
-  await expect(funds.getByText('در حال بررسی موجودی…', { exact: true })).toHaveCount(0);
+  await expect(funds.getByText('در حال بررسی سوابق…', { exact: true })).toHaveCount(0);
 
   f.state.fail = '';
   f.state.online = '400000';
   await funds.getByRole('button', { name: 'تلاش دوباره', exact: true }).click();
   await expect(funds.getByRole('alert')).toHaveCount(0);
-  await expect(pay).toBeVisible();
-  await expect(funds.locator('.money-row').filter({ hasText: 'از کیف پول' })).toContainText('۶۰٬۰۰۰ تومان');
+  await expect(funds.getByText('پرداخت آنلاین', { exact: true })).toBeVisible();
+  await expect(pay).toHaveCount(0);
+  await expect(funds.getByText('پرداخت آنلاین برای این نوبت فعال نیست.')).toBeVisible();
   expect(f.mutations).toEqual([]);
 });

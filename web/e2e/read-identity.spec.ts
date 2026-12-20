@@ -110,7 +110,8 @@ for (const realm of ['customer', 'provider']) {
     await page.goto('/payment/?realm=' + realm + '&id=pay_A');
     const panel = page.locator('.money-payment'), gateway = panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true });
     await expect(panel.getByText('۱۱٬۱۱۱ تومان', { exact: true })).toBeVisible();
-    await expect(gateway).toHaveAttribute('href', 'https://ipg.vandar.io/v4/pay_A');
+    if(realm==="provider") await expect(gateway).toHaveAttribute('href', 'https://ipg.vandar.io/v4/pay_A');
+    else await expect(gateway).toHaveCount(0);
     await sameRoute(page, '/payment/?realm=' + realm + '&id=pay_B');
     await expect.poll(() => f.reads.some(r => r.path === '/v1/' + realm + '/payments/pay_B')).toBe(true);
     try {
@@ -134,7 +135,8 @@ test('a late payment A response cannot replace the current payment B', async ({ 
   await expect(panel.getByText('۲۲٬۲۲۲ تومان', { exact: true })).toBeVisible();
   f.releaseA(); await f.doneA;
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true })).toHaveAttribute('href', 'https://ipg.vandar.io/v4/pay_B');
+  await expect(panel.locator('.money-amount')).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true })).toHaveCount(0);
   await expect(panel.getByText('۱۱٬۱۱۱ تومان', { exact: true })).toHaveCount(0);
   expect(f.mutations).toEqual([]);
 });
@@ -143,7 +145,8 @@ test('a customer actor change cannot inherit the previous payment amount or gate
   const f = await fixture(page);
   await page.goto('/payment/?id=pay_A');
   const panel = page.locator('.money-payment');
-  await expect(panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true })).toBeVisible();
+  await expect(panel.locator('.money-amount')).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true })).toHaveCount(0);
   f.state.actor = 'actor_B';
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => f.reads.some(r => r.path === '/v1/customer/profile' && r.actor === 'actor_B')).toBe(true);
@@ -158,7 +161,7 @@ test('online account revalidation hides payment A while the new actor profile is
   await page.goto('/payment/?id=pay_A');
   const panel = page.locator('.money-payment'), gateway = panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true });
   await expect(panel.getByText('۱۱٬۱۱۱ تومان', { exact: true })).toBeVisible();
-  await expect(gateway).toHaveAttribute('href', 'https://ipg.vandar.io/v4/pay_A');
+  await expect(gateway).toHaveCount(0);
   f.state.actor = 'actor_B'; f.state.delayProfileB = true;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   try {
@@ -236,7 +239,8 @@ test('a provider session event does not replace the customer payment identity', 
   await expect(panel.getByText('۱۱٬۱۱۱ تومان', { exact: true })).toBeVisible();
   const profileReads = f.reads.filter(r => r.path === '/v1/customer/profile').length;
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('barbers-session', { detail: { realm: 'provider' } })));
-  await expect(panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true })).toHaveAttribute('href', 'https://ipg.vandar.io/v4/pay_A');
+  await expect(panel.locator('.money-amount')).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'ادامه در درگاه امن پرداخت', exact: true })).toHaveCount(0);
   expect(f.reads.filter(r => r.path === '/v1/customer/profile')).toHaveLength(profileReads);
   expect(f.mutations).toEqual([]);
 });

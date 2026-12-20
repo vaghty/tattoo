@@ -13,7 +13,7 @@ for (const width of [320, 768]) {
     const summary = home.getByRole('region', { name: 'خلاصهٔ امروز' });
     await expect(home.getByRole('heading', { name: 'آرایشگاه آراد', level: 1 })).toBeVisible();
     await expect(home.getByRole('link', { name: 'نوبت تازه' })).toHaveAttribute('href', /^\/provider\/calendar\/\?date=.+&book=1$/);
-    await expect(home.getByRole('link', { name: 'پایان خدمت و ثبت دریافت' })).toHaveAttribute('href', /appointment=apt_1$/);
+    await expect(home.getByRole('link', { name: 'مشاهدهٔ نوبت' })).toHaveAttribute('href', /appointment=apt_1$/);
     await expect(agenda.getByRole('listitem')).toHaveCount(2);
     expect(await agenda.evaluate((node) => Boolean(node.compareDocumentPosition(document.querySelector('.dh-overview')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     if (width === 320) {

@@ -29,9 +29,19 @@ async function fixture(page:Page){
 test('campaign records consent, previews segment cost, then sends',async({page},info)=>{const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/provider/campaigns/');await expect(page.getByRole('checkbox',{name:'انتخاب رضا'})).toBeDisabled();await page.getByRole('button',{name:'ثبت اجازه',exact:true}).click();await page.getByLabel('اجازه را چگونه دریافت کردی؟').fill('اجازهٔ حضوری امروز');await page.getByRole('button',{name:'ثبت اجازهٔ مشتری'}).click();await page.getByRole('checkbox',{name:'انتخاب علی'}).check();await page.getByLabel('عنوان برای خودت').fill('دعوت دوباره');await page.getByLabel('متن پیام').fill('سلام');await page.getByRole('button',{name:'ذخیره و بررسی هزینه'}).click();await expect(page.getByText(/۳ اعتبار/)).toBeVisible();await page.screenshot({path:info.outputPath('campaign-mobile.png')});await page.getByRole('button',{name:'تأیید و ارسال'}).click();expect(f.calls.some(c=>c.path.endsWith('/send')&&c.body.version===1)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)});
 test('unsubscribe is explicit and does not run on page load',async({page})=>{const f=await fixture(page);await page.goto('/unsubscribe/?token=un_test');expect(f.calls).toHaveLength(0);await page.getByRole('button',{name:'تأیید لغو دریافت'}).click();await expect(page.getByText('دیگر پیامک تبلیغاتی این آرایشگاه را دریافت نمی‌کنی.')).toBeVisible();expect(f.calls[0].body).toEqual({token:'un_test'})});
 
-test('simulator capture stays in app and uses ordinary payment status',async({page})=>{
- const f=await fixture(page);f.simulator();await page.goto('/payment/?realm=customer&id=pay_test');
- await page.getByRole('button',{name:'شبیه‌سازی پرداخت موفق'}).click();
- await expect(page.getByText('پرداخت تأیید شد',{exact:true})).toBeVisible();
- expect(f.calls.find(c=>c.path.endsWith('/simulate'))?.body).toEqual({state:'settled'});
-});
+for (const simulated of [false,true]) {
+ test('customer bookmarks cannot launch gateway or simulator, simulated='+simulated,async({page})=>{
+  const f=await fixture(page);
+  if(simulated) f.simulator();
+  const redirects:string[]=[];
+  await page.route('https://ipg.vandar.io/**',route=>{redirects.push(route.request().url());return route.abort()});
+  await page.clock.install();
+  await page.goto('/payment/?realm=customer&id=pay_test&start=1');
+  await expect(page.getByText('این صفحه فقط برای پیگیری پرداخت قبلی است.')).toBeVisible();
+  await page.clock.runFor(1000);
+  await expect(page.locator('.money-payment a[href^="https://ipg.vandar.io"]')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/شبیه‌سازی/})).toHaveCount(0);
+  expect(redirects).toEqual([]);
+  expect(f.calls.filter(c=>c.path.endsWith('/simulate'))).toEqual([]);
+ });
+}

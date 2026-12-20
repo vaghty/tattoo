@@ -55,3 +55,30 @@ test('authoritative workspace put supersedes only its own in-flight GET', async 
   assert.deepEqual(await shared, { version: 3 });
   assert.deepEqual(cache.peek('workspace'), { version: 3 });
 });
+
+test('inbox invalidation fences old filters without evicting workspace or unrelated reads',async()=>{
+  const cache=createReadCache();
+  const base='/v1/provider/notifications';
+  const page=base+'?unread=1&before=7';
+  const old=Promise.withResolvers();
+  const active=Promise.withResolvers();
+  const other=cache.read('/v1/provider/workspace',()=>active.promise);
+  cache.put(base,{unread_count:3});
+  cache.put(base+'?unread=0',{unread_count:3});
+  cache.put(base+'-settings',true);
+  cache.put('/v1/customer/notifications',true);
+  const stale=cache.read(page,()=>old.promise);
+  const follower=cache.read(page,()=>assert.fail('duplicate read'),true);
+  cache.invalidateList(base);
+  assert.equal(cache.peek(base),null);
+  assert.equal(cache.peek(base+'?unread=0'),null);
+  assert.equal(cache.peek(base+'-settings'),true);
+  assert.equal(cache.peek('/v1/customer/notifications'),true);
+  const fresh=cache.read(page,async()=>({unread_count:0}));
+  old.resolve({unread_count:3});
+  active.resolve({version:4});
+  await Promise.all([stale,follower].map(read=>assert.rejects(read,{name:'AbortError'})));
+  assert.deepEqual(await fresh,{unread_count:0});
+  assert.deepEqual(cache.peek(page),{unread_count:0});
+  assert.deepEqual(await other,{version:4});
+});

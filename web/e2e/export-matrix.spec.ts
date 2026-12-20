@@ -3,7 +3,7 @@ import budgets from '../perf-budgets.json';
 import {premiumFixture} from './helpers/premium-fixture';
 
 const sizes = [[320,568],[360,800],[375,667],[390,844],[393,852],[412,915],
- [430,932],[768,1024],[1024,768],[1440,900],[1920,1080]] as const;
+ [430,932],[640,820],[641,820],[760,820],[761,820],[768,1024],[1024,768],[1440,900],[1920,1080]] as const;
 
 // Reflow probe. This does not certify fresh navigation or authorization at every size.
 for (const path of Object.keys(budgets.routes)) {

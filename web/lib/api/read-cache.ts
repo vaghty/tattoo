@@ -4,6 +4,15 @@ export function createReadCache(now = Date.now, limit = 64) {
   const entries = new Map<string, { value: unknown; expires: number }>();
   const pending = new Map<string, Promise<unknown>>();
   function clear() { entries.clear(); pending.clear(); }
+  // The list and all filtered pages share a mutation boundary. Matching the
+  // exact path keeps similarly named resources and other realms independent.
+  function invalidateList(path: string) {
+    for (const map of [entries, pending]) {
+      for (const key of map.keys()) {
+        if (key === path || key.startsWith(path + '?')) map.delete(key);
+      }
+    }
+  }
   function peek<T>(key: string): T | null {
     const entry = entries.get(key);
     return entry && entry.expires > now() ? copyJSON(entry.value as T) : null;
@@ -28,5 +37,5 @@ export function createReadCache(now = Date.now, limit = 64) {
     try { return await work; }
     finally { if (pending.get(key) === work) pending.delete(key); }
   }
-  return { read, peek, put, clear };
+  return { read, peek, put, clear, invalidateList };
 }

@@ -1,5 +1,18 @@
 # Resume Vaghty frontend
 
+## 20 December 2026 · Booking recovery and provider workflows
+
+Current totals are 1 VERIFIED, 2 IMPLEMENTED, 3 VERIFYING, 37 IN_PROGRESS and 4 NOT_STARTED. Previous checkpoints below are historical.
+
+A retry now preserves the original booking command after an incomplete result or throttling. Customers see a read-only refresh when an offer deadline passes. Providers can select a free or closed interval from the agenda, review partial imports by batch and recheck saved audience groups before publication.
+
+### Remaining sequence
+
+1. Test concurrent commands against the API, attachment boundaries, subscription expiry and browser Back restoration. Test identity and capability changes during audience reads and publication. A client-side preflight cannot prevent a concurrent segment update after its response.
+2. Check calendar move conflicts, touch targets on devices, contact permissions and partial imports against the deployed API contract in an isolated environment.
+3. Continue FE-P10-002 and FE-P10-004 for Persian input direction, external links, consent and privacy. Then FE-P11-001 and FE-P11-002 for discovery hierarchy and distinct submitted, pending and confirmed feedback.
+4. Reduce shared and discovery script cost before extending the route. Re-run the full release checks, real device and assistive technology coverage, Firefox and WebKit. Do not equate asset budgets with measured load times.
+
 ## 20 December 2026 · Restored sessions, mobile layout and customer journeys
 
 Current register across 47 tasks has 1 VERIFIED, 2 IMPLEMENTED, 3 VERIFYING, 34 IN_PROGRESS and 7 NOT_STARTED. These statuses track evidence, not percent completion. Earlier checkpoints are historical.

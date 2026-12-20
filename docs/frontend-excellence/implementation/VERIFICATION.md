@@ -62,3 +62,15 @@ Reconstructed web workspace with cached dependencies, TypeScript noEmit, Node te
 - b2bac29 · 126 Node tests passed, TypeScript passed and all 29 routes passed existing budgets including the configured tolerance. Export totals were 1,797,372 JS and 74,017 CSS bytes gzip. The first Chromium selection had 116 passes, one dev-only skip and one failure because the mock request list lacked its owner proof. Added ownership to the positive fixture and a separate missing-proof regression. All 31 offline and identity checks then passed. Production ownership checks were unchanged.
 
 No live backend, real account, physical BFCache, hardware keyboard, screen reader or cross-engine verification in this checkpoint. Confirm the request list sends the owner header in integration. Without proof the private offline preview is deliberately unavailable. Profile data alone does not establish exact offline subscription expiry.
+
+## 20 December 2026 · Booking recovery and provider operations
+
+Separate Chromium runs on static exports with mocked APIs overlap. No live writes were used.
+
+- e416518 passed 35 booking and 9 media/funds checks including an empty result, double submission and a mismatched business followed by a throttled retry.
+- 28d130f passed 68 selected checks including a clock-driven deadline while open and three-page request navigation.
+- 7c095e4 passed 55 calendar and layout checks. Keyboard selection at 320px with 125% root font and 1280px opened the correct five-minute interval and restored focus without a write.
+- 4a03288 passed 20 checks including 126 contacts, a repeated index on batch two, the original retry key and reviewing issue 26. The Go import handler was inspected for the per-item response contract.
+- ccf072f passed 50 checks after correcting a checkbox locator. The initial discovery build exceeded the allowed ceiling by one byte. Final discovery gzip JS was 164,443 bytes against 162,400 plus the existing 2,048 tolerance. Final export passed all 29 routes with 1,800,760 JS and 74,172 CSS bytes gzip. TypeScript and all 126 Node tests passed.
+
+Still required are live contract and concurrency tests, device testing, other browser engines and performance measurements.

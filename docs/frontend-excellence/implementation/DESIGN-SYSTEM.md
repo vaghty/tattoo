@@ -16,3 +16,7 @@ Use the existing Persian warning surface, a focusable heading and an expandable 
 - Use one quiet link with a 44px target for an empty inbox. Keep actionable pending items visible and the next appointment reachable above the fold.
 - Share the public header and portfolio viewer across business types. Return focus to the selected post on close. A studio with an unconfirmed form has a textual availability state and no salon fallback.
 - Separate a proposal awaiting review from a confirmed appointment. Prioritize offers within the current request page, sort upcoming appointments soonest first and keep cancelled appointments in history.
+
+## Provider choices and customer deadlines
+
+Agenda interval controls use at least 44px and a five-minute step. Opening the existing editor performs no write. Keep batch outcomes separate from individual rejected contacts. Expose both completed and remaining counts. Show offer dates in Tehran time, require an explicit publication button and return changed groups to audience review. Treat elapsed local deadlines as a reason to recheck server state.

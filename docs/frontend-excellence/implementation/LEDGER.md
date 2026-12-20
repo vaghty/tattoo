@@ -59,3 +59,11 @@ Remaining work includes isolated server tests for authorization across businesse
 - c29ed87 · FE-P02-002 and FE-P09-005/006. Reconcile bursts, bound chunk retries, isolate inbox read invalidation and expand the export matrix.
 - 7faab47 · FE-P05-002. Share portfolio viewer, gate consultation and reject unpublished or unsupported public profiles.
 - b2bac29 · FE-P05-003. Reuse paginated requests, prioritize offers within the current page and group appointments in the customer hub.
+
+## Booking recovery and provider operations
+
+- e416518 · FE-P02-001 and FE-P06-001/002. Validate command identity and keep uncertain writes locked through interrupted retries.
+- 28d130f · FE-P05-003. Deadline-driven offer state, read-only recheck and previous request pages.
+- 7c095e4 · FE-P07-002. Minute selection from the agenda using the existing editor.
+- 4a03288 · FE-P07-004. Validate every batch index and total, page through all issues and preserve incomplete batch identity.
+- ccf072f · FE-P07-005. Review validity and audience, verify segment version and count, reject repeated cursors and require an explicit publish action. Simplify discovery rendering within unchanged budgets.

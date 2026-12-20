@@ -1,5 +1,18 @@
 # Vaghty frontend implementation report · 20 December 2026
 
+## 20 December 2026 · Booking recovery and provider workflows
+
+Current totals are 1 VERIFIED, 2 IMPLEMENTED, 3 VERIFYING, 37 IN_PROGRESS and 4 NOT_STARTED. Previous checkpoints below are historical.
+
+A retry now preserves the original booking command after an incomplete result or throttling. Customers see a read-only refresh when an offer deadline passes. Providers can select a free or closed interval from the agenda, review partial imports by batch and recheck saved audience groups before publication.
+
+### Remaining sequence
+
+1. Test concurrent commands against the API, attachment boundaries, subscription expiry and browser Back restoration. Test identity and capability changes during audience reads and publication. A client-side preflight cannot prevent a concurrent segment update after its response.
+2. Check calendar move conflicts, touch targets on devices, contact permissions and partial imports against the deployed API contract in an isolated environment.
+3. Continue FE-P10-002 and FE-P10-004 for Persian input direction, external links, consent and privacy. Then FE-P11-001 and FE-P11-002 for discovery hierarchy and distinct submitted, pending and confirmed feedback.
+4. Reduce shared and discovery script cost before extending the route. Re-run the full release checks, real device and assistive technology coverage, Firefox and WebKit. Do not equate asset budgets with measured load times.
+
 ## 20 December 2026 · Restored sessions, mobile layout and customer journeys
 
 Current register across 47 tasks has 1 VERIFIED, 2 IMPLEMENTED, 3 VERIFYING, 34 IN_PROGRESS and 7 NOT_STARTED. These statuses track evidence, not percent completion. Earlier checkpoints are historical.
@@ -133,7 +146,7 @@ One task has a verified disposition. Two are implemented pending broader validat
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
-|FE-P02-001 · Model booking transitions explicitly|IN_PROGRESS|Typed receipt states and changed-term checks landed. Extract the remaining booking transitions.|
+|FE-P02-001 · Model booking transitions explicitly|IN_PROGRESS|Hold and consultation commands retain identity across uncertain results. Verify live contention and remaining transitions.|
 |FE-P02-002 · Normalize read ownership and measure invalidation|IN_PROGRESS|Notification read invalidation covers exact list and query variants. Measure other commands and journeys.|
 |FE-P02-003 · Extract domain transition and selector seams before reorganizing|IN_PROGRESS|Shared route decoder rejects malformed receipts. More domain selectors remain.|
 |FE-P02-004 · Fence uncertain commands by immutable intent|IN_PROGRESS|Immutable retry covered for publication, enrollment and replies. Audit remaining command owners.|
@@ -162,15 +175,15 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P05-001 · Bind discovery results and pagination to the filter that produced them|IN_PROGRESS|Submitted query labels, failure recovery and deduplication landed. Recheck deep pagination after Back.|
 |FE-P05-002 · Give public profiles one type-driven next action|IN_PROGRESS|Studio shares portfolio, viewer and navigation with guarded consultation. Verify tenant and salon action hierarchy.|
-|FE-P05-003 · Create a coherent appointments and requests hub|IN_PROGRESS|Appointments and offers share one hub with grouped history. Verify Back position and multi-page request freshness.|
+|FE-P05-003 · Create a coherent appointments and requests hub|IN_PROGRESS|Previous request pages and deadline-aware offer ordering covered. Verify browser Back scroll and tenant origins.|
 |FE-P05-004 · Keep review replies bound to the right thread|VERIFYING|Dirty reply guard, scoped editor and ID readback pass synthetic tests. Navigation dependency and real session validation remain.|
 
 ### 06 · Booking and consultation
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
-|FE-P06-001 · Keep typed appointment confirmation payment-free|IN_PROGRESS|Payment-free receipt checks and pending-state guards landed. Verify every payment retirement path.|
-|FE-P06-002 · Make mandatory studio image explicit and safely recover upload|IN_PROGRESS|Required image and replacement, removal and upload recovery covered. Verify the complete consultation lifecycle.|
+|FE-P06-001 · Keep typed appointment confirmation payment-free|IN_PROGRESS|Malformed or cross-business hold responses cannot open confirmation. Continue live payment-free path checks.|
+|FE-P06-002 · Make mandatory studio image explicit and safely recover upload|IN_PROGRESS|Custom command survives empty success and concurrent submits. Verify attachment recovery against real storage.|
 |FE-P06-003 · Make private reference visibility clear and test its boundaries|IN_PROGRESS|Studio notice and scoped image reads tested. Server authorization, retention and expiry checks pending.|
 
 ### 07 · Provider operations
@@ -178,10 +191,10 @@ One task has a verified disposition. Two are implemented pending broader validat
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
 |FE-P07-001 · Enable the right manual appointment action and request shortcut|IN_PROGRESS|Studios route to requests and salons respect custom intake. Manual studio entries require a service-free API.|
-|FE-P07-002 · Give calendar an equivalent list path and operable touch targets|NOT_STARTED|Complete equivalent agenda operations and touch targets.|
+|FE-P07-002 · Give calendar an equivalent list path and operable touch targets|IN_PROGRESS|Agenda supports editable free and closed intervals without dragging. Verify device touch, conflict and move paths.|
 |FE-P07-003 · Retire legacy initiation without dropping valid historical access|IN_PROGRESS|Funding and settlement initiation removed. Check historical refund recovery on staging.|
-|FE-P07-004 · Make partial contact import reviewable|NOT_STARTED|Make partial imports reviewable without losing accepted contacts.|
-|FE-P07-005 · Separate offer audience selection from publication|NOT_STARTED|Separate audience selection from offer publication.|
+|FE-P07-004 · Make partial contact import reviewable|IN_PROGRESS|Review all issues in pages, preserve incomplete batch key and show remaining counts. Verify picker denial and live imports.|
+|FE-P07-005 · Separate offer audience selection from publication|IN_PROGRESS|Explicit publication with schedule and segment review. Verify permission changes and atomic segment validation on server.|
 
 ### 08 · Enrollment and subscriptions
 

@@ -46,7 +46,7 @@ export function Discover() {
     if(silent&&read.current)return;
     if (next && (results?.query !== query || results.cursor !== next)) return;
     const directory=browserDirectory();defaultPage.current=!next&&!query;
-    if(!silent)setPreview(!next&&!query?directory.read():null);
+    if(!silent)setPreview(defaultPage.current?directory.read():null);
     read.current?.abort();
     const controller = new AbortController();
     read.current = controller;
@@ -62,7 +62,7 @@ export function Discover() {
         if (next && (old?.query !== query || old.cursor !== next)) return old;
         const byId = new Map((next && old ? old.items : []).map(item => [item.id, item]));
         for (const row of rows) byId.set(row.id, row);
-        const cursor = rows.length === PAGE_SIZE ? rows[rows.length - 1].id : '';
+        const cursor = rows.length === PAGE_SIZE ? rows.at(-1)!.id : '';
         return {query, items:[...byId.values()], cursor:cursor === next ? '' : cursor};
       });
       setError(null);
@@ -176,20 +176,20 @@ function DiscoveryCard({ workspace }: { workspace: DiscoveryEntry }) {
   const avatar = workspace.avatar_media_id;
   const [failedAvatar, setFailedAvatar] = useState('');
   const showAvatar = avatar && avatar !== failedAvatar && /^img_[0-9A-HJKMNP-TV-Z]{26}$/.test(avatar);
-  const available = services.filter(service => !service.archived);
   const studio = workspace.business_type === 'tattoo';
-  const preview = studio ? undefined : available[0];
+  const available = studio ? [] : services.filter(service => !service.archived);
+  const preview = available[0];
   return <a className="discover-card" href={'/business/@' + encodeURIComponent(workspace.username)}>
     <div className="discover-card-header">
       <span className="discover-card-initial" aria-hidden="true">
         {showAvatar ? <img src={'/v1/public/media/' + avatar} alt="" width={52} height={52} loading="lazy"
-          decoding="async" fetchPriority="low" onError={() => setFailedAvatar(avatar)}/> : name.slice(0, 1) || workspace.username.slice(0, 1)}
+          decoding="async" fetchPriority="low" onError={() => setFailedAvatar(avatar)}/> : (name || workspace.username).slice(0, 1)}
       </span>
       <div className="discover-card-copy">
         <h3>{name}</h3>
         {neighborhood ? <p><MapPin size={14} aria-hidden="true"/>{neighborhood}</p> : null}
       </div>
-      <span className="discover-card-arrow"><span aria-hidden="true">←</span></span>
+      <span className="discover-card-arrow" aria-hidden="true">←</span>
     </div>
     <div className="discover-card-details">
       {preview ? <div className="discover-service-preview">

@@ -62,3 +62,63 @@ test('multi-service checkout shows eligible line saving and immutable discounted
 test('customer session invalidation clears a personalized review before checkout',async({page})=>{
  await fixture(page,{customer:true});await page.goto('/booking/?business=offers_fixture&services=hair,beard');await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();await page.getByRole('button',{name:/10:00/}).click();await page.getByRole('button',{name:'دیدن جزئیات'}).click();await expect(page.getByText('تخفیف اعمال شد',{exact:true})).toBeVisible();await page.evaluate(()=>window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm:'customer'}})));await expect(page.getByRole('heading',{name:'چه زمانی برایت مناسب است؟',exact:true})).toBeVisible();await expect(page.getByText('تخفیف اعمال شد',{exact:true})).toHaveCount(0);
 });
+
+test('segment changes require a new audience review before explicit publication',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const f=await fixture(page);
+ let version=1;
+ await page.route('**/v1/provider/offer-segments',route=>route.fulfill({json:[
+  {id:'seg',name:'مشتریان ویژه',count:version,version,client_ids:[]}
+ ]}));
+ await page.goto('/provider/offers/');
+ await page.getByRole('button',{name:'ساخت پیشنهاد جدید'}).click();
+ await page.getByRole('button',{name:/اولین نوبت با تخفیف/}).click();
+ const dialog=page.getByRole('dialog');
+ const next=dialog.getByRole('button',{name:'ادامه',exact:true});
+ await next.click();
+ await dialog.getByLabel('این پیشنهاد برای چه کسانی است؟').selectOption('segment');
+ const group=dialog.getByRole('checkbox',{name:/مشتریان ویژه/});
+ const publish=dialog.getByRole('button',{name:'انتشار پیشنهاد'});
+ for(const count of ['۱','۲']){
+  await group.check();
+  for(let i=0;i<3;i++)await next.click();
+  const preview=dialog.getByLabel('پیش‌نمایش پیشنهاد');
+  await expect(preview).toContainText('مشتریان ویژه · '+count+' مشتری');
+  await expect(preview).toContainText('شروع به وقت تهران · هنگام انتشار');
+  await expect(preview).toContainText('پایان به وقت تهران · بدون تاریخ پایان ثابت');
+  await dialog.locator('form').evaluate((node:HTMLFormElement)=>node.requestSubmit());
+  expect(f.writes).toHaveLength(0);
+  version=2;
+  await publish.click();
+  if(count==='۱'){
+   await expect(dialog.getByText(/گروه مشتریان تغییر کرده/)).toBeVisible();
+   await expect(group).not.toBeChecked();
+   expect(f.writes).toHaveLength(0);
+  }
+ }
+ await expect(page.getByText('پیشنهاد ذخیره شد.',{exact:true})).toBeVisible();
+ expect(f.writes).toHaveLength(1);
+ expect(f.writes[0].body.definition.segment_ids).toEqual(['seg']);
+});
+
+test('changing audience filters clears old results and a repeated cursor never selects a partial audience',async({page})=>{
+ const f=await fixture(page);
+ await page.route('**/v1/provider/offer-audience?*',route=>{
+  const q=new URL(route.request().url()).searchParams.get('q');
+  return route.fulfill({json:{items:[{id:q||'first',name:q||'مخاطب قدیمی',completed:1,active_offers:0}],next_cursor:'again',total:2}});
+ });
+ await page.goto('/provider/offers/');
+ await page.getByRole('button',{name:'ساخت پیشنهاد جدید'}).click();
+ await page.getByRole('button',{name:/اولین نوبت با تخفیف/}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('button',{name:'ادامه',exact:true}).click();
+ await dialog.getByLabel('این پیشنهاد برای چه کسانی است؟').selectOption('assigned');
+ await expect(dialog.getByRole('checkbox',{name:/مخاطب قدیمی/})).toBeVisible();
+ await dialog.getByLabel('نام یا شمارهٔ کامل مشتری').fill('جستجوی تازه');
+ await expect(dialog.getByRole('checkbox',{name:/مخاطب قدیمی/})).toHaveCount(0);
+ await expect(dialog.getByRole('checkbox',{name:/جستجوی تازه/})).toBeVisible();
+ await dialog.getByRole('button',{name:'انتخاب همهٔ نتایج فیلتر'}).click();
+ await expect(dialog.getByText('فهرست مخاطبان کامل دریافت نشد.')).toBeVisible();
+ await expect(dialog.getByText(/۰ انتخاب‌شده/)).toBeVisible();
+ expect(f.writes).toEqual([]);
+});

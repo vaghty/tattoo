@@ -45,7 +45,17 @@ export function createOfflineViews(realm:Realm,boundary:()=>DeviceBoundary,now=D
  let proof:Proof|null=null,locked=false,generation=0,revision=0,unreachable=false,views:SafeViews={};
  const paths=new Map<ViewKind,string>(),seq:Partial<Record<ViewKind,number>>={},listeners=new Set<()=>void>();
  const emit=()=>{revision++;for(const fn of listeners)fn()};
- const authorized=()=>!!proof&&!locked&&proof.expires>now()&&proof.device===boundaryKey(boundary());
+ // Once time or device evidence becomes invalid, rolling back the clock or
+ // restoring a storage key must not revive the old view or its tickets.
+ let lastSeen=now();
+ function authorized(){
+  const time=now();
+  if(proof&&(!Number.isFinite(time)||time<lastSeen||proof.expires<=time||proof.device!==boundaryKey(boundary()))){
+   proof=null;generation++;paths.clear();views={};
+  }
+  lastSeen=time;
+  return !!proof&&!locked;
+ }
  function clear(){proof=null;locked=false;generation++;paths.clear();views={};emit()}
  function bind(p:Pick<AuthProfile,'realm'|'id'|'memberships'>){
   const b=boundary(),device=boundaryKey(b);
@@ -53,6 +63,7 @@ export function createOfflineViews(realm:Realm,boundary:()=>DeviceBoundary,now=D
   if(realm==='provider'&&(p.memberships.length!==1||(b.tenant&&b.tenant!==p.memberships[0].business_id))){clear();return}
   const members=p.memberships.map(m=>[m.business_id,m.location_id,m.practitioner_id].join('/')).sort();
   const key=JSON.stringify([realm,p.id,members,device]);
+  authorized();
   if(!proof||proof.key!==key||proof.expires<=now()){generation++;views={};paths.clear()}
   proof={actor:p.id,biz:realm==='provider'?p.memberships[0].business_id:'',device,key,expires:now()+proofTTL};locked=false;unreachable=false;emit();
  }

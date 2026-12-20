@@ -99,7 +99,7 @@ test('loads the Persian app shell and client navigation offline, never stores AP
     expect(await apiStatus()).toBe('network-error');
     await page.getByRole('link', { name: 'پیدا کردن آرایشگاه', exact: true }).click();
     await expect(page).toHaveURL(fixture.origin + '/discover/');
-    await expect(page.getByRole('heading', { level: 1, name: 'آرایشگاه‌ها' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'کشف' })).toBeVisible();
     await page.evaluate(() => { document.documentElement.dataset.fixtureNavigation = 'same-document'; });
     await page.getByRole('link', { name: 'حساب من', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'حساب من' })).toBeVisible();

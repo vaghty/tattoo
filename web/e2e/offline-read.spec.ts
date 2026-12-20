@@ -56,3 +56,82 @@ test('customer history links to appointments without balance reads or payment ac
  await expect(page.locator('.money-page form')).toHaveCount(0);
  expect(calls).toEqual([]);
 });
+
+async function restore(page: Page) {
+ await page.evaluate(()=>{
+  window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+}
+
+test('cached provider page stays concealed between successful profile and denied subscription',async({page})=>{
+ const f=await fixture(page);
+ await page.goto('/provider/services/');
+ const service=page.getByRole('heading',{name:f.state.service,exact:true});
+ await expect(service).toBeVisible();
+ let release!:()=>void, reads=0;
+ const pending=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/v1/provider/workspace',async route=>{
+  reads++;
+  await pending;
+  await route.fulfill({status:403,json:{code:'provider.subscription_required',message:'اشتراک فعال نیست',request_id:'fixture'}});
+ });
+ await restore(page);
+ try {
+  await expect.poll(()=>reads).toBe(1);
+  await expect(service).not.toBeVisible();
+  await expect(page.getByRole('button',{name:'افزودن خدمت'})).toHaveCount(0);
+  await expect(page.locator('.provider-header-business')).toHaveCount(0);
+ } finally { release(); }
+ await expect(page.getByRole('link',{name:/خرید، تمدید/})).toBeVisible();
+ await f.network(false);
+ await expect(page.getByTestId('offline-read-panel').filter({hasText:f.state.service})).toHaveCount(0);
+ expect(f.writes).toEqual([]);
+});
+
+test('a later restore supersedes an interrupted provider workspace read',async({page})=>{
+ const f=await fixture(page);
+ await page.goto('/provider/services/');
+ const old=page.getByRole('heading',{name:f.state.service,exact:true});
+ await expect(old).toBeVisible();
+ let release!:()=>void,reads=0;
+ const blocked=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/v1/provider/workspace',async route=>{
+  if(++reads!==1)return route.fallback();
+  await blocked;
+  await route.fulfill({json:workspace});
+ });
+ await restore(page);
+ try {
+  await expect.poll(()=>reads).toBe(1);
+  await expect(old).not.toBeVisible();
+  f.state.version=3;f.state.service='خدمت پس از بازیابی';
+  await restore(page);
+  await expect(page.getByRole('heading',{name:f.state.service,exact:true})).toBeVisible();
+ } finally { release(); }
+ await f.network(false);
+ await expect(page.getByTestId('offline-read-panel')).toContainText(f.state.service);
+ expect(f.writes).toEqual([]);
+});
+
+test('mixed public directory expires on the open offline page without exposing live booking actions',async({page})=>{
+ const f=await fixture(page);
+ await page.route('**/v1/public/businesses?*',route=>f.state.online?route.fulfill({json:[
+  {...workspace,business_type:'salon'},
+  {...workspace,id:'studio-b',business_type:'tattoo',username:'studio_b',document:{...workspace.document,name:'استودیوی دوم'}},
+ ]}):route.abort('internetdisconnected'));
+ await page.goto('/discover/');
+ await expect(page.getByRole('heading',{name:'استودیوی دوم'})).toBeVisible();
+ f.state.online=false;
+ await page.clock.install();
+ await page.reload();
+ const list=page.getByLabel('فهرست عمومی ذخیره‌شده');
+ await expect(list.getByRole('heading',{name:workspace.document.name})).toBeVisible();
+ const studio=list.getByRole('article').filter({hasText:'استودیوی دوم'});
+ await expect(studio).toContainText('نمونه‌کار و مشاوره');
+ await expect(studio).not.toContainText(workspace.document.services[0].name);
+ await expect(list.locator('a,button')).toHaveCount(0);
+ await page.clock.fastForward(24*60*60*1000+1000);
+ await expect(list).toHaveCount(0);
+ expect(f.writes).toEqual([]);
+});

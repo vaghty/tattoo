@@ -54,17 +54,43 @@ export function createSessionCore(realm: Realm) {
         if (state.profile && (state.profile.id !== profile.id || JSON.stringify(state.profile.memberships) !== JSON.stringify(profile.memberships))) {
           reset();
         }
-        if (document.hidden) views.lock(); else views.bind(profile);
+        // A valid login alone cannot reopen a suspended provider workspace.
+        const path = '/v1/provider/workspace';
+        let restored: Workspace | undefined;
+        if (realm === 'provider' && state.workspace && (state.suspended || state.status === 'error') && !document.hidden) {
+          const previous = state.workspace;
+          restored = await transport.call<Workspace>(path, { signal: read.signal, timeoutMs: 25000 });
+          if (epoch !== ownEpoch || read.signal.aborted) return;
+          if (!restored?.id || restored.id !== previous.id || !restored.document) {
+            views.clear();
+            throw new Error('اطلاعات دفتر تغییر کرده است. دوباره وارد حساب شو.');
+          }
+          if (state.workspace !== previous && state.workspace && state.workspace.version > restored.version) {
+            restored = state.workspace;
+          }
+          cache.put(path, restored);
+        }
+        if (document.hidden) views.lock();
+        else {
+          views.bind(profile);
+          if (restored) views.capture(views.ticket(path), path, restored);
+        }
         // A successful profile response proves connectivity even when the actor
         // is not eligible for an offline projection (for example no workspace).
         views.setUnreachable(false);
         checkedAt = Date.now();
-        emit({ status: 'authenticated', profile, error: null, suspended: document.hidden });
+        emit({ status: 'authenticated', profile, error: null, suspended: document.hidden, ...(restored ? { workspace: restored } : {}) });
       } catch (error) {
         if (epoch !== ownEpoch || read.signal.aborted || !(error instanceof Error) || error.name === 'AbortError') return;
         if (error instanceof RequestError && error.status === 401) { reset('anonymous'); checkedAt = Date.now(); }
         else {
-          if (error instanceof RequestError && error.status === 403) views.clear();
+          if (error instanceof RequestError && error.status === 403) {
+            views.clear();
+            cache.clear();
+            loadingWorkspace = null;
+            epoch++;
+            emit({ workspace: null });
+          }
           views.setUnreachable(error instanceof RequestError && error.status === 0);
           emit({ status: 'error', error, suspended: document.hidden });
         }
@@ -125,12 +151,13 @@ export function createSessionCore(realm: Realm) {
     if (state.workspace && !force && cache.peek('/v1/provider/workspace')) return;
     if (state.status !== 'authenticated') return;
     const ownEpoch = epoch;
-    const work = (async () => {
+    let work!: Promise<void>;
+    work = (async () => {
       try {
         const value = await api.call<Workspace>('/v1/provider/workspace', { fresh: force });
-        if (epoch === ownEpoch) emit({ workspace: value, error: null });
+        if (epoch === ownEpoch && loadingWorkspace === work) emit({ workspace: value, error: null });
       } catch (error) {
-        if (epoch === ownEpoch && error instanceof Error && error.name !== 'AbortError') emit({ error });
+        if (epoch === ownEpoch && loadingWorkspace === work && error instanceof Error && error.name !== 'AbortError') emit({ error });
       }
     })();
     loadingWorkspace = work;
@@ -157,8 +184,15 @@ export function createSessionCore(realm: Realm) {
       if(state.profile && (state.profile.id!==profile.id||JSON.stringify(state.profile.memberships)!==JSON.stringify(profile.memberships)))reset();
       if(!document.hidden)views.bind(profile);else views.lock();
       checkedAt = Date.now(); emit({ profile, status: 'authenticated', error: null }); },
-    suspend: () => { views.lock(); emit({ suspended: true }); },
-    resume: async () => { views.lock(); emit({ suspended: true }); cache.clear(); await ensure(true); if (realm==='provider') await workspace(true); },
+    suspend: () => { profileRead?.abort(); views.lock(); emit({ suspended: true }); },
+    resume: async () => {
+      views.lock();
+      emit({ suspended: true });
+      loadingWorkspace = null;
+      cache.clear();
+      await ensure(true);
+      if (realm === 'provider' && !state.workspace && !state.suspended && !state.error) await workspace(true);
+    },
     // A duplicate local/broadcast event must not cancel an in-flight login
     // check and then mistake that session for an unused realm.
     active: () => state.status !== 'unknown' || checking !== null,

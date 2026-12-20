@@ -22,6 +22,15 @@ export function attachEvents(sessions: Record<Realm, Session>) {
         else void session.resume();
       }
     };
+    // A cached document can return without a matching visibilitychange.
+    const freeze = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      document.body.setAttribute('data-private-hidden', '');
+      for (const session of Object.values(sessions)) if (session.active()) session.suspend();
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) visibility();
+    };
     const focus = () => { gate.schedule(); if (!document.hidden) for (const session of Object.values(sessions)) if (session.active()) void session.ensure(); };
     const online = () => { gate.schedule(true); if (!document.hidden) for (const session of Object.values(sessions)) if (session.active()) void session.resume(); };
     const changed = (event: Event | MessageEvent) => {
@@ -41,6 +50,8 @@ export function attachEvents(sessions: Record<Realm, Session>) {
     const revalidate = () => { sessions.provider.suspend(); sessions.provider.api.invalidate(); void sessions.provider.ensure(true); };
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('barbers-session') : null;
     if (channel) channel.onmessage = changed;
+    window.addEventListener('pagehide', freeze);
+    window.addEventListener('pageshow', restore);
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('offline',offline);window.addEventListener('storage',storage);
     window.addEventListener('vaghty-read-rotation',rotated);window.addEventListener('barbers-notifications-refresh',hinted);
@@ -54,6 +65,8 @@ export function attachEvents(sessions: Record<Realm, Session>) {
       gate.close();clearInterval(periodic);window.removeEventListener('offline',offline);window.removeEventListener('storage',storage);
       window.removeEventListener('vaghty-read-rotation',rotated);window.removeEventListener('barbers-notifications-refresh',hinted);
       channel?.close(); Object.values(sessions).forEach(session => session.reset());
+      window.removeEventListener('pagehide', freeze);
+      window.removeEventListener('pageshow', restore);
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('focus', focus); window.removeEventListener(reachabilityEvent, reachability); window.removeEventListener('online', online);
       window.removeEventListener('barbers-session', changed);

@@ -118,3 +118,22 @@ test('tampered snapshots containing extra private fields or malformed previews a
   assert.equal(store.map.size,0);
  }
 });
+
+test('expired, rolled-back or replaced evidence cannot resurrect a projection or pending capture',()=>{
+ for(const mode of ['expiry','rollback','device']){
+  const s=create(),v=s.v;
+  s.bind();
+  assert.ok(v.capture(v.ticket(workspace),workspace,row));
+  const pending=v.ticket(home);
+  if(mode==='device')s.boundary({origin:'https://fixture.test',tenant:'',fence:'2'});
+  else s.advance(mode==='expiry'?proofTTL:-1);
+  assert.equal(v.readable(),false,mode);
+  if(mode==='device')s.boundary({origin:'https://fixture.test',tenant:'',fence:'1'});
+  else s.advance(mode==='expiry'?-proofTTL:1);
+  assert.deepEqual(v.read(),{},mode);
+  s.bind();
+  assert.equal(v.capture(pending,home,agenda),false,mode);
+  assert.deepEqual(v.read(),{},mode);
+  assert.ok(v.capture(v.ticket(workspace),workspace,row));
+ }
+});

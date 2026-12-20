@@ -1,5 +1,15 @@
 # Vaghty frontend implementation report · 20 December 2026
 
+## 20 December 2026 · Studio reference privacy
+
+b837cee advances FE-P06-003 to IN_PROGRESS. Register totals are 1 verified, 2 implemented, 2 verifying, 26 in progress and 16 unstarted. Earlier entries below are historical.
+
+The studio form identifies the recipient and describes public visibility. The preview follows the selected file and is revoked on replacement, suspension or removal. Changing customer clears the draft. Private request images use same-origin no-store reads without a referrer, temporary object URLs and a read-only retry. A mismatched request ID cannot render its note or media. The privacy page makes no retention deadline promise.
+
+Remaining work includes isolated server tests for authorization across businesses and expired media, response cache headers, retention policy and supported image types. The browser test for a second customer uses a contract fixture only. Video and audio delivery did not change. Continue FE-P09-004 offline entitlement and session restoration, plus the outstanding payment staging checks.
+
+TypeScript passed. 124 unit tests passed. Webpack static export and verification passed on 29 routes with unchanged budgets (1,791,152 JS and 73,833 CSS aggregate gzip bytes). Chromium 158 passed all 58 selected export cases across custom-booking, custom-request-media, customer-booking, read-identity and mobile-cross-role-journey. The old cross-role scenario timed out on outdated UI assumptions. Updated the salon opt-in, heading, date selector and payment-free proposal flow, retained concurrent 200/409 conflict recovery and added another customer's denied attachment read in the fixture. No live API, real payment or production deployment.
+
 ## 20 December 2026 · Payment history and provider access
 
 110d462 follows the cache correction in 5110532. FE-P07-003 and FE-P08-002 are in progress. Register totals are 1 verified, 2 implemented, 2 verifying, 25 in progress and 17 unstarted. Earlier checkpoints below are historical.
@@ -147,7 +157,7 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P06-001 · Keep typed appointment confirmation payment-free|IN_PROGRESS|Payment-free receipt checks and pending-state guards landed. Verify every payment retirement path.|
 |FE-P06-002 · Make mandatory studio image explicit and safely recover upload|IN_PROGRESS|Required image and replacement, removal and upload recovery covered. Verify the complete consultation lifecycle.|
-|FE-P06-003 · Make private reference visibility clear and test its boundaries|NOT_STARTED|Validate private media visibility across roles and expiry.|
+|FE-P06-003 · Make private reference visibility clear and test its boundaries|IN_PROGRESS|Studio notice and scoped image reads tested. Server authorization, retention and expiry checks pending.|
 
 ### 07 · Provider operations
 

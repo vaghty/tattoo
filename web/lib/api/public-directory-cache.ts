@@ -3,9 +3,10 @@ export type DirectoryCard={kind:"salon"|"tattoo"|"unknown";username:string;name:
 export const directoryTTL=24*60*60*1000;
 const key='vaghty-public-directory-1',limit=20,maxText=32_000;
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
-const phone=/[0-9۰-۹٠-٩](?:[ .()+-]*[0-9۰-۹٠-٩]){8}/;
-const text=(v:unknown):v is string=>typeof v==='string'&&!phone.test(v)&&v.trim().length>0&&v.length<=120;
-const handle=(v:unknown):v is string=>typeof v==='string'&&!phone.test(v)&&/^[a-z0-9][a-z0-9._-]{0,62}$/.test(v);
+// Contact-like names stay online. Count digits across arbitrary bidi marks and separators.
+const contact=/@|[0-9۰-۹٠-٩](?:[^0-9۰-۹٠-٩]*[0-9۰-۹٠-٩]){8}/;
+const text=(v:unknown):v is string=>typeof v==='string'&&v.length<=120&&v.trim().length>0&&!contact.test(v);
+const handle=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9][a-z0-9._-]{0,62}$/.test(v)&&!contact.test(v);
 function preview(v:unknown){return obj(v)&&text(v.name)&&typeof v.minutes==='number'&&Number.isInteger(v.minutes)&&v.minutes>0&&v.minutes<=1440?{name:v.name,minutes:v.minutes}:null}
 function pub(v:unknown):DirectoryCard|null{
  if(!obj(v)||v.published!==true||!handle(v.username)||!obj(v.document)||!text(v.document.name))return null;
@@ -28,7 +29,8 @@ export function publicDirectory(store:Pick<Storage,'getItem'|'setItem'|'removeIt
   try{if(raw.length<=maxText)store?.setItem(key,raw);else remove()}catch{/* quota */}}
  function read():{at:number;cards:DirectoryCard[]}|null{if(!store)return null;try{const raw=store.getItem(key);if(!raw)return null;if(raw.length<=maxText){const v:unknown=JSON.parse(raw);
   if(obj(v)&&v.schema===2&&typeof v.at==='number'&&v.at<=now()&&now()-v.at<directoryTTL&&Array.isArray(v.cards)&&v.cards.length<=limit){
-   const cards=v.cards.map(disk);if(cards.every((c):c is DirectoryCard=>c!==null))return {at:v.at,cards};
+   // Only our exact serialized projection may remain on disk, including nested fields.
+   const cards=v.cards.map(disk);if(cards.every((c):c is DirectoryCard=>c!==null)&&raw===JSON.stringify({schema:2,at:v.at,cards}))return {at:v.at,cards};
   }}}catch{/* optional */}remove();return null}
  return {read,save,remove};
 }

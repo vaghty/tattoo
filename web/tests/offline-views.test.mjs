@@ -95,3 +95,26 @@ test('mixed public directory excludes studio services, phone numbers and stale s
  assert.equal(cache.read(),null);
  assert.equal(store.map.size,0);
 });
+
+test('public snapshots exclude contact text even across mixed digits and separators',()=>{
+ const store=storage(), cache=publicDirectory(store,()=>100);
+ for(const contact of ['۰۹۱۲‌۱۲۳‌۴۵۶۷','٠٩١٢\u00a0123\u200f۴۵۶۷','0912_123_4567','artist@example.test']){
+  cache.save(directory,[{...row,document:{...row.document,name:contact}},
+   {...row,document:{...row.document,services:[{...row.document.services[0],name:contact}]}}]);
+  assert.deepEqual(cache.read()?.cards,[{kind:'unknown',username:'studio',name:'Studio',services:1,preview:null}]);
+  assert.ok(![...store.map.values()][0].includes(contact));
+ }
+});
+
+test('tampered snapshots containing extra private fields or malformed previews are evicted',()=>{
+ const store=storage(), cache=publicDirectory(store,()=>100);
+ cache.save(directory,[row]);
+ const [key,raw]=[...store.map][0];
+ for(const patch of [v=>v.query='secret',v=>v.cards[0].address='secret',v=>v.cards[0].preview.price=99,v=>v.cards[0].preview.minutes=-1]){
+  const snapshot=JSON.parse(raw);
+  patch(snapshot);
+  store.setItem(key,JSON.stringify(snapshot));
+  assert.equal(cache.read(),null);
+  assert.equal(store.map.size,0);
+ }
+});

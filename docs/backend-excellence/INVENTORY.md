@@ -1,0 +1,626 @@
+# Baseline inventory — pending individual review
+Pinned 5110532870034f7644e7f7e1c5aae7bbf60476bd. Every entry below is INVENTORIED, not certified reviewed. Agent must maintain disposition and evidence for each row.
+
+## API files (431)
+- [ ] `api/admin_config.go` — 11089 bytes; blob e85255f9b72ca7c4d09067239f9ee19f2276f15e
+- [ ] `api/admin_config_test.go` — 3374 bytes; blob 0a8de377d9ee950958e29c330f6a0b9dd228e14c
+- [ ] `api/admin_network_test.go` — 950 bytes; blob 2b0a5a3d51b0143313d59ace42e23e00ad1bf75f
+- [ ] `api/auth_config.go` — 11525 bytes; blob 91e38e4a3df0d1202f4eb3e3f92146478f578ef0
+- [ ] `api/auth_config_test.go` — 4359 bytes; blob 00a2144d5478383c7ada49d3cf79feef8434f275
+- [ ] `api/auth_test.go` — 5314 bytes; blob 01b56d25ad33c8c609d7225a53b8d0e32bed040e
+- [ ] `api/booking_http_test.go` — 2798 bytes; blob f85b5b24fb9991a5b71646b198d60ffbb6a45884
+- [ ] `api/discovery_metadata.go` — 5698 bytes; blob 0b4ffc129276563f7f83d8cc5a0245454246d7d1
+- [ ] `api/discovery_metadata_test.go` — 6734 bytes; blob 6533f028feb7f80f21e893f946c945417419fbb7
+- [ ] `api/finance_maintenance.go` — 1795 bytes; blob 0bdbbaca8c18409e72a9cccb35700c091280e7b0
+- [ ] `api/go.mod` — 2487 bytes; blob 28e00b072bfb6a92817292fe4f54bdbe39de6abb
+- [ ] `api/go.sum` — 12370 bytes; blob fa866a1778664ac942414c6872a1bbc73da39963
+- [ ] `api/internal/admin/account.go` — 2692 bytes; blob b7e7d7687e82df248a1098f8e32edaeb40f2db81
+- [ ] `api/internal/admin/agent_commerce.go` — 5389 bytes; blob 8518fa65f644cc37cb8180663facf47ce4722523
+- [ ] `api/internal/admin/agent_commerce_test.go` — 862 bytes; blob 4c8d32478eef43bf4a5eb4275bf1400ca309ba72
+- [ ] `api/internal/admin/agent_scope_test.go` — 6188 bytes; blob b6138145231939b92b1e10895ca39a664a60fbf0
+- [ ] `api/internal/admin/auth.go` — 7690 bytes; blob a95e5f1bbe13d5c880c4a82abb523d83f9b0968e
+- [ ] `api/internal/admin/cases.go` — 8502 bytes; blob 6ff2603f0bef2b1bf168c80db6f55c9ff5bafe22
+- [ ] `api/internal/admin/credentials.go` — 7512 bytes; blob 4a0e22dc461fc5931beacc02ad76e8b83f8a772d
+- [ ] `api/internal/admin/credentials_test.go` — 6109 bytes; blob b5c3b2f7daf84a3724dad8730b0c4c6be088ab56
+- [ ] `api/internal/admin/manage.go` — 16531 bytes; blob 904e2548d4ba30f3354791726dbbbe65a6ce5bab
+- [ ] `api/internal/admin/manage_test.go` — 15618 bytes; blob 0f74aea4fa28748da5e0e3767cd525994836417c
+- [ ] `api/internal/admin/monitoring.go` — 4440 bytes; blob 3803ecc2636b7cc6b86cb9c3c8742e4b22752601
+- [ ] `api/internal/admin/monitoring_test.go` — 1120 bytes; blob d2b6aaeff27dedaa9d100c0a4940befced0f1b53
+- [ ] `api/internal/admin/offers.go` — 4775 bytes; blob cfb439ff115b8f4f31eface11341b49b82d5697e
+- [ ] `api/internal/admin/offers_test.go` — 2587 bytes; blob add1e75e911d769d0d199bd3543a63801acf17b0
+- [ ] `api/internal/admin/operations_test.go` — 3756 bytes; blob fe1a7515a84de493931f96b937c726012022985a
+- [ ] `api/internal/admin/pro_grants.go` — 3791 bytes; blob 2702b3dd0cec1826f60d919ee9d41df5bd12017e
+- [ ] `api/internal/admin/profile.go` — 2641 bytes; blob 961cf7e42163349c532e591b91554daecd92e2d2
+- [ ] `api/internal/admin/reads.go` — 17616 bytes; blob 14fad4a7a0ade11df64cd94a7bb535166c45cc69
+- [ ] `api/internal/admin/reviews.go` — 5947 bytes; blob 2c4929ce1b0de1e67af6881cbd2e8a0e9ecf741a
+- [ ] `api/internal/admin/reviews_test.go` — 5675 bytes; blob b3afddecc4a7a6268b98f9dea7a990902ca7d0a0
+- [ ] `api/internal/admin/roles.go` — 2968 bytes; blob 61df758d486e9455185e18364d60ccdb6d59d9d2
+- [ ] `api/internal/admin/roles_test.go` — 2617 bytes; blob e5fbbdd9ebee35894307ae875fb19f0eef37c611
+- [ ] `api/internal/admin/scope.go` — 1822 bytes; blob 09f299a9269c37490c6c4d4f5f6c8d29b5cedbe6
+- [ ] `api/internal/admin/service.go` — 9051 bytes; blob a38a3b7c643c6f36030d02359f6e4475f3d9a475
+- [ ] `api/internal/admin/service_test.go` — 16158 bytes; blob 0ce4b19cc8c91017d02a5b4e2bd223be0f637f29
+- [ ] `api/internal/admin/system.go` — 1425 bytes; blob 01e2f02630321b815e5ecb0dbc19ede7f442f985
+- [ ] `api/internal/admin/testdata/production-grants.sql` — 2287 bytes; blob 7f78def860b49c11c29158fca68e3cf5c11d88f3
+- [ ] `api/internal/businesspolicy/policy.go` — 8174 bytes; blob 83cdc0a9a5525fdfa0d02cfd5df45b211bea3235
+- [ ] `api/internal/businesspolicy/policy_test.go` — 11072 bytes; blob 2c0e3b7e0b1c4f096883e0a6f8e65d2bba23a04e
+- [ ] `api/internal/campaign/batch.go` — 5971 bytes; blob 9fa7dbf1b8e39747040d4f6d02bbdae20131d875
+- [ ] `api/internal/campaign/cancellation_claim_test.go` — 9058 bytes; blob 05eeacb3cd9e2ccf28fa1d7a50a45fe101daa3bc
+- [ ] `api/internal/campaign/history.go` — 8966 bytes; blob c37e01fb762c9472c411f106b1627bb59bc9a888
+- [ ] `api/internal/campaign/mixed_status_test.go` — 7790 bytes; blob 5d9a2940b0d7aca59f2039d365343044215f120f
+- [ ] `api/internal/campaign/pro_allowance.go` — 3217 bytes; blob 91a61a7bb33553b25a0358e7b1c2e78bd98efdc2
+- [ ] `api/internal/campaign/pro_allowance_test.go` — 8347 bytes; blob c29c80a791f05fb2da8cc2f6ad33e1753c98b11d
+- [ ] `api/internal/campaign/protect_history.go` — 2167 bytes; blob 424c439354970c2e5d914b50494a87baff1f05f5
+- [ ] `api/internal/campaign/sender.go` — 923 bytes; blob dfdfcdcc165eeaa9f0cbbc0d6b4ddb5ae5e4466b
+- [ ] `api/internal/campaign/sms_platform_test.go` — 12545 bytes; blob 33d76e8552e8f042eec8044412baaec4019e3265
+- [ ] `api/internal/campaign/store.go` — 25275 bytes; blob 0fe78fdd0104d609c969101c2633d619aa2d2a0c
+- [ ] `api/internal/campaign/store_test.go` — 16406 bytes; blob 990a0b5bdaa2324b25f0456ff87dd0c85cf2ad23
+- [ ] `api/internal/campaign/worker_budget_test.go` — 1254 bytes; blob 95afe8fc1c9970db44eb60e5cba53577dc4508b4
+- [ ] `api/internal/campaign/worker_lifecycle_test.go` — 2740 bytes; blob 9c7306a1225067ef5f4f43b5776a796454ccc0d0
+- [ ] `api/internal/geodiscovery/coordinates.go` — 1627 bytes; blob f970e379a1e55d157ce4d145194f3848e9971038
+- [ ] `api/internal/geodiscovery/coordinates_test.go` — 1466 bytes; blob 8381f4a50dbc5c3ae98f96b77b7e71a47975701d
+- [ ] `api/internal/geodiscovery/nearby.go` — 2005 bytes; blob 374a3c89169bb8b9040886221baccab2244dcdba
+- [ ] `api/internal/geodiscovery/nearby_plan_test.go` — 3837 bytes; blob 8667ce11490df725f69ca17924355951a5ecd6af
+- [ ] `api/internal/geodiscovery/nearby_postgres.go` — 3339 bytes; blob 53598820bd7f170809d574cfd2546ecfb79e4f36
+- [ ] `api/internal/geodiscovery/nearby_postgres_test.go` — 4552 bytes; blob 5f6ce32aa456e36b78e5442962da2bd96a62bb49
+- [ ] `api/internal/geodiscovery/nearby_test.go` — 1945 bytes; blob 8b5a31d4d783657378242d0e46ad5afef831d901
+- [ ] `api/internal/geodiscovery/pins.go` — 7057 bytes; blob 286d52a826642acc4f11545ce0780f46337901c6
+- [ ] `api/internal/geodiscovery/pins_test.go` — 6686 bytes; blob e8959d996d106462c2f81bc291efe212e3b089cc
+- [ ] `api/internal/httpapi/admin.go` — 16896 bytes; blob 0d694c5f2cf893d04f27dcd61008611900a99312
+- [ ] `api/internal/httpapi/admin_agent_commerce.go` — 2313 bytes; blob 722f0eb47b7e7faa2b2e5057a500ac1b5a89372f
+- [ ] `api/internal/httpapi/admin_credentials_test.go` — 4785 bytes; blob a9f1066040c068ea294073dc8d9742912d2b749f
+- [ ] `api/internal/httpapi/admin_manage.go` — 4358 bytes; blob c4da2d94528579398d26f1df6597ffec557b0249
+- [ ] `api/internal/httpapi/admin_offers.go` — 1145 bytes; blob d9a16709a99c4a03b0c72bce18011dbb8ec9136e
+- [ ] `api/internal/httpapi/admin_subdomain.go` — 1408 bytes; blob f0e42e93aaef59d42499122973549d8c80eb2bc0
+- [ ] `api/internal/httpapi/admin_subdomain_test.go` — 2066 bytes; blob 5558a2311339be39cbe9f52e35fa922ff4ba31b9
+- [ ] `api/internal/httpapi/admin_test.go` — 9534 bytes; blob 551d727a4c3a2f8bbc208a0ba6ceb4f0d316c982
+- [ ] `api/internal/httpapi/appointment_history_test.go` — 5332 bytes; blob ff0304e34b71cb8ff8948b851c08b38dc1222b54
+- [ ] `api/internal/httpapi/auth.go` — 7848 bytes; blob 9f48ae868b7bdd2e5d21d81a02f28da1f4159782
+- [ ] `api/internal/httpapi/booking.go` — 3466 bytes; blob 01b8efc1730a7d82b34d1fa1ff14c2ca604a5f26
+- [ ] `api/internal/httpapi/booking_details.go` — 1307 bytes; blob e1643131b2d9bc8df44481ccd565343278b73596
+- [ ] `api/internal/httpapi/booking_requests.go` — 6535 bytes; blob a25d1575b3fdefdb54604c5652bad27214d38a65
+- [ ] `api/internal/httpapi/budget.go` — 1369 bytes; blob 11df880d732183325b439bd8120553ca8d2902ee
+- [ ] `api/internal/httpapi/budget_test.go` — 3029 bytes; blob 7840d085cb1c54283564b205caeba98f0dab0838
+- [ ] `api/internal/httpapi/client_reports.go` — 3883 bytes; blob 89a7e1bbb9388bf6d3322e35568b3e37bcb5c994
+- [ ] `api/internal/httpapi/client_reports_test.go` — 8788 bytes; blob add3d0c2bcf767cda048b366fa1c5644e86fac4a
+- [ ] `api/internal/httpapi/client_search_test.go` — 5780 bytes; blob 73fdfb4043ff6c6e50b8c4bcd248a9ee885ecf84
+- [ ] `api/internal/httpapi/custom_booking_requests.go` — 2153 bytes; blob b5fab1e7b04e5f7aa8ba22ed06522ffd090c1391
+- [ ] `api/internal/httpapi/custom_booking_requests_test.go` — 4391 bytes; blob 2d15c3b06faa07821e1c898bfc64a79ce9103139
+- [ ] `api/internal/httpapi/favorites.go` — 2419 bytes; blob bd625af23a6dab7a13adf5dae73a20ffbfbac882
+- [ ] `api/internal/httpapi/favorites_test.go` — 6742 bytes; blob d379221d888e03af8d8bc8786958e95ba424b135
+- [ ] `api/internal/httpapi/geo_nearby.go` — 4538 bytes; blob e5cef6f8f47a12992caca673257fca6d7c1a7fbc
+- [ ] `api/internal/httpapi/geo_nearby_test.go` — 6277 bytes; blob fbe487ad78ec3ea64830ecabc01130e6a05f4912
+- [ ] `api/internal/httpapi/http.go` — 6395 bytes; blob 0b62931ae0ed0684011987316b662251c985f333
+- [ ] `api/internal/httpapi/http_test.go` — 2252 bytes; blob d5fb2d5de79880aac20517b204327f2943fd3d22
+- [ ] `api/internal/httpapi/media.go` — 9970 bytes; blob 6d24bc3c8f2156a7803d838b60ea55480ca2fd9b
+- [ ] `api/internal/httpapi/media_objects_test.go` — 5880 bytes; blob 5dd486ab6ea6d327e1c4ba6f4187175e54c07f15
+- [ ] `api/internal/httpapi/media_unpublish_lifecycle_test.go` — 5558 bytes; blob 59cbc7e812d397ef1512ca1686b5fbfe9474a033
+- [ ] `api/internal/httpapi/money.go` — 15788 bytes; blob 94b0167cc2e8544451e4d00dedbea1cd20d9ad48
+- [ ] `api/internal/httpapi/notification_domain_stream_test.go` — 6664 bytes; blob 5579ec32abc42a6f1a23e99e65b719ef8efd5d50
+- [ ] `api/internal/httpapi/notification_stream.go` — 3576 bytes; blob 5e4c53fda02e30c7273f6763dcc111b2e9e46c12
+- [ ] `api/internal/httpapi/notifications.go` — 4804 bytes; blob fe435522e3a5cd52012ca7a6252769781e8b474f
+- [ ] `api/internal/httpapi/notifications_test.go` — 6237 bytes; blob 40404f89ed5d3a0e9b9e051527ad0b609444dbed
+- [ ] `api/internal/httpapi/observation_test.go` — 6763 bytes; blob 2ceb2532c8bb973f2748745dd52f2bed1fc66274
+- [ ] `api/internal/httpapi/offers.go` — 10047 bytes; blob 6e518413e8e552d7664574596f61036e13441b33
+- [ ] `api/internal/httpapi/offers_decode.go` — 1075 bytes; blob 533a92726685ef823513c3750c5edc127a31e2d7
+- [ ] `api/internal/httpapi/offers_test.go` — 2723 bytes; blob 57a419ce8478f7b491bd8018be6068db08ae8aeb
+- [ ] `api/internal/httpapi/payment_lifecycle_test.go` — 6346 bytes; blob 6e428294aa4f72fa33843f7d01341f2f90ac8d13
+- [ ] `api/internal/httpapi/plan_interest.go` — 1614 bytes; blob f61db7b2667a9cec21b3e583f423d681301fcc55
+- [ ] `api/internal/httpapi/plan_interest_test.go` — 5545 bytes; blob 61c4f1ce615c70e2fc5ce9bd8a21cdfbc7761184
+- [ ] `api/internal/httpapi/plans.go` — 1743 bytes; blob 7c891db21fa7b7306e3f4fb05c87deb493fde454
+- [ ] `api/internal/httpapi/plans_test.go` — 1610 bytes; blob f58e9cffdbda4852875e352c2a077d4032f9c296
+- [ ] `api/internal/httpapi/provider_boundary.go` — 2094 bytes; blob ec4d6ec46dade0721d5ffa6fc3fa3e221021690f
+- [ ] `api/internal/httpapi/provider_boundary_test.go` — 2793 bytes; blob 0da3de6020744cce1835dea3bc25dd855aa4094d
+- [ ] `api/internal/httpapi/retired_finance_test.go` — 1437 bytes; blob 58df7fb86ca94d50d8cc3cfbf1bd8706509daa36
+- [ ] `api/internal/httpapi/review_comments.go` — 3106 bytes; blob c02e1f2efa65310298a3e15366fd1c9813509f1b
+- [ ] `api/internal/httpapi/review_threads.go` — 3382 bytes; blob 40e2a9deb02c5b2b6d8b74a6943f2cbcab25d38b
+- [ ] `api/internal/httpapi/reviews.go` — 7379 bytes; blob 96fde60bde40e8637687007144ec1b0134a0ccab
+- [ ] `api/internal/httpapi/security_boundaries_test.go` — 19486 bytes; blob 2118eb0f9cada503e283ff5b9e021a1fb5f531b2
+- [ ] `api/internal/httpapi/security_provider_ownership_test.go` — 26205 bytes; blob 72dbcf348030e8b624a9d4dd9874b542bf0c1a43
+- [ ] `api/internal/httpapi/shop.go` — 14605 bytes; blob 9c335403d4ecd0a26caf1d489344ca08af4d8f7c
+- [ ] `api/internal/httpapi/site.go` — 9668 bytes; blob 2efed1eea9d5036ce22df32c5fbee32550f47e16
+- [ ] `api/internal/httpapi/subdomain.go` — 4407 bytes; blob fa95de2b940ac38818c08dc1edb3faf334df6753
+- [ ] `api/internal/httpapi/subscription.go` — 1820 bytes; blob baeaf01dc1e129a447643635b34b3dbb36afc524
+- [ ] `api/internal/httpapi/subscription_test.go` — 2461 bytes; blob bc5bdc1e435f235d65a3981067d5fd4b31f4b61a
+- [ ] `api/internal/httpapi/telemetry_test.go` — 1786 bytes; blob c5b97596e66bae49601cc2143c67080868daddda
+- [ ] `api/internal/httpapi/view_owner.go` — 579 bytes; blob 4e8893275b3a0ebb03b0e89b4c0afbf7bdd11316
+- [ ] `api/internal/httpapi/view_owner_test.go` — 1274 bytes; blob ab6bb66aba736f74c88e852ee9625e0ce07a51a6
+- [ ] `api/internal/identity/account_lookup.go` — 339 bytes; blob 3125c2245ced7ba9919808db9ab63f1a18f731b9
+- [ ] `api/internal/identity/booking_attachments.go` — 1311 bytes; blob 15290762ea9d805bc71bec98bf1d4a216355665c
+- [ ] `api/internal/identity/client_notes.go` — 1543 bytes; blob 9ed03e2d6b5bc0c4dfa5e325231218614cebf4a3
+- [ ] `api/internal/identity/client_notes_test.go` — 1431 bytes; blob a8d818354f54c9030c0f05164d6d1f6051af77e6
+- [ ] `api/internal/identity/client_profile.go` — 1169 bytes; blob 54005a39ff50d45dfb92ffde1c3b7806f40101d8
+- [ ] `api/internal/identity/crypto.go` — 3710 bytes; blob b7607bbfc365bc7db1486600c51e5446d70887c6
+- [ ] `api/internal/identity/service.go` — 13262 bytes; blob 8f073db6fa5f42a0b3e43c08ca814940d752aa67
+- [ ] `api/internal/identity/service_test.go` — 8667 bytes; blob 5e2b1447b172932bc265adb70a1be9752234496c
+- [ ] `api/internal/identity/sms_content.go` — 985 bytes; blob a99e041f14b6b6a3ae33f161f39a11799c539a39
+- [ ] `api/internal/identity/sms_content_test.go` — 685 bytes; blob e0bc771c17f35e7c54db24ee28bb780fd953b551
+- [ ] `api/internal/identity/view_owner.go` — 499 bytes; blob 1df916c7e3cb8cb597f5820630704ff79aa326ea
+- [ ] `api/internal/jobs/worker.go` — 1992 bytes; blob 347b6ad05967effe3356481f0ae99f98953d4ebc
+- [ ] `api/internal/jobs/worker_lifecycle_test.go` — 2450 bytes; blob e7eb930eb36b15185eb41daf3583962f7ace5256
+- [ ] `api/internal/media/image.go` — 1016 bytes; blob 410855ed0b9f1a8299ed86efabbcce01ce21c2cc
+- [ ] `api/internal/media/image_metadata_test.go` — 2313 bytes; blob 6ace286a5d6400216bb83549c73486422048a537
+- [ ] `api/internal/media/maintenance.go` — 7130 bytes; blob fb90e05f200ee65cfb96f3bfa16e70c06aa5fb51
+- [ ] `api/internal/media/objects.go` — 4169 bytes; blob d5843045aa38a98c121942dfaea6d4826cbdafe1
+- [ ] `api/internal/media/request_attachment.go` — 3417 bytes; blob a433454c1db447cdd925217de6db836fd7ae0bae
+- [ ] `api/internal/media/request_attachment_test.go` — 1474 bytes; blob b520245a20e191a9a0d7cbbf119c1e4dab878d6b
+- [ ] `api/internal/media/service_portfolio.go` — 10633 bytes; blob e433ff733302b66916cdcf44146676f199924144
+- [ ] `api/internal/media/service_portfolio_test.go` — 9758 bytes; blob 9f44202b7aba24707232ea5161e4dee94a6c3471
+- [ ] `api/internal/media/store.go` — 12626 bytes; blob 5045210121d48b78042b6f08cf843e03e7494177
+- [ ] `api/internal/media/store_test.go` — 5008 bytes; blob a13e7055d234c7a3bb540af05aae4c1ba8bbb6d6
+- [ ] `api/internal/media/video.go` — 3319 bytes; blob 54be2b973550ac9fbf3f348d5948f31f58acf21e
+- [ ] `api/internal/money/birthday.go` — 1492 bytes; blob 71d8dfb58dd8870aea360d9d91325ef87885f4f1
+- [ ] `api/internal/money/credentials.go` — 4173 bytes; blob 6211d77e59475476dffaffb84ca3941f503f3de4
+- [ ] `api/internal/money/finance_v1_test.go` — 14995 bytes; blob e17f282d7d368bc360cead49b7fce266648f86fe
+- [ ] `api/internal/money/gateway.go` — 15978 bytes; blob e2491f35471325643c7940537881166bd2011f0e
+- [ ] `api/internal/money/gateway_error.go` — 436 bytes; blob a9223bc36d6538b8ffa4e74f25862de2c636a4a6
+- [ ] `api/internal/money/gateway_test.go` — 8373 bytes; blob 3547b48f3190d4c21ad4ff965730912e26905846
+- [ ] `api/internal/money/handshake_capture_test.go` — 2636 bytes; blob beccede91f65d6992728aad44b9a66bbb6fce029
+- [ ] `api/internal/money/minimum_test.go` — 2523 bytes; blob 3ad39fe6b5ad8ff19e1b631150c21d3d03395d7f
+- [ ] `api/internal/money/operator.go` — 6851 bytes; blob 76b84067653c14ac875e701acac5592e04a27295
+- [ ] `api/internal/money/outgoing.go` — 17289 bytes; blob 1aaafe572f8abd213921dbf96dbf2901866ae574
+- [ ] `api/internal/money/outgoing_process_death_test.go` — 21914 bytes; blob 39ad28492511f5ccca0dd5e09aef51744ec2406a
+- [ ] `api/internal/money/paid_cancellation_history_test.go` — 9731 bytes; blob 12bb3647e57e5e2942286e2e912a7733d9aef420
+- [ ] `api/internal/money/payment_lifecycle_test.go` — 10153 bytes; blob 4381fe969e2d60aa2b41949a293ecfb74f315722
+- [ ] `api/internal/money/payment_purpose.go` — 814 bytes; blob 257e0d1d6dec5ac9a6e3f69993363c3a9b8f67ba
+- [ ] `api/internal/money/payment_purpose_test.go` — 2716 bytes; blob 3f392cd90e7eb6cb40c0ccf2548c42d7600cc947
+- [ ] `api/internal/money/payments.go` — 24748 bytes; blob 255f1c2b1deac2bb3d4d040cf070415708b62b98
+- [ ] `api/internal/money/pro_checkout_test.go` — 8718 bytes; blob dfec05f3ca6582015393414ba0808539be124e46
+- [ ] `api/internal/money/pro_owner_guard_test.go` — 6379 bytes; blob f46fb13bfd6c17fdcaeecc60e99e1b5e2510ee16
+- [ ] `api/internal/money/quota.go` — 1187 bytes; blob 060f4392de10e79eeb17043e3d207d73421b5624
+- [ ] `api/internal/money/refund_expiry_test.go` — 3869 bytes; blob a3c967ce0110a76830e07134e16ec5ae414e4847
+- [ ] `api/internal/money/refund_scan.go` — 3530 bytes; blob c456a502468e3b910588e9942e1408d908615c6e
+- [ ] `api/internal/money/settlement_cash_completion_test.go` — 3468 bytes; blob 909b257f16e9c1fb94840fac8b0f84ee3db07a61
+- [ ] `api/internal/money/settlement_exact.go` — 2932 bytes; blob a0b40da3944c04e02a4906c0003e0c273af3d654
+- [ ] `api/internal/money/settlement_exact_capture.go` — 2186 bytes; blob a39117b5d7af41f3a2b2d38156d63a240ec1a408
+- [ ] `api/internal/money/settlement_exact_capture_test.go` — 6883 bytes; blob dcda98f48f5d4bae6af10ba14253ae5b604e42d8
+- [ ] `api/internal/money/settlement_exact_card.go` — 7025 bytes; blob 93642bd6295ec84bc3c90854f90afa7bcc034ee6
+- [ ] `api/internal/money/settlement_exact_card_test.go` — 8920 bytes; blob c51d3435a9e9d91fecb7f3f070a3722467b3f3ac
+- [ ] `api/internal/money/settlement_exact_read.go` — 2585 bytes; blob 9b9c9c42161640566b923dd18634ea3c0dfa3822
+- [ ] `api/internal/money/settlement_exact_read_test.go` — 4739 bytes; blob 7e452617ac58e393effaa3326cfc3e3a67bd73d2
+- [ ] `api/internal/money/settlement_exact_test.go` — 5211 bytes; blob 72a321fc34ce413b1e3632d215e29a205c7e5c4c
+- [ ] `api/internal/money/settlement_exact_wallet.go` — 4474 bytes; blob 7ae345671864471706f8e30ab703f20a1325939d
+- [ ] `api/internal/money/settlement_exact_wallet_test.go` — 9793 bytes; blob e8593f092eeb0f56227d73052c87ff32c5ce75dc
+- [ ] `api/internal/money/settlement_wallet_completion_test.go` — 15046 bytes; blob 60deb6ef0c5b839379f76c281e5cabed5923c5b4
+- [ ] `api/internal/money/simulator.go` — 3751 bytes; blob 907328e4b18b53c8fd5cc88cd60c6302f84244f6
+- [ ] `api/internal/money/site_test.go` — 1560 bytes; blob a8fca14fa94424ca1fd4620e8861d42586d5e3a6
+- [ ] `api/internal/money/source_lot_conservation_test.go` — 12636 bytes; blob 3e298509db68205f57ea4d058e11051114af482d
+- [ ] `api/internal/money/spending.go` — 3206 bytes; blob b66dd7f8044b4b87e1fb00e9dcfb6aaf5b288aa5
+- [ ] `api/internal/money/statement_reconciliation_report.go` — 1950 bytes; blob 47f11cdfe75776c75897ba5988aff1ec62778297
+- [ ] `api/internal/money/statement_reconciliation_report_test.go` — 8357 bytes; blob 405bcb4c54b59077cebea7933125154904ce6d7d
+- [ ] `api/internal/money/statements.go` — 4951 bytes; blob dae6661e337de6924a75f9d02468bec5533c1691
+- [ ] `api/internal/money/store.go` — 11063 bytes; blob 1b3582d932302efad510d203cb9ff2a26638fa20
+- [ ] `api/internal/money/store_test.go` — 11497 bytes; blob a5ffcd3913730336fae97765e13ce75db0c5ac10
+- [ ] `api/internal/money/submission_control.go` — 8678 bytes; blob 3b3e39f092f1ac5e0ae87f18863a02b1c99fd973
+- [ ] `api/internal/money/submission_control_commands_test.go` — 10073 bytes; blob 3279f992df756912525b1e4452617553ccd3b910
+- [ ] `api/internal/money/submission_control_credentials_test.go` — 7047 bytes; blob 1d820b0cbcf5f745e0bc8e53d05e6f1bf36b3e08
+- [ ] `api/internal/money/submission_control_race_test.go` — 12165 bytes; blob 138a7ebe6c6ef19ed9a13512041de14b8717939b
+- [ ] `api/internal/money/submission_control_test.go` — 2621 bytes; blob 1d2cef1e754c155e12530b88ec20d6c4cb4945a9
+- [ ] `api/internal/money/subscription_boundary_test.go` — 4533 bytes; blob 4a8f9c517c4c075be1043424c2eb64fd8dc5c0ee
+- [ ] `api/internal/money/subscriptions.go` — 18925 bytes; blob 4636804b1e3fe0be917abfc2d911914e3e75cf42
+- [ ] `api/internal/money/subscriptions_test.go` — 5751 bytes; blob 77110b042d3104f175e25e981bec0d22e25ae82b
+- [ ] `api/internal/money/worker.go` — 10155 bytes; blob a5450632592ad4e6d792a7ea8550d1804d508877
+- [ ] `api/internal/money/worker_budget.go` — 1401 bytes; blob a02f31ea2a413e11ed08870f82674571dfcafc69
+- [ ] `api/internal/money/worker_budget_test.go` — 15558 bytes; blob 96936ed0858a06623b0ae80c349f873960087693
+- [ ] `api/internal/money/worker_classification_test.go` — 2642 bytes; blob 57b23106430c1470b8941bf3e300c229399b3972
+- [ ] `api/internal/money/worker_lifecycle_test.go` — 3058 bytes; blob a9a05e5d96c3fba25de7c137a062fb5356f20469
+- [ ] `api/internal/notify/batch.go` — 3263 bytes; blob 926954907b617a421012235b692e3c69dcdbce61
+- [ ] `api/internal/notify/store.go` — 19360 bytes; blob ddc916c7b7680e0f459bd132665a5305d61295a2
+- [ ] `api/internal/notify/store_test.go` — 16071 bytes; blob f2f319a3b416c83311bb01ce9a8649086841580a
+- [ ] `api/internal/offers/analytics.go` — 2629 bytes; blob 3423be935fefa7e188495c5b16df07092cfe591f
+- [ ] `api/internal/offers/availability.go` — 1079 bytes; blob c11756f09eb551ae577d784484a8bb950c2bf577
+- [ ] `api/internal/offers/calendar.go` — 3000 bytes; blob 8a5cd99dcdff08d3abf65e41eaa4c8c1a1594ed4
+- [ ] `api/internal/offers/control.go` — 3406 bytes; blob 397277a2a0600ab72f9bf53274dc2fc7fef69474
+- [ ] `api/internal/offers/customer.go` — 15731 bytes; blob 42f5b9f7436efb4f5a5326bd96e015b08226c449
+- [ ] `api/internal/offers/eligibility.go` — 17535 bytes; blob 2ff7b06a46b56bc19ab613b89f7dc01b33cda068
+- [ ] `api/internal/offers/engine.go` — 9696 bytes; blob 0d4e4a7148547c5557754d2dd6f395744cef007a
+- [ ] `api/internal/offers/engine_test.go` — 9137 bytes; blob 5bb3e9918996c08878ffb190f2d644344b2d128d
+- [ ] `api/internal/offers/jobs.go` — 4491 bytes; blob 0489f357d70277439d872186c9b3a7897a1d22a5
+- [ ] `api/internal/offers/lifecycle.go` — 5810 bytes; blob 33b72d8b30a196e3cf9c7fa200e78a7186d861e5
+- [ ] `api/internal/offers/model.go` — 16023 bytes; blob ac8fde31e87a97eda54dd53c9783f5ae1a89d891
+- [ ] `api/internal/offers/preview.go` — 4306 bytes; blob 6e5bf2f07dff9d7d4c5af56eb88df4322dc6a076
+- [ ] `api/internal/offers/reads.go` — 14442 bytes; blob d072237cfeddab6b7cab757d92b7277777480e28
+- [ ] `api/internal/offers/segments.go` — 6603 bytes; blob 02767bad3be103474dfd1ea9711b5e59ad7ec679
+- [ ] `api/internal/offers/store.go` — 17607 bytes; blob 7dddf6ce6258ba62e1f1054d177f78c65c3aea24
+- [ ] `api/internal/offers/templates.go` — 11965 bytes; blob b59c56ea999073566e77f1cc0faa804222faf82e
+- [ ] `api/internal/postgres/command.go` — 3594 bytes; blob fb2402accbe1628475aeabf17263e7b31d5728d0
+- [ ] `api/internal/postgres/foundation_test.go` — 6979 bytes; blob e45a4f6f69771501a22429b0064a3256216c0bb3
+- [ ] `api/internal/postgres/jobs.go` — 4159 bytes; blob 07a64bf006050d80390bf7e68627c9101c5b547a
+- [ ] `api/internal/publicsite/context.go` — 4916 bytes; blob e26c905628679b1351387d32ee3de2acf23b5c00
+- [ ] `api/internal/publicsite/context_test.go` — 1551 bytes; blob bf866459bd119e39118c0ce844bb5f4f12d5e25e
+- [ ] `api/internal/publicsite/registry.go` — 377 bytes; blob af4de9ad57143f0ba7321d045c91cdb9186a31dd
+- [ ] `api/internal/push/fcm.go` — 5218 bytes; blob 5b7588a76aaaf9471f6a331f4c4680404cf2606a
+- [ ] `api/internal/push/store.go` — 5355 bytes; blob 36b03f9314a82456dcd99b78b2aea63d8960958c
+- [ ] `api/internal/readcache/cache.go` — 1652 bytes; blob 4a86d6962297da72998049c12f5f0218df531669
+- [ ] `api/internal/readcache/cache_test.go` — 2296 bytes; blob 31f2e0c9b67ba45c205eeedb8ca8f3fbb8f4d4e4
+- [ ] `api/internal/reviews/appointment_ratings.go` — 3820 bytes; blob 3de5d60a6dbfea5c44612f5d02544ca24b17f54d
+- [ ] `api/internal/reviews/comments.go` — 7226 bytes; blob d4a4b4cc8ed0ae9500c805065095811eac6fe981
+- [ ] `api/internal/reviews/filter.go` — 2262 bytes; blob 933dc9147f715893384f7b6b7191cb4a9d1e5575
+- [ ] `api/internal/reviews/store.go` — 9189 bytes; blob bf2e489bbd6e04116458509c4e1acc4b50d756f1
+- [ ] `api/internal/reviews/store_test.go` — 9267 bytes; blob 57c4f31095439c9c96476a0a1185d66bdae5840e
+- [ ] `api/internal/reviews/threads.go` — 9223 bytes; blob 60fe797799e4d6c928be1da7100f8584bc46ce01
+- [ ] `api/internal/reviews/threads_test.go` — 10025 bytes; blob d44cd61bc81f9322bdf5e317969d001372aa363a
+- [ ] `api/internal/shop/appointment_history.go` — 2695 bytes; blob 94af81e21beb79aac9b3722579fcb55ebd239514
+- [ ] `api/internal/shop/booking.go` — 25630 bytes; blob 82a9039f1015fd560e1d3a3ac80ee51b2cde90b8
+- [ ] `api/internal/shop/booking_details.go` — 5264 bytes; blob 72763ecf0ebef13a010dfbd1de4b1d91226b852e
+- [ ] `api/internal/shop/booking_expiry_worker_recovery_test.go` — 4286 bytes; blob d59a993da94346ac4bef8a20babe4e5e92a53da6
+- [ ] `api/internal/shop/booking_requests.go` — 27627 bytes; blob f03661c3be9c0a4645d0c296423594f00ce2e646
+- [ ] `api/internal/shop/booking_requests_test.go` — 13808 bytes; blob 6843d8f2d45f8c6886374e70ca3b3fab115d15d1
+- [ ] `api/internal/shop/booking_tenancy_test.go` — 2608 bytes; blob 0bd0ca35a039aab6136d10a979a743731ad60bf1
+- [ ] `api/internal/shop/booking_test.go` — 10053 bytes; blob 3b1fa53e02557952625e0f023f0282b42dd3f8f6
+- [ ] `api/internal/shop/calendar.go` — 4775 bytes; blob 2af41fe05fbc516e9df9bf45a8ed84d3e46683af
+- [ ] `api/internal/shop/calendar_test.go` — 6601 bytes; blob af72671d32ad29b4c56a7407dbc5b076089ee53d
+- [ ] `api/internal/shop/capacity_contention_test.go` — 2877 bytes; blob 1b31b6f5181780d822759f4003a10cd6a768a174
+- [ ] `api/internal/shop/client_contact.go` — 3778 bytes; blob d3332bec40fb158e3bfcf86fd3dda754d409b24a
+- [ ] `api/internal/shop/client_contact_test.go` — 11419 bytes; blob 17a412cba4e87fda54a3466007b8d63cfc0c2368
+- [ ] `api/internal/shop/client_detail.go` — 9815 bytes; blob 7bed5bd6c2a825617ed81af5a91fa274fff470ab
+- [ ] `api/internal/shop/client_detail_test.go` — 5932 bytes; blob 84c6bbe7ff41543bc6138831d9487ec24945ac6d
+- [ ] `api/internal/shop/client_import.go` — 4720 bytes; blob eb4a4bfee94dbbdab69317faa13e2757776cbb1c
+- [ ] `api/internal/shop/clients.go` — 5702 bytes; blob 56c6f7d89d30fcee88b14e86c9739b885f29f253
+- [ ] `api/internal/shop/clients_test.go` — 6709 bytes; blob a1e0d15a434901be944b6539481d713fe1104abb
+- [ ] `api/internal/shop/custom_booking_requests.go` — 12605 bytes; blob 0e4f24162ab104e9b20db206916a8168bc8bdb35
+- [ ] `api/internal/shop/custom_booking_requests_test.go` — 8191 bytes; blob 48d1b9bcde5bb1739c52546b9db57be35c29dd35
+- [ ] `api/internal/shop/customer_notifications.go` — 4209 bytes; blob e2f8bd84420ae6a9b7b19a0c3950d70f223bd4d6
+- [ ] `api/internal/shop/discover.go` — 3909 bytes; blob 1cae724d4098d33c5cd504ab11ec20f2f4353a91
+- [ ] `api/internal/shop/discover_avatar_test.go` — 3848 bytes; blob 010740671be49bcf73ce163cc056c5687754b459
+- [ ] `api/internal/shop/discover_test.go` — 4345 bytes; blob f3f463e18b16217da9efbbe0db69f7f7d1303bb6
+- [ ] `api/internal/shop/enrollment.go` — 3705 bytes; blob 0becca940d82842902918977f071dfa0270c9b6e
+- [ ] `api/internal/shop/enrollment_test.go` — 4432 bytes; blob 6c9c7c30a1d7d025ac1e8975a82dfeb0f6affdfd
+- [ ] `api/internal/shop/expired_hold_late_capture_race_test.go` — 12871 bytes; blob 3dcf71cef40bfabb331997add39ca9858ef9d957
+- [ ] `api/internal/shop/favorites.go` — 4489 bytes; blob 6a1db1f8c0b13f627eaae53ea6fcb183eb86b8b5
+- [ ] `api/internal/shop/geo_admission.go` — 1240 bytes; blob 40fb7113814953e8c3afc2ebf830d68388f33044
+- [ ] `api/internal/shop/geo_admission_test.go` — 3611 bytes; blob 84137980c69f953cf723a0ba7cf44d4b7ce368bf
+- [ ] `api/internal/shop/home.go` — 7095 bytes; blob e788c79cab7555da0e3d66fc9625f5115c26bb85
+- [ ] `api/internal/shop/home_test.go` — 3492 bytes; blob 6e93cc2c8dd2cab6977aaaf95c233836efe63d0a
+- [ ] `api/internal/shop/model.go` — 8919 bytes; blob b422d0dab8eb91d65b93f00249d6985a41567362
+- [ ] `api/internal/shop/move_cutoff_lock_wait_test.go` — 5358 bytes; blob cb9d1f6ebe123aa54c8a3a075fd4d526aad203ca
+- [ ] `api/internal/shop/move_test.go` — 8993 bytes; blob 7bfcf9d10e4846d8d6bb5d7e289b152c49a87586
+- [ ] `api/internal/shop/notifications.go` — 8531 bytes; blob bf0528fb0f8967b7fcb4d8a716dc5e8a4ece6f0c
+- [ ] `api/internal/shop/notifications_test.go` — 7665 bytes; blob 3e529438e58c92981c87e1dd8a56d3fa85602d20
+- [ ] `api/internal/shop/offers.go` — 2949 bytes; blob 9da61c6e42696b9b06e8cb22fe330c94afbca49e
+- [ ] `api/internal/shop/offers_automation_test.go` — 6764 bytes; blob 56419d504f2d21d2e35bded53031f4b0e30d1129
+- [ ] `api/internal/shop/offers_campaign_test.go` — 5710 bytes; blob eb020af7cdf3a5179e29ee0448dd7294aeff5b67
+- [ ] `api/internal/shop/offers_test.go` — 9710 bytes; blob a119095cb36ce7d6aefdefc73bf97a7b6164076a
+- [ ] `api/internal/shop/operations.go` — 7511 bytes; blob 210eb7b736bd7b9e1e570f723faad44a37736768
+- [ ] `api/internal/shop/plan_interest.go` — 2552 bytes; blob 9ddba1837f446e21ddb8b3d56f0fa28bbb1ee63a
+- [ ] `api/internal/shop/plan_interest_test.go` — 2399 bytes; blob 89aaa49009e5f11bb7234438a7fca0f99622e80d
+- [ ] `api/internal/shop/profile.go` — 523 bytes; blob d33dd1d77d00c278dae44eb1c5260d0fff5f6549
+- [ ] `api/internal/shop/reports.go` — 6987 bytes; blob 10d571ba529e77194d086edd49c1e2a16c4c705b
+- [ ] `api/internal/shop/reports_test.go` — 7715 bytes; blob 02b7ba8f84a58a0344457124935bf40dbf983d0c
+- [ ] `api/internal/shop/scheduling.go` — 2316 bytes; blob 76e3309109d23d37a9756dce73a7d58abfb0a002
+- [ ] `api/internal/shop/scheduling_test.go` — 8523 bytes; blob ad1285a378b0fd3bab445fca9c2e6fe775063b6c
+- [ ] `api/internal/shop/store.go` — 17921 bytes; blob a8582704d1a5ff0adf7b2d73cc2a6f21051425bd
+- [ ] `api/internal/shop/store_test.go` — 11718 bytes; blob 4522f726db22d0ef43698c22b025d509bfc9da76
+- [ ] `api/internal/shop/studio.go` — 2518 bytes; blob 1dfe9f6774a1a6f92a729130ed45155d9f1d1c5c
+- [ ] `api/internal/shop/studio_test.go` — 4907 bytes; blob d6c7204ae9ed9c2a2c5ea4607a4ed57b786462c6
+- [ ] `api/internal/shop/subdomain.go` — 8989 bytes; blob 66edd16e5fc9e1a3cfa3e1ad6dc8162f89d5f057
+- [ ] `api/internal/shop/subdomain_admission.go` — 1081 bytes; blob b5f269d959f87265c34751c643935408f390c35f
+- [ ] `api/internal/shop/subdomain_test.go` — 11588 bytes; blob 81c544cea883b82e3ce607ef6765ebf911416b35
+- [ ] `api/internal/shop/username.go` — 4557 bytes; blob 4c9ef2e666624e32e0c94ec43c30d54572251cdf
+- [ ] `api/internal/shop/username_test.go` — 3032 bytes; blob 1544889ae4ba2eff0240625230a5cdca36d914e4
+- [ ] `api/internal/sms/control.go` — 21193 bytes; blob c0442c1e6376af0c4d97acc74e596a07bfc02980
+- [ ] `api/internal/sms/maintenance.go` — 10724 bytes; blob be3f2a66581fa2bfc145a3d78abae7a8ae6adbcd
+- [ ] `api/internal/sms/sender.go` — 2704 bytes; blob 3b781cf1fd4f3b5dae067c8cfd68a79f19d83e2f
+- [ ] `api/internal/sms/sender_test.go` — 7034 bytes; blob 17255a0f33819848b308dc066a4a35c71aa3238c
+- [ ] `api/internal/sms/transport.go` — 8379 bytes; blob e0b3206ad36567be3810d580af9d063401443bd3
+- [ ] `api/internal/sms/transport_test.go` — 3873 bytes; blob bc5da85f9a62138e0acec90ee95ac1dd87c72ec2
+- [ ] `api/internal/subscription/calendar.go` — 6722 bytes; blob 3e41b8d4e0365b26ffbe040abb0a83d016506cf3
+- [ ] `api/internal/subscription/calendar_jalali.go` — 4080 bytes; blob 57d0240667485ff1092a369df0ed223a959aeb2f
+- [ ] `api/internal/subscription/calendar_test.go` — 8614 bytes; blob 931c5c3880dfd282d88793ab425a079dc1c5363f
+- [ ] `api/internal/subscription/campaign.go` — 1809 bytes; blob 9d037aa5fc7af1903d92722cf8ca3e0e450e38fa
+- [ ] `api/internal/subscription/campaign_test.go` — 3210 bytes; blob c3e72b0dd9fa765d5915370c289c1d0d1758965c
+- [ ] `api/internal/subscription/capabilities.go` — 3476 bytes; blob e592a83e3e77add0a1faf40ef54d0e32e6957eca
+- [ ] `api/internal/subscription/catalogue.go` — 4668 bytes; blob 9aa06d08e865de57b478242b5dd28ef1420b8953
+- [ ] `api/internal/subscription/catalogue_test.go` — 4701 bytes; blob f15cc920538400c3a6a2ebd01534974006adb93e
+- [ ] `api/internal/subscription/commission.go` — 1659 bytes; blob a0636c1e1e3f9b53d4d41638d02d45e81365f964
+- [ ] `api/internal/subscription/commission_test.go` — 2689 bytes; blob 927f8fc1eace0f43a163db1ce0c4d8b2be1205b7
+- [ ] `api/internal/subscription/money.go` — 1573 bytes; blob a4e6b165ce0056ff1359435358b0898250bc254f
+- [ ] `api/internal/subscription/money_test.go` — 1694 bytes; blob 6208d2aca2254aa40135e41e7170ec1e40751789
+- [ ] `api/internal/subscription/month_window.go` — 1241 bytes; blob 2b2e2feff69fc9e18fa292bf9043829a0def20f2
+- [ ] `api/internal/subscription/month_window_test.go` — 1533 bytes; blob eaa254d150f21c4165b9b1050266bc7dcfeffca1
+- [ ] `api/internal/subscription/policy.go` — 2364 bytes; blob 65f6a66739cf1e94122a8e6b4294ffed5472f749
+- [ ] `api/internal/subscription/purchase.go` — 7779 bytes; blob c6f9aafabc8d70f1a87026c98a314107f1c3729e
+- [ ] `api/internal/subscription/purchase_test.go` — 9765 bytes; blob 0b6686e3c167ba128c3c83792049e7f71de91da8
+- [ ] `api/internal/subscription/store.go` — 11801 bytes; blob 1bacecc13879510cc6bde029b6248a9dad6adc05
+- [ ] `api/internal/subscription/store_test.go` — 34098 bytes; blob af44bb6a8d2dc75d25cf238499dcb475639ea1d6
+- [ ] `api/internal/subscription/term.go` — 1550 bytes; blob 6e89a7fd963655a8eee6a4e08a337f9acd656cd5
+- [ ] `api/internal/telemetry/telemetry.go` — 5256 bytes; blob 78c371da765ee9b8c771eb3016ab49672d40d0d0
+- [ ] `api/internal/testfixture/migrations.go` — 1582 bytes; blob b2e180ac8664319be9a1a7d432567788fe259f86
+- [ ] `api/main.go` — 16963 bytes; blob a11d974bfd0a94cbddc81ecab1e2fb8dcf060e63
+- [ ] `api/main_test.go` — 10130 bytes; blob b59b269d5bc493b7da7de479fe4a2634cfe78fc7
+- [ ] `api/media_operator.go` — 1285 bytes; blob 70e508c937feb04eebee5f2ba088edfcfaedfbf3
+- [ ] `api/migrations/001_foundation.sql` — 2278 bytes; blob 455432bfcf163d6965b5f7e567b42149a3df62f6
+- [ ] `api/migrations/002_identity.sql` — 1975 bytes; blob 6739c1371e4b32529e5d896a1ef2099257ed7d4f
+- [ ] `api/migrations/003_provider_workspace.sql` — 2090 bytes; blob 6562c1fab97374f6684fd1ac631d4f0e46a9ec3c
+- [ ] `api/migrations/004_daily_operations.sql` — 962 bytes; blob d06c0b99e3925f6afd468bb09cafd10e785e709d
+- [ ] `api/migrations/005_media.sql` — 1304 bytes; blob 747395522b716953e3a285c4cc691a1aeae200d7
+- [ ] `api/migrations/006_client_archive.sql` — 77 bytes; blob 549cf35a13effc1d378a3732e4e3ae841b433b4c
+- [ ] `api/migrations/007_usernames.sql` — 2096 bytes; blob ff01e0ba298df8dde810bb26846c58a7b5eedb03
+- [ ] `api/migrations/008_customer_booking.sql` — 2392 bytes; blob 9bc8652fa211558ce10af85eb2439a5c57a0fb8f
+- [ ] `api/migrations/009_notifications.sql` — 3342 bytes; blob 4bb2da11e62817b7ee350a37eab026af9196028d
+- [ ] `api/migrations/010_home_read_indexes.sql` — 259 bytes; blob f9d2a705109fe66f94c7c01fd4f513296fff0a4b
+- [ ] `api/migrations/011_performance.sql` — 1605 bytes; blob b81afb7dab58441a49992d8e18594cf4009a2adc
+- [ ] `api/migrations/012_money.sql` — 7554 bytes; blob b77a7a7a7b82aec4d71d0ca714ff98b6335a1b9c
+- [ ] `api/migrations/013_campaigns.sql` — 1808 bytes; blob b5304391a65373297ea3a0cce4ecdcde54063952
+- [ ] `api/migrations/014_money_precision.sql` — 364 bytes; blob c59e041003f22c177475828ab790f6b8e4754f2e
+- [ ] `api/migrations/015_gateway_credentials.sql` — 311 bytes; blob 662e129a88ad4b0ca1d43fb4ea1734e571bfdb84
+- [ ] `api/migrations/016_partial_payouts.sql` — 625 bytes; blob 77cbfaec2c133351ff75a27bc566f2874731aa93
+- [ ] `api/migrations/017_campaign_submission_time.sql` — 507 bytes; blob 7af78a0dd11830ac4098060a02e995a6850a4981
+- [ ] `api/migrations/018_money_submission_control.sql` — 1193 bytes; blob 35257e42c751347ca4a7684e4748829b817369c6
+- [ ] `api/migrations/019_tenant_sites.sql` — 1417 bytes; blob 064d29a320046021d0f75f7a92771fdb7a8166c4
+- [ ] `api/migrations/020_client_private_notes.sql` — 237 bytes; blob 88588e9f6e09d48f03a85d0f4802ef6c09aba6c3
+- [ ] `api/migrations/021_plan_interest.sql` — 445 bytes; blob 326ac271a5e8fcb1e982aaf8b76cf57da7932108
+- [ ] `api/migrations/022_finance_v1.sql` — 1771 bytes; blob 6a404f6e141888d3d86871919057f1755c1e09a7
+- [ ] `api/migrations/023_finance_reconciliation.sql` — 922 bytes; blob 69d5017e773bf719a2dad81c255a5e02b8c1ad06
+- [ ] `api/migrations/024_refund_scan.sql` — 327 bytes; blob 9c354168b86af091b9d01b79d16080b82aefa4d0
+- [ ] `api/migrations/025_sms_platform.sql` — 10644 bytes; blob 6619596c0e7fab4e56e5535f351ee92670643816
+- [ ] `api/migrations/026_sms_authorization.sql` — 686 bytes; blob 8527929adcaa127530f3d41bdb4b86952cc15a85
+- [ ] `api/migrations/027_sms_encrypted_drafts.sql` — 931 bytes; blob 210eb08367e3441202da6313d183627dd5c1a1e0
+- [ ] `api/migrations/028_sms_event_actor.sql` — 2378 bytes; blob 8fd860b020ba412647350667973199fcc3cdab65
+- [ ] `api/migrations/029_sms_priority_reconciliation.sql` — 837 bytes; blob bee25a3580d06449fb421fa149cd0d3a63e833a9
+- [ ] `api/migrations/030_sms_vendor_dates.sql` — 135 bytes; blob 21138e5a654335f5e227497beb045dd8f449b133
+- [ ] `api/migrations/031_sms_contact_address.sql` — 2461 bytes; blob 52ab4d9f0b865a12ed51ff12eac4efab4bd6e04d
+- [ ] `api/migrations/032_sms_daily_budget.sql` — 430 bytes; blob 08075e9965367b33fd53244099d6181f11ca109d
+- [ ] `api/migrations/033_sms_identity_namespace.sql` — 1244 bytes; blob 4b926d0f8c3644aad6cc204f23c5f6b420645748
+- [ ] `api/migrations/034_client_contacts.sql` — 927 bytes; blob ca8fc23434e2a22c81bbe3e023a9db6f3342b8e5
+- [ ] `api/migrations/035_offers.sql` — 8273 bytes; blob ac32dc5991c8f0aace917fbf072d20bd0a001722
+- [ ] `api/migrations/036_admin.sql` — 3642 bytes; blob 2d0838a2550b830b57159686f81435638c9c1d90
+- [ ] `api/migrations/037_offers_entitlements.sql` — 2071 bytes; blob ec5b4eb40c6901afd0279eb3b077a3e7b76a4079
+- [ ] `api/migrations/038_admin_case_evidence.sql` — 270 bytes; blob 340d9020bbc428266a0cc07fd446fffdf5eeeb18
+- [ ] `api/migrations/039_offer_contact_binding.sql` — 1235 bytes; blob 6ba0475e5ac2a8d52841e725d068e2d4feb93cd0
+- [ ] `api/migrations/040_offer_confirmation_guard.sql` — 2195 bytes; blob 156f3b35a19b6f416691810927b75360b6cdc5a1
+- [ ] `api/migrations/041_admin_credentials.sql` — 1412 bytes; blob cd57f0691689e25a3161d80fb24c734a08a21215
+- [ ] `api/migrations/042_notification_delivery.sql` — 8199 bytes; blob db8274746820b26d42100b3abc0ba6d854d0f40b
+- [ ] `api/migrations/043_marketing_agent_role.sql` — 420 bytes; blob f90b249c5dc50b11f239a605019ef22d2c434dea
+- [ ] `api/migrations/044_subscription_foundation.sql` — 25064 bytes; blob bafa70c6f960392fc39f02ea2e3f1f3916a3052b
+- [ ] `api/migrations/045_admin_activation.sql` — 4663 bytes; blob 4b4621c363de46a1398da3f7d707a0aa96916afb
+- [ ] `api/migrations/046_agent_commerce.sql` — 3209 bytes; blob 87405f6b697db0f39a5eed91846977b1d704d525
+- [ ] `api/migrations/047_close_paid_basic_sales.sql` — 559 bytes; blob d6e1108ab723b84dff53556cc88b68ac975049d0
+- [ ] `api/migrations/048_launch_plan_catalogue.sql` — 1226 bytes; blob 154d1dcf84cc0be103d4c564b6a384ae34ff9748
+- [ ] `api/migrations/049_admin_pro_grants.sql` — 1011 bytes; blob ae8660ef494b31dca12a432cc332976c172db09d
+- [ ] `api/migrations/050_admin_directory_indexes.sql` — 264 bytes; blob f3ef5020d962856e146c0b974c1d17231b2e5392
+- [ ] `api/migrations/051_admin_audit_change_summary.sql` — 90 bytes; blob 3bfad8ee85d4d99be376c880f1ef52e3177e36bc
+- [ ] `api/migrations/052_media_objects.sql` — 1647 bytes; blob b6d4352c138353d9a230838725f3a0d3a21fd409
+- [ ] `api/migrations/053_pro_commerce.sql` — 5346 bytes; blob 5d454cbdaf68ece6b67f99c76f473c8eaf0d9647
+- [ ] `api/migrations/054_pro_sms_allowance.sql` — 729 bytes; blob b87540387b2781dc18b378e268656a8fe87f9439
+- [ ] `api/migrations/055_pro_site_entitlement.sql` — 1954 bytes; blob 022bd3813a9f49174df5417658d738e58687ebbc
+- [ ] `api/migrations/056_booking_requests.sql` — 5356 bytes; blob c87ca4afae8ab545483f4ea459606dbb155ad0f7
+- [ ] `api/migrations/057_service_portfolios.sql` — 1636 bytes; blob 512ce35ddbbba0946807685481ba41a8cdc9ee53
+- [ ] `api/migrations/058_business_reviews.sql` — 2962 bytes; blob e721117dccdd2661343e8778b4ee5f1c992d0874
+- [ ] `api/migrations/059_review_threads.sql` — 3200 bytes; blob 2425756b99024fb0c238b9ec2d928b82e90deec0
+- [ ] `api/migrations/060_appointment_ratings.sql` — 494 bytes; blob 27ba018016fad018d2811c97a855e41a59b75fcd
+- [ ] `api/migrations/061_custom_booking_requests.sql` — 970 bytes; blob 0a8ef967ee7d637a24eaefe5488756b3d1c8d480
+- [ ] `api/migrations/062_realtime_review_notifications.sql` — 4562 bytes; blob d54db5b1f94eb461a17739df83d8d4a590e3956c
+- [ ] `api/migrations/063_business_subdomains.sql` — 9229 bytes; blob 1a9cec50a0eeaaa575570cae94f0c8fb915c721e
+- [ ] `api/migrations/064_customer_favorites.sql` — 799 bytes; blob 8e49cae2cd7a723ed322ef9daf55dba37fde560c
+- [ ] `api/migrations/065_private_business_pins.sql` — 1329 bytes; blob b5f423cf7c7f68c1bba0e7e18210c3854edb5fc8
+- [ ] `api/migrations/066_geo_candidate_scope.sql` — 1699 bytes; blob 304c71c0fd25bfd8b3121e3a79e92fe9370b9ad3
+- [ ] `api/migrations/067_geo_numeric_bounds.sql` — 608 bytes; blob 89726b0d30128628023c524428f4d58b85e379fa
+- [ ] `api/migrations/068_exact_card_intents.sql` — 1029 bytes; blob 4e87a8da149aa27b4302357a6984b33ce15c01d7
+- [ ] `api/migrations/069_exact_card_review.sql` — 751 bytes; blob ded28d7febd222846a3459ce7c0d85fe1178d4bb
+- [ ] `api/migrations/070_private_tattoo_request_intake.sql` — 1045 bytes; blob ae147fadd5d667eb4b0a7e2ebd14f51063d14ef1
+- [ ] `api/migrations/071_private_tattoo_question_answers.sql` — 125 bytes; blob 8af0cff467544870feaf6bdb42fb253e013e1d67
+- [ ] `api/migrations/072_media_previews.sql` — 515 bytes; blob 070ee4ae1c0245b4574ca467f1d8d2ada4ce6015
+- [ ] `api/migrations/073_shahkar.sql` — 292 bytes; blob 3b47724a20a0794bbf136ed0f02913f83f1626a2
+- [ ] `api/migrations/074_business_type_expansion.sql` — 584 bytes; blob 8b917228f021f2b4b4b682c36d4f796c13bc718a
+- [ ] `api/migrations/075_business_type_guard.sql` — 615 bytes; blob 4d0f7c08d328a4549e61de5a8673491ff5f7b8a8
+- [ ] `api/migrations/076_optional_appointment_price.sql` — 530 bytes; blob 91ec98776234717fd21497c140690f3040cbab2f
+- [ ] `api/migrations/077_studio_forms.sql` — 586 bytes; blob fbb69927e24df41db26c874985b0c138d8caa3a6
+- [ ] `api/migrations/078_reminder_windows.sql` — 692 bytes; blob 9be2c924c7b860ec1f39af726196e9502bb4f293
+- [ ] `api/migrations/079_notice_renderer.sql` — 253 bytes; blob 0e4c04191ea29b5474b010c5f217e69d18b40204
+- [ ] `api/migrations/business_subdomains_upgrade_test.go` — 5983 bytes; blob 5c4da1782aa0fc9e19e6564819c462a8106b7191
+- [ ] `api/migrations/business_types_upgrade_test.go` — 5060 bytes; blob e52d53a066d21295bec2125074e7c0d3c3488017
+- [ ] `api/migrations/migrate.go` — 2568 bytes; blob 8a2606222256fcf2e58f8a7b5cf93a80d8fca799
+- [ ] `api/migrations/migrate_test.go` — 601 bytes; blob 336b6f130e62c96ed1ce71736524e78b1ab984a8
+- [ ] `api/migrations/realtime_review_notifications_test.go` — 5118 bytes; blob 83652e26fe5e2a4a9c76fbeba7879dcca3d34b09
+- [ ] `api/migrations/review_threads_test.go` — 2958 bytes; blob 3a1f2507cac50ddbb37b4eb34cd851e9052a49bd
+- [ ] `api/migrations/sms_install_test.go` — 2576 bytes; blob 8da435a62995da2d26841457bfe17b8195688207
+- [ ] `api/migrations/submission_control_test.go` — 3976 bytes; blob f186250f3a2bc4fc34f960086a9d654f8bde0cf0
+- [ ] `api/money_http_test.go` — 1864 bytes; blob d0142e21ddb01149440438cee435cdc04f58564f
+- [ ] `api/money_operator.go` — 3935 bytes; blob 15525a34f59876a97734b1d48e5c95d3c3ee32e3
+- [ ] `api/money_operator_test.go` — 6320 bytes; blob 32bf852cf4b75b3aa79d4a84efb58979241fb5b2
+- [ ] `api/openapi.json` — 452705 bytes; blob b4a61b9ccf79c7cefa9a24348a31555390a14b9f
+- [ ] `api/otp_domain_test.go` — 3691 bytes; blob 4f251554d232f5e55c048c7d30a5ab7a464dc0db
+- [ ] `api/performance_config.go` — 1388 bytes; blob 851592dc9a26440f77b154473e7b1f5a8f20b780
+- [ ] `api/performance_config_test.go` — 2305 bytes; blob 44c529f11bf6eb7732a24ebeab468c4f4e34b83b
+- [ ] `api/performance_test.go` — 3790 bytes; blob b5f534bd87d3ee71af83150c87072a9556e150d4
+- [ ] `api/pro_checkout_http_test.go` — 7560 bytes; blob c3b7841eefb803edd05a5fd31c55c302baf0902a
+- [ ] `api/public_metadata.go` — 6390 bytes; blob 2b8faa13dd13473f462b2a4ca7541e682a5097d5
+- [ ] `api/public_metadata_test.go` — 11752 bytes; blob 837569e2130784cae9cc995ccf92b16277a7949f
+- [ ] `api/runtime_lifecycle.go` — 4819 bytes; blob 54942403cfca08325c4c46004b9af6007b1128d4
+- [ ] `api/runtime_lifecycle_test.go` — 10581 bytes; blob 8b2615d557bd27c6d7fd15961663b8594ae9c0c4
+- [ ] `api/sms_operator.go` — 4054 bytes; blob 184c26f7c663b907a8773561d68b6ee286708eae
+- [ ] `api/static_compression.go` — 2459 bytes; blob 7374caa2669b69af707c012be72a33bd61d88201
+- [ ] `api/tenant_quote_test.go` — 7497 bytes; blob dbe1d8b35df22ca2f41c4616e4053b8fd8dc7790
+- [ ] `api/tenant_sites_test.go` — 23718 bytes; blob 971e6ad43a5db52d095d517f052d04b43c743d96
+- [ ] `api/username_routes_test.go` — 9805 bytes; blob a5174a2bd9ff405a75a674876fc34d40d1a3a3f1
+
+## OpenAPI operations (189)
+- [ ] GET /v1/health | health
+- [ ] GET /v1/ready | ready
+- [ ] POST /v1/customer/auth/otp/request | customer_post_auth_otp_request
+- [ ] POST /v1/customer/auth/otp/verify | customer_post_auth_otp_verify
+- [ ] POST /v1/customer/auth/refresh | customer_post_auth_refresh
+- [ ] POST /v1/customer/auth/logout | customer_post_auth_logout
+- [ ] GET /v1/customer/profile | customer_get_profile
+- [ ] PATCH /v1/customer/profile | customer_patch_profile
+- [ ] POST /v1/provider/auth/otp/request | provider_post_auth_otp_request
+- [ ] POST /v1/provider/auth/otp/verify | provider_post_auth_otp_verify
+- [ ] POST /v1/provider/auth/refresh | provider_post_auth_refresh
+- [ ] POST /v1/provider/auth/logout | provider_post_auth_logout
+- [ ] GET /v1/provider/profile | provider_get_profile
+- [ ] PATCH /v1/provider/profile | provider_patch_profile
+- [ ] GET /v1/provider/workspace | getWorkspace
+- [ ] POST /v1/provider/workspace | saveWorkspace
+- [ ] GET /v1/provider/clients | getClients
+- [ ] POST /v1/provider/clients | saveClient
+- [ ] GET /v1/provider/calendar | getCalendar
+- [ ] GET /v1/provider/appointments | listProviderAppointments
+- [ ] POST /v1/provider/appointments | createManualAppointment
+- [ ] POST /v1/provider/appointments/{id}/cancel | cancelManualAppointment
+- [ ] GET /v1/public/business | getPublicBusiness
+- [ ] GET /v1/public/businesses | discoverBusinesses
+- [ ] GET /v1/provider/stats | getDailyStats
+- [ ] PATCH /v1/provider/appointments/{id} | progressAppointment
+- [ ] POST /v1/public/business/{id}/view | recordProfileView
+- [ ] POST /v1/provider/media | uploadMedia
+- [ ] GET /v1/provider/content | getContent
+- [ ] POST /v1/provider/content | createContent
+- [ ] PATCH /v1/provider/content/{id} | editContent
+- [ ] DELETE /v1/provider/content/{id} | deleteContent
+- [ ] POST /v1/provider/avatar | setAvatar
+- [ ] GET /v1/public/content | getPublicContent
+- [ ] GET /v1/provider/media/{id} | getPrivateImage
+- [ ] GET /v1/public/media/{id} | getPublicImage
+- [ ] PATCH /v1/provider/appointments/{id}/time | moveManualAppointment
+- [ ] DELETE /v1/provider/clients/{id} | archiveClient
+- [ ] GET /v1/provider/clients/{id} | getClientDetail
+- [ ] GET /v1/public/businesses/{username} | getBusinessByUsername
+- [ ] GET /v1/public/businesses/{username}/availability | getBookingAvailability
+- [ ] POST /v1/public/businesses/{username}/quote | quoteCustomerBooking
+- [ ] GET /v1/provider/workspace/subdomain | getProviderSubdomain
+- [ ] PUT /v1/provider/workspace/subdomain | claimProviderSubdomain
+- [ ] PATCH /v1/provider/workspace/subdomain | toggleProviderSubdomain
+- [ ] GET /v1/provider/workspace/subdomain/availability | checkProviderSubdomain
+- [ ] PATCH /v1/provider/workspace/username | updateBusinessUsername
+- [ ] POST /v1/customer/bookings | createCustomerBooking
+- [ ] GET /v1/customer/bookings | getV1CustomerBookings
+- [ ] GET /v1/customer/bookings/{id} | getCustomerBooking
+- [ ] POST /v1/customer/bookings/{id}/confirm | confirmCustomerBooking
+- [ ] GET /v1/provider/home | getProviderHome
+- [ ] GET /v1/provider/notifications | listProviderNotifications
+- [ ] POST /v1/provider/notifications/read | readProviderNotifications
+- [ ] GET /v1/provider/notification-devices | listProviderNotificationDevices
+- [ ] POST /v1/provider/notification-devices | registerProviderNotificationDevice
+- [ ] DELETE /v1/provider/notification-devices | deleteProviderNotificationDevice
+- [ ] POST /v1/provider/notifications/test | testProviderNotification
+- [ ] GET /v1/provider/notifications/stream | streamProviderNotifications
+- [ ] GET /v1/provider/calendar/range | providerCalendarRange
+- [ ] GET /v1/public/businesses/{username}/calendar | publicCalendarRange
+- [ ] GET /v1/customer/wallet | getV1CustomerWallet
+- [ ] POST /v1/customer/payments | postV1CustomerPayments
+- [ ] GET /v1/customer/payments/{id} | getV1CustomerPaymentsId
+- [ ] GET /v1/provider/wallet | getV1ProviderWallet
+- [ ] POST /v1/provider/payments | postV1ProviderPayments
+- [ ] GET /v1/provider/payments/{id} | getV1ProviderPaymentsId
+- [ ] POST /v1/customer/wallet/refunds | postV1CustomerWalletRefunds
+- [ ] GET /v1/customer/bookings/{id}/money | getV1CustomerBookingsIdMoney
+- [ ] POST /v1/customer/bookings/{id}/fund | postV1CustomerBookingsIdFund
+- [ ] POST /v1/customer/bookings/{id}/cancel | postV1CustomerBookingsIdCancel
+- [ ] POST /v1/provider/kyc | postV1ProviderKyc
+- [ ] POST /v1/provider/wallet/withdrawals | postV1ProviderWalletWithdrawals
+- [ ] POST /v1/provider/appointments/{id}/settlement-request | postV1ProviderAppointmentsIdSettlement_Request
+- [ ] GET /v1/provider/campaigns | getV1ProviderCampaigns
+- [ ] POST /v1/provider/campaigns | postV1ProviderCampaigns
+- [ ] POST /v1/provider/campaigns/{id} | postV1ProviderCampaignsId
+- [ ] GET /v1/provider/campaigns/audience | getV1ProviderCampaignsAudience
+- [ ] GET /v1/provider/campaigns/{id}/estimate | getV1ProviderCampaignsIdEstimate
+- [ ] POST /v1/provider/campaigns/{id}/send | postV1ProviderCampaignsIdSend
+- [ ] POST /v1/provider/clients/{id}/sms-consent | postV1ProviderClientsIdSms_Consent
+- [ ] POST /v1/public/sms/unsubscribe | postV1PublicSmsUnsubscribe
+- [ ] GET /v1/payments/return | getV1PaymentsReturn
+- [ ] POST /v1/provider/appointments/{id}/cash | postV1ProviderAppointmentsIdCash
+- [ ] GET /v1/provider/plan-interest | getPlanInterest
+- [ ] PUT /v1/provider/plan-interest/{plan} | setPlanInterest
+- [ ] PATCH /v1/provider/clients/{id}/note | saveClientNote
+- [ ] GET /v1/provider/clients/{id}/appointments | getClientAppointments
+- [ ] GET /v1/provider/reports | getBusinessReport
+- [ ] POST /v1/provider/wallet/refunds | providerWalletRefund
+- [ ] POST /v1/provider/wallet/sms | providerWalletSMS
+- [ ] POST /v1/customer/payments/{id}/simulate | customerSimulatePayment
+- [ ] POST /v1/provider/payments/{id}/simulate | providerSimulatePayment
+- [ ] POST /v1/customer/wallet/outgoing/{id}/cancel | customerCancelOutgoing
+- [ ] POST /v1/provider/wallet/outgoing/{id}/cancel | providerCancelOutgoing
+- [ ] GET /v1/provider/campaigns/{id}/recipients | providerCampaignRecipients
+- [ ] POST /v1/provider/campaigns/{id}/cancel | providerCampaignCancel
+- [ ] GET /v1/provider/sms/credits | providerSMSCredits
+- [ ] GET /v1/provider/sms/contact | providerSMSContact
+- [ ] POST /v1/provider/sms/contact | providerSMSContactSave
+- [ ] GET /v1/provider/appointments/{id}/sms | providerAppointmentSMS
+- [ ] POST /v1/integrations/sms/status | kavenegarStatusHint
+- [ ] PATCH /v1/provider/clients/{id}/contact | saveClientContact
+- [ ] POST /v1/provider/clients/import | importClients
+- [ ] GET /v1/provider/offers/templates | offerTemplates
+- [ ] GET /v1/provider/offers | listOffers
+- [ ] POST /v1/provider/offers | createOffer
+- [ ] GET /v1/provider/offers/{id} | getOffer
+- [ ] PUT /v1/provider/offers/{id} | updateOffer
+- [ ] POST /v1/provider/offers/{id}/actions | offerAction
+- [ ] GET /v1/provider/offers/{id}/assignments | offerAssignments
+- [ ] POST /v1/provider/offers/{id}/assignments | assignOffer
+- [ ] DELETE /v1/provider/offers/{id}/assignments/{assignment} | revokeOfferAssignment
+- [ ] GET /v1/provider/offers/{id}/redemptions | offerRedemptions
+- [ ] GET /v1/provider/offer-audience | offerAudience
+- [ ] GET /v1/provider/offer-segments | offerSegments
+- [ ] POST /v1/provider/offer-segments | saveOfferSegment
+- [ ] GET /v1/provider/clients/{id}/offers | clientOffers
+- [ ] POST /v1/provider/offers/preview | previewOffers
+- [ ] GET /v1/public/businesses/{username}/offers | publicOffers
+- [ ] GET /v1/customer/offers | myOffers
+- [ ] PUT /v1/customer/offers/preferences | saveOfferPreferences
+- [ ] POST /v1/customer/offers/read | readOfferNotices
+- [ ] POST /v1/customer/offers/{id}/view | viewOffer
+- [ ] POST /v1/customer/businesses/{username}/quote | customerOfferQuote
+- [ ] GET /v1/provider/offers/{id}/performance | offerPerformance
+- [ ] GET /v1/admin/offers/configuration | offerAdminConfiguration
+- [ ] POST /v1/admin/offers/controls | offerAdminControl
+- [ ] GET /v1/admin/offers/{id} | offerAdminInspect
+- [ ] GET /v1/customer/notifications | listCustomerNotifications
+- [ ] POST /v1/customer/notifications/read | readCustomerNotifications
+- [ ] GET /v1/customer/notifications/stream | streamCustomerNotifications
+- [ ] GET /v1/customer/notification-devices | listCustomerNotificationDevices
+- [ ] POST /v1/customer/notification-devices | registerCustomerNotificationDevice
+- [ ] DELETE /v1/customer/notification-devices | deleteCustomerNotificationDevice
+- [ ] GET /v1/provider/bookings/{id}/details | getProviderPrivateBookingDetails
+- [ ] GET /v1/provider/bookings/{id}/calendar.ics | downloadProviderBookingCalendar
+- [ ] POST /v1/provider/notifications/ack | acknowledgeProviderNotifications
+- [ ] GET /v1/customer/bookings/{id}/details | getCustomerPrivateBookingDetails
+- [ ] GET /v1/customer/bookings/{id}/calendar.ics | downloadCustomerBookingCalendar
+- [ ] POST /v1/customer/notifications/ack | acknowledgeCustomerNotifications
+- [ ] GET /v1/public/plans | getPublicPlans
+- [ ] GET /v1/public/plans/referral | validateProReferral
+- [ ] GET /v1/provider/capabilities | observeProviderCapabilities
+- [ ] GET /v1/provider/subscription | getProviderSubscription
+- [ ] POST /v1/provider/enrollment | enrollProviderBusiness
+- [ ] POST /v1/provider/subscription/purchase | postProviderSubscriptionPurchase
+- [ ] POST /v1/provider/referral | postProviderReferral
+- [ ] GET /v1/provider/subscription/offers | getProviderSubscriptionOffers
+- [ ] GET /v1/customer/booking-requests | listCustomerBookingRequests
+- [ ] POST /v1/customer/booking-requests | createCustomerBookingRequest
+- [ ] GET /v1/customer/booking-requests/{id} | getCustomerBookingRequest
+- [ ] POST /v1/customer/booking-requests/{id}/respond | respondCustomerBookingRequest
+- [ ] GET /v1/provider/booking-requests | listProviderBookingRequests
+- [ ] GET /v1/provider/booking-requests/{id} | getProviderBookingRequest
+- [ ] POST /v1/provider/booking-requests/{id}/respond | respondProviderBookingRequest
+- [ ] GET /v1/provider/service-portfolios/{id} | getProviderServicePortfolio
+- [ ] PATCH /v1/provider/service-portfolios/{id} | editProviderServicePortfolio
+- [ ] GET /v1/public/businesses/{username}/reviews | listPublicBusinessReviews
+- [ ] GET /v1/customer/favorites | listCustomerFavorites
+- [ ] GET /v1/customer/favorites/{businessID} | getCustomerFavorite
+- [ ] PUT /v1/customer/favorites/{businessID} | setCustomerFavorite
+- [ ] GET /v1/customer/businesses/{username}/review | getOwnBusinessReview
+- [ ] PUT /v1/customer/businesses/{username}/review | saveOwnBusinessReview
+- [ ] DELETE /v1/customer/businesses/{username}/review | withdrawOwnBusinessReview
+- [ ] GET /v1/public/businesses/{username}/comments/{id}/replies | listPublicReviewReplies
+- [ ] GET /v1/customer/businesses/{username}/comments/{id}/replies | listCustomerReviewReplies
+- [ ] POST /v1/customer/businesses/{username}/comments/{id}/replies | createCustomerReviewReply
+- [ ] PATCH /v1/customer/businesses/{username}/comments/{id}/replies/{reply} | editCustomerReviewReply
+- [ ] DELETE /v1/customer/businesses/{username}/comments/{id}/replies/{reply} | deleteCustomerReviewReply
+- [ ] GET /v1/provider/comments/{id}/replies | listProviderReviewReplies
+- [ ] POST /v1/provider/comments/{id}/replies | createProviderReviewReply
+- [ ] PATCH /v1/provider/comments/{id}/replies/{reply} | editProviderReviewReply
+- [ ] DELETE /v1/provider/comments/{id}/replies/{reply} | deleteProviderReviewReply
+- [ ] POST /v1/provider/comments/{id}/replies/{reply}/hide | hideProviderReviewReply
+- [ ] GET /v1/public/businesses/{username}/comments | listPublicBusinessComments
+- [ ] GET /v1/customer/businesses/{username}/comments | listCustomerBusinessComments
+- [ ] POST /v1/customer/businesses/{username}/comments | createCustomerBusinessComment
+- [ ] PATCH /v1/customer/businesses/{username}/comments/{id} | editCustomerBusinessComment
+- [ ] DELETE /v1/customer/businesses/{username}/comments/{id} | deleteCustomerBusinessComment
+- [ ] GET /v1/provider/comments | listProviderBusinessComments
+- [ ] POST /v1/provider/comments/{id}/hide | hideProviderBusinessComment
+- [ ] GET /v1/customer/bookings/{id}/rating | getOwnBookingRating
+- [ ] PUT /v1/customer/bookings/{id}/rating | saveOwnBookingRating
+- [ ] DELETE /v1/customer/bookings/{id}/rating | deleteOwnBookingRating
+- [ ] POST /v1/customer/booking-requests/custom | createCustomerCustomBookingRequest
+- [ ] GET /v1/customer/booking-requests/{id}/slots | listCustomerCustomBookingRequestSlots
+- [ ] GET /v1/customer/booking-requests/{id}/attachments/{file} | getCustomerBookingRequestAttachment
+- [ ] GET /v1/provider/booking-requests/{id}/attachments/{file} | getProviderBookingRequestAttachment

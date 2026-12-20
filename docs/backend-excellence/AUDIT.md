@@ -1,0 +1,16 @@
+# Evidence and gaps
+Baseline 5110532870034f7644e7f7e1c5aae7bbf60476bd. 431 API files, 348 Go files, 79 SQL migrations, 189 OpenAPI operations. Inventory is exhaustive for these paths but source review is targeted. No live database, EXPLAIN, test execution or production metrics in this documentation pass.
+
+| ID | Evidence | Risk / action |
+|---|---|---|
+| B01 | api/internal/httpapi/notification_stream.go: watchNotifications polls every 3s per connection, reauthenticates, checks provider access and revision; 10m timeout | Measure query amplification and reconnect bursts; event-driven fanout with bounded revocation latency |
+| B02 | same file: Gorilla upgrade validates configured/site origin, 256-byte read limit, 5s write deadline; reader exits on application frame | Preserve origin and budgets; add protocol heartbeat deadlines, bounded queues, explicit lifecycle tests |
+| B03 | api/runtime_lifecycle.go: withStreamLifecycle matches two notification paths | Register all new upgraded connections with explicit drain and join; http.Server.Shutdown alone does not close hijacked sockets |
+| B04 | api/internal/postgres/jobs.go: transaction enqueue, SKIP LOCKED, fencing token, dead replay audit | Reuse pattern; test durable event publication and crash boundaries; avoid competing consumers dropping fanout |
+| B05 | api/internal/readcache/cache.go: revision key, singleflight, 75ms Redis budget, 512KiB cap | Test leader cancellation affecting other callers, tenant key construction, stale revisions and outage load |
+| B06 | api/main.go: pgx, Redis, worker/serve roles, JSON slog, telemetry setup, readiness and admission budgets | Preserve separation; validate resource budgets and dependencies under faults |
+| B07 | compose.monitoring.yaml: private Grafana, Alloy, Prometheus, Loki, Tempo, node exporter, 5% trace sample, 7d/2GB Prometheus | Verify actual worker coverage, alert delivery, privacy, retention and resource footprint; not evidence of deployment |
+| B08 | api/internal/httpapi/http.go: bounded JSON, unknown-field rejection, request IDs, If-Match, origin guard | Audit all alternate parsers, multipart, proxy and middleware paths |
+| B09 | docs/two-business-types/LEDGER.md: release hold, historical finance surfaces and live integration gaps | Treat as P0; preserve history and deny new legacy money operations |
+
+P00 review every file and migration in INVENTORY, plus web/admin callers, deployment, tests, scripts, existing ADRs and agent instructions. For each endpoint record method, actual route registration, realm, auth, tenant scope, entitlement, input/output, SQL, locks, cache, side effects, errors, telemetry, tests and frontend consumers. Diff actual routes against OpenAPI including undocumented/admin and disabled legacy routes. For each SQL migration record tables, columns, constraints, indexes, policies, grants, triggers, dependencies and rollback. Generate ERD and data dictionary from isolated migrated PostgreSQL; compare schema drift against approved read-only metadata. Record exact file:line and reproducible evidence for each finding; distinguish confirmed defect, hypothesis and accepted risk. No claim of full audit until 100% inventory disposition.

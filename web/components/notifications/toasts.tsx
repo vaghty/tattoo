@@ -50,10 +50,14 @@ function Notification({ realm, notice, dismiss, onOpen }: ToastProps) {
   </li>;
 }
 
-export function InAppToasts({ realm, notices, dismiss, onOpen }: Omit<ToastProps, 'notice'> & { notices: Notice[] }) {
+export function InAppToasts({ realm, notices, dismiss, onOpen, uncertain, acknowledge }: Omit<ToastProps, 'notice'> & { notices: Notice[]; uncertain:boolean; acknowledge:()=>void }) {
   return <aside className="in-app-notifications" aria-label="اعلان‌های تازه" dir="rtl">
     <p className="sr-only" role="status">{notices.length > 1 ? `${notices.length.toLocaleString('fa-IR')} اعلان تازه` : notices[0]?.title}</p>
     <ul className="in-app-notification-stack">
+      {uncertain && <li className="in-app-notification">
+        <p role="status" className="in-app-notification-link">خوانده‌شدن اعلان تأیید نشد. وضعیتش را در صندوق اعلان‌ها بررسی کن.</p>
+        <button type="button" className="in-app-notification-close" onClick={acknowledge} aria-label="بستن پیام پیگیری"><X size={18} aria-hidden="true"/></button>
+      </li>}
       {notices.map(notice => <Notification key={notice.id} realm={realm} notice={notice} dismiss={dismiss} onOpen={onOpen}/>)}
     </ul>
   </aside>;

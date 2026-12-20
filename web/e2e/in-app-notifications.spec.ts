@@ -206,3 +206,68 @@ test('provider payment uses its own status read and opens the inbox only on requ
   expect(f.reads).toEqual(['provider']);
   expect(f.sockets).toEqual([]);
 });
+
+test('failed toast read preserves navigation and reconciles without repeating the write',async({page})=>{
+  const f=await fixture(page);
+  let attempts=0;
+  await page.route('**/v1/provider/notifications/read',route=>{
+    attempts++;
+    return route.fulfill({status:503,json:{code:'temporary',message:'فعلاً در دسترس نیست'}});
+  });
+  await page.goto('/provider/services/');
+  await expect.poll(()=>f.reads.length).toBe(1);
+  await expect.poll(()=>f.sockets.length).toBe(1);
+  const item=seeded('52','برنامهٔ فردا','appointment.rescheduled','/provider/calendar/');
+  f.items.provider.unshift(item);
+  f.hint('provider');
+  const toast=page.getByRole('complementary',{name:'اعلان‌های تازه'});
+  await toast.getByRole('link',{name:/برنامهٔ فردا/}).click();
+  await expect(page).toHaveURL(/provider\/calendar\/$/);
+  await expect(toast).toContainText('خوانده‌شدن اعلان تأیید نشد');
+  await expect(page.getByRole('button',{name:'اعلان‌ها، ۱ خوانده‌نشده'})).toBeVisible();
+  item.read_at=new Date().toISOString();
+  f.hint('provider');
+  await expect(toast).toHaveCount(0);
+  expect(attempts).toBe(1);
+});
+
+test('one burst reconciles once and a read from another tab retires the visible toast',async({page})=>{
+  const f=await fixture(page);
+  await page.goto('/account/');
+  await expect.poll(()=>f.reads.length).toBe(1);
+  await expect.poll(()=>f.sockets.length).toBe(1);
+  const item=seeded('22','زمان تازه','appointment.rescheduled','/account/');
+  f.items.customer.push(item);
+  for(let n=0;n<10;n++)f.hint('customer');
+  const toast=page.getByRole('complementary',{name:'اعلان‌های تازه'});
+  await expect(toast.getByRole('link')).toBeVisible();
+  expect(f.reads).toEqual(['customer','customer']);
+  await page.getByRole('button',{name:/اعلان‌ها،/}).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(toast).not.toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(toast).toBeVisible();
+  item.read_at=new Date().toISOString();
+  f.hint('customer');
+  await expect(toast).toHaveCount(0);
+  expect(f.writes).toEqual([]);
+  expect(f.sockets).toHaveLength(1);
+});
+
+test('marking notices read keeps the current workspace across foreground navigation',async({page})=>{
+  const f=await fixture(page);
+  let workspaces=0;
+  await page.route('**/v1/provider/workspace',route=>{workspaces++;return route.fallback()});
+  f.items.provider.push(seeded('33','تغییر ساعت کاری','appointment.confirmed','/provider/hours/'));
+  await page.goto('/provider/services/');
+  await page.getByRole('button',{name:/اعلان‌ها،/}).click();
+  await page.getByRole('dialog').getByRole('button',{name:/تغییر ساعت کاری/}).click();
+  await expect(page.locator('.weekly-editor')).toBeVisible();
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.goBack();
+  await expect(page.getByRole('heading',{name:'خدمات و قیمت‌ها',exact:true})).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('.weekly-editor')).toBeVisible();
+  expect(f.writes).toEqual([{realm:'provider',ids:['33']}]);
+  expect(workspaces).toBe(1);
+});

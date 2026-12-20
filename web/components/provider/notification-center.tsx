@@ -134,7 +134,7 @@ export function NotificationCenter({ api, realm = 'provider' }: { api: SessionAP
       })}</ul>
       {data?.next_cursor ? <Button className="dh-load-more" variant="outline" type="button" disabled={loading || busy} onClick={() => void load(data.next_cursor)}>{loading ? 'در حال دریافت…' : 'اعلان‌های بیشتر'}</Button> : null}
       <div className="dh-push">
-        {current ? <section className="push-settings dh-in-app-settings"><h3>اعلان داخل برنامه</h3><p>این انتخاب فقط نمایش اعلان‌های فوری را در این مرورگر تغییر می‌دهد؛ اعلان‌ها در صندوق می‌مانند.</p>
+        {current ? <section className="push-settings dh-in-app-settings"><h3>اعلان داخل برنامه</h3><p>این تنظیم در این مرورگر برای همهٔ حساب‌های {realm === 'provider' ? 'ارائه‌دهنده' : 'مشتری'} مشترک است. اعلان‌ها در صندوق می‌مانند.</p>
           <div className="push-settings-actions"><button type="button" role="switch" aria-checked={current.toastEnabled} onClick={() => current.toggleToasts(!current.toastEnabled)}>
             <Bell size={17} aria-hidden="true"/> نمایش اعلان فوری در برنامه: {current.toastEnabled ? 'روشن' : 'خاموش'}
           </button></div>

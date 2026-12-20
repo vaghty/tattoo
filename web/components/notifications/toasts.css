@@ -60,3 +60,6 @@
   .in-app-notification-link { padding-inline: 8px; gap: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .in-app-notification { animation: none; } }
+
+body[data-keyboard-open] .in-app-notifications,
+body:has(.app-dialog[data-state="open"]) .in-app-notifications { display: none; }

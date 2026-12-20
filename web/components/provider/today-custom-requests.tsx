@@ -19,11 +19,18 @@ export function TodayCustomRequests({api}:{api:ProviderContext['api']}){
    .catch(()=>{if(!controller.signal.aborted){setRows(null);setError(true)}});
   return()=>controller.abort();
  },[api,revision]);
+ if(rows?.items.length===0&&!rows.next_cursor)return (
+  <Link className="dh-inbox-quiet" href="/provider/calendar/?request=list">
+   <ClipboardList size={17} aria-hidden="true"/>
+   <span>درخواست تازه‌ای نداری</span>
+   <span>همهٔ درخواست‌ها</span><ArrowLeft size={15} aria-hidden="true"/>
+  </Link>
+ );
  return <section className="dh-custom-requests" aria-labelledby="today-custom-requests-heading">
   <div><h2 id="today-custom-requests-heading"><ClipboardList size={17} aria-hidden="true"/>درخواست‌های اختصاصی</h2>
    <Link href="/provider/calendar/?request=list">همهٔ درخواست‌ها<ArrowLeft size={15} aria-hidden="true"/></Link></div>
   {rows?.items.length?<ul>{rows.items.slice(0,3).map(item=><li key={item.id}>
    <Link href={'/provider/calendar/?request='+encodeURIComponent(item.id)}>{item.customer_name||'درخواست مشتری'} <span>در انتظار پیشنهاد</span></Link>
-  </li>)}</ul>:<p>{error?'فهرست تازه خوانده نشد؛ از صندوق درخواست‌ها بررسی کن.':rows?'درخواست تازه‌ای برای پاسخ نداری.':'در حال خواندن درخواست‌ها…'}</p>}
+  </li>)}</ul>:<p>{error?'فهرست تازه خوانده نشد؛ از صندوق درخواست‌ها بررسی کن.':rows?'بقیهٔ درخواست‌ها را در صندوق ببین.':'در حال خواندن درخواست‌ها…'}</p>}
  </section>;
 }

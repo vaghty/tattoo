@@ -110,7 +110,13 @@ export function createSessionCore(realm: Realm) {
       const { fresh, ...requestOptions } = options;
       const mutation = (options.method ?? 'GET') !== 'GET';
       const ownEpoch = epoch;
-      if (mutation) { cache.clear(); views.changed(); }
+      const inbox = '/v1/' + realm + '/notifications';
+      const marking = options.method === 'POST' && path === inbox + '/read';
+      const invalidate = () => marking ? cache.invalidateList(inbox) : cache.clear();
+      if (mutation) {
+        invalidate();
+        if (!marking) views.changed();
+      }
       try {
         const load = async (): Promise<T> => {
           const issued = !mutation ? views.ticket(path) : null;
@@ -143,7 +149,7 @@ export function createSessionCore(realm: Realm) {
           else if(error.status===0 && !mutation && kindFor(realm,path))views.setUnreachable(true);
         }
         throw error;
-      } finally { if (mutation) cache.clear(); }
+      } finally { if (mutation) invalidate(); }
     },
   };
   async function workspace(force = false) {

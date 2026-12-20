@@ -44,6 +44,12 @@ export function InAppNotificationController() {
   const continuity = useRef<ReturnType<typeof createInboxTracker> | null>(null);
   const [snapshot, setSnapshot] = useState<InAppSnapshot>(initial);
   const refresh = useRef(idle);
+  const [unconfirmed, setUnconfirmed] = useState('');
+  const pendingReads = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    pendingReads.current = new Set();
+    setUnconfirmed('');
+  }, [scope]);
   const preference = useRef({ scope: "", enabled: true });
   const state = snapshot.scope === scope && scope ? snapshot : initial;
 
@@ -115,12 +121,15 @@ export function InAppNotificationController() {
         if (!allowed() || controller.signal.aborted) return;
         const fresh = tracker.reconcile(page.items);
         hasPage = true;
+        const seen = new Set(page.items.filter(item => item.read_at).map(item => item.id));
+        setUnconfirmed(id => seen.has(id) || !page.unread_count ? '' : id);
         patch(value => ({
           ...value,
           page,
           loading: false,
           error: null,
-          toasts: preference.current.enabled && fresh.length ? [...fresh, ...value.toasts].slice(0, toastMax) : value.toasts,
+          toasts: preference.current.enabled && page.unread_count
+            ? [...fresh, ...value.toasts.filter(item => !seen.has(item.id))].slice(0, toastMax) : [],
         }));
       } catch (error) {
         if (!allowed() || controller.signal.aborted || !(error instanceof Error) || error.name === 'AbortError') return;
@@ -215,6 +224,23 @@ export function InAppNotificationController() {
       await session.api.call('/v1/' + realm + '/notifications/read', { method: 'POST', body: { ids, all } });
     } finally { refresh.current(); }
   }, [scope, realm, session]);
+  const openNotice = useCallback(async (id: string) => {
+    const pending = pendingReads.current;
+    if (pending.has(id)) return;
+    pending.add(id);
+    try {
+      await mark([id]);
+      if (pending !== pendingReads.current) return;
+      dismiss(id);
+      setUnconfirmed(previous => previous === id ? '' : previous);
+    } catch (error) {
+      if (pending !== pendingReads.current) return;
+      dismiss(id);
+      if (error instanceof RequestError && (error.status === 401 || error.status === 403)) return;
+      // The write may already have reached the server. Reconcile via GET only.
+      setUnconfirmed(id);
+    } finally { pending.delete(id); }
+  }, [dismiss, mark]);
   const toggleToasts = useCallback((on: boolean) => {
     if (!scope || !realm) return;
     preference.current = { scope, enabled: on };
@@ -229,7 +255,7 @@ export function InAppNotificationController() {
 
   return <>
     <Suspense fallback={null}><ForegroundRoute select={setRealm}/></Suspense>
-    {state.realm && state.toastEnabled && state.toasts.length ?
-      <Toasts realm={state.realm} notices={state.toasts} dismiss={dismiss} onOpen={id => { dismiss(id); void mark([id]).catch(idle); }}/> : null}
+    {state.realm && state.toastEnabled && (state.toasts.length || unconfirmed) ?
+      <Toasts realm={state.realm} notices={state.toasts} dismiss={dismiss} onOpen={openNotice} uncertain={!!unconfirmed} acknowledge={() => setUnconfirmed('')}/> : null}
   </>;
 }

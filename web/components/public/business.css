@@ -921,3 +921,20 @@
 .business-service-gallery:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
 .business-custom-request {min-block-size:44px;min-inline-size:0;white-space:normal;}
+
+.studio-intro > div {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio-intro h1 {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+}
+.studio-intro p,
+.studio-intro > div > span {
+  color: var(--muted-foreground);
+  font-size: .9rem;
+  line-height: 1.9;
+}

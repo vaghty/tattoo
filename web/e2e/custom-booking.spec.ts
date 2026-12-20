@@ -311,3 +311,43 @@ test('changing customer clears the studio image, answers and note before another
  await expect.poll(()=>page.evaluate(url=>fetch(url!).then(()=>false,()=>true),original)).toBe(true);
  expect(writes).toEqual([]);
 });
+
+test('studio portfolio restores focus and never offers salon services without an active form', async ({page}) => {
+  await page.setViewportSize({width:320,height:640});
+  const {writes} = await install(page);
+  await page.route('**/v1/public/businesses/arad_barber', route => route.fulfill({json:{
+    id:'biz_fixture', username:'arad_barber', published:true, business_type:'tattoo',
+    document:{name:'آتلیه آراد', bio:'نمونه'.repeat(60), services:[], week:[], exceptions:[], studio_form:{confirmed:false, questions:[]}}
+  }}));
+  await page.route('**/v1/public/content?*', route => route.fulfill({json:{items:[
+    {id:'post1',kind:'post',media_id:'photo1',caption:'طرح برگ'},
+    {id:'post2',kind:'post',media_id:'photo2',caption:'طرح قدیمی',archived:true}
+  ]}}));
+  await page.goto('/business/@arad_barber');
+  await expect(page.getByText('فعلاً امکان ارسال طرح وجود ندارد.')).toBeVisible();
+  const post = page.getByRole('button',{name:'طرح برگ'});
+  await expect(post).toBeVisible();
+  await expect(page.getByRole('button',{name:'طرح قدیمی'})).toHaveCount(0);
+  await expect(page.locator('a[href*="/booking/"]')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await post.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(post).toBeFocused();
+  expect(writes).toEqual([]);
+});
+
+for (const variant of [{published:false,business_type:'tattoo'}, {published:true,business_type:'unknown'}]) {
+  test('public profile hides unsupported or unpublished content ' + variant.business_type, async ({page}) => {
+    await install(page);
+    let feeds = 0;
+    await page.route('**/v1/public/businesses/arad_barber', route => route.fulfill({json:{
+      ...variant, id:'biz_fixture', username:'arad_barber', document:{name:'آتلیه آراد', services:[], week:[], exceptions:[]}
+    }}));
+    await page.route('**/v1/public/content?*', route => { feeds++; return route.fulfill({json:{items:[]}}); });
+    await page.goto('/business/@arad_barber');
+    await expect(page.getByRole('heading',{name:'این صفحه در دسترس نیست'})).toBeVisible();
+    await expect(page.getByText('آتلیه آراد')).toHaveCount(0);
+    expect(feeds).toBe(0);
+  });
+}

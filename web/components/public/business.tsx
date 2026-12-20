@@ -98,6 +98,9 @@ export function PublicBusiness() {
       const path = requestPath(); loadedPath.current = path;
       const workspace = await api.request<Workspace>(path, { signal: controller.signal });
       if (controller.signal.aborted) return;
+      if (workspace.published === false || (workspace.business_type !== undefined && !['salon', 'tattoo'].includes(workspace.business_type))) {
+        throw new Error('این صفحه در دسترس نیست');
+      }
       setShop(workspace); setLoading(false);
       setSelectedServiceIds([...new Set((search.get('services') ?? '').split(','))].filter(id => workspace.document.services.some(service => service.id === id && !service.archived)));
       if (workspace.username) {
@@ -191,13 +194,11 @@ export function PublicBusiness() {
     catch { setNotice('نشانی را از همین صفحه انتخاب و کپی کن.'); }
   }
 
-  if(shop?.business_type==='tattoo')return <main id="main" className="business-page" style={{padding:24,maxWidth:680,margin:'auto'}}>
-    <a href={platformURL('/discover/')}>کسب‌وکارها</a>
-    <h1>{shop.document.name}</h1><p>{shop.document.bio}</p><p>{shop.document.address}</p>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8}}>{posts.map(item=><ProfileImage key={item.id} id={item.media_id} alt={item.caption||'نمونه‌کار'}/>)}</div>
-    <p>تصویر و پاسخ‌ها خصوصی‌اند. هنرمند طرح را بررسی می‌کند و زمان پیشنهادی را برای تأییدت می‌فرستد.</p>
-    {shop.document.studio_form?.confirmed&&<Button asChild><a href={'/booking/?'+new URLSearchParams({business:shop.username,custom:'1'})}>ارسال طرح</a></Button>}
-  </main>;
+  const studio = shop?.business_type === 'tattoo';
+  const form = shop?.document.studio_form;
+  const portfolio = shop && (mediaError ? <div className="business-panel-inset"><RequestState error={mediaError} retry={() => void loadMedia(shop)}/></div> : mediaLoading && !feed ? <Skeleton variant="grid" label="در حال خواندن نمونه‌کارها…"/> : posts.length ? <div className="business-gallery">{posts.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)} aria-label={item.caption || 'دیدن نمونه‌کار ' + (index + 1).toLocaleString('fa-IR')}>{item.mime === 'video/mp4' ? <span className="business-video-thumbnail"><Play size={26}/><span>ویدیو</span></span> : <ProfileImage id={item.media_id} alt={item.caption || 'نمونه‌کار کسب‌وکار'} eager={index < 3}/>}<span className="business-post-caption"><Grid3X3 size={16}/><span>{item.caption || 'دیدن نمونه‌کار'}</span></span></button>)}</div> : <div className="business-empty"><Grid3X3 size={34}/><h2>هنوز نمونه‌کاری منتشر نشده</h2>
+    {!studio && <><p>تا آن موقع، خدمات و زمان‌های آزاد را ببین.</p><Button variant="outline" onClick={() => changeTab('services')}>دیدن خدمات</Button></>}
+  </div>);
 
   return <div className="business-page">
     <header className="business-header" ref={header}><div className="business-header-inner">
@@ -214,7 +215,23 @@ export function PublicBusiness() {
       {loading ? <><h1 className="sr-only">صفحهٔ کسب‌وکار</h1><Skeleton label="در حال خواندن صفحهٔ کسب‌وکار…" variant="profile"/></> : null}
       <RequestState error={error} retry={() => void load()}/>
       {error && !shop ? <div className="business-empty"><h1>این صفحه در دسترس نیست</h1><p>لینک صفحه را بررسی کن یا کسب‌وکارهای دیگر را ببین.</p><Button asChild variant="outline"><a href={platformURL('/discover/')}>دیدن کسب‌وکارها</a></Button></div> : null}
-      {shop ? <>
+      {shop && studio ? <>
+        <section className="business-identity studio-intro" aria-labelledby="business-name">
+          <div>
+            <span>استودیوی تتو</span>
+            <h1 id="business-name">{shop.document.name}</h1>
+            {shop.document.bio && <p>{shop.document.bio}</p>}
+            {shop.document.address && <p>{shop.document.address}</p>}
+          </div>
+          <div>
+            {shop.username && form?.confirmed === true && Array.isArray(form.questions) ? <>
+              <p>تصویر نمونه و پاسخ‌هایت خصوصی‌اند. بعد از بررسی طرح، هنرمند زمانی پیشنهاد می‌دهد که باید تأییدش کنی.</p>
+              <Button asChild><a href={publicBookingURL(shop.username, { custom: '1' })}>ارسال طرح<ChevronLeft size={17}/></a></Button>
+            </> : <p>فعلاً امکان ارسال طرح وجود ندارد.</p>}
+          </div>
+        </section>
+        <section aria-label="نمونه‌کارهای استودیو">{portfolio}</section>
+      </> : shop ? <>
         <section className="business-identity" aria-labelledby="business-name">
           <div className="business-identity-main">
             <div className="business-nameplate">
@@ -266,7 +283,7 @@ export function PublicBusiness() {
         <div className="business-sections" ref={sections}>
           <div className="business-tabs" role="tablist" aria-label="بخش‌های صفحه">{tabs.map(({ id, label, Icon }, index) => <button key={id} id={'business-tab-' + id} role="tab" aria-selected={tab === id} aria-controls={'business-panel-' + id} tabIndex={tab === id ? 0 : -1} onClick={() => changeTab(id)} onKeyDown={event => tabKey(event, index)}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>)}</div>
           {tabs.map(panel => <Activity key={panel.id} mode={tab === panel.id ? 'visible' : 'hidden'}><section className={'business-panel business-panel-' + panel.id} id={'business-panel-' + panel.id} role="tabpanel" aria-labelledby={'business-tab-' + panel.id} tabIndex={0}>
-            {panel.id === 'posts' ? mediaError ? <div className="business-panel-inset"><RequestState error={mediaError} retry={() => void loadMedia(shop)}/></div> : mediaLoading && !feed ? <Skeleton variant="grid" label="در حال خواندن نمونه‌کارها…"/> : posts.length ? <div className="business-gallery">{posts.map((item, index) => <button key={item.id} onClick={event => openMedia(item, event.currentTarget)} aria-label={item.caption || 'دیدن نمونه‌کار ' + (index + 1).toLocaleString('fa-IR')}>{item.mime === 'video/mp4' ? <span className="business-video-thumbnail"><Play size={26}/><span>ویدیو</span></span> : <ProfileImage id={item.media_id} alt={item.caption || 'نمونه‌کار کسب‌وکار'} eager={index < 3}/>}<span className="business-post-caption"><Grid3X3 size={16}/><span>{item.caption || 'دیدن نمونه‌کار'}</span></span></button>)}</div> : <div className="business-empty"><Grid3X3 size={34}/><h2>هنوز نمونه‌کاری منتشر نشده</h2><p>تا آن موقع، خدمات و زمان‌های آزاد را ببین.</p><Button variant="outline" onClick={() => changeTab('services')}>دیدن خدمات</Button></div> : null}
+            {panel.id === 'posts' ? portfolio : null}
             {panel.id === 'services' ? <div className="business-panel-inset">
               {services.length ? <>
                 <div className="business-section-heading">

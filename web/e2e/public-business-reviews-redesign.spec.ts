@@ -77,6 +77,8 @@ test("mobile customer can post multiple comments without rating, repair rejected
   await expect(dialog.getByLabel("متن پاسخ")).toBeFocused();
   await dialog.getByLabel("متن پاسخ").fill("پاسخ من");
   const editor = dialog.getByLabel("متن پاسخ");
+  const canLeave = () => page.evaluate(() => window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+  await expect.poll(canLeave).toBe(false);
   for (const action of ["escape", "retarget", "cancel"]) {
     const prompts: string[] = [];
     page.once("dialog", async prompt => {
@@ -101,6 +103,7 @@ test("mobile customer can post multiple comments without rating, repair rejected
   await expect(dialog.getByRole("status").filter({hasText:"پاسخت ثبت شد."})).toHaveCount(1);
   expect(keys).toHaveLength(2);
   await expect(dialog.getByText("پاسخ من",{exact:true})).toBeVisible();
+  await expect.poll(canLeave).toBe(true);
   await editor.fill("حذف پیش‌نویس");
   page.once("dialog", prompt => prompt.accept());
   await page.keyboard.press("Escape");

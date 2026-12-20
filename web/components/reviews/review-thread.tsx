@@ -1,4 +1,5 @@
 "use client";
+import { useLeaveGuard } from "@/components/provider/use-leave-guard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { RequestState } from "@/components/ui/request-state";
@@ -73,6 +74,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
   const command = useCommand(sessionApi);
   const awaitingReply = Boolean(replyID && !page?.items.some(item => item.id === replyID));
   const locked = command.busy || command.unknown;
+  useLeaveGuard(locked || Boolean(text.trim()));
   const stale = command.error instanceof RequestError && command.error.code === "reviews.version_conflict";
   const closed = error instanceof RequestError && error.status === 404;
   const latest = useCallback(() => { setCursor(""); setEpoch(i=>i+1); }, []);

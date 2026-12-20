@@ -3,13 +3,14 @@ import { copyJSON } from '../browser-request.ts';
 export function createReadCache(now = Date.now, limit = 64) {
   const entries = new Map<string, { value: unknown; expires: number }>();
   const pending = new Map<string, Promise<unknown>>();
-  let generation = 0;
-  function clear() { generation++; entries.clear(); pending.clear(); }
+  function clear() { entries.clear(); pending.clear(); }
   function peek<T>(key: string): T | null {
     const entry = entries.get(key);
     return entry && entry.expires > now() ? copyJSON(entry.value as T) : null;
   }
   function put<T>(key: string, value: T, ttl = 30_000) {
+    // An authoritative update supersedes earlier loads of this key only.
+    pending.delete(key);
     entries.delete(key);
     entries.set(key, { value: copyJSON(value), expires: now() + ttl });
     while (entries.size > limit) entries.delete(entries.keys().next().value!);
@@ -18,9 +19,8 @@ export function createReadCache(now = Date.now, limit = 64) {
     if (!fresh) { const value = peek<T>(key); if (value !== null) return value; }
     const existing = pending.get(key);
     if (existing) return copyJSON(await existing as T);
-    const ownGeneration = generation;
-    const work = load().then(value => {
-      if (generation !== ownGeneration) throw new DOMException('Session or data changed', 'AbortError');
+    const work: Promise<T> = load().then(value => {
+      if (pending.get(key) !== work) throw new DOMException('Session or data changed', 'AbortError');
       put(key, value);
       return value;
     });

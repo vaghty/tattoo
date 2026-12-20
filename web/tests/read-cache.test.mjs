@@ -33,3 +33,25 @@ test('cache is bounded and a rejected read can be retried', async () => {
   await assert.rejects(cache.read('failed', async () => { throw Error('offline'); }));
   assert.equal(await cache.read('failed', async () => 4), 4);
 });
+
+test('authoritative workspace put supersedes only its own in-flight GET', async () => {
+  const cache = createReadCache();
+  const old = Promise.withResolvers();
+  const independent = Promise.withResolvers();
+  const first = cache.read('workspace', () => old.promise);
+  const follower = cache.read('workspace', () => assert.fail('duplicate read'));
+  const other = cache.read('agenda', () => independent.promise);
+  cache.put('workspace', { version: 2 });
+  const next = Promise.withResolvers();
+  const newer = cache.read('workspace', () => next.promise, true);
+  old.resolve({ version: 1 });
+  independent.resolve(['today']);
+  await Promise.all([first, follower].map(p => assert.rejects(p, { name: 'AbortError' })));
+  assert.deepEqual(await other, ['today']);
+  assert.deepEqual(cache.peek('workspace'), { version: 2 });
+  const shared = cache.read('workspace', () => assert.fail('lost newer read'), true);
+  next.resolve({ version: 3 });
+  assert.deepEqual(await newer, { version: 3 });
+  assert.deepEqual(await shared, { version: 3 });
+  assert.deepEqual(cache.peek('workspace'), { version: 3 });
+});

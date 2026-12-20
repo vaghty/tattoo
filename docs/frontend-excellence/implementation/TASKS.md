@@ -30,11 +30,11 @@ Each ID links to source files, scope and acceptance criteria. Phase is encoded b
 |[FE-P06-003](../Vaghty-Frontend-Roadmap.md#fe-p06-003--make-private-reference-visibility-clear-and-test-its-boundaries)|SEC-003|P1|M|FE-P06-002, FE-P01-002|NOT_STARTED|
 |[FE-P07-001](../Vaghty-Frontend-Roadmap.md#fe-p07-001--enable-the-right-manual-appointment-action-and-request-shortcut)|UX-202|P1|M|FE-P04-001, FE-P06-001|IN_PROGRESS|
 |[FE-P07-002](../Vaghty-Frontend-Roadmap.md#fe-p07-002--give-calendar-an-equivalent-list-path-and-operable-touch-targets)|A11Y-201|P1|M|FE-P07-001, FE-P04-002|NOT_STARTED|
-|[FE-P07-003](../Vaghty-Frontend-Roadmap.md#fe-p07-003--retire-legacy-initiation-without-dropping-valid-historical-access)|UX-204|P1|L|FE-P08-002|NOT_STARTED|
+|[FE-P07-003](../Vaghty-Frontend-Roadmap.md#fe-p07-003--retire-legacy-initiation-without-dropping-valid-historical-access)|UX-204|P1|L|FE-P08-002|IN_PROGRESS|
 |[FE-P07-004](../Vaghty-Frontend-Roadmap.md#fe-p07-004--make-partial-contact-import-reviewable)|DATA-004|P2|M|FE-P02-004|NOT_STARTED|
 |[FE-P07-005](../Vaghty-Frontend-Roadmap.md#fe-p07-005--separate-offer-audience-selection-from-publication)|UX-207|P2|M|FE-P07-003|NOT_STARTED|
 |[FE-P08-001](../Vaghty-Frontend-Roadmap.md#fe-p08-001--separate-sales-closure-from-retryable-offers-failures)|UX-203|P1|M|FE-P01-002, FE-P04-001|IN_PROGRESS|
-|[FE-P08-002](../Vaghty-Frontend-Roadmap.md#fe-p08-002--explain-activation-renewal-and-gateway-return-from-actual-state)|UX-205|P1|L|FE-P08-001, FE-P01-003|NOT_STARTED|
+|[FE-P08-002](../Vaghty-Frontend-Roadmap.md#fe-p08-002--explain-activation-renewal-and-gateway-return-from-actual-state)|UX-205|P1|L|FE-P08-001, FE-P01-003|IN_PROGRESS|
 |[FE-P08-003](../Vaghty-Frontend-Roadmap.md#fe-p08-003--cover-profileaccountusernamemedia-write-boundaries-independently)|TEST-201|P1|M|FE-P01-001, FE-P01-002|IN_PROGRESS|
 |[FE-P09-001](../Vaghty-Frontend-Roadmap.md#fe-p09-001--guard-restored-setup-budget-and-scroll-position)|PERF-001|P1|S|FE-P00-001|IN_PROGRESS|
 |[FE-P09-002](../Vaghty-Frontend-Roadmap.md#fe-p09-002--create-route-performance-baselines-and-media-policy)|PERF-002|P2|M|FE-P09-001|IN_PROGRESS|

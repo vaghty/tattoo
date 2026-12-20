@@ -1,5 +1,15 @@
 # Resume Vaghty frontend
 
+## 20 December 2026 · Payment history and provider access
+
+110d462 follows the cache correction in 5110532. FE-P07-003 and FE-P08-002 are in progress. Register totals are 1 verified, 2 implemented, 2 verifying, 25 in progress and 17 unstarted. Earlier checkpoints below are historical.
+
+Customer wallet holds and settlement notices now show payment history without funding. Prior payments remain readable. Customer start links and simulation controls cannot launch payment. The calendar no longer requests online settlement. Provider SMS and subscription checkout remain separate. A paid Pro receipt requires a matching paid order, payment ID, amount and current server entitlement to claim active access. Retry reads subscription state without purchasing again. Today links to the appointment and the customer discovery tab reads «کشف».
+
+Next verify historical cohorts, pending refunds, optional payment_id and effective_until behavior against staging. Exercise concurrent renewal, account expiry and reconnect. Do not infer activation from URL flags. Complete private consultation media checks under FE-P06-003. Release approval remains open.
+
+Node 24.24.0, TypeScript 5.9.3, pre-existing local dependencies. Typecheck and 124 unit tests passed. Next webpack static build, prepare-export and verify-export passed for all 29 routes with unchanged limits (JS gzip 1,790,164 bytes, CSS gzip 73,833). An initial symlink-based build exceeded pricing by 95 bytes. Rebuilt with dependencies local to web. Chromium 158 export fixtures passed 163 cases with one existing development-only skip across booking-funds-recovery, money, read-identity, provider-today-agenda-redesign, public-experience-redesign, public-customer-menu-redesign, customer-booking, payment-polling, provider-receipt, subscription-status, provider-today-redesign, tenant-sites, pro-commerce, calendar and refinement. Initial tenant link expectation corrected before the final run. No real payment, real API, full cross-engine suite or production deployment.
+
 ## V3 checkpoint · 20 December 2026
 
 Feature and dev verified at 2eca61b322add13625eb8bea18184112a3236f42 after 11 commits from a9c1a8b43783cc44d0edbf7b902d709f5ac3e1e3. GitHub compare showed 9 added and 22 modified files, zero removed. No production changes. Main remained at 7792485d6b03faa7b358fd83ae707c341a421378. No new PR. The branch list reported dev unprotected. Integration used a non-forced expected-SHA fast-forward.

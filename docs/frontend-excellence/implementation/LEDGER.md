@@ -34,3 +34,11 @@
 - 68a77f2 checks draft envelopes, future dates and quota isolation. 4117bfb and 01f2dc0 protect interrupted Studio and review edits.
 - 2b0abd3, c2fc11d and b679fe5 hold revisions, compare Persian profile edits, resolve service IDs after reorder, block removed services and require account-name review. See evidence/conflict-before-320.png and conflict-after-320.png.
 - 985e7aa records the largest shift window separately. 2eca61b includes visible Persian dates in picker names.
+
+## 20 December 2026 · Payment history and provider access
+
+110d462 follows the cache correction in 5110532. FE-P07-003 and FE-P08-002 are in progress. Register totals are 1 verified, 2 implemented, 2 verifying, 25 in progress and 17 unstarted. Earlier checkpoints below are historical.
+
+Customer wallet holds and settlement notices now show payment history without funding. Prior payments remain readable. Customer start links and simulation controls cannot launch payment. The calendar no longer requests online settlement. Provider SMS and subscription checkout remain separate. A paid Pro receipt requires a matching paid order, payment ID, amount and current server entitlement to claim active access. Retry reads subscription state without purchasing again. Today links to the appointment and the customer discovery tab reads «کشف».
+
+Next verify historical cohorts, pending refunds, optional payment_id and effective_until behavior against staging. Exercise concurrent renewal, account expiry and reconnect. Do not infer activation from URL flags. Complete private consultation media checks under FE-P06-003. Release approval remains open.

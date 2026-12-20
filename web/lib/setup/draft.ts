@@ -49,7 +49,7 @@ export function readDraft<T>(key:string, fallback:T):T {
   if (!raw) return fallback;
   const entry = raw.length <= limit && JSON.parse(raw);
   const age = Date.now() - entry.at;
-  if (entry.schema === 1 && entry.key === key && Number.isSafeInteger(entry.at) &&
+  if (Object.keys(entry).length === 4 && entry.schema === 1 && entry.key === key && Number.isSafeInteger(entry.at) &&
       age >= 0 && age < ttl && allowed(key,entry.value)) return entry.value;
  } catch { /* Corrupt data and unavailable storage both fall back to server state. */ }
  writeDraft(key);

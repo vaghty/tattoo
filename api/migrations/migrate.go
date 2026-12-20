@@ -7,6 +7,7 @@ import (
 	"embed"
 	"fmt"
 	"sort"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -74,23 +75,49 @@ func Apply(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-func Check(ctx context.Context, pool *pgxpool.Pool) error {
+// Embedded migrations are immutable for this binary. Cache their digests,
+// never the database result. Older replicas must tolerate newer migrations.
+type manifest struct{ names, checksums []string }
+
+var expectedSchema = sync.OnceValues(func() (manifest, error) {
 	entries, err := files.ReadDir(".")
 	if err != nil {
-		return err
+		return manifest{}, err
 	}
+	var expected manifest
 	for _, entry := range entries {
 		body, err := files.ReadFile(entry.Name())
 		if err != nil {
-			return err
+			return manifest{}, err
 		}
-		var actual string
-		if err = pool.QueryRow(ctx, "SELECT checksum FROM schema_migrations WHERE name=$1", entry.Name()).Scan(&actual); err != nil {
-			return fmt.Errorf("schema not ready")
-		}
-		if actual != fmt.Sprintf("%x", sha256.Sum256(body)) {
-			return fmt.Errorf("schema version mismatch")
-		}
+		expected.names = append(expected.names, entry.Name())
+		expected.checksums = append(expected.checksums, fmt.Sprintf("%x", sha256.Sum256(body)))
+	}
+	return expected, nil
+})
+
+func Check(ctx context.Context, pool *pgxpool.Pool) error {
+	return checkSchema(ctx, pool)
+}
+
+func checkSchema(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) error {
+	expected, err := expectedSchema()
+	if err != nil {
+		return err
+	}
+	var present, matching bool
+	// One statement gives every readiness probe a consistent schema snapshot.
+	err = q.QueryRow(ctx, `SELECT bool_and(m.name IS NOT NULL),
+ bool_and(m.checksum IS NOT DISTINCT FROM wanted.digest)
+ FROM unnest($1::text[], $2::text[]) AS wanted(name,digest)
+ LEFT JOIN schema_migrations m ON m.name=wanted.name`, expected.names, expected.checksums).Scan(&present, &matching)
+	if err != nil || !present {
+		return fmt.Errorf("schema not ready")
+	}
+	if !matching {
+		return fmt.Errorf("schema version mismatch")
 	}
 	return nil
 }

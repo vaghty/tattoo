@@ -179,6 +179,10 @@ func (a *Admin) protected(permission string, h http.HandlerFunc) http.HandlerFun
 	}
 }
 func (a *Admin) Register(mux *http.ServeMux) {
+	mux.Handle("/v1/admin/", a.boundary(a.routes()))
+}
+
+func (a *Admin) routes() *http.ServeMux {
 	sub := http.NewServeMux()
 	mount := func(method, path, permission string, h http.HandlerFunc) {
 		sub.HandleFunc(method+" /v1/admin"+path, a.protected(permission, h))
@@ -442,7 +446,7 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	sub.HandleFunc("/v1/admin/", func(w http.ResponseWriter, r *http.Request) {
 		Fail(w, r, 404, "admin.not_found", "این مسیر وجود ندارد.")
 	})
-	mux.Handle("/v1/admin/", a.boundary(sub))
+	return sub
 }
 func (a *Admin) fail(w http.ResponseWriter, r *http.Request, e error) {
 	var field *staff.FieldError

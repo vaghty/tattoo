@@ -8,6 +8,9 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/publicsite"
 )
@@ -40,7 +43,7 @@ func (a Auth) notificationStream(w http.ResponseWriter, r *http.Request, realm s
 			_, _, _ = conn.ReadMessage()
 			cancel()
 		}()
-		a.watchNotifications(ctx, realm, cookie(r, realm+"_session"), session.Principal, func(event, revision string) bool {
+		a.watchNotifications(ctx, "ws", realm, cookie(r, realm+"_session"), session.Principal, func(event, revision string) bool {
 			if conn.SetWriteDeadline(time.Now().Add(5*time.Second)) != nil {
 				return false
 			}
@@ -67,7 +70,7 @@ func (a Auth) notificationStream(w http.ResponseWriter, r *http.Request, realm s
 	if !write("retry: 5000\n\n") {
 		return
 	}
-	a.watchNotifications(r.Context(), realm, cookie(r, realm+"_session"), session.Principal, func(event, revision string) bool {
+	a.watchNotifications(r.Context(), "sse", realm, cookie(r, realm+"_session"), session.Principal, func(event, revision string) bool {
 		switch event {
 		case "heartbeat":
 			return write(": heartbeat\n\n")
@@ -80,42 +83,101 @@ func (a Auth) notificationStream(w http.ResponseWriter, r *http.Request, realm s
 	})
 }
 
-func (a Auth) watchNotifications(ctx context.Context, realm, token string, principal int64, send func(string, string) bool) {
+var (
+	streamMeter     = otel.Meter("vaghty.stream")
+	streamActive, _ = streamMeter.Int64UpDownCounter("vaghty.stream.active")
+	streamChecks, _ = streamMeter.Int64Counter("vaghty.stream.checks")
+	streamHints, _  = streamMeter.Int64Counter("vaghty.stream.hints")
+	streamClosed, _ = streamMeter.Int64Counter("vaghty.stream.closed")
+)
+
+func (a Auth) watchNotifications(ctx context.Context, transport, realm, token string, principal int64, send func(string, string) bool) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	poll := time.NewTicker(3 * time.Second)
 	defer poll.Stop()
 	heartbeat := time.NewTicker(15 * time.Second)
 	defer heartbeat.Stop()
-	last := ""
-	for {
+
+	// Only server-defined dimensions. Never export session or revision values.
+	labels := attribute.NewSet(attribute.String("transport", transport), attribute.String("realm", realm))
+	option := metric.WithAttributeSet(labels)
+	streamActive.Add(ctx, 1, option)
+	defer streamActive.Add(context.WithoutCancel(ctx), -1, option)
+	reason := runNotificationLoop(ctx, poll.C, heartbeat.C, func() (string, string) {
+		streamChecks.Add(ctx, 1, option)
 		current, err := a.Service.Authenticate(ctx, realm, token)
+		if err != nil && err != identity.ErrSession {
+			return "", "auth_error"
+		}
 		if err != nil || current.Principal != principal {
-			if ctx.Err() == nil && (err == nil || err == identity.ErrSession) {
-				send("session-expired", "")
-			}
-			return
+			return "", "session-expired"
 		}
 		if realm == "provider" && a.Money != nil && a.Money.SubscriptionOnly() {
-			if state, e := a.accessState(ctx, principal); e != nil || state != "allowed" {
-				return
+			state, e := a.accessState(ctx, principal)
+			if e != nil {
+				return "", "policy_error"
+			}
+			if state != "allowed" {
+				return "", "denied"
 			}
 		}
 		revision, err := a.Shop.RealmNotificationRevision(ctx, realm, principal)
 		if err != nil {
-			return
+			return "", "revision_error"
+		}
+		return revision, ""
+	}, func(event, revision string) bool {
+		ok := send(event, revision)
+		if ok && event == "invalidate" {
+			streamHints.Add(ctx, 1, option)
+		}
+		return ok
+	})
+	streamClosed.Add(context.WithoutCancel(ctx), 1, option, metric.WithAttributes(attribute.String("reason", reason)))
+}
+
+// Heartbeats only keep the connection live. Do not start a second database
+// check when the 15 second heartbeat coincides with the 3 second poll.
+func runNotificationLoop(ctx context.Context, poll, heartbeat <-chan time.Time, check func() (revision, reason string), send func(string, string) bool) string {
+	last := ""
+	for {
+		if ctx.Err() != nil {
+			return "cancelled"
+		}
+		revision, reason := check()
+		if ctx.Err() != nil {
+			return "cancelled"
+		}
+		if reason != "" {
+			if reason == "session-expired" {
+				send("session-expired", "")
+			}
+			return reason
 		}
 		if revision != last && !send("invalidate", revision) {
-			return
+			return "write_error"
 		}
 		last = revision
+		if !waitForNotificationPoll(ctx, poll, heartbeat, send) {
+			if ctx.Err() != nil {
+				return "cancelled"
+			}
+			return "write_error"
+		}
+	}
+}
+
+func waitForNotificationPoll(ctx context.Context, poll, heartbeat <-chan time.Time, send func(string, string) bool) bool {
+	for {
 		select {
 		case <-ctx.Done():
-			return
-		case <-poll.C:
-		case <-heartbeat.C:
+			return false
+		case <-poll:
+			return true
+		case <-heartbeat:
 			if !send("heartbeat", "") {
-				return
+				return false
 			}
 		}
 	}

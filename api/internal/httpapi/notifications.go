@@ -16,7 +16,6 @@ func (a Auth) RegisterNotifications(mux *http.ServeMux) {
 		return
 	}
 	s := a.Shop
-	a.RegisterPrivateBookingDetails(mux)
 	var mu sync.Mutex
 	connections := map[string]int{}
 	for _, realm := range []string{"provider", "customer"} {

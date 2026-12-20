@@ -52,7 +52,7 @@
 .app-dialog.sheet-dragging { transition: none; user-select: none; }
 .app-dialog.sheet-settling { transition: transform var(--motion-sheet) var(--ease-settle); }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .app-dialog:not([data-variant=media]) {
     inset: auto 0 var(--keyboard-inset, 0px);
     translate: none;

@@ -208,6 +208,9 @@ body:has(.connection-banner) .provider-workspace { height: calc(100dvh - var(--c
   .app-header .brand img { width: 36px; height: 36px; }
   .customer-nav { gap: 0; padding-inline: max(6px, env(safe-area-inset-left)); }
   .customer-nav a { width: 25%; font-size: 11px; }
+}
+
+@media (max-width: 760px) {
   body[data-keyboard-open] .customer-nav { visibility: hidden; pointer-events: none; }
   body[data-keyboard-open] .booking-footer { position: static; }
 }

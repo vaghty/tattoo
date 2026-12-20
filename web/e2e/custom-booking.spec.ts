@@ -171,6 +171,9 @@ test('studio reference and answers stay private through offer acceptance at 360p
  const replace=page.getByLabel('جایگزینی تصویر طرح');
  const preview=page.getByAltText('پیش‌نمایش خصوصی');
  const original=await preview.getAttribute('src');
+ await expect(replace).toHaveAccessibleDescription(/آتلیه آراد.*عمومی/);
+ expect(original).toMatch(/^blob:/);
+ expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('reference.png');
  await replace.setInputFiles([]);
  await expect(preview).toHaveAttribute('src',original!);
  await replace.setInputFiles({name:'invalid.mp3',mimeType:'audio/mpeg',buffer:png});
@@ -178,6 +181,7 @@ test('studio reference and answers stay private through offer acceptance at 360p
  await expect(preview).toHaveAttribute('src',original!);
  await replace.setInputFiles({name:'second.png',mimeType:'image/png',buffer:png});
  await expect(preview).not.toHaveAttribute('src',original!);
+ await expect.poll(()=>page.evaluate(url=>fetch(url!).then(()=>false,()=>true),original)).toBe(true);
  await page.getByRole('button',{name:'حذف تصویر طرح'}).click();
  await expect(preview).toHaveCount(0);
  await expect(submitButton).toBeDisabled();
@@ -236,4 +240,74 @@ test('stale studio brief preserves compatible answers and image but requires rev
  await expect(page.getByAltText('پیش‌نمایش خصوصی')).toBeVisible();
  await expect(page.getByText(/پرسش‌ها تغییر کرده/)).toBeVisible();
  expect(posts).toBe(1);
+});
+
+
+test('private attachment failures retry the read without resubmitting or exposing the API URL',async({page})=>{
+ const {writes}=await install(page);
+ let reads=0;
+ const referrals:string[]=[];
+ await page.route('**/attachments/batt_photo',route=>{
+  referrals.push(route.request().headers().referer??'');
+  reads++;
+  if(reads===1)return route.fulfill({status:403,body:''});
+  if(reads===2)return route.fulfill({contentType:'text/html',body:'not an image'});
+  return route.fulfill({contentType:'image/png',body:png});
+ });
+ await submit(page,true);
+ const retry=page.getByRole('button',{name:'تلاش دوباره برای عکس ۱'});
+ await expect(retry).toBeVisible();
+ await expect(page.locator('.custom-media img')).toHaveCount(0);
+ await retry.click();
+ await expect.poll(()=>reads).toBe(2);
+ await expect(retry).toBeVisible();
+ await retry.click();
+ const photo=page.getByRole('img',{name:'عکس ۱'});
+ await expect(photo).toBeVisible();
+ await expect(photo).toHaveAttribute('src',/^blob:/);
+ await expect(page.locator('.custom-media a')).toHaveAttribute('href',/^blob:/);
+ expect(referrals).toEqual(['','','']);
+ expect(writes).toHaveLength(1);
+});
+
+test('wrong request receipt cannot display a private note or fetch its attachment',async({page})=>{
+ await install(page);
+ let reads=0;
+ await page.route('**/attachments/*',route=>{reads++;return route.abort()});
+ await page.route('**/v1/customer/booking-requests/'+requestID,route=>route.fulfill({json:{
+  id:'breq_other',note:'unexpected-private-note',attachments:[{id:'batt_photo',mime:'image/png'}],
+ }}));
+ await page.goto('/booking/?request='+requestID);
+ await expect(page.getByText('اطلاعات این درخواست در دسترس نیست.')).toBeVisible();
+ await expect(page.getByText('unexpected-private-note')).toHaveCount(0);
+ expect(reads).toBe(0);
+});
+
+test('changing customer clears the studio image, answers and note before another submission',async({page})=>{
+ const {writes}=await install(page);
+ await page.route('**/v1/public/businesses/arad_barber',route=>route.fulfill({json:{
+  id:'biz_fixture',username:'arad_barber',published:true,business_type:'tattoo',version:7,
+  document:{name:'آتلیه آراد',studio_form:{version:6,confirmed:true,questions:[{id:'size',kind:'short',label:'اندازه تقریبی',required:true}]}}
+ }}));
+ await page.goto('/booking/?business=arad_barber&custom=1');
+ const submitButton=page.getByRole('button',{name:'ارسال درخواست',exact:true});
+ await expect(submitButton).toBeVisible();
+ const note=page.getByLabel('توضیحات درخواست'), size=page.getByLabel(/اندازه تقریبی/);
+ await note.fill('private-note-a');
+ await size.fill('private-answer-a');
+ await page.getByLabel(/تصویر طرح یا نمونه/).setInputFiles({name:'actor-a.png',mimeType:'image/png',buffer:png});
+ const image=page.getByAltText('پیش‌نمایش خصوصی');
+ await expect(image).toBeVisible();
+ const original=await image.getAttribute('src');
+ await expect(submitButton).toBeEnabled();
+ await page.route('**/v1/customer/profile',route=>route.fulfill({json:{
+  id:'other_customer',realm:'customer',name:'مشتری دوم',phone:'+989100000001',version:1,csrf_token:'other',memberships:[],test_mode:true,
+ }}));
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm:'customer'}})));
+ await expect(note).toHaveValue('');
+ await expect(size).toHaveValue('');
+ await expect(image).toHaveCount(0);
+ await expect(submitButton).toBeDisabled();
+ await expect.poll(()=>page.evaluate(url=>fetch(url!).then(()=>false,()=>true),original)).toBe(true);
+ expect(writes).toEqual([]);
 });

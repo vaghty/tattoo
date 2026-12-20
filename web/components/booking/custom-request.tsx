@@ -65,6 +65,7 @@ export function CustomBookingRequest({handle}:{handle:string}){
 }
 
 function RequestDraft({handle}:{handle:string}){
+ const [draftOwner,setDraftOwner]=useState('');
  const previousShop=useRef<Workspace|null>(null);
 
  const router=useRouter();
@@ -72,14 +73,17 @@ function RequestDraft({handle}:{handle:string}){
  const [shop,setShop]=useState<Workspace|null>(null),[readError,setReadError]=useState<Error|null>(null),[load,setLoad]=useState(0);
  const [answers,setAnswers]=useState<Record<string,string>>({});
  const form=shop?.document.studio_form;
- const [preview,setPreview]=useState('');
+ const [preview,setPreview]=useState<{file:File;url:string}|null>(null);
  const [note,setNote]=useState(''),[files,setFiles]=useState<Attachment[]>([]),[verify,setVerify]=useState(false);
  const [busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState<Error|null>(null);
  const [mediaFeedback, setMediaFeedback] = useState<MediaFeedback | null>(null);
  useEffect(()=>{
-  if(!form||!files.length){setPreview('');return}
-  const url=URL.createObjectURL(files[0].file);setPreview(url);return ()=>URL.revokeObjectURL(url);
- },[files,form]);
+  const file=files[0]?.file;
+  if(!form||!file||verify||suspended){setPreview(null);return}
+  const url=URL.createObjectURL(file);
+  setPreview({file,url});
+  return ()=>URL.revokeObjectURL(url);
+ },[files,form,verify,suspended]);
  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
  const [recording, setRecording] = useState<VoiceState>('off');
  const attempt=useRef<Attempt|null>(null),lock=useRef(false),account=useRef('');
@@ -129,7 +133,7 @@ function RequestDraft({handle}:{handle:string}){
    if (tape.current) releaseVoice(tape.current);
    setRecording('off');setMediaFeedback(null);
   }
-  account.current=next;
+  account.current=next;setDraftOwner(next);
  },[status,profile?.id,suspended,releaseVoice]);
  useEffect(()=>{
   if(!handle){setReadError(new Error('ابتدا صفحهٔ کسب‌وکار را باز کن.'));return}
@@ -319,12 +323,12 @@ function RequestDraft({handle}:{handle:string}){
   lock.current=true;setBusy(true);setError(null);setMediaFeedback(null);
   try{
    const result=await session.api.call<BookingRequestCommand>('/v1/customer/booking-requests/custom',{method:'POST',body:action.body,key:action.key,timeoutMs:65_000});
-   if(account.current!==action.actor||!active.current)return;
+   if(account.current!==action.actor||attempt.current!==action||!active.current)return;
    if(!result.id)throw new RequestError(502,{code:'request.invalid_response',message:'نتیجهٔ ثبت روشن نیست. همان درخواست را دوباره بررسی کن.',request_id:''},null,true);
    attempt.current=null;setUncertain(false);
    router.replace('/booking/?request='+encodeURIComponent(result.id));
   }catch(err){
-   if(account.current!==action.actor||!active.current)return;
+   if(account.current!==action.actor||attempt.current!==action||!active.current)return;
    const unknown=err instanceof RequestError&&(err.outcomeUnknown||err.code==='command.in_flight');
    setUncertain(unknown);
    if(!unknown)attempt.current=null;
@@ -377,17 +381,21 @@ function RequestDraft({handle}:{handle:string}){
     <h1 id="custom-booking-title">{form?'ارسال طرح':'درخواست اختصاصی'}</h1>
     {shop&&<><p>{shop.document.name}</p><p>زمان و مدت پیشنهادی را بررسی کن. نوبت پس از تأیید تو ثبت می‌شود.</p></>}
     <RequestState error={readError||accountError} pending={!shop&&!readError} retry={()=>{setLoad(v=>v+1);void session.ensure(true)}}/>
-    {shop&&(verify?<div>
+    {shop&&draftOwner&&(suspended||status==='unknown'||status==='error'||draftOwner!==profile?.id)
+     ? <p role="status">برای نمایش درخواست خصوصی، حساب را دوباره بررسی می‌کنیم.</p>
+     : shop&&(verify?<div>
      <CustomerAuth autoContinueKnownName onReady={()=>{setVerify(false);void session.ensure(true)}}/>
      <Button type="button" variant="outline" onClick={()=>setVerify(false)}>بازگشت به درخواست</Button>
-    </div>:<form className="custom-request-form" onSubmit={event=>{event.preventDefault();void submit()}}>
+    </div>:<form autoComplete="off" className="custom-request-form" onSubmit={event=>{event.preventDefault();void submit()}}>
      <div className="custom-request-description"><label htmlFor={id + '-note'}>توضیحات درخواست</label>
       <textarea id={id + '-note'} required rows={5} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)} disabled={editingBlocked} placeholder="روزها و ساعت‌های مناسب برای شما"/>
      </div>
      {form?<fieldset disabled={editingBlocked} className="studio-brief">
+       <legend>تصویر مرجع طرح</legend>
+       <p id={id+'-privacy'}>تصویر و پاسخ‌ها را برای بررسی به «{shop.document.name}» می‌فرستی. این اطلاعات در نمونه‌کارهای عمومی نمایش داده نمی‌شوند.</p>
        <label className="custom-file-picker"><Paperclip size={18} aria-hidden="true"/><span>{files.length?'جایگزینی تصویر طرح':'انتخاب تصویر طرح یا نمونه'}</span>
        <input id={id+'-reference'} type="file" accept="image/png,image/jpeg" required={!files.length}
-        aria-describedby={id+'-reference-help'} onChange={e=>{
+        aria-describedby={id+'-privacy '+id+'-reference-help'} onChange={e=>{
         const file=e.target.files?.[0];if(!file)return;
         e.target.value='';
         if(!['image/jpeg','image/png'].includes(file.type)||attachmentError([file],0,0)){
@@ -396,7 +404,7 @@ function RequestDraft({handle}:{handle:string}){
         updateFiles([]);addFiles([file]);
        }}/></label>
        <small id={id+'-reference-help'}>تصویر خصوصی و الزامی است. یک عکس PNG یا JPEG تا ۵ مگابایت انتخاب کن.</small>
-       {preview&&<img src={preview} alt="پیش‌نمایش خصوصی" />}
+       {preview&&preview.file===files[0]?.file&&!suspended&&<img src={preview.url} alt="پیش‌نمایش خصوصی" />}
        {files.length>0&&<Button type="button" variant="outline" onClick={()=>{
         updateFiles([]);
         setMediaFeedback({kind:'notice',message:'تصویر حذف شد. برای ارسال، تصویر دیگری انتخاب کن.'});

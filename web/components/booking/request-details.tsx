@@ -15,6 +15,38 @@ export const requestStatus: Record<BookingRequest['state'], string> = {
 const dateTime = new Intl.DateTimeFormat('fa-IR', { dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran' });
 const actor = {customer:'مشتری',provider:'کسب‌وکار',platform:'وقتی'};
 const customLabel='سرویس اختصاصی';
+function PrivatePhoto({ source, label }: { source:string; label:string }) {
+ const [url,setURL]=useState('');
+ const [failed,setFailed]=useState(false);
+ const [revision,setRevision]=useState(0);
+ useEffect(()=>{
+  const controller=new AbortController();
+  let objectURL='';
+  setURL('');
+  setFailed(false);
+  void fetch(source,{
+   credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',
+   referrerPolicy:'no-referrer',signal:controller.signal,
+  }).then(async response=>{
+   if(!response.ok)throw new Error();
+   const blob=await response.blob();
+   if(controller.signal.aborted)return;
+   if(!blob.size||!['image/png','image/jpeg','image/webp'].includes(blob.type))throw new Error();
+   objectURL=URL.createObjectURL(blob);
+   setURL(objectURL);
+  }).catch(()=>{if(!controller.signal.aborted)setFailed(true)});
+  return ()=>{
+   controller.abort();
+   if(objectURL)URL.revokeObjectURL(objectURL);
+  };
+ },[source,revision]);
+ if(failed)return <div role="status">نمایش تصویر ممکن نشد.
+  <Button type="button" variant="outline" onClick={()=>setRevision(n=>n+1)}>تلاش دوباره برای {label}</Button>
+ </div>;
+ if(!url)return <span role="status">در حال دریافت تصویر…</span>;
+ return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={label} onError={()=>setFailed(true)}/></a>;
+}
+
 export function RequestTerms({ request, realm }: { request:BookingRequest;realm:'customer'|'provider' }) {
  const q=request.proposal??request.quote;
  const custom=request.kind==='custom';
@@ -36,7 +68,7 @@ export function RequestTerms({ request, realm }: { request:BookingRequest;realm:
     const number=(i+1).toLocaleString('fa-IR');
     const label=(attachment.mime.startsWith('image/')?'عکس':attachment.mime.startsWith('video/')?'ویدیو':'ویس')+' '+number;
     return <li key={attachment.id}><span>{label}</span>{
-     attachment.mime.startsWith('image/')?<a href={source} target="_blank" rel="noreferrer"><img src={source} alt={label} loading="lazy"/></a>
+     attachment.mime.startsWith('image/')?<PrivatePhoto key={source} source={source} label={label}/>
      :attachment.mime.startsWith('video/')?<video src={source} aria-label={label} controls playsInline preload="none"/>
      :<audio src={source} aria-label={label} controls preload="none"/>
     }</li>
@@ -58,13 +90,17 @@ export function useRequestRead(api:SessionAPI, path:string) {
   const controller=new AbortController();
   setPending(true);setError(null);
   void api.call<BookingRequest>(path,{signal:controller.signal,fresh:true})
-   .then(value=>{if(!controller.signal.aborted)setData(value)})
+   .then(value=>{
+    if(controller.signal.aborted)return;
+    if(!value?.id||!path.endsWith('/'+encodeURIComponent(value.id)))throw new Error('اطلاعات این درخواست در دسترس نیست.');
+    setData(value);
+   })
    .catch(e=>{if(!controller.signal.aborted&&e instanceof Error)setError(e)})
    .finally(()=>{if(!controller.signal.aborted)setPending(false)});
   return()=>controller.abort();
  },[api,path,rev]);
  const refresh=useCallback(()=>setRev(v=>v+1),[]);
- return {data,error,pending,refresh};
+ return {data:!error&&data&&path.endsWith('/'+encodeURIComponent(data.id))?data:null,error,pending,refresh};
 }
 
 export function RequestList({ api, realm }: { api:SessionAPI;realm:'customer'|'provider' }) {

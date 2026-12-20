@@ -14,7 +14,7 @@ const origin = 'http://127.0.0.1:18080';
 const mode = real ? 'real isolated backend' : 'exported browser + HTTP contract double';
 const nextMonth = /ماه بعد|next month/i;
 const sample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==', 'base64');
-const deposit = '65000', sameSlot = '10:00', replacementSlot = '14:00';
+const sameSlot = '10:00', replacementSlot = '14:00';
 const finiteNumber = () => '091' + String(randomInt(100_000_000)).padStart(8, '0');
 
 type BrowserReply<T> = { status: number; body: T };
@@ -94,7 +94,7 @@ async function discover(page: Page, workspace: Workspace) {
 
 async function startCustom(page: Page, note: string) {
   await page.getByRole('link', { name: 'درخواست سرویس اختصاصی', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'درخواست سرویس اختصاصی', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'درخواست اختصاصی', exact: true })).toBeVisible();
   await page.getByLabel('توضیحات درخواست').fill(note);
   await narrow(page);
 }
@@ -125,7 +125,7 @@ async function submitCustom(page: Page) {
   return id;
 }
 
-async function quoteFromToday(owner: Page, requestID: string, name: string, note: string, expectedPhoto: boolean, depositToman = '') {
+async function quoteFromToday(owner: Page, requestID: string, name: string, note: string, expectedPhoto: boolean) {
   await openFromToday(owner, requestID, name, note);
   if (expectedPhoto) {
     const image = owner.getByRole('img', { name: 'عکس ۱', exact: true });
@@ -136,7 +136,7 @@ async function quoteFromToday(owner: Page, requestID: string, name: string, note
   }
   await owner.getByRole('textbox', { name: /^قیمت کل/ }).fill('430000');
   await owner.getByLabel('مدت انجام (دقیقه)', { exact: true }).fill('75');
-  if (depositToman) await owner.getByRole('textbox', { name: /^بیعانه/ }).fill(depositToman);
+  await expect(owner.getByRole('textbox', { name: /^بیعانه/ })).toHaveCount(0);
   await expect(owner.getByLabel('روز و ساعت مشخص پیشنهاد بده', { exact: true })).not.toBeChecked();
   const sent = responseTo(owner, requestPath('provider', requestID) + '/respond');
   await owner.getByRole('button', { name: 'ارسال پیشنهاد', exact: true }).click();
@@ -144,7 +144,7 @@ async function quoteFromToday(owner: Page, requestID: string, name: string, note
   const record = ok(await api<BookingRequest>(owner, requestPath('provider', requestID)));
   expect(record).toMatchObject({
     state: 'offered', revision: 1,
-    proposal: { date: '', duration_minutes: 75, total_rial: '4300000', deposit_rial: depositToman ? depositToman + '0' : '0' },
+    proposal: { date: '', duration_minutes: 75, total_rial: '4300000', deposit_rial: '0' },
   });
   expect(record.booking_id ?? '').toBe('');
 }
@@ -167,7 +167,7 @@ function jalaliDate(date: string) {
 
 async function dateChoice(page: Page, date: string) {
   const label = 'تاریخ نوبت';
-  const trigger = page.getByRole('button', { name: label, exact: true });
+  const trigger = page.getByRole('button', { name: /^تاریخ نوبت / });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: label, exact: true });
   await expect(dialog.getByRole('grid')).toBeVisible();
@@ -183,33 +183,24 @@ async function dateChoice(page: Page, date: string) {
   await expect(trigger).toContainText(dateLabel(date));
 }
 
-function confirmButton(page: Page, withDeposit: boolean) {
-  return page.getByRole('button', { name: withDeposit ? 'تأیید زمان و ادامهٔ پرداخت' : 'تأیید نهایی نوبت', exact: true });
+function confirmButton(page: Page) {
+  return page.getByRole('button', { name: 'تأیید نهایی نوبت', exact: true });
 }
 
-async function confirmReceipt(page: Page, requestID: string, withDeposit: boolean, date: string, start: string) {
+async function confirmReceipt(page: Page, requestID: string, date: string, start: string) {
   const request = ok(await api<BookingRequest>(page, requestPath('customer', requestID)));
-  expect(request.state).toBe(withDeposit ? 'payment_pending' : 'confirmed');
+  expect(request.state).toBe('confirmed');
   expect(request.booking_id).toMatch(/^apt_/);
   const bookingPath = '/v1/customer/bookings/' + request.booking_id;
   const before = ok(await api<CustomerBooking>(page, bookingPath));
-  expect(before.quote).toMatchObject({ date, start, duration_minutes: 75, due_now_rial: withDeposit ? '650000' : '0' });
-  if (withDeposit) {
-    expect(before).toMatchObject({ status: 'held', payment_mode: 'mock', payment_status: 'pending' });
-    await page.getByRole('link', { name: 'رفتن به پرداخت نوبت', exact: true }).click();
-    // Never invoke a gateway or open a merchant from this test.
-    await expect(page.getByText('پرداخت آزمایشی', { exact: true })).toBeVisible();
-    const recorded = responseTo(page, bookingPath + '/confirm');
-    await page.getByRole('button', { name: 'پرداخت آزمایشی و ثبت نوبت', exact: true }).click();
-    expect((await recorded).status()).toBe(200);
-  } else {
-    expect(before).toMatchObject({ status: 'confirmed', payment_mode: 'none', payment_status: 'none' });
-    await page.getByRole('link', { name: 'مشاهدهٔ رسید نوبت', exact: true }).click();
-  }
+  expect(before.quote).toMatchObject({ date, start, duration_minutes: 75, due_now_rial: '0' });
+  expect(before).toMatchObject({ status: 'confirmed', payment_mode: 'none', payment_status: 'none' });
+  await expect(page.getByRole('link', { name: 'رفتن به پرداخت نوبت' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'مشاهدهٔ رسید نوبت', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'نوبتت ثبت شد', exact: true })).toBeVisible();
   await expect(page.getByText(request.booking_id!, { exact: true })).toBeVisible();
   expect(ok(await api<CustomerBooking>(page, bookingPath))).toMatchObject({
-    id: request.booking_id, status: 'confirmed', payment_status: withDeposit ? 'simulated_succeeded' : 'none',
+    id: request.booking_id, status: 'confirmed', payment_status: 'none',
   });
   expect(ok(await api<BookingRequest>(page, requestPath('customer', requestID)))).toMatchObject({
     booking_id: request.booking_id, state: 'confirmed',
@@ -256,7 +247,7 @@ test(`cross-role mobile custom journey (${mode})`, async ({ browser, browserName
       return ok(await api<Workspace>(owner, '/v1/provider/workspace', {
         method: 'POST', profile: ownerProfile, version: before.version, data: { published: true, document: {
           name: 'آتلیه آزمون ' + token, owner_name: 'ارائه‌دهندهٔ آزمون', address: 'خیابان آزمون، پلاک ۱۲',
-          neighborhood: 'محله آزمون ' + token,
+          neighborhood: 'محله آزمون ' + token, custom_requests_enabled: true,
           services: [{ id: '', name: 'خدمت عادی آزمون', duration_minutes: 30, price_rial: '3000000', deposit_percent: 0, archived: false }],
           week: Array.from({ length: 7 }, (_, day) => ({ day, intervals: [{ start: '09:00', end: '18:00' }] })),
           exceptions: [{ date: closedDate, intervals: [] }],
@@ -279,6 +270,11 @@ test(`cross-role mobile custom journey (${mode})`, async ({ browser, browserName
       const own = ok(await api<BookingRequest>(first, requestPath('customer', firstID)));
       expect(own.attachments?.map(file => file.mime)).toEqual(['image/png']);
       await second.goto('/business/@' + encodeURIComponent(workspace.username));
+      if (fixture) {
+        const path = requestPath('customer', firstID) + '/attachments/' + encodeURIComponent(own.attachments![0].id);
+        const status = await second.evaluate(async resource => (await fetch(resource, { cache: 'no-store' })).status, path);
+        expect(status).toBe(404);
+      }
       await startCustom(second, textOnly);
       const secondID = await submitCustom(second);
       const withoutMedia = ok(await api<BookingRequest>(second, requestPath('customer', secondID)));
@@ -286,18 +282,18 @@ test(`cross-role mobile custom journey (${mode})`, async ({ browser, browserName
       return [firstID, secondID] as const;
     });
 
-    await test.step('provider quotes from Today with and without deposit without consuming time', async () => {
-      await quoteFromToday(owner, ids[0], firstName, painted, true, deposit);
+    await test.step('provider quotes from Today without requesting payment or blocking a slot', async () => {
+      await quoteFromToday(owner, ids[0], firstName, painted, true);
       await quoteFromToday(owner, ids[1], secondName, textOnly, false);
     });
 
     const receipts = await test.step('customer sees an unavailable date; concurrent acceptance recovers without double booking', async () => {
       await first.goto('/booking/?request=' + ids[0]);
       await second.goto('/booking/?request=' + ids[1]);
-      await expect(confirmButton(first, true)).toBeDisabled();
+      await expect(confirmButton(first)).toBeDisabled();
       await dateChoice(first, closedDate);
       await expect(first.getByText('وقتی به اندازهٔ مدت این خدمت آزاد نیست. روز دیگری انتخاب کن.', { exact: true })).toBeVisible();
-      await expect(confirmButton(first, true)).toBeDisabled();
+      await expect(confirmButton(first)).toBeDisabled();
       await dateChoice(first, bookingDay);
       await dateChoice(second, bookingDay);
       await narrow(first);
@@ -306,7 +302,7 @@ test(`cross-role mobile custom journey (${mode})`, async ({ browser, browserName
 
       const firstAccept = responseTo(first, requestPath('customer', ids[0]) + '/respond');
       const secondAccept = responseTo(second, requestPath('customer', ids[1]) + '/respond');
-      await Promise.all([confirmButton(first, true).click(), confirmButton(second, false).click()]);
+      await Promise.all([confirmButton(first).click(), confirmButton(second).click()]);
       const replies = await Promise.all([firstAccept, secondAccept]);
       const statuses = replies.map(reply => reply.status());
       expect([...statuses].sort()).toEqual([200, 409]);
@@ -325,10 +321,10 @@ test(`cross-role mobile custom journey (${mode})`, async ({ browser, browserName
       await expect(slots.locator(`option[value="${sameSlot}"]`)).toHaveCount(0);
       await slots.selectOption(replacementSlot);
       const recovered = responseTo(loser, requestPath('customer', losingID) + '/respond');
-      await confirmButton(loser, firstLost).click();
+      await confirmButton(loser).click();
       expect((await recovered).status()).toBe(200);
-      const one = await confirmReceipt(first, ids[0], true, bookingDay, firstLost ? replacementSlot : sameSlot);
-      const two = await confirmReceipt(second, ids[1], false, bookingDay, firstLost ? sameSlot : replacementSlot);
+      const one = await confirmReceipt(first, ids[0], bookingDay, firstLost ? replacementSlot : sameSlot);
+      const two = await confirmReceipt(second, ids[1], bookingDay, firstLost ? sameSlot : replacementSlot);
       expect(one).not.toBe(two);
       return [one, two];
     });
@@ -337,7 +333,7 @@ test(`cross-role mobile custom journey (${mode})`, async ({ browser, browserName
       await second.goto('/business/@' + encodeURIComponent(workspace.username));
       await startCustom(second, declineNote);
       const third = await submitCustom(second);
-      await quoteFromToday(owner, third, secondName, declineNote, false, deposit);
+      await quoteFromToday(owner, third, secondName, declineNote, false);
       await second.goto('/booking/?request=' + third);
       const declined = responseTo(second, requestPath('customer', third) + '/respond');
       await second.getByRole('button', { name: 'رد پیشنهاد', exact: true }).click();

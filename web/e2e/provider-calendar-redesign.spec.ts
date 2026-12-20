@@ -56,7 +56,7 @@ for (const width of [320, 768]) {
     await expect(modes.getByRole('button', { name: 'فهرست' })).toHaveAttribute('aria-pressed', 'true');
     const agenda = page.getByRole('region', { name: 'برنامهٔ روز' });
     await expect(agenda).toContainText(dateLabel(date));
-    const rows = agenda.getByRole('button');
+    const rows = agenda.getByRole('list').getByRole('button');
     await expect(rows).toHaveCount(2);
     await expect(rows.first()).toContainText('علی رضایی');
     await expect(rows.last()).toContainText('در انتظار پرداخت');
@@ -178,3 +178,37 @@ test('a failed shared appointment day read keeps one actionable grid retry', asy
   await expect(alerts).toHaveCount(0);
   expect(reads).toBe(2);
 });
+
+for (const width of [320,1280]) {
+ test('keyboard agenda selects free and closed intervals without a write at '+width,async({page})=>{
+  await page.setViewportSize({width,height:800});
+  await setupCalendar(page);
+  const writes:string[]=[];
+  page.on('request',req=>{if(req.url().includes('/v1/provider/')&&req.method()!=='GET')writes.push(req.url())});
+  await page.route('**/v1/provider/calendar/range?*',route=>route.fulfill({json:{days:[{
+   date,appointments:[],spans:[
+    {start:'08:00',end:'10:00',state:'free'},
+    {start:'10:00',end:'10:05',state:'closed'},
+    {start:'10:05',end:'10:30',state:'locked'}
+   ]
+  }]}}));
+  await page.goto('/provider/calendar/?date='+date);
+  await page.getByRole('group',{name:'نمای تقویم'}).getByRole('button',{name:'فهرست'}).press('Enter');
+  if(width===320)await page.addStyleTag({content:'html {font-size:125% !important}'});
+  const agenda=page.getByRole('region',{name:'برنامهٔ روز'});
+  await expect(agenda.getByRole('combobox')).toHaveCount(2);
+  for(const [state,range] of [['آزاد','09:55 — 10:00'],['بسته','10:00 — 10:05']]){
+   const select=agenda.getByRole('combobox',{name:new RegExp(state)});
+   const open=agenda.getByRole('button',{name:'انتخاب بازهٔ '+state});
+   for(const target of [select,open])expect(await target.evaluate(node=>node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+   await select.press('End');
+   await open.press('Enter');
+   await expect(page.getByRole('dialog').locator('.calendar-allocation')).toContainText(range);
+   await page.keyboard.press('Escape');
+   await expect(open).toBeFocused();
+  }
+  expect(await agenda.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(writes).toEqual([]);
+ });
+}

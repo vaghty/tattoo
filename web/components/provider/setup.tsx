@@ -99,6 +99,15 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
   }catch{/* Leave the draft locked until a newer revision is available. */}
   setLatest(old=>old??workspace);
  }
+ // A confirmed username-only update advances the revision without replacing edits.
+ function acceptUsername(next:Workspace){
+  if(next.id!==workspace.id||next.version<incoming.version)return;
+  if(next.published===workspace.published&&JSON.stringify(next.document)===JSON.stringify(workspace.document)){
+   writeDraft(draftKey);
+   setBase(next);
+  }
+  setWorkspace(next);
+ }
  function clearDraft(){
   writeDraft(draftKey);
   if(service)writeDraft(draftKey+':'+(service.id||'new'));
@@ -191,7 +200,7 @@ function Setup({ctx,initial}:{ctx:ProviderContext;initial?:Section}){
     </section>
     : null}
    {step==='publish'?<><section className="editor-sheet publish-preview"><span className="shop-monogram">{draft.name.slice(0,1)||'و'}</span><h2>{draft.name||'آرایشگاه تو'}</h2><p>{draft.neighborhood}</p><p>{draft.address}</p><ul className="completion-list">{['مشخصات آرایشگاه','حداقل یک خدمت','ساعت کاری هفتگی','آدرس اختصاصی صفحه'].map((text,i)=><li key={text}><span className={checks[i]?'complete':'incomplete'}>{checks[i]?<Check size={18}/>:i+1}</span>{text}{i===0||i===1?<button className="text-action" type="button" onClick={()=>setStep(i===0?'details':'services')}>ویرایش<span className="sr-only"> {text}</span></button>:null}</li>)}</ul><details className="setup-review fast-setup-optional"><summary>مرور خدمات و برنامهٔ هفتگی</summary><h3>خدمات آمادهٔ رزرو</h3>{draft.services.filter(s=>!s.archived).map((s,i)=><p key={s.id||i}>{s.name} · {s.duration_minutes.toLocaleString('fa-IR')} دقیقه · {tomanPreview(s.price_rial)?.number??'قیمت با هماهنگی'}</p>)}<h3>برنامهٔ هفتگی</h3>{weekdays.map(({day,name})=><p key={day}>{name}: {draft.week.find(d=>d.day===day)?.intervals.map(i=>i.start+' تا '+i.end).join('، ')||'تعطیل'}</p>)}</details>{workspace.username?<p className="fast-setup-preview-url" dir="ltr">{publicProfileURL(workspace.username,workspace.public_url,workspace.public_subdomain)}</p>:null}{!serviceFits?<p className="field-error">مدت حداقل یک خدمت باید در یک بازهٔ کاری جا شود.</p>:null}<p className="field-note">انتشار فقط با انتخاب خودت انجام می‌شود. اطلاعات مالی لازم نیست.</p><Button disabled={usernameLocked||(published?false:!checks.every(Boolean)||!serviceFits)} onClick={()=>void save(undefined,!published)}>{published?'توقف انتشار صفحه':'انتشار صفحهٔ آرایشگاه'}</Button>{workspace.published&&!dirty?<a className="text-action" href={publicProfileURL(workspace.username, workspace.public_url, workspace.public_subdomain)}>دیدن صفحهٔ عمومی <ArrowLeft size={16}/></a>:null}</section>
-   {!initial&&workspace.id?<section className="fast-setup-address"><Button type="button" variant="outline" disabled={editingAddress&&usernameLocked} aria-expanded={editingAddress} onClick={()=>setEditingAddress(value=>!value)}><AtSign size={16} aria-hidden="true"/>{editingAddress?'بستن ویرایش آدرس':'تغییر آدرس صفحه (اختیاری)'}</Button>{editingAddress?<UsernameEditor ctx={ctx} onBlockedChange={setUsernameLocked}/>:null}</section>:null}
+   {!initial&&workspace.id?<section className="fast-setup-address"><Button type="button" variant="outline" disabled={editingAddress&&usernameLocked} aria-expanded={editingAddress} onClick={()=>setEditingAddress(value=>!value)}><AtSign size={16} aria-hidden="true"/>{editingAddress?'بستن ویرایش آدرس':'تغییر آدرس صفحه (اختیاری)'}</Button>{editingAddress?<UsernameEditor ctx={{...ctx,workspace,setWorkspace:acceptUsername}} onBlockedChange={setUsernameLocked}/>:null}</section>:null}
    </>:null}
   </fieldset>
   {!initial&&step==='publish'&&workspace.published&&!dirty?<ShareKit key={workspace.username} username={workspace.username} name={workspace.document.name} address={workspace.document.address} publicURL={workspace.public_url} publicSubdomain={workspace.public_subdomain}/>:null}

@@ -12,7 +12,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { today } from '@/lib/format';
 import { addDays } from './format';
 import { CustomerAuth } from './customer-auth';
-import { RequestList, RequestTerms, RequestTimeline, requestStatus, useRequestRead } from './request-details';
+import { RequestList, RequestTerms, RequestTimeline, requestStatus, offerNeedsRefresh, useOfferClock, useRequestRead } from './request-details';
 
 export function RequestReceipt({ id }: { id:string }) {
  const {session,profile,status,suspended,error}=useSession('customer');
@@ -44,7 +44,9 @@ function CustomerRequest({ api,id }: { api:SessionAPI;id:string }) {
  const done=()=>{command.clear();refresh()};
  const custom=request?.kind==='custom';
  const legacyDeposit=Boolean(request?.proposal&&[request.proposal.deposit_rial,request.proposal.prepayment_rial].some(value=>value&&value!=='0'));
- const choose=!legacyDeposit&&custom&&request.state==='offered'&&request.proposal&&!request.proposal.date;
+ const now=useOfferClock(request?[request]:[]);
+ const stale=request && offerNeedsRefresh(request,now);
+ const choose=!stale&&!legacyDeposit&&custom&&request.state==='offered'&&request.proposal&&!request.proposal.date;
  const [date,setDate]=useState(today),[start,setStart]=useState('');
  const [slots,setSlots]=useState<BookingAvailability|null>(null),[slotError,setSlotError]=useState<Error|null>(null),[slotRead,setSlotRead]=useState(0);
  const [loadingSlots,setLoadingSlots]=useState(false);
@@ -61,7 +63,7 @@ function CustomerRequest({ api,id }: { api:SessionAPI;id:string }) {
   return()=>controller.abort();
  },[api,path,Boolean(choose),version,revision,date,slotRead]);
  async function respond(action:BookingRequestAction['action']){
-  if(!request)return;
+  if(!request||pending||command.busy||command.unknown||offerNeedsRefresh(request,Date.now()))return;
   const body:BookingRequestAction={action,version:request.version,revision:request.revision};
   if(action==='accept'&&choose){if(!start||slots?.date!==date)return;body.date=date;body.start=start}
   if(await command.run(path+'/respond',{method:'POST',body}))done();
@@ -77,10 +79,10 @@ function CustomerRequest({ api,id }: { api:SessionAPI;id:string }) {
   <RequestState error={error} pending={pending} retry={refresh}/>
   <RequestState error={command.error} retry={command.unknown?()=>void command.run(path+'/respond',{method:'POST'}).then(ok=>{if(ok)done()}):()=>{done();setSlotRead(n=>n+1)}}/>
   {!error&&request&&<>
-   <p role="status" className="handshake-state">{requestStatus[request.state]}</p>
+   <p role="status" className="handshake-state">{stale?'مهلت پیشنهاد باید دوباره بررسی شود.':requestStatus[request.state]}</p>
    <RequestTerms request={request} realm="customer"/>
    {request.state==='requested'&&<p>{custom?'درخواست ارسال شد و هنوز نوبتی ثبت نشده. وقتی کسب‌وکار مدت و شرایط را پیشنهاد دهد، اینجا می‌بینی.':'این زمان هنوز رزرو نشده است. وقتی کسب‌وکار پیشنهاد بدهد، در حسابت می‌بینی.'}</p>}
-   {request.state==='offered'&&<p>{legacyDeposit?'برای ادامه از کسب‌وکار پیشنهاد تازه بخواه.':'این زمان تا تأیید نهایی رزرو نمی‌شود'}</p>}
+   {!stale&&request.state==='offered'&&<p>{legacyDeposit?'برای ادامه از کسب‌وکار پیشنهاد تازه بخواه.':'این زمان تا تأیید نهایی رزرو نمی‌شود'}</p>}
    {request.state==='payment_failed_retryable'&&<p>این تلاش نوبت را قطعی نکرد. می‌توانی جزئیات پرداخت قبلی را ببینی یا منتظر پیشنهاد تازه بمانی.</p>}
    {choose&&<fieldset className="custom-offer-form" disabled={disabled}>
     <legend>انتخاب وقت از تقویم</legend>
@@ -94,13 +96,14 @@ function CustomerRequest({ api,id }: { api:SessionAPI;id:string }) {
     {slots?.date===date&&!slots.slots.length&&<p>وقتی به اندازهٔ مدت این خدمت آزاد نیست. روز دیگری انتخاب کن.</p>}
    </fieldset>}
    <div className="handshake-actions">
-    {request.state==='offered'&&<>
+    {!stale&&request.state==='offered'&&<>
      <Button type="button" disabled={disabled||legacyDeposit||Boolean(choose&&(!start||loadingSlots||slots?.date!==date))} onClick={()=>void respond('accept')}>
       {custom?'تأیید نهایی نوبت':'پذیرش پیشنهاد'}
      </Button>
      <Button variant="outline" type="button" disabled={disabled} onClick={()=>void respond('decline')}>رد پیشنهاد</Button>
     </>}
-    {['requested','offered','payment_failed_retryable'].includes(request.state)&&<Button variant="outline" type="button" disabled={disabled} onClick={()=>void respond('cancel')}>لغو درخواست</Button>}
+    {stale&&<Button type="button" disabled={disabled} onClick={refresh}>بررسی دوبارهٔ پیشنهاد</Button>}
+    {!stale&&['requested','offered','payment_failed_retryable'].includes(request.state)&&<Button variant="outline" type="button" disabled={disabled} onClick={()=>void respond('cancel')}>لغو درخواست</Button>}
     {request.booking_id&&request.state==='confirmed'&&<Button asChild variant="outline"><a
      href={'/booking/?id='+encodeURIComponent(request.booking_id)}>مشاهدهٔ رسید نوبت</a></Button>}
     {!request.booking_id&&['declined','cancelled','expired'].includes(request.state)&&<Button asChild variant="outline"><a href={publicProfileURL(request.quote.username)}>{custom?'بازگشت به کسب‌وکار':'انتخاب زمان تازه'}</a></Button>}

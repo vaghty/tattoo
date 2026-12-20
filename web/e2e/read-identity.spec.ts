@@ -419,7 +419,7 @@ test('appointments hub prioritises offers, separates history and preserves deep 
   ]}}));
   await page.route('**/v1/customer/booking-requests?*', route => route.fulfill({json:{items:[
     {id:'new',state:'requested',quote:{business_name:'سالن'}},
-    {id:'offer',state:'offered',quote:{business_name:'استودیو'}}
+    {id:'offer',state:'offered',expires_at:'2099-01-01T10:00:00Z',quote:{business_name:'استودیو'}}
   ],next_cursor:''}}));
   await page.goto('/wallet/');
   const requests = page.getByRole('region',{name:'درخواست‌ها و پیشنهادهای نوبت'});
@@ -430,4 +430,29 @@ test('appointments hub prioritises offers, separates history and preserves deep 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(f.reads.some(r => r.path.includes('/wallet'))).toBe(false);
   expect(f.commands).toEqual([]);
+});
+
+test('request pagination can return one page and never promotes an outdated offer',async({page})=>{
+ const f=await fixture(page);
+ await page.route('**/v1/customer/booking-requests?*',route=>{
+  const cursor=new URL(route.request().url()).searchParams.get('cursor')||'first';
+  return route.fulfill({json:{
+   items:[{id:cursor,state:'offered',expires_at:'2020-01-01T10:00:00Z',quote:{business_name:cursor}}],
+   next_cursor:cursor==='first'?'second':'third'
+  }});
+ });
+ await page.goto('/wallet/');
+ const region=page.getByRole('region',{name:'درخواست‌ها و پیشنهادهای نوبت'});
+ const older=region.getByRole('button',{name:'درخواست‌های قدیمی‌تر'});
+ await expect(region.getByText('نیاز به بررسی مهلت پیشنهاد')).toBeVisible();
+ await older.click();
+ await expect(region.getByText('second')).toBeVisible();
+ await older.click();
+ await expect(region.getByText('third')).toBeVisible();
+ await expect(older).toHaveCount(0);
+ await region.getByRole('button',{name:'صفحهٔ قبلی'}).click();
+ await expect(region.getByText('second')).toBeVisible();
+ await region.getByRole('button',{name:'درخواست‌های تازه'}).click();
+ await expect(region.getByText('first')).toBeVisible();
+ expect(f.commands).toEqual([]);
 });

@@ -59,7 +59,7 @@ export function RequestTerms({ request, realm }: { request:BookingRequest;realm:
     <div><dt>زمان</dt><dd>{q.date?<>{persianDate(q.date)}، <bdi>{q.start}</bdi></>:request.booking_id?'در رسید نوبت':'انتخاب از تقویم کسب‌وکار'} · {q.duration_minutes.toLocaleString('fa-IR')} دقیقه</dd></div>
     <div><dt>قیمت</dt><dd>{q.total_rial?toman(q.total_rial):'قیمت با هماهنگی'}</dd></div>
    </>}
-   <div><dt>مهلت پاسخ (تهران)</dt><dd><time dateTime={request.expires_at}>{dateTime.format(new Date(request.expires_at))}</time></dd></div>
+   <div><dt>مهلت پاسخ (تهران)</dt><dd>{Number.isFinite(Date.parse(request.expires_at)) ? <time dateTime={request.expires_at}>{dateTime.format(new Date(request.expires_at))}</time> : 'نامشخص'}</dd></div>
   </dl>
   {request.note && <p className="handshake-note"><strong>{custom?'توضیحات مشتری: ':'یادداشت مشتری: '}</strong>{request.note}</p>}
   {Boolean(request.attachments?.length)&&<ul className="custom-media" aria-label="پیوست‌های خصوصی">
@@ -103,29 +103,61 @@ export function useRequestRead(api:SessionAPI, path:string) {
  return {data:!error&&data&&path.endsWith('/'+encodeURIComponent(data.id))?data:null,error,pending,refresh};
 }
 
+export function offerNeedsRefresh(request: BookingRequest, now: number) {
+ return request.state === 'offered' && !(Date.parse(request.expires_at) > now);
+}
+
+// Re-evaluate the closest deadline on foregrounding, even if background timers were paused.
+export function useOfferClock(items: BookingRequest[]) {
+ const [, tick] = useState(0);
+ const now = Date.now();
+ const next = items.reduce((min, item) => {
+  const end = Date.parse(item.expires_at);
+  return item.state === 'offered' && end > now ? Math.min(min, end) : min;
+ }, Infinity);
+ useEffect(() => {
+  if (!Number.isFinite(next)) return;
+  const update = () => tick(n => n + 1);
+  const timer = window.setTimeout(update, Math.max(0, Math.min(next - Date.now(), 2147483647)));
+  document.addEventListener('visibilitychange', update);
+  window.addEventListener('pageshow', update);
+  return () => {
+   clearTimeout(timer);
+   document.removeEventListener('visibilitychange', update);
+   window.removeEventListener('pageshow', update);
+  };
+ }, [next, now]);
+ return now;
+}
+
 export function RequestList({ api, realm }: { api:Pick<SessionAPI,'call'>;realm:'customer'|'provider' }) {
- const [cursor,setCursor]=useState(''),[page,setPage]=useState<BookingRequestPage|null>(null),[error,setError]=useState<Error|null>(null),[rev,setRev]=useState(0),[pending,setPending]=useState(true);
+ const [cursors,setCursors]=useState(['']);
+ const cursor=cursors[cursors.length-1];
+ const [page,setPage]=useState<BookingRequestPage|null>(null),[error,setError]=useState<Error|null>(null),[rev,setRev]=useState(0),[pending,setPending]=useState(true);
  useEffect(()=>{
   const controller=new AbortController();
-  setPending(true);setError(null);
+  setPending(true);setError(null);setPage(null);
   void api.call<BookingRequestPage>('/v1/'+realm+'/booking-requests?cursor='+encodeURIComponent(cursor),{signal:controller.signal,fresh:true})
    .then(value=>{if(!controller.signal.aborted)setPage(value)})
    .catch(e=>{if(!controller.signal.aborted&&e instanceof Error)setError(e)})
    .finally(()=>{if(!controller.signal.aborted)setPending(false)});
   return()=>controller.abort();
  },[api,realm,cursor,rev]);
+ const now=useOfferClock(realm==='customer' ? page?.items ?? [] : []);
+ const actionable=(r:BookingRequest)=>r.state==='offered'&&!offerNeedsRefresh(r,now);
  return <>
   <RequestState error={error} pending={pending} retry={()=>setRev(v=>v+1)}/>
   {!pending&&!error&&page&&(page.items.length?<ul className="handshake-list">
-   {(realm === 'customer' ? [...page.items].sort((a,b) => Number(b.state === 'offered') - Number(a.state === 'offered')) : page.items).map(r=><li key={r.id}><a href={(realm==='provider'?'/provider/calendar/':'/booking/')+'?request='+encodeURIComponent(r.id)}>
+   {(realm === 'customer' ? [...page.items].sort((a,b) => Number(actionable(b)) - Number(actionable(a))) : page.items).map(r=><li key={r.id}><a href={(realm==='provider'?'/provider/calendar/':'/booking/')+'?request='+encodeURIComponent(r.id)}>
     <strong>{realm==='provider'?r.customer_name:r.quote.business_name}</strong>
-    <span>{requestStatus[r.state]}</span>
+    <span>{realm==='customer' && offerNeedsRefresh(r,now) ? 'نیاز به بررسی مهلت پیشنهاد' : requestStatus[r.state]}</span>
     <small>{r.kind==='custom'?'سرویس اختصاصی · ':''}{(r.proposal??r.quote).date?<>{persianDate((r.proposal??r.quote).date)}، <bdi>{(r.proposal??r.quote).start}</bdi></>:r.proposal?'انتخاب زمان از تقویم':'درخواست بدون زمان'}</small>
    </a></li>)}
   </ul>:<p>درخواستی در این صفحه نیست.</p>)}
   <div className="handshake-actions">
-   {cursor && <Button variant="outline" type="button" disabled={pending} onClick={()=>setCursor('')}>درخواست‌های تازه</Button>}
-   {page?.next_cursor && <Button variant="outline" type="button" disabled={pending} onClick={()=>setCursor(page.next_cursor)}>درخواست‌های قدیمی‌تر</Button>}
+   {cursors.length>2 && <Button variant="outline" type="button" disabled={pending} onClick={()=>setCursors(stack=>stack.slice(0,-1))}>صفحهٔ قبلی</Button>}
+   {cursor && <Button variant="outline" type="button" disabled={pending} onClick={()=>setCursors([''])}>درخواست‌های تازه</Button>}
+   {page?.next_cursor && !cursors.includes(page.next_cursor) && <Button variant="outline" type="button" disabled={pending} onClick={()=>setCursors(stack=>[...stack,page.next_cursor])}>درخواست‌های قدیمی‌تر</Button>}
    <Button variant="outline" type="button" disabled={pending} onClick={()=>setRev(v=>v+1)}>به‌روزرسانی</Button>
   </div>
  </>;

@@ -380,3 +380,24 @@ test('custom command survives double submit, an empty success and a busy server 
  expect(keys).toEqual(Array(3).fill(keys[0]));
  expect(writes).toHaveLength(1);
 });
+
+test('offer deadline disables decisions while open and rechecks the server with a read only',async({page})=>{
+ const {writes}=await install(page);
+ await page.clock.install({time:new Date('2026-12-20T10:00:00Z')});
+ let reads=0;
+ const quote={business_name:'آتلیه آراد',address:'تهران',services:[],duration_minutes:45,date:'2027-01-01',start:'10:00'};
+ await page.route('**/v1/customer/booking-requests/'+requestID,route=>route.fulfill({json:{
+  id:requestID,version:2,revision:1,kind:'custom',state:++reads===1?'offered':'expired',timeline:[],
+  quote,proposal:quote,expires_at:'2026-12-20T10:01:00Z'
+ }}));
+ await page.goto('/booking/?request='+requestID);
+ const accept=page.getByRole('button',{name:'تأیید نهایی نوبت'});
+ await expect(accept).toBeEnabled();
+ await page.clock.fastForward(61000);
+ await expect(accept).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'رد پیشنهاد'})).toHaveCount(0);
+ await page.getByRole('button',{name:'بررسی دوبارهٔ پیشنهاد'}).click();
+ await expect(page.getByText('مهلت درخواست تمام شد',{exact:true})).toBeVisible();
+ expect(reads).toBe(2);
+ expect(writes).toEqual([]);
+});

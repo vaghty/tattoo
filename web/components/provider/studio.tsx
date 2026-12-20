@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {commandKey,RequestError} from '@/lib/api/client';
 import type {StudioQuestion,Workspace} from '@/lib/api/contract';
 import type {ProviderContext} from './shell';
+import {useLeaveGuard} from './use-leave-guard';
 import './studio.css';
 
 const starter:StudioQuestion[]=['محل اجرای طرح کجاست؟','اندازه تقریبی چند سانتی‌متر است؟','چه سبک یا رنگی مدنظر دارید؟','چه روزهایی برایتان مناسب است؟'].map((label,i)=>({id:'q'+i,label,kind:'short',required:i<2}));
@@ -24,7 +25,7 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  const [stored]=useState(()=>readDraft(key,{doc:w.document,questions:w.document.studio_form?.questions??starter}));
  const [doc,setDoc]=useState(stored.doc);
  const [questions,set]=useState(stored.questions);
- const changed=doc!==w.document||questions!==(doc.studio_form?.questions??starter);
+ const changed=!sameFields(doc,w.document)||!sameFields(questions,doc.studio_form?.questions??starter);
  useEffect(()=>{
   if(baseVersion===w.version)writeDraft(key,changed?{doc,questions}:undefined);
  },[key,w.version,baseVersion,changed,doc,questions]);
@@ -36,6 +37,7 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  type Intent={body:Pick<Workspace,'document'|'published'>;version:number;key:string};
  const [pending,setPending]=useState<Intent|null>(null);
  const [conflict,setConflict]=useState<Workspace|null>(null);
+ useLeaveGuard(changed||busy||!!pending);
  function adopt(result:Workspace,message:string){
   writeDraft(key);
   setBaseVersion(result.version);

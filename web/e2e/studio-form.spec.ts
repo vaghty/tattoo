@@ -123,3 +123,31 @@ test('studio calendar ignores catalogue booking links and offers requests instea
  await expect(calendar.locator('.setup-nudge')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('studio edits survive cancelled navigation and discard clears the guard',async({page})=>{
+ await premiumFixture(page);
+ const studio={...workspace,business_type:'tattoo',published:false,document:{...workspace.document,services:[]}};
+ let writes=0;
+ await page.route('**/v1/provider/workspace*',route=>{
+  if(route.request().method()==='POST')writes++;
+  return route.fulfill({json:studio});
+ });
+ await page.goto('/provider/setup/');
+ const name=page.getByLabel('نام استودیو');
+ await name.fill('استودیو موقت');
+ const link=page.getByRole('link',{name:'تقویم',exact:true});
+ let prompts=0;
+ page.on('dialog',async dialog=>{
+  prompts++;
+  if(prompts===2)await dialog.accept();else await dialog.dismiss();
+ });
+ await link.click();
+ expect(prompts).toBe(1);
+ await expect(name).toHaveValue('استودیو موقت');
+ await page.getByRole('button',{name:'حذف پیش‌نویس استودیو'}).click();
+ await expect(name).toHaveValue(studio.document.name);
+ await link.click();
+ await expect(page).toHaveURL(/provider\/calendar\//);
+ expect(prompts).toBe(2);
+ expect(writes).toBe(0);
+});

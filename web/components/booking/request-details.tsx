@@ -103,7 +103,7 @@ export function useRequestRead(api:SessionAPI, path:string) {
  return {data:!error&&data&&path.endsWith('/'+encodeURIComponent(data.id))?data:null,error,pending,refresh};
 }
 
-export function RequestList({ api, realm }: { api:SessionAPI;realm:'customer'|'provider' }) {
+export function RequestList({ api, realm }: { api:Pick<SessionAPI,'call'>;realm:'customer'|'provider' }) {
  const [cursor,setCursor]=useState(''),[page,setPage]=useState<BookingRequestPage|null>(null),[error,setError]=useState<Error|null>(null),[rev,setRev]=useState(0),[pending,setPending]=useState(true);
  useEffect(()=>{
   const controller=new AbortController();
@@ -117,7 +117,7 @@ export function RequestList({ api, realm }: { api:SessionAPI;realm:'customer'|'p
  return <>
   <RequestState error={error} pending={pending} retry={()=>setRev(v=>v+1)}/>
   {!pending&&!error&&page&&(page.items.length?<ul className="handshake-list">
-   {page.items.map(r=><li key={r.id}><a href={(realm==='provider'?'/provider/calendar/':'/booking/')+'?request='+encodeURIComponent(r.id)}>
+   {(realm === 'customer' ? [...page.items].sort((a,b) => Number(b.state === 'offered') - Number(a.state === 'offered')) : page.items).map(r=><li key={r.id}><a href={(realm==='provider'?'/provider/calendar/':'/booking/')+'?request='+encodeURIComponent(r.id)}>
     <strong>{realm==='provider'?r.customer_name:r.quote.business_name}</strong>
     <span>{requestStatus[r.state]}</span>
     <small>{r.kind==='custom'?'سرویس اختصاصی · ':''}{(r.proposal??r.quote).date?<>{persianDate((r.proposal??r.quote).date)}، <bdi>{(r.proposal??r.quote).start}</bdi></>:r.proposal?'انتخاب زمان از تقویم':'درخواست بدون زمان'}</small>

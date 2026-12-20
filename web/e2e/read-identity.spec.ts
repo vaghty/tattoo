@@ -408,3 +408,26 @@ for (const [status, copy] of [
     expect(f.mutations).toEqual([]);
   });
 }
+
+test('appointments hub prioritises offers, separates history and preserves deep links at 390px', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  const f = await fixture(page);
+  await page.route('**/v1/customer/bookings', route => route.fulfill({json:{items:[
+    {id:'past',status:'completed',starts_at:'2020-01-01T10:00:00Z',service_name:'پیشین'},
+    {id:'cancel',status:'cancelled',starts_at:'2099-01-01T10:00:00Z',service_name:'لغوشده'},
+    {id:'next',status:'confirmed',starts_at:'2098-01-01T10:00:00Z',service_name:'آینده'}
+  ]}}));
+  await page.route('**/v1/customer/booking-requests?*', route => route.fulfill({json:{items:[
+    {id:'new',state:'requested',quote:{business_name:'سالن'}},
+    {id:'offer',state:'offered',quote:{business_name:'استودیو'}}
+  ],next_cursor:''}}));
+  await page.goto('/wallet/');
+  const requests = page.getByRole('region',{name:'درخواست‌ها و پیشنهادهای نوبت'});
+  await expect(requests.getByRole('link').first()).toHaveAttribute('href','/booking/?request=offer');
+  await expect(requests.getByRole('link').first()).toContainText('پیشنهاد آمادهٔ بررسی');
+  await expect(page.locator('#bookings a').first()).toHaveAttribute('href','/booking/?id=next');
+  await expect(page.getByRole('heading',{name:'سوابق و لغوشده‌ها'}).locator('..').getByRole('link')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(f.reads.some(r => r.path.includes('/wallet'))).toBe(false);
+  expect(f.commands).toEqual([]);
+});

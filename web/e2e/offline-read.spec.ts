@@ -14,6 +14,7 @@ async function fixture(page:Page){
     memberships:realm==='provider'?[{business_id:workspace.id,location_id:'loc',practitioner_id:'member'}]:[]}});
   }
   if(path==='/v1/provider/workspace')return r.fulfill({json:{...workspace,version:state.version,document:{...workspace.document,services:[{...workspace.document.services[0],name:state.service}]}}});
+  if(path==='/v1/customer/booking-requests')return r.fulfill({headers:{'X-Vaghty-View-Owner':'test-customer'},json:{items:[],next_cursor:''}});
   if(path==='/v1/customer/bookings')return r.fulfill({headers:{'X-Vaghty-View-Owner':'test-customer'},json:{items:[{id:'secret-booking',service_name:'private-customer-service',status:'confirmed',starts_at:'2026-12-04T10:00:00Z',total_rial:'999900'}]}});
   return r.fallback();
  });
@@ -133,5 +134,20 @@ test('mixed public directory expires on the open offline page without exposing l
  await expect(list.locator('a,button')).toHaveCount(0);
  await page.clock.fastForward(24*60*60*1000+1000);
  await expect(list).toHaveCount(0);
+ expect(f.writes).toEqual([]);
+});
+
+test('unproven request ownership prevents offline hub disclosure', async ({page}) => {
+ const f=await fixture(page);
+ await page.route('**/v1/customer/booking-requests?*',route=>route.fulfill({json:{
+   items:[{id:'secret-request',state:'offered',quote:{business_name:'private-studio'}}],next_cursor:''
+ }}));
+ await page.goto('/wallet/');
+ await expect(page.getByText('private-studio')).toBeVisible();
+ await expect(page.getByText('private-customer-service')).toBeVisible();
+ await f.network(false);
+ const preview=page.getByTestId('offline-read-panel');
+ await expect(preview).toContainText('اطلاعات آفلاین قابل نمایش نیست');
+ await expect(preview).not.toContainText(/private-studio|private-customer-service|secret-request|۱ فعال/);
  expect(f.writes).toEqual([]);
 });

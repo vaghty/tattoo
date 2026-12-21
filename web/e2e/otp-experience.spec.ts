@@ -57,6 +57,15 @@ async function fixture(page: Page, webOTP = false, lostVerificationPhone?: strin
 }
 
 test('numeric input with Persian and Arabic digits verifies once at six, including a leading zero', async ({page}) => {
+  let printed=false;
+  page.on('console',message=>{if(/012345|۰١-۲۳۴ ۵/.test(message.text()))printed=true});
+  await page.addInitScript(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(/012345|۰١-۲۳۴ ۵/.test(key+value))window.name='unexpected-otp-write';
+      write.call(this,key,value);
+    };
+  });
   const f = await fixture(page);
   await f.start();
   const code = page.getByLabel('کد شش‌رقمی');
@@ -67,6 +76,9 @@ test('numeric input with Persian and Arabic digits verifies once at six, includi
   await code.fill('۰١-۲۳۴ ۵');
   await expect(page).toHaveURL(/\/provider\/setup\/$/);
   expect(f.attempts).toEqual([{challenge_id:'challenge-1',code:'012345'}]);
+  expect(printed).toBe(false);
+  expect(await page.evaluate(()=>window.name)).not.toBe('unexpected-otp-write');
+  expect(await page.evaluate(()=>/012345|۰١-۲۳۴ ۵/.test(JSON.stringify([sessionStorage,localStorage])))).toBe(false);
 });
 
 test('a rejected code is not retried automatically; manual retry and editing remain available', async ({page}) => {

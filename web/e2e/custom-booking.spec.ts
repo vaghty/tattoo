@@ -3,11 +3,22 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 
 const requestID='breq_custom_fixture';
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==','base64');
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOY66QIAAKAAQFUR7M4AAAAAElFTkSuQmCC','base64');
+
+async function observeRevoke(page:Page, original:string|null){
+ await page.evaluate(url=>{
+  const revoke=URL.revokeObjectURL.bind(URL);
+  URL.revokeObjectURL=value=>{
+   revoke(value);
+   if(value===url)document.documentElement.dataset.previewRevoked='true';
+  };
+ },original);
+}
 
 async function install(page:Page){
  if(process.env.PLAYWRIGHT_EXPORT==='1'){
   await page.route('**/*',async route=>{
+   if(route.request().url().startsWith('blob:'))return route.continue();
    let path=new URL(route.request().url()).pathname;
    if(path.startsWith('/v1/'))return route.fallback();
    if(path.startsWith('/business/@'))path='/business/';
@@ -180,6 +191,7 @@ test('studio reference and answers stay private through offer acceptance at 360p
  const replace=page.getByLabel('جایگزینی تصویر طرح');
  const preview=page.getByAltText('پیش‌نمایش خصوصی');
  const original=await preview.getAttribute('src');
+ await observeRevoke(page,original);
  await expect(replace).toHaveAccessibleDescription(/آتلیه آراد.*عمومی/);
  expect(original).toMatch(/^blob:/);
  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('reference.png');
@@ -190,7 +202,9 @@ test('studio reference and answers stay private through offer acceptance at 360p
  await expect(preview).toHaveAttribute('src',original!);
  await replace.setInputFiles({name:'second.png',mimeType:'image/png',buffer:png});
  await expect(preview).not.toHaveAttribute('src',original!);
- await expect.poll(()=>page.evaluate(url=>fetch(url!).then(()=>false,()=>true),original)).toBe(true);
+ await expect(page.locator('html')).toHaveAttribute('data-preview-revoked','true');
+ // A rejected fetch and an HTTP error both deny the previous preview.
+ await expect.poll(()=>page.evaluate(url=>fetch(url!).then(r=>!r.ok,()=>true),original)).toBe(true);
  await page.getByRole('button',{name:'حذف تصویر طرح'}).click();
  await expect(preview).toHaveCount(0);
  await expect(submitButton).toBeDisabled();
@@ -261,21 +275,27 @@ test('private attachment failures retry the read without resubmitting or exposin
   reads++;
   if(reads===1)return route.fulfill({status:403,body:''});
   if(reads===2)return route.fulfill({contentType:'text/html',body:'not an image'});
+  if(reads===3)return route.fulfill({status:206,contentType:'image/png',body:png});
+  if(reads===4)return route.fulfill({contentType:'image/jpeg',body:png});
+  if(reads===5)return route.fulfill({contentType:'image/png',body:png.subarray(0,8)});
   return route.fulfill({contentType:'image/png',body:png});
  });
  await submit(page,true);
  const retry=page.getByRole('button',{name:'تلاش دوباره برای عکس ۱'});
  await expect(retry).toBeVisible();
  await expect(page.locator('.custom-media img')).toHaveCount(0);
- await retry.click();
- await expect.poll(()=>reads).toBe(2);
- await expect(retry).toBeVisible();
+ for(let count=2;count<=5;count++){
+  await retry.click();
+  await expect.poll(()=>reads).toBe(count);
+  await expect(retry).toBeVisible();
+  await expect(page.locator('.custom-media a')).toHaveCount(0);
+ }
  await retry.click();
  const photo=page.getByRole('img',{name:'عکس ۱'});
  await expect(photo).toBeVisible();
  await expect(photo).toHaveAttribute('src',/^blob:/);
  await expect(page.locator('.custom-media a')).toHaveAttribute('href',/^blob:/);
- expect(referrals).toEqual(['','','']);
+ expect(referrals).toEqual(Array(6).fill(''));
  expect(writes).toHaveLength(1);
 });
 
@@ -308,6 +328,8 @@ test('changing customer clears the studio image, answers and note before another
  const image=page.getByAltText('پیش‌نمایش خصوصی');
  await expect(image).toBeVisible();
  const original=await image.getAttribute('src');
+ expect(original).toMatch(/^blob:/);
+ await observeRevoke(page,original);
  await expect(submitButton).toBeEnabled();
  await page.route('**/v1/customer/profile',route=>route.fulfill({json:{
   id:'other_customer',realm:'customer',name:'مشتری دوم',phone:'+989100000001',version:1,csrf_token:'other',memberships:[],test_mode:true,
@@ -317,7 +339,9 @@ test('changing customer clears the studio image, answers and note before another
  await expect(size).toHaveValue('');
  await expect(image).toHaveCount(0);
  await expect(submitButton).toBeDisabled();
- await expect.poll(()=>page.evaluate(url=>fetch(url!).then(()=>false,()=>true),original)).toBe(true);
+ await expect(page.locator('html')).toHaveAttribute('data-preview-revoked','true');
+ // A rejected fetch and an HTTP error both deny the previous preview.
+ await expect.poll(()=>page.evaluate(url=>fetch(url!).then(r=>!r.ok,()=>true),original)).toBe(true);
  expect(writes).toEqual([]);
 });
 

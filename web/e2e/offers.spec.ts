@@ -220,3 +220,61 @@ test('retrying a lost group save preserves the offer draft and never publishes i
  expect(writes[1]).toEqual(writes[0]);
  expect(f.writes).toEqual([]);
 });
+
+for (const width of [320,390,1440]) test(`offer actions survive lost response and reload without implicit replay at ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:844});
+ const f=await fixture(page);
+ const offer:Offer={id:'off-original',business_id:workspace.id,version:9,definition:definition(),
+  effective_status:'active',created_at:new Date().toISOString(),updated_at:new Date().toISOString(),performance};
+ f.items.push(offer);
+ const writes:{key:string;version:string;body:unknown;url:string}[]=[];
+ await page.route('**/v1/provider/offers/*/actions',async route=>{
+  const r=route.request();
+  writes.push({key:r.headers()['idempotency-key'],version:r.headers()['if-match'],body:r.postDataJSON(),url:r.url()});
+  if(writes.length===1){offer.version++;return route.abort('failed')}
+  if(writes.length===2)return route.fulfill({status:429,json:{code:'limit',message:'بعداً بررسی کن',request_id:'fixture'}});
+  return route.fulfill({json:offer});
+ });
+ await page.goto('/provider/offers/');
+ const button=(name:string)=>page.getByRole('button',{name,exact:true});
+ const retry=button('بررسی همان درخواست مدیریت');
+ await button('کپی').click();
+ await expect(retry).toBeEnabled();
+ page.once('dialog',d=>void d.accept());
+ await page.reload();
+ await expect(button('کپی')).toBeDisabled();
+ await expect(page.getByText(/نتیجهٔ کپی پیشنهاد/)).toContainText(offer.definition.name);
+ expect(writes).toHaveLength(1);
+ expect(writes[0].key).toBeTruthy();
+ expect(writes[0].version).toBe('"9"');
+ expect(writes[0].body).toEqual({action:'duplicate'});
+ await retry.click();
+ await expect(page.getByText('نتیجهٔ درخواست هنوز روشن نیست.',{exact:false})).toBeVisible();
+ await retry.click();
+ await expect(retry).toHaveCount(0);
+ expect(writes).toEqual([writes[0],writes[0],writes[0]]);
+ await page.reload();
+ await expect(button('کپی')).toBeEnabled();
+ await button('کپی').click();
+ await expect.poll(()=>writes.length).toBe(4);
+ expect(writes[3].key).not.toEqual(writes[0].key);
+ expect(writes[3].version).toBe('"10"');
+});
+
+test('a saved segment draft cannot bypass audience review or publish an empty group',async({page})=>{
+ const f=await fixture(page);
+ f.items.push({id:'group-draft',business_id:workspace.id,version:1,
+  definition:{...definition(),status:'draft',audience:'segment',segment_ids:['seg']},
+  effective_status:'draft',created_at:new Date().toISOString(),updated_at:new Date().toISOString(),performance});
+ const mutations:string[]=[];
+ await page.route('**/v1/provider/offer-segments',r=>r.fulfill({json:[{id:'seg',name:'گروه خالی',version:1,count:0,client_ids:[]}]}));
+ await page.route('**/v1/provider/offers/group-draft**',r=>{mutations.push(r.request().method());return r.abort()});
+ await page.goto('/provider/offers/');
+ await page.getByRole('button',{name:'بررسی گروه و انتشار'}).click();
+ const dialog=page.getByRole('dialog');
+ const next=dialog.getByRole('button',{name:'ادامه',exact:true});
+ for(let i=0;i<4;i++)await next.click();
+ await dialog.getByRole('button',{name:'انتشار پیشنهاد'}).click();
+ await expect(dialog.getByText(/گروه مشتریان تغییر کرده/)).toBeVisible();
+ expect(mutations).toEqual([]);
+});

@@ -6,9 +6,12 @@ import {createRefreshGate} from '../lib/api/visible-refresh.ts';
 const workspace='/v1/provider/workspace', home='/v1/provider/home?date=2026-12-04',bookings='/v1/customer/bookings',requests='/v1/customer/booking-requests?cursor=',directory='/v1/public/businesses?cursor=&neighborhood=';
 const provider=(id='actor-a',biz='biz-a')=>({id,realm:'provider',memberships:[{business_id:biz,location_id:'loc-a',practitioner_id:'member-a'}],phone:'secret-phone',csrf_token:'secret-token'});
 const customer=(id='actor-a')=>({id,realm:'customer',memberships:[],name:'secret-person',csrf_token:'secret-token'});
-function create(realm='provider'){
+function create(realm='provider',grant=true){
  let time=1000000,device={origin:'https://fixture.test',tenant:'',fence:'1'};const v=createOfflineViews(realm,()=>device,()=>time);
- return {v,advance:n=>{time+=n},boundary:b=>{device=b},bind:()=>v.bind(realm==='provider'?provider():customer())};
+ return {v,advance:n=>{time+=n},boundary:b=>{device=b},bind:()=>{
+  v.bind(realm==='provider'?provider():customer());
+  if(grant && v.needsAccess())v.subscriptionRead()?.({business_id:'biz-a',status:'active',effective:true,server_now:'2026-12-20T13:00:00Z',effective_until:'2026-12-21T13:00:00Z'});
+ }};
 }
 const row={id:'biz-a',published:true,username:'studio',version:8,document:{name:'Studio',owner_name:'secret-owner',address:'secret-address',neighborhood:'secret-neighborhood',bio:'secret-bio',services:[{id:'secret-id',name:'Haircut',price_rial:'999900',deposit_percent:50,archived:false,duration_minutes:30},{name:'secret-archived',archived:true,duration_minutes:20}],week:[{day:5,intervals:[{start:'09:00',end:'16:00',note:'secret-note'},{start:'junk',end:'24:00'}]}],exceptions:['secret-exception']},csrf_token:'secret-csrf-token'};
 const agenda={workspace:row,date:'2026-12-04',summary:{total:9,remaining:2,completed:3,scheduled_rial:'999900'},week:[{date:'2026-12-01',appointments:2,income_rial:'999900'}],calendar:{appointments:[{phone:'secret-phone',name:'secret-client'}],free:[{start:'22:45'}]},notifications:['secret-note']};
@@ -175,4 +178,18 @@ test('wrong, inactive, malformed and stale subscription responses cannot revive 
  }
  const c=create('customer');c.bind();
  assert.equal(c.v.subscriptionRead(),null);
+});
+
+test('no provider preview until a matching active subscription bounds the projection',()=>{
+ const s=create('provider',false),v=s.v;s.bind();
+ assert.ok(v.capture(v.ticket(workspace),workspace,row));
+ assert.equal(v.needsAccess(),true);
+ const accept=v.subscriptionRead();
+ s.advance(2000);
+ assert.deepEqual(v.read(),{});
+ assert.equal(v.until(),0);
+ accept({business_id:'biz-a',status:'active',effective:true,server_now:'2026-12-20T13:00:00Z',effective_until:'2026-12-20T13:00:03Z'});
+ assert.ok(v.read().catalogue);
+ s.advance(1000);
+ assert.deepEqual(v.read(),{});
 });

@@ -51,12 +51,13 @@ function IssueList({items, title}: {items:string[]; title:string}) {
   </details>;
 }
 
-export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContext; onClose: () => void; onChanged: () => void }) {
+export function ContactImport({ ctx, onClose, onChanged, focusSearch }: { ctx: ProviderContext; focusSearch: () => void; onClose: () => void; onChanged: () => void }) {
   const [picker, setPicker] = useState<ContactPicker | null>(null), [preview, setPreview] = useState<ContactPreview | null>(null);
   const [error, setError] = useState<Error | null>(null), [reading, setReading] = useState(false), [busy, setBusy] = useState(false), [unknown, setUnknown] = useState(false);
   const [page, setPage] = useState(0), [excluded, setExcluded] = useState<Set<number>>(new Set()), [offset, setOffset] = useState(0), [totals, setTotals] = useState<ImportTotals>(emptyTotals);
   const [started, setStarted] = useState(false), [done, setDone] = useState(false), [serverFailures, setServerFailures] = useState<string[]>([]);
   const locked = useRef(false), pause = useRef(false), mounted = useRef(true), pendingKey = useRef(''), current = useRef(0), summary = useRef(emptyTotals());
+  const [owner] = useState(()=>ctx.api.commandScope());
   const [includeDetails, setIncludeDetails] = useState(false);
   const hasDetails = useMemo(() => preview?.contacts.some(contact =>
     Object.values(contact.profile).some(Boolean)), [preview]);
@@ -104,12 +105,17 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
     const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'vaghty-contacts.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function run() {
-    if (reading || locked.current || !batches.length) return;
+    if (reading || locked.current || !batches.length || done) return;
+    if (!owner || ctx.api.commandScope() !== owner) {
+      setError(new Error('حساب تغییر کرده است. مخاطب‌ها را دوباره انتخاب کن.'));
+      return;
+    }
     locked.current = true; pause.current = false; setBusy(true); setError(null); setStarted(true);
     try {
       while (current.current < batches.length && !pause.current && mounted.current) {
         const batch = batches[current.current]; pendingKey.current ||= commandKey();
         const result = await ctx.api.call<ClientImportResult>('/v1/provider/clients/import', { method: 'POST', key: pendingKey.current, body: { contacts: batch } });
+        if (!mounted.current || ctx.api.commandScope() !== owner) return;
         if (!completeBatch(result, batch.length)) {
           throw new RequestError(502, { code:'import.incomplete', request_id:'', message:'پاسخ کامل این بخش دریافت نشد.' }, null, true);
         }
@@ -136,7 +142,14 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
     if (busy || unknown || reading) return;
     if (!started || done || window.confirm('بخشی از مخاطب‌ها وارد شده‌اند و حفظ می‌شوند. پنجره بسته شود؟')) onClose();
   }
-  return <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent className="workspace-dialog contact-import" allowBackdropClose={!busy && !unknown && !reading && (!preview || done)} onEscapeKeyDown={event => { if (busy || unknown || reading) event.preventDefault(); }}>
+  return <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent
+    onCloseAutoFocus={event=>{
+      if(done && owner===ctx.api.commandScope()){
+        event.preventDefault();
+        focusSearch();
+      }
+    }}
+    className="workspace-dialog contact-import" allowBackdropClose={!busy && !unknown && !reading && (!preview || done)} onEscapeKeyDown={event => { if (busy || unknown || reading) event.preventDefault(); }}>
     <DialogTitle className="dialog-title">وارد کردن مخاطب‌ها</DialogTitle><DialogDescription>از گوشی فقط نام و شمارهٔ مخاطب‌های انتخابی خوانده می‌شود. تا وقتی ورود را تأیید نکنی، چیزی به سرور فرستاده نمی‌شود.</DialogDescription>
     <p className="field-note">نام و جزئیات فقط در دفتر تو ذخیره می‌شود. ثبت مخاطب حساب کاربری نمی‌سازد، پیامک نمی‌فرستد و رضایت تبلیغاتی ایجاد نمی‌کند. مشتری‌های قبلی و نام‌هایی که خودت گذاشته‌ای حفظ می‌شوند.</p>
     <div className="contact-import-sources"><Button variant="outline" onClick={() => void pickContacts()} disabled={!picker || reading || started}><Smartphone size={18}/>انتخاب از مخاطب‌های گوشی</Button><label className="contact-file"><FileUp size={18}/>انتخاب فایل CSV یا vCard<input aria-label="فایل مخاطب‌ها" type="file" accept=".csv,.vcf,text/csv,text/vcard" disabled={reading || started} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void readFile(file); }}/></label><Button variant="ghost" disabled={reading || busy} onClick={template}><Download size={17}/>قالب نمونهٔ CSV</Button></div>

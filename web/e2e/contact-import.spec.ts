@@ -79,6 +79,7 @@ test('complete CSV import reviews invalid/duplicate rows and recovers original b
   await expect(dialog.getByText(/۲۰۵ مشتری تازه · ۱ موجود یا تکراری/)).toBeVisible();
   const storage = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } })); expect(storage).not.toContain('مخاطب 204'); expect(storage).not.toContain('0915');
   await dialog.getByRole('button', { name: 'دیدن مشتری‌ها' }).click(); await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('searchbox',{name:/جست‌وجو در همهٔ مشتری‌ها/})).toBeFocused();
 });
 
 test('supported phone picker imports only chosen contacts and allows review exclusions', async ({ page }) => {

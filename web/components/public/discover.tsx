@@ -48,12 +48,19 @@ export function Discover() {
       return;
     }
     let active = true;
-    void document.fonts.ready.then(() => {
+    // Wait for the newly appended rows to participate in layout before checking fonts.
+    const stop = () => { restorePosition.current = null; };
+    const events = ['wheel','touchstart','keydown'];
+    const cleanup = () => events.forEach(name => window.removeEventListener(name,stop));
+    events.forEach(name => window.addEventListener(name,stop,{passive:true}));
+    const frame = requestAnimationFrame(async () => {
+      await document.fonts.ready;
+      cleanup();
       if (!active || position !== restorePosition.current) return;
       window.scrollTo({top:position.y, behavior:'instant'});
       restorePosition.current = null;
     });
-    return () => { active = false; };
+    return () => { active = false; cleanup(); cancelAnimationFrame(frame); };
   }, [results, matching, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function load(next: string, query: string, silent=false) {

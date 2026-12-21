@@ -205,3 +205,36 @@ for(const removed of [false,true]){
   expect(writes[1].document.services).toEqual([second,{...first,name:'خدمت ویرایش‌شده'}]);
  });
 }
+
+test('workspace drafts and pending offer keys cannot follow a provider change or logout',async({page})=>{
+ await premiumFixture(page);
+ let actor='provider-a',writes=0;
+ const model={...workspace,published:false,document:{...workspace.document,address:''}};
+ await page.route('**/v1/provider/profile',route=>actor?
+  route.fulfill({json:{id:actor,realm:'provider',name:'آراد',phone:'+989120000000',version:1,csrf_token:'fixture-secret',memberships:[],test_mode:true}}):
+  route.fulfill({status:401,json:{code:'auth.session_expired',message:'ورود لازم است'}}));
+ await page.route('**/v1/provider/workspace*',route=>{
+  if(route.request().method()!=='GET')writes++;
+  return route.fulfill({json:model});
+ });
+ const change=async(id:string)=>{
+  actor=id;
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm:'provider'}})));
+ };
+ const saved=()=>page.evaluate(()=>JSON.stringify({...sessionStorage}));
+ const name=page.locator('input[name=name]');
+ await page.goto('/provider/setup/');
+ await name.fill('local-edit-a');
+ await expect.poll(saved).toContain('local-edit-a');
+ expect(await saved()).not.toContain('fixture-secret');
+ await page.evaluate(()=>sessionStorage.setItem('vaghty:offer:v1:fixture','pending-a'));
+ await change('provider-b');
+ await expect(name).toHaveValue(model.document.name);
+ expect(await saved()).not.toMatch(/local-edit-a|pending-a/);
+ await name.fill('local-edit-b');
+ await expect.poll(saved).toContain('local-edit-b');
+ await change('');
+ await expect(name).toHaveCount(0);
+ await expect.poll(saved).not.toContain('local-edit-b');
+ expect(writes).toBe(0);
+});

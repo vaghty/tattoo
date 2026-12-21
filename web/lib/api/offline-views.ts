@@ -104,11 +104,13 @@ export function createOfflineViews(realm:Realm,boundary:()=>DeviceBoundary,now=D
   else{const value=counts(v,k==='bookings'?'status':'state');if(!value)return remove();views[k]={value,at}}
   paths.set(k,path);unreachable=false;emit();return true;
  }
- function read():SafeViews{return authorized()?Object.fromEntries(Object.entries(views).filter(([,v])=>v.at<=now()&&now()-v.at<projectionTTL)):{}}
- return {bind,clear,ticket,capture,read,subscriptionRead,readable:authorized,getVersion:()=>revision,isUnreachable:()=>unreachable,
+ // A successful workspace read alone does not establish how long access lasts.
+ function needsAccess(){return realm==='provider'&&!!proof&&access?.key!==proof.key}
+ function read():SafeViews{return authorized()&&!needsAccess()?Object.fromEntries(Object.entries(views).filter(([,v])=>v.at<=now()&&now()-v.at<projectionTTL)):{}}
+ return {bind,clear,ticket,capture,read,subscriptionRead,needsAccess,readable:authorized,getVersion:()=>revision,isUnreachable:()=>unreachable,
   lock(){if(!locked){locked=true;generation++;emit()}},changed(){generation++;views={};emit()},
   setUnreachable(v:boolean){if(v!==unreachable){unreachable=v;emit()}},subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn)}},
-  until(){return authorized()?Math.min(deadline(),...Object.values(read()).map(x=>x.at+projectionTTL)):0},
+  until(){return authorized()&&!needsAccess()?Math.min(deadline(),...Object.values(read()).map(x=>x.at+projectionTTL)):0},
   refreshPaths(minAge:number){return authorized()?[...paths].filter(([k])=>!views[k]||now()-views[k]!.at>=minAge).map(([,path])=>path):[]}
  };
 }

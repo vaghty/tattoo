@@ -1,6 +1,6 @@
-.studio-editor{max-width:38rem;margin:auto;padding:20px;line-height:1.9}
-.studio-editor :is(nav,section,fieldset){display:grid;gap:12px;min-width:0}
-.studio-editor nav,.studio-editor section div{display:flex;justify-content:space-between;flex-wrap:wrap}
+.studio-editor{width:min(100%,38rem);min-width:0;margin-inline:auto;padding:clamp(4px,2vw,20px);overflow-wrap:anywhere;line-height:1.9}
+.studio-editor :is(section,fieldset){display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.studio-editor section div{display:flex;justify-content:space-between;flex-wrap:wrap}
 .studio-editor section{border-block-start:1px solid var(--border);padding-block:14px}
 .studio-editor :is(input:not([type=checkbox]),textarea,select,button){border:1px solid var(--border);background:var(--card);color:var(--foreground);padding:8px;border-radius:var(--radius-control);min-width:0;max-width:100%;min-height:44px}
 .studio-editor :is(input:not([type]),textarea){display:block;width:100%}
@@ -8,10 +8,14 @@
 .studio-editor button[type=submit]{background:var(--primary);color:var(--primary-foreground)}
 .studio-editor :is(h1,h2){font-weight:700;font-size:1.3rem;margin:20px 0 8px}
 .studio-editor p{margin-bottom:16px}
-.studio-editor nav a,.studio-editor summary,.studio-editor label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}
+.studio-editor summary,.studio-editor label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}
 .studio-editor fieldset>div{display:grid;grid-template-columns:1fr;gap:4px}
-.studio-editor fieldset>div>div{display:flex;gap:8px;direction:ltr}
-.studio-editor input[type=time]{flex:1}
+.studio-editor fieldset>div>div{display:flex;flex-wrap:wrap;gap:8px;direction:ltr}
+.studio-editor input[type=time]{flex:1 1 9rem}
 .studio-editor :is(input,textarea,select){font-size:1rem}
 .studio-editor select{width:100%}
 .studio-editor{padding-block-end:calc(24px + env(safe-area-inset-bottom))}
+.studio-editor fieldset{margin:0;padding:0;border:0}
+.studio-editor section div{gap:4px}
+.studio-editor :is(input,textarea,select,button,summary):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.studio-editor :is(form,label,div){min-width:0}

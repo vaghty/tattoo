@@ -3,7 +3,7 @@ import { premiumFixture } from './helpers/premium-fixture';
 
 const MIB = 1024 * 1024;
 const description = 'طرح آزمایشی با اندازهٔ مشخص';
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==', 'base64');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOY66QIAAKAAQFUR7M4AAAAAElFTkSuQmCC', 'base64');
 const file = (name: string, buffer = png) => ({ name, buffer, mimeType: 'image/png' });
 
 type MediaMode = 'deny' | 'pending' | 'ready' | 'silent' | 'stalled';

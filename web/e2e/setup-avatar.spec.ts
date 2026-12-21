@@ -83,7 +83,9 @@ test('show optional photo only after workspace setup; Skip never reads or writes
   await expect(card).toHaveCount(0);
   expect(f.reads()).toBe(0);
   expect(f.writes.every(write => write.path === '/v1/provider/workspace')).toBe(true);
-  await page.getByRole('button', { name: 'ادامه', exact: true }).click();
+  // A workspace with bookable hours and a service opens the publication checklist directly.
+  expect(f.workspace().published).toBe(false);
+  expect(f.writes).toHaveLength(1);
   await page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه', exact: true }).click();
   await expect.poll(() => f.workspace().published).toBe(true);
   expect(f.reads()).toBe(0);

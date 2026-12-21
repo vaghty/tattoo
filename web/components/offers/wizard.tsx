@@ -73,7 +73,9 @@ export function OfferWizard({ctx,templates,offer,initialClient='',slotStart='',s
      const changed=d.segment_ids.some(id=>{
       const before=segments.find(group=>group.id===id);
       const after=latest.find(group=>group.id===id);
-      return !before||!after||before.version!==after.version||before.count!==after.count;
+      return !before||!after||!Number.isSafeInteger(after.version)||after.version<1||
+       !Number.isSafeInteger(after.count)||after.count<1||before.version!==after.version||before.count!==after.count||
+       latest.filter(group=>group.id===id).length!==1;
      });
      setSegments(latest);
      if(changed){

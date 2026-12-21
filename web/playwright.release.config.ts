@@ -13,6 +13,9 @@ export default defineConfig({
     'mobile-cross-role-journey.spec.ts',
     'export-matrix.spec.ts',
     'offline-shell.spec.ts',
+    'cancellation-history.spec.ts', 'dashboard.spec.ts', 'mobile-forms.spec.ts',
+    'read-identity.spec.ts', 'setup-avatar.spec.ts', 'custom-request-media.spec.ts',
+    'mobile-overlays.spec.ts',
   ],
   timeout: 90_000,
 });

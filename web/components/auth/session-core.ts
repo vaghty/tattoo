@@ -16,6 +16,10 @@ export function createSessionCore(realm: Realm) {
   let state = initial, epoch = 0, checkedAt = 0;
   let checking: Promise<void> | null = null;
   let profileRead: AbortController | null = null;
+  // Read once per unproven provider projection. Live pages never wait for offline data.
+  function checkPreview(){
+    if(views.needsAccess())void api.call('/v1/provider/subscription',{fresh:true}).catch(()=>{});
+  }
   let loadingWorkspace: Promise<void> | null = null;
   const emit = (patch: Partial<Snapshot>) => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
   function reset(status: Snapshot['status'] = 'unknown') {
@@ -24,7 +28,7 @@ export function createSessionCore(realm: Realm) {
     if(status==='anonymous'||state.profile){
       const owned=realm==='provider'?/^draft:(provider:name|setup|studio|username|enroll):/:/^draft:customer:name:/;
       try{
-        for(const key of Object.keys(sessionStorage))if(owned.test(key))sessionStorage.removeItem(key);
+        for(const key of Object.keys(sessionStorage))if(owned.test(key)||(realm==='provider'&&key.startsWith('vaghty:offer:v1:')))sessionStorage.removeItem(key);
       }catch{/* Storage may be disabled. Always finish resetting the session. */}
     }
     epoch++; checkedAt = 0; checking = null; loadingWorkspace = null;
@@ -73,7 +77,7 @@ export function createSessionCore(realm: Realm) {
         if (document.hidden) views.lock();
         else {
           views.bind(profile);
-          if (restored) views.capture(views.ticket(path), path, restored);
+          if (restored && views.capture(views.ticket(path), path, restored)) checkPreview();
         }
         // A successful profile response proves connectivity even when the actor
         // is not eligible for an offline projection (for example no workspace).
@@ -132,7 +136,7 @@ export function createSessionCore(realm: Realm) {
           }
           if (epoch === ownEpoch && !options.signal?.aborted && !document.hidden) {
             subscription?.(result);
-            if (issued !== null) views.capture(issued, path, result, owner);
+            if (issued !== null && views.capture(issued, path, result, owner)) checkPreview();
           }
           return result;
         };

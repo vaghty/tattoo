@@ -13,6 +13,7 @@ async function fixture(page:Page){
    return r.fulfill({json:{id:'test-'+realm,realm,name:'کاربر آزمایشی',phone:'secret-phone',version:1,csrf_token:'secret-fake',test_mode:true,
     memberships:realm==='provider'?[{business_id:workspace.id,location_id:'loc',practitioner_id:'member'}]:[]}});
   }
+  if(path==='/v1/provider/subscription')return r.fulfill({json:{business_id:workspace.id,status:'active',effective:true,server_now:'2026-12-20T13:00:00Z',effective_until:'2026-12-21T13:00:00Z'}});
   if(path==='/v1/provider/workspace')return r.fulfill({json:{...workspace,version:state.version,document:{...workspace.document,services:[{...workspace.document.services[0],name:state.service}]}}});
   if(path==='/v1/customer/booking-requests')return r.fulfill({headers:{'X-Vaghty-View-Owner':'test-customer'},json:{items:[],next_cursor:''}});
   if(path==='/v1/customer/bookings')return r.fulfill({headers:{'X-Vaghty-View-Owner':'test-customer'},json:{items:[{id:'secret-booking',service_name:'private-customer-service',status:'confirmed',starts_at:'2026-12-04T10:00:00Z',total_rial:'999900'}]}});
@@ -149,5 +150,19 @@ test('unproven request ownership prevents offline hub disclosure', async ({page}
  const preview=page.getByTestId('offline-read-panel');
  await expect(preview).toContainText('اطلاعات آفلاین قابل نمایش نیست');
  await expect(preview).not.toContainText(/private-studio|private-customer-service|secret-request|۱ فعال/);
+ expect(f.writes).toEqual([]);
+});
+
+test('a provider without subscription proof can work live but cannot open private offline data',async({page})=>{
+ const f=await fixture(page);
+ let checks=0;
+ await page.route('**/v1/provider/subscription',r=>{checks++;return r.fulfill({status:503,json:{code:'unavailable'}})});
+ await page.goto('/provider/services/');
+ await expect(page.getByRole('heading',{name:f.state.service,exact:true})).toBeVisible();
+ await expect.poll(()=>checks).toBe(1);
+ await f.network(false);
+ const preview=page.getByTestId('offline-read-panel');
+ await expect(preview).toContainText('اطلاعات آفلاین قابل نمایش نیست');
+ await expect(preview).not.toContainText(f.state.service);
  expect(f.writes).toEqual([]);
 });

@@ -15,7 +15,7 @@ import { useScrollPosition } from './use-scroll-position';
 import dynamic from 'next/dynamic';
 import './workspace.css';
 import './workspace-navigation.css';
-const Studio = dynamic(() => import('./studio'), {ssr:false,loading:()=> <SessionLoading/>});
+const Studio = dynamic(() => import('./studio'), {ssr:false,loading:()=> <Skeleton label="در حال باز کردن فرم استودیو…"/>});
 const Enrollment = dynamic(() => import('./enrollment'), {ssr:false,loading:()=> <SessionLoading/>});
 const NotificationCenter = dynamic(() => import('./notification-center').then(m => m.NotificationCenter), { ssr: false, loading: () => <span className="inbox-placeholder" aria-hidden="true"/> });
 const WorkspaceMenu = dynamic(() => import('./workspace-menu').then(m => m.WorkspaceMenu), {
@@ -91,8 +91,9 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
   if (!profile) return <SessionLoading />;
   const conceal = suspended || offline.unavailable;
   const studio=workspace?.business_type==="tattoo";
-  if(studio && workspace && ["/provider/setup/","/provider/services/","/provider/profile/"].includes(active))return conceal?<SessionLoading/>:<Studio key={profile.id+":"+workspace.id} profile={profile} workspace={workspace} api={session.api} setWorkspace={session.setWorkspace}/>;
-  const pageHeading = active !== '/' && !calendar && !ownHeading;
+  const studioEditor=studio && [PROVIDER_SETUP_HREF,PROVIDER_SERVICES_HREF,"/provider/profile/"].includes(active);
+  const section=studioEditor ? PROVIDER_SETUP_HREF : active;
+  const pageHeading = active !== '/' && !calendar && !ownHeading && !studioEditor;
   const onProfile = active === '/provider/profile/';
   return <div className={"provider-shell provider-workspace" + (calendar ? " provider-shell-calendar" : "")}>
     <header className="provider-header">
@@ -107,13 +108,16 @@ export function ProviderGate({ title, active, children, guest, ownHeading = fals
       </> : null}</div>
     </header>
     <div className="provider-layout">
-      {studio ? <Suspense fallback={<WorkspaceNavigation active={active} studio/>}><StudioNavigation active={active}/></Suspense> : <WorkspaceNavigation active={active}/>}
+      {studio ? <Suspense fallback={<WorkspaceNavigation active={section} studio/>}><StudioNavigation active={section}/></Suspense> : <WorkspaceNavigation active={active}/>}
       <main id="main" className={'provider-main' + (pageHeading ? ' provider-main-titled' : '')}>
         {pageHeading ? <div className="page-heading"><h1>{title}</h1></div> : null}
         {offline.unavailable ? panel : null}
         {!offline.unavailable && ((!workspace && !error) || suspended) ? <Skeleton label="در حال باز کردن دفترت…"/> : null}
         {!offline.unavailable && <RequestState error={error} retry={() => void session.workspace(true)}/>}
-        {workspace ? <Activity key={profile.id} mode={conceal ? 'hidden' : 'visible'}><div ref={scroll} className="provider-content" key={active}>{children({ profile, workspace, setWorkspace: session.setWorkspace, api: session.api })}</div></Activity> : null}
+        {workspace ? <Activity key={profile.id} mode={conceal ? 'hidden' : 'visible'}><div ref={scroll} className="provider-content" key={active}>{
+          studioEditor ? <Studio key={workspace.id} profile={profile} workspace={workspace} api={session.api} setWorkspace={session.setWorkspace}/>
+          : children({ profile, workspace, setWorkspace: session.setWorkspace, api: session.api })
+        }</div></Activity> : null}
       </main>
     </div>
   </div>;

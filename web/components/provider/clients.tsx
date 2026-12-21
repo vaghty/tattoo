@@ -19,6 +19,7 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
   const [list, setList] = useState<ShopClients>({ items: [], next_cursor: '' }), [loading, setLoading] = useState(true), [error, setError] = useState<Error | null>(null);
   const [editing, setEditing] = useState<ShopClient | null>(null), [search, setSearch] = useState(''), [saved, setSaved] = useState(false), [showArchived, setShowArchived] = useState(false);
   const [detailID, setDetailID] = useState<string | null>(null);
+  const searchField = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const read = useRef<AbortController | null>(null);
   const load = useCallback(async (cursor = '') => {
@@ -42,7 +43,7 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
   if (!ctx.workspace.id) return <div className="empty-workspace"><Users/><h2>اول مشخصات آرایشگاه را ذخیره کن</h2><Button asChild><Link href="/provider/setup/">تکمیل آرایشگاه</Link></Button></div>;
   return <>
     <section className="client-tools provider-directory-tools" aria-label="مدیریت فهرست مشتری‌ها">
-      <label className="client-search">جست‌وجو در همهٔ مشتری‌ها<span className="client-search-field"><Search size={18} aria-hidden="true"/><input dir="auto" type="search" maxLength={100} value={search} onChange={e => { read.current?.abort(); read.current = null; setList({ items: [], next_cursor: '' }); setLoading(true); setSearch(e.target.value); }} placeholder="نام یا شمارهٔ کامل موبایل"/></span></label>
+      <label className="client-search">جست‌وجو در همهٔ مشتری‌ها<span className="client-search-field"><Search size={18} aria-hidden="true"/><input ref={searchField} dir="auto" type="search" maxLength={100} value={search} onChange={e => { read.current?.abort(); read.current = null; setList({ items: [], next_cursor: '' }); setLoading(true); setSearch(e.target.value); }} placeholder="نام یا شمارهٔ کامل موبایل"/></span></label>
       <div className="action-row provider-directory-actions">
         <Button onClick={() => { setEditing({ id: '', name: '', phone: '', version: 1, archived: false }); setSaved(false); }}><Plus aria-hidden="true"/>افزودن مشتری</Button>
         <Button variant="outline" onClick={() => setImporting(true)}><ContactRound aria-hidden="true"/>وارد کردن مخاطب‌ها</Button>
@@ -59,6 +60,6 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
     {list.next_cursor ? <Button variant="outline" disabled={loading} onClick={() => void load(list.next_cursor)}>مشتری‌های بیشتر</Button> : null}
     {editing ? <ClientEditor key={editing.id || 'new'} client={editing} api={ctx.api} onClose={() => setEditing(null)} onSaved={savedClient} onRefresh={() => { setEditing(null); void load(); }}/> : null}
     {detailID ? <ClientDetail key={detailID} id={detailID} ctx={ctx} onClose={() => setDetailID(null)} onChanged={() => void load()}/> : null}
-    {importing ? <ContactImport ctx={ctx} onClose={() => setImporting(false)} onChanged={() => void load()}/> : null}
+    {importing ? <ContactImport ctx={ctx} focusSearch={()=>searchField.current?.focus()} onClose={() => setImporting(false)} onChanged={() => void load()}/> : null}
   </>;
 }

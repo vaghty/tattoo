@@ -41,3 +41,10 @@ test('large import partitions by both row count and actual UTF-8 request bytes w
   const batches = contactBatches(contacts); assert.equal(batches.flat().length, contacts.length); assert.deepEqual(batches.flat(), contacts);
   for (const batch of batches) { assert.ok(batch.length <= 100); assert.ok(new TextEncoder().encode(JSON.stringify({ contacts: batch })).length < 64 * 1024); }
 });
+
+test('CSV byte limit is inclusive at 5 MiB even for mixed-script records',()=>{
+ const csv='name,phone\nآراد,٠٩١٢١٢٣٤٥٦٧\n';
+ const exact=csv+'\n'.repeat(5*1024*1024-Buffer.byteLength(csv));
+ assert.equal(parseContactFile(exact,'contacts.csv').contacts[0].phone,'+989121234567');
+ assert.throws(()=>parseContactFile(exact+'\n','contacts.csv'),/۵ مگابایت/);
+});

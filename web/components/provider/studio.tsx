@@ -22,20 +22,28 @@ function sameFields(a:unknown,b:unknown):boolean{
 export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderContext){
  const [baseVersion,setBaseVersion]=useState(w.version);
  const key='studio:'+profile.id+':'+w.id+':'+baseVersion;
- const [stored]=useState(()=>readDraft(key,{doc:w.document,questions:w.document.studio_form?.questions??starter}));
+ type Draft={doc:Workspace['document'];questions:StudioQuestion[];pending?:{key:string;at:number}};
+ const [stored]=useState(()=>readDraft<Draft>(key,{doc:w.document,questions:w.document.studio_form?.questions??starter}));
+ const [recovery]=useState(()=>{
+  const item=stored.pending;
+  if(item && item.at<=Date.now() && Date.now()-item.at<30*60_000)return item;
+ });
  const [doc,setDoc]=useState(stored.doc);
  const [questions,set]=useState(stored.questions);
  const changed=!sameFields(doc,w.document)||!sameFields(questions,doc.studio_form?.questions??starter);
- useEffect(()=>{
-  if(baseVersion===w.version)writeDraft(key,changed?{doc,questions}:undefined);
- },[key,w.version,baseVersion,changed,doc,questions]);
- const [confirmed,confirm]=useState(false),[busy,lock]=useState(false),[notice,say]=useState('');
+ const [confirmed,confirm]=useState(!!recovery),[busy,lock]=useState(false),[notice,say]=useState(recovery?'نتیجهٔ انتشار مشخص نیست. فقط با انتخاب بررسی دوباره، همان درخواست ارسال می‌شود.':'');
  function change(next:StudioQuestion[]){set(next);confirm(false);say('')}
  function patch(id:string,delta:Partial<StudioQuestion>){change(questions.map(q=>q.id===id?{...q,...delta}:q))}
  function move(i:number,j:number){const next=[...questions];next.splice(j,0,...next.splice(i,1));change(next)}
  const sending=useRef(false);
  type Intent={body:Pick<Workspace,'document'|'published'>;version:number;key:string};
- const [pending,setPending]=useState<Intent|null>(null);
+ function publication(id:string):Intent{
+  return {key:id,version:baseVersion,body:{published:true,document:{...doc,studio_form:{version:doc.studio_form?.version??0,confirmed:true,questions}}}};
+ }
+ const [pending,setPending]=useState<Intent|null>(()=>recovery?publication(recovery.key):null);
+ useEffect(()=>{
+  if(!pending && !sending.current && baseVersion===w.version)writeDraft(key,changed?{doc,questions}:undefined);
+ },[key,w.version,baseVersion,changed,doc,questions,pending]);
  const [conflict,setConflict]=useState<Workspace|null>(null);
  useLeaveGuard(changed||busy||!!pending);
  function adopt(result:Workspace,message:string){
@@ -51,10 +59,9 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
  }
  async function save(retry=false){
   if(w.version!==baseVersion||sending.current||!confirmed||conflict||Boolean(pending)!==retry)return;
-  const intent:Intent=pending??{
-   key:commandKey(),version:w.version,
-   body:{published:true,document:{...doc,studio_form:{version:doc.studio_form?.version??0,confirmed,questions}}}
-  };
+  const intent=pending??publication(commandKey());
+  // The pending UUID and the validated editable fields belong to the same revision.
+  if(!retry)writeDraft(key,{doc,questions,pending:{key:intent.key,at:Date.now()}});
   sending.current=true;
   lock(true);
   say('');
@@ -66,7 +73,8 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
    adopt(result,'صفحه و پرسش‌ها منتشر شدند.');
   }catch(error){
    const stale=error instanceof RequestError && [409,412].includes(error.status);
-   if(error instanceof RequestError&&!error.outcomeUnknown&&!stale&&!retry){
+   if(error instanceof RequestError&&!error.outcomeUnknown&&!stale&&!retry&&error.code!=='command.in_flight'){
+    writeDraft(key,changed?{doc,questions}:undefined);
     say('انتشار انجام نشد. اطلاعات و ساعت کاری را بررسی کن.');
     return;
    }
@@ -88,27 +96,26 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
    }catch{/* Keep the original request available for explicit recovery. */}
   }finally{sending.current=false;lock(false)}
  }
- return <main className="studio-editor" id="main" dir="rtl">
- <nav aria-label="مدیریت استودیو"><a href="/">امروز</a><a href="/provider/calendar/?request=list">درخواست‌ها</a><a href="/provider/calendar/">تقویم</a><a href="/provider/subscription/">اشتراک</a></nav>
- <h1>پرسش‌های طراحی</h1>
+ return <section className="studio-editor" aria-labelledby="studio-title" dir="rtl">
+ <h1 id="studio-title">پرسش‌های طراحی</h1>
  <p>تصویر طرح یا نمونه‌ای که در نظر دارید را بارگذاری کنید · الزامی و خصوصی</p>
- <form onSubmit={e=>{e.preventDefault();void save()}}><fieldset disabled={busy||!!pending||w.version!==baseVersion}>
+ <form aria-labelledby="studio-title" onSubmit={e=>{e.preventDefault();void save()}}><fieldset disabled={busy||!!pending||w.version!==baseVersion}>
  {questions.map((q,i)=><section key={q.id}>
- <label>پرسش {(i+1).toLocaleString('fa-IR')}<input required maxLength={160} value={q.label} onChange={e=>patch(q.id,{label:e.target.value})}/></label>
+ <label>پرسش {(i+1).toLocaleString('fa-IR')}<input dir="auto" required maxLength={160} value={q.label} onChange={e=>patch(q.id,{label:e.target.value})}/></label>
  <select aria-label={'نوع پاسخ '+(i+1)} value={q.kind} onChange={e=>patch(q.id,{kind:e.target.value as StudioQuestion['kind'],choices:undefined})}><option value="short">پاسخ کوتاه</option><option value="long">توضیح بلند</option><option value="choice">تک‌انتخابی</option></select>
- {q.kind==='choice'&&<label>۲ تا ۱۰ گزینه، هر کدام در یک سطر<textarea required value={q.choices?.join('\n')??''} onChange={e=>patch(q.id,{choices:e.target.value.split('\n')})}/></label>}
+ {q.kind==='choice'&&<label>۲ تا ۱۰ گزینه، هر کدام در یک سطر<textarea dir="auto" required value={q.choices?.join('\n')??''} onChange={e=>patch(q.id,{choices:e.target.value.split('\n')})}/></label>}
  <label><input type="checkbox" checked={q.required} onChange={e=>patch(q.id,{required:e.target.checked})}/> الزامی</label>
  <div><button type="button" disabled={!i} onClick={()=>move(i,i-1)}>بالاتر</button><button type="button" disabled={i===questions.length-1} onClick={()=>move(i,i+1)}>پایین‌تر</button><button type="button" disabled={questions.length===1} onClick={()=>change(questions.filter(x=>x.id!==q.id))}>حذف</button></div>
  </section>)}
  <button type="button" disabled={questions.length>=16} onClick={()=>change([...questions,{id:'q'+crypto.randomUUID(),kind:'short',label:'',required:false}])}>افزودن پرسش</button>
  <details><summary>پیش‌نمایش</summary>{questions.map(q=><p key={q.id}>{q.label} {q.required?'*':''} {q.choices?.join(' / ')}</p>)}</details>
  <h2>اطلاعات و ساعت کاری</h2>
- {(Object.keys(fields) as (keyof typeof fields)[]).map(k=><label key={k}>{fields[k]}<input required value={doc[k]} onChange={e=>setDoc({...doc,[k]:e.target.value})}/></label>)}
+ {(Object.keys(fields) as (keyof typeof fields)[]).map(k=><label key={k}>{fields[k]}<input dir="auto" required value={doc[k]} onChange={e=>setDoc({...doc,[k]:e.target.value})}/></label>)}
  {days.map((name,day)=>{
  const intervals=doc.week.find(v=>v.day===day)?.intervals??[];
  function update(next:typeof intervals){setDoc({...doc,week:[...doc.week.filter(v=>v.day!==day),{day,intervals:next}]})}
  return <div key={day}><label><input type="checkbox" checked={!!intervals.length} onChange={e=>update(e.target.checked?[{start:'10:00',end:'18:00'}]:[])}/> {name}</label>
- {intervals.map((v,i)=><div key={i}>{(['start','end'] as const).map(k=><input key={k} type="time" required aria-label={(k==='start'?'شروع ':'پایان ')+name} value={v[k]} onChange={e=>update(intervals.map((x,j)=>j===i?{...x,[k]:e.target.value}:x))}/>)}</div>)}</div>
+ {intervals.map((v,i)=><div key={i}>{(['start','end'] as const).map(k=><input key={k} dir="ltr" type="time" required aria-label={(k==='start'?'شروع ':'پایان ')+name} value={v[k]} onChange={e=>update(intervals.map((x,j)=>j===i?{...x,[k]:e.target.value}:x))}/>)}</div>)}</div>
  })}
  <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> پرسش‌ها را تأیید می‌کنم</label>
  <button type="submit" disabled={!confirmed||!doc.week.some(d=>d.intervals.length)}>انتشار</button>
@@ -125,5 +132,5 @@ export default function Studio({workspace:w,setWorkspace,api,profile}:ProviderCo
   <button type="button" onClick={()=>adopt(conflict,'نسخهٔ سرور جایگزین شد.')}>کنار گذاشتن تغییرات من و دریافت نسخهٔ سرور</button>
  </section>:pending?<button type="button" disabled={busy} onClick={()=>void save(true)}>بررسی دوبارهٔ انتشار</button>:changed?<button type="button" disabled={busy} onClick={()=>{
    if(!sending.current&&window.confirm('تغییرات ذخیره‌نشدهٔ استودیو حذف شوند؟'))adopt(w,'پیش‌نویس استودیو حذف شد.');
-  }}>حذف پیش‌نویس استودیو</button>:null}</main>
+  }}>حذف پیش‌نویس استودیو</button>:null}</section>
 }

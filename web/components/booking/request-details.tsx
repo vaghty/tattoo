@@ -15,7 +15,7 @@ export const requestStatus: Record<BookingRequest['state'], string> = {
 const dateTime = new Intl.DateTimeFormat('fa-IR', { dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran' });
 const actor = {customer:'مشتری',provider:'کسب‌وکار',platform:'وقتی'};
 const customLabel='سرویس اختصاصی';
-function PrivatePhoto({ source, label }: { source:string; label:string }) {
+function PrivatePhoto({ source, label, mime, size }: { source:string; label:string; mime:string; size:number }) {
  const [url,setURL]=useState('');
  const [failed,setFailed]=useState(false);
  const [revision,setRevision]=useState(0);
@@ -28,10 +28,10 @@ function PrivatePhoto({ source, label }: { source:string; label:string }) {
    credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',
    referrerPolicy:'no-referrer',signal:controller.signal,
   }).then(async response=>{
-   if(!response.ok)throw new Error();
+   if(response.status!==200)throw new Error();
    const blob=await response.blob();
    if(controller.signal.aborted)return;
-   if(!blob.size||!['image/png','image/jpeg','image/webp'].includes(blob.type))throw new Error();
+   if(!blob.size||blob.size!==size||blob.type!==mime)throw new Error();
    objectURL=URL.createObjectURL(blob);
    setURL(objectURL);
   }).catch(()=>{if(!controller.signal.aborted)setFailed(true)});
@@ -39,7 +39,7 @@ function PrivatePhoto({ source, label }: { source:string; label:string }) {
    controller.abort();
    if(objectURL)URL.revokeObjectURL(objectURL);
   };
- },[source,revision]);
+ },[source,revision,mime,size]);
  if(failed)return <div role="status">نمایش تصویر ممکن نشد.
   <Button type="button" variant="outline" onClick={()=>setRevision(n=>n+1)}>تلاش دوباره برای {label}</Button>
  </div>;
@@ -64,14 +64,14 @@ export function RequestTerms({ request, realm }: { request:BookingRequest;realm:
   {request.note && <p className="handshake-note"><strong>{custom?'توضیحات مشتری: ':'یادداشت مشتری: '}</strong><bdi>{request.note}</bdi></p>}
   {Boolean(request.attachments?.length)&&<ul className="custom-media" aria-label="پیوست‌های خصوصی">
    {request.attachments?.map((attachment,i)=>{
-    if(!/^[a-zA-Z0-9_-]+$/.test(attachment?.id??'')||!/^(image|audio|video)\//.test(attachment.mime??'')){
+    if(!/^[a-zA-Z0-9_-]+$/.test(attachment?.id??'')||!['image/png','image/jpeg','video/mp4','audio/mp4'].includes(attachment.mime)||!Number.isSafeInteger(attachment.size_bytes)||attachment.size_bytes<1){
      return <li key={i}>این پیوست قابل نمایش نیست.</li>;
     }
     const source='/v1/'+realm+'/booking-requests/'+encodeURIComponent(request.id)+'/attachments/'+encodeURIComponent(attachment.id);
     const number=(i+1).toLocaleString('fa-IR');
     const label=(attachment.mime.startsWith('image/')?'عکس':attachment.mime.startsWith('video/')?'ویدیو':'ویس')+' '+number;
     return <li key={attachment.id}><span>{label}</span>{
-     attachment.mime.startsWith('image/')?<PrivatePhoto key={source} source={source} label={label}/>
+     attachment.mime.startsWith('image/')?<PrivatePhoto key={source+attachment.mime+attachment.size_bytes} source={source} label={label} mime={attachment.mime} size={attachment.size_bytes}/>
      :attachment.mime.startsWith('video/')?<video src={source} aria-label={label} controls playsInline preload="none"/>
      :<audio src={source} aria-label={label} controls preload="none"/>
     }</li>

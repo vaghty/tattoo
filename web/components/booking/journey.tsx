@@ -45,6 +45,11 @@ export function BookingJourney(){
   case 'standard': return <Journey key={'business:'+entry.handle} handle={entry.handle} receiptID=""/>;
  }
 }
+function checkReceipt(b:Booking,id:string){
+ if(!b || b.id!==id || !b.quote?.business_id || !Array.isArray(b.quote.services) || !b.status)
+  throw new Error('اطلاعات نوبت با درخواست هم‌خوانی ندارد. دوباره بررسی کن.');
+}
+
 function Journey({handle,receiptID}:{handle:string;receiptID:string}){
  const search=useSearchParams();
  const [selectedOffer,setSelectedOffer]=useState(search.get('offer')??'');
@@ -77,13 +82,17 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
    const marker=event.state?.vaghtyBookingStep;
    const next=restoreBookingStep(marker,handle,Boolean(quoteRef.current));
    if(next===null)return;
+   if(intent.current || lock.current){
+    window.history.pushState({...window.history.state,vaghtyBookingStep:{business:handle,step}},'');
+    return;
+   }
    setError(null);
    setStep(next);
    // Update only public stage metadata; private quotes stay in mounted memory.
    if(next!==marker.step)window.history.replaceState({...window.history.state,vaghtyBookingStep:{business:handle,step:next}},'');
   };
   window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back);
- },[handle,receiptID,booking]);
+ },[handle,receiptID,booking,step]);
  const quoteRef=useRef<Quote|null>(null),privatePricing=useRef(false);quoteRef.current=quote;
  // Personalized review data has the same visibility/account lifetime as a
  // receipt. Anonymous service/time selection still needs no identity request.
@@ -103,7 +112,7 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
    throw error;
   }
  }
- async function readReceipt(id:string){const epoch=sessionEpoch.current,controller=beginReceiptRead(),b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(receiptStep(b));return b}
+ async function readReceipt(id:string){const epoch=sessionEpoch.current,controller=beginReceiptRead(),b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(epoch!==sessionEpoch.current||controller.signal.aborted)return;checkReceipt(b,id);setBooking(b);setQuote(b.quote);setStep(receiptStep(b));return b}
  useEffect(()=>{let live=true;const epoch=sessionEpoch.current;setLoading(true);setError(null);const a=api,c=customer;
  if(receiptID){void readReceipt(receiptID).catch(e=>{if(live&&epoch===sessionEpoch.current&&!(e instanceof Error&&e.name==='AbortError')){if(e instanceof RequestError&&e.status===401){setReceiptAuth(true);setStep(3)}else setError(e)}}).finally(()=>{if(live&&epoch===sessionEpoch.current)setLoading(false)});}
  else if(handle){void a.request<PublicWorkspace>('/v1/public/businesses/'+encodeURIComponent(handle)).then(w=>{if(!live)return;setShop(w);let saved:{ids?:unknown;date?:unknown;start?:unknown}={};
@@ -135,7 +144,7 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
  useEffect(()=>{if(!observesSession)return;let active=true;const id=receiptID||booking?.id;
  // The route keeps the receipt identity while its private display is cleared.
  // This also covers a session change before the first receipt read completes.
- const refresh=()=>{setProtectedBlocked(true);const epoch=++sessionEpoch.current,controller=beginReceiptRead();if(id){setBooking(null);setQuote(null)}if(document.visibilityState==='hidden')return;setLoading(true);void readCustomer<AuthProfile>('/v1/customer/profile',controller,epoch).then(async p=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(customerID.current&&customerID.current!==p.id){intent.current=null;confirmKey.current='';setReadyAccount('');if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}}customerID.current=p.id;if(id){const b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;setBooking(b);setQuote(b.quote);setStep(receiptStep(b))}setProtectedBlocked(false);setError(null)}).catch(e=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(e instanceof RequestError&&(e.status===401||e.status===403)){intent.current=null;confirmKey.current='';customerID.current='';setReadyAccount('');setBooking(null);if(id)setQuote(null);setReceiptAuth(Boolean(id));setProtectedBlocked(false);if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}else setStep(3)}else setError(e)}).finally(()=>{if(active&&epoch===sessionEpoch.current&&!controller.signal.aborted)setLoading(false)})};revalidate.current=refresh;
+ const refresh=()=>{setProtectedBlocked(true);const epoch=++sessionEpoch.current,controller=beginReceiptRead();if(id){setBooking(null);setQuote(null)}if(document.visibilityState==='hidden')return;setLoading(true);void readCustomer<AuthProfile>('/v1/customer/profile',controller,epoch).then(async p=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(customerID.current&&customerID.current!==p.id){intent.current=null;setRequestNote('');confirmKey.current='';setReadyAccount('');if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}}customerID.current=p.id;if(id){const b=await readCustomer<Booking>('/v1/customer/bookings/'+encodeURIComponent(id),controller,epoch);if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;checkReceipt(b,id);setBooking(b);setQuote(b.quote);setStep(receiptStep(b))}setProtectedBlocked(false);setError(!id&&intent.current?unresolvedCommand():null)}).catch(e=>{if(!active||epoch!==sessionEpoch.current||controller.signal.aborted)return;if(e instanceof RequestError&&(e.status===401||e.status===403)){intent.current=null;setRequestNote('');confirmKey.current='';customerID.current='';setReadyAccount('');setBooking(null);if(id)setQuote(null);setReceiptAuth(Boolean(id));setProtectedBlocked(false);if(!id&&quoteRef.current?.customer_binding){setQuote(null);setPrepayment('');setSelectedOffer('');setStep(1)}else setStep(3)}else setError(e)}).finally(()=>{if(active&&epoch===sessionEpoch.current&&!controller.signal.aborted)setLoading(false)})};revalidate.current=refresh;
  const changed=(event:Event)=>{if((event as CustomEvent<{realm?:string}>).detail?.realm==='customer')refresh()};
  const channel='BroadcastChannel' in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=e=>{if(e.data?.realm==='customer')refresh()};document.addEventListener('visibilitychange',refresh);window.addEventListener('barbers-session',changed);return()=>{active=false;receiptRead.current?.abort();channel?.close();document.removeEventListener('visibilitychange',refresh);window.removeEventListener('barbers-session',changed)}},[receiptID,observesSession]); // eslint-disable-line react-hooks/exhaustive-deps
  const idsKey=ids.join(',');
@@ -197,17 +206,21 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
   const b=await customer.call<Booking>('/v1/customer/bookings',{method:'POST',body:intent.current.body,key:intent.current.key});
   if(epoch!==sessionEpoch.current)return;
   requireCommandId(b?.id);
-  if(!b.quote || b.quote.business_id!==quote.business_id || !b.status)throw unresolvedCommand();
-  setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());
+  if(!b.quote || b.quote.business_id!==quote.business_id || !Array.isArray(b.quote.services) || !b.status)throw unresolvedCommand();
+  intent.current=null;setBooking(b);setQuote(b.quote);window.history.replaceState({...window.history.state,vaghtyBookingStep:undefined},'','/booking/?id='+encodeURIComponent(b.id));setNow(Date.now());
  if(b.status==='confirmed'){
  setCelebrate(true);setStep(5);
  try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}
  }else setStep(receiptStep(b))
   } catch (cause) {
-   if(epoch===sessionEpoch.current)throw recoveryError(cause,uncertain);
+   if(epoch===sessionEpoch.current){
+    const failure=recoveryError(cause,uncertain);
+    if(!(failure instanceof RequestError && (failure.outcomeUnknown||failure.code==='command.in_flight')))intent.current=null;
+    throw failure;
+   }
   }
  })}
- function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setCelebrate(true);setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
+ function confirm(){void run(async()=>{if(!booking)return;const epoch=sessionEpoch.current;if(!confirmKey.current)confirmKey.current=commandKey();const b=await customer.call<Booking>('/v1/customer/bookings/'+encodeURIComponent(booking.id)+'/confirm',{method:'POST',body:{outcome:'success'},key:confirmKey.current});if(epoch!==sessionEpoch.current)return;checkReceipt(b,booking.id);setBooking(b);setQuote(b.quote);if(b.status==='confirmed'){setCelebrate(true);setStep(5);try{sessionStorage.removeItem('booking-draft-v1:'+b.quote.business_id)}catch{}}else setError(new Error('نوبت تأیید نشد. وضعیت را دوباره بررسی کن.'))})}
  const expired=booking?.hold_expires_at?now>=Date.parse(booking.hold_expires_at):false,seconds=booking?.hold_expires_at?Math.max(0,Math.ceil((Date.parse(booking.hold_expires_at)-now)/1000)):0;
  const readyToHold = step===3&&!receiptAuth&&Boolean(readyAccount)&&readyAccount===customerID.current;
  useEffect(()=>{
@@ -297,7 +310,7 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
     <Button disabled={busy||loading||uncertain} onClick={hold}>{busy?'در حال بررسی…':quote.approval_required?'ارسال درخواست نوبت':quote.policy_version==='schedule-v1'?'تأیید نهایی نوبت':'نگه‌داشتن زمان'}</Button>
    </div>
   </div>:<CustomerAuth autoContinueKnownName={Boolean(quote&&!receiptAuth&&!receiptID)} onReady={p=>{
-    if(customerID.current&&customerID.current!==p.id){sessionEpoch.current++;intent.current=null;confirmKey.current=''}
+    if(customerID.current&&customerID.current!==p.id){sessionEpoch.current++;intent.current=null;setRequestNote('');confirmKey.current=''}
     customerID.current=p.id;
     if(receiptAuth){setReceiptAuth(false);void run(async()=>{await readReceipt(receiptID||new URLSearchParams(window.location.search).get('id')||'')})}
     else setReadyAccount(p.id);

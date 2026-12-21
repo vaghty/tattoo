@@ -429,6 +429,12 @@ test('invalid hold receipt and throttled retry preserve the signed original comm
  const retry=page.locator('.booking-recovery button');
  await expect(page.getByRole('button',{name:'نگه‌داشتن زمان'})).toBeDisabled();
  await expect(page).not.toHaveURL(/apt_wrong/);
+ const profile=page.waitForResponse('**/v1/customer/profile');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm:'customer'}})));
+ await profile;
+ await expect(retry).toBeEnabled();
+ await expect(page.getByRole('button',{name:'نگه‌داشتن زمان'})).toBeDisabled();
+ expect(attempts).toHaveLength(1);
  await retry.click();
  await expect(page.getByText(/نتیجهٔ درخواست قبلی/)).toBeVisible();
  await expect(page.getByRole('button',{name:'بازگشت',exact:true})).toBeDisabled();
@@ -436,4 +442,14 @@ test('invalid hold receipt and throttled retry preserve the signed original comm
  await expect(page).toHaveURL(/id=apt_test/);
  expect(attempts[0].key).toBeTruthy();
  expect(attempts).toEqual(Array(3).fill(attempts[0]));
+});
+
+test('private receipt with a different id is rejected before rendering',async({page})=>{
+ await setup(page);
+ await page.route('**/v1/customer/bookings/apt_expected',route=>route.fulfill({json:{
+  id:'apt_other',status:'confirmed',quote:{business_id:'biz',business_name:'PRIVATE_WRONG_RECEIPT',services:[]}
+ }}));
+ await page.goto('/booking/?id=apt_expected');
+ await expect(page.getByText(/اطلاعات نوبت با درخواست هم‌خوانی ندارد/)).toBeVisible();
+ await expect(page.locator('body')).not.toContainText('PRIVATE_WRONG_RECEIPT');
 });

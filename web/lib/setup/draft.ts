@@ -30,7 +30,10 @@ const shop = record({
  exceptions:list(record({date:string,intervals})), custom_requests_enabled:optional(bool),
  studio_form:optional(record({version:integer,confirmed:bool,questions}))
 });
-const studio = record({doc:shop,questions});
+const studio = record({doc:shop,questions,pending:optional(record({
+ key:v=>typeof v==='string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v),
+ at:integer
+}))});
 const enrollment=record({
  name:v=>typeof v==='string' && v.length<=100,
  business_type:v=>v===''||v==='tattoo'||v==='salon'

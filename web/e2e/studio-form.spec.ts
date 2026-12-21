@@ -15,7 +15,7 @@ test('studio editor keeps the reference locked and hides the catalogue',async({p
  if(process.env.STUDIO_SCREENSHOT)await page.screenshot({path:process.env.STUDIO_SCREENSHOT,fullPage:true});
 });
 
-for (const outcome of ['committed','unknown','conflict','invalid'] as const) {
+for (const outcome of ['committed','unknown','reload','conflict','invalid'] as const) {
  test('studio publication recovery: '+outcome, async ({page}) => {
   await page.setViewportSize({width:320,height:568});
   await premiumFixture(page);
@@ -42,7 +42,14 @@ for (const outcome of ['committed','unknown','conflict','invalid'] as const) {
   await field.fill('استودیو نیلی');
   await page.getByLabel('پرسش‌ها را تأیید می‌کنم').check();
   await page.getByRole('button',{name:'انتشار',exact:true}).click();
-  if(outcome==='unknown'){
+  if(outcome==='reload'){
+   await expect(page.getByRole('button',{name:'بررسی دوبارهٔ انتشار'})).toBeEnabled();
+   page.once('dialog',dialog=>void dialog.accept());
+   await page.reload();
+   await expect(field).toBeDisabled();
+   expect(writes).toHaveLength(1);
+  }
+  if(outcome==='unknown'||outcome==='reload'){
    await expect(field).toBeDisabled();
    await page.getByRole('button',{name:'بررسی دوبارهٔ انتشار'}).click();
   }
@@ -58,10 +65,10 @@ for (const outcome of ['committed','unknown','conflict','invalid'] as const) {
   }else{
    await expect(page.getByText('صفحه و پرسش‌ها منتشر شدند.')).toBeVisible();
   }
-  expect(writes).toHaveLength(outcome==='unknown'?2:1);
+  expect(writes).toHaveLength(outcome==='unknown'||outcome==='reload'?2:1);
   expect(writes[0].key).toBeTruthy();
   expect(writes[0].version).toBe('"1"');
-  if(outcome==='unknown')expect(writes[1]).toEqual(writes[0]);
+  if(outcome==='unknown'||outcome==='reload')expect(writes[1]).toEqual(writes[0]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  });
 }
@@ -151,3 +158,27 @@ test('studio edits survive cancelled navigation and discard clears the guard',as
  expect(prompts).toBe(2);
  expect(writes).toBe(0);
 });
+
+for(const [path,width] of [['setup',320],['services',390],['profile',1440]] as const){
+ test('studio editor uses one workspace landmark at '+path,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  await premiumFixture(page);
+  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:{
+   ...workspace,business_type:'tattoo',document:{...workspace.document,services:[]}
+  }}));
+  await page.goto('/provider/'+path+'/');
+  await expect(page.getByRole('form',{name:'پرسش‌های طراحی'})).toBeVisible();
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
+  const nav=page.getByRole('navigation',{name:'ناوبری اصلی کسب‌وکار'});
+  await expect(nav.getByRole('link',{name:'صفحهٔ من'})).toHaveAttribute('aria-current','page');
+  await expect(nav.getByRole('link',{name:'خدمات'})).toHaveCount(0);
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  const name=page.getByLabel('نام استودیو');
+  await name.fill('Ink ۱۲ تهران');
+  await expect(name).toHaveCSS('direction','ltr');
+  await name.fill('تهران Ink ۱۲');
+  await expect(name).toHaveCSS('direction','rtl');
+  expect(await page.locator('.studio-editor').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ });
+}

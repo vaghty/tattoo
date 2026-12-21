@@ -153,6 +153,53 @@ test('incomplete second batch cannot advance or replay the first batch and all f
   expect(attempts[0].key).not.toEqual(attempts[1].key);
   await dialog.getByText(/مخاطب‌های ردشده در سرور/).click();
   await dialog.getByRole('button',{name:'خطاهای بعدی'}).click();
-  await expect(dialog.getByText(/خصوصی 125 · شمارهٔ نامعتبر/)).toBeVisible();
+  await expect(dialog.getByText('بخش ۲، مورد ۲۶ · شمارهٔ نامعتبر')).toBeVisible();
+  await expect(dialog).not.toContainText('خصوصی 125');
   expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('خصوصی 125');
+});
+
+test('denied picker can retry and only name and number enter a reviewed import',async({page})=>{
+  await page.addInitScript(()=>{
+    let count=0;
+    Object.defineProperty(navigator,'contacts',{value:{select:async (props:string[])=>{
+      if(props.join(',')!=='name,tel')throw new Error('unexpected fields');
+      if(!count++)throw new DOMException('private example','NotAllowedError');
+      return [{name:['علی‌رضا Studio ۲'],tel:['۰۹۱۲٣٤۵۶۷۸۹'],email:['private@example.test']}];
+    }}});
+  });
+  const f=await fixture(page);
+  await page.goto('/provider/clients/');
+  await page.getByRole('button',{name:'وارد کردن مخاطب‌ها',exact:true}).click();
+  const dialog=page.getByRole('dialog'),pick=dialog.getByRole('button',{name:'انتخاب از مخاطب‌های گوشی'});
+  await pick.click();
+  await expect(dialog.getByRole('alert')).toContainText('دسترسی به مخاطب‌ها انجام نشد');
+  await pick.click();
+  await expect(dialog.getByText('علی‌رضا Studio ۲')).toBeVisible();
+  expect(f.imports).toEqual([]);
+  await dialog.getByRole('button',{name:'وارد کردن ۱ مخاطب'}).click();
+  await expect(dialog.getByText('ورود مخاطب‌ها تمام شد.')).toBeVisible();
+  expect(JSON.stringify(f.imports)).not.toContain('private@example.test');
+  expect(JSON.stringify(f.imports)).toContain('+989123456789');
+});
+
+for(const includeDetails of [false,true])test('extra contact file fields require an explicit choice '+includeDetails,async({page})=>{
+ const f=await fixture(page);
+ await page.goto('/provider/clients/');
+ await page.getByRole('button',{name:'وارد کردن مخاطب‌ها',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ const file=dialog.getByLabel('فایل مخاطب‌ها');
+ const csv={name:'rows.csv',mimeType:'text/csv',buffer:Buffer.from('name,phone,email,description\nآزمایشی,09121234000,private@example.test,private-note')};
+ await file.setInputFiles(csv);
+ const choice=dialog.getByRole('checkbox',{name:/جزئیات فایل/});
+ await expect(choice).not.toBeChecked();
+ await choice.check();
+ await file.setInputFiles(csv);
+ await expect(choice).not.toBeChecked();
+ if(includeDetails)await choice.check();
+ expect(f.imports).toEqual([]);
+ await dialog.getByRole('button',{name:'وارد کردن ۱ مخاطب'}).click();
+ await expect(dialog.getByText('ورود مخاطب‌ها تمام شد.')).toBeVisible();
+ const body=JSON.stringify(f.imports[0].body);
+ expect(body.includes('private@example.test')).toBe(includeDetails);
+ expect(body.includes('private-note')).toBe(includeDetails);
 });

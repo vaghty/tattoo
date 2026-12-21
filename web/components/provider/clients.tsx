@@ -1,4 +1,5 @@
 "use client";
+import { contactQuery } from '@/lib/contact-query';
 import { LoadingLayer, LoadingPanel } from '@/components/ui/loading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
     if (!ctx.workspace.id) { setLoading(false); return; }
     read.current?.abort(); const controller = new AbortController(); read.current = controller;
     setLoading(true); setError(null);
-    const query = new URLSearchParams({ q: search, archived: showArchived ? 'all' : 'active', cursor });
+    const query = new URLSearchParams({ q: contactQuery(search), archived: showArchived ? 'all' : 'active', cursor });
     try {
       const next = await ctx.api.call<ShopClients>('/v1/provider/clients?' + query, { fresh: true, signal: controller.signal });
       if (!controller.signal.aborted) setList(old => ({ items: cursor ? [...old.items, ...next.items.filter(c => !old.items.some(existing => existing.id === c.id))] : next.items, next_cursor: next.next_cursor }));
@@ -41,7 +42,7 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
   if (!ctx.workspace.id) return <div className="empty-workspace"><Users/><h2>اول مشخصات آرایشگاه را ذخیره کن</h2><Button asChild><Link href="/provider/setup/">تکمیل آرایشگاه</Link></Button></div>;
   return <>
     <section className="client-tools provider-directory-tools" aria-label="مدیریت فهرست مشتری‌ها">
-      <label className="client-search">جست‌وجو در همهٔ مشتری‌ها<span className="client-search-field"><Search size={18} aria-hidden="true"/><input type="search" maxLength={100} value={search} onChange={e => { read.current?.abort(); read.current = null; setList({ items: [], next_cursor: '' }); setLoading(true); setSearch(e.target.value); }} placeholder="نام یا شمارهٔ کامل موبایل"/></span></label>
+      <label className="client-search">جست‌وجو در همهٔ مشتری‌ها<span className="client-search-field"><Search size={18} aria-hidden="true"/><input dir="auto" type="search" maxLength={100} value={search} onChange={e => { read.current?.abort(); read.current = null; setList({ items: [], next_cursor: '' }); setLoading(true); setSearch(e.target.value); }} placeholder="نام یا شمارهٔ کامل موبایل"/></span></label>
       <div className="action-row provider-directory-actions">
         <Button onClick={() => { setEditing({ id: '', name: '', phone: '', version: 1, archived: false }); setSaved(false); }}><Plus aria-hidden="true"/>افزودن مشتری</Button>
         <Button variant="outline" onClick={() => setImporting(true)}><ContactRound aria-hidden="true"/>وارد کردن مخاطب‌ها</Button>
@@ -52,7 +53,7 @@ function Clients({ ctx }: { ctx: ProviderContext }) {
       </div>
     </section>
     <RequestState error={error} retry={() => void load()}/>{saved ? <p role="status" className="saved-banner">مشتری ذخیره شد.</p> : null}
-    <LoadingLayer pending={loading && visible.length > 0}><div className="client-list provider-directory-list">{visible.map(c => <article key={c.id}><span className="person-initial">{c.name.slice(0, 1)}</span><div><h2>{c.name}{c.archived ? <span className="quiet-badge">بایگانی</span> : null}</h2><a dir="ltr" href={`tel:${c.phone}`}>{c.phone}</a></div><div className="client-row-actions"><Button variant="outline" onClick={() => setDetailID(c.id)}>پرونده<span className="sr-only"> {c.name}</span></Button>{!c.archived && ctx.workspace.business_type !== 'tattoo' ? <Button asChild><Link href={'/provider/calendar/?book=1&client=' + encodeURIComponent(c.id)}>نوبت</Link></Button> : null}<Button variant="outline" onClick={() => { setEditing(c); setSaved(false); }}>ویرایش<span className="sr-only"> {c.name}</span></Button></div></article>)}</div></LoadingLayer>
+    <LoadingLayer pending={loading && visible.length > 0}><div className="client-list provider-directory-list">{visible.map(c => <article key={c.id}><span className="person-initial">{c.name.slice(0, 1)}</span><div><h2><bdi>{c.name}</bdi>{c.archived ? <span className="quiet-badge">بایگانی</span> : null}</h2><a dir="ltr" href={`tel:${c.phone}`}>{c.phone}</a></div><div className="client-row-actions"><Button variant="outline" onClick={() => setDetailID(c.id)}>پرونده<span className="sr-only"> {c.name}</span></Button>{!c.archived && ctx.workspace.business_type !== 'tattoo' ? <Button asChild><Link href={'/provider/calendar/?book=1&client=' + encodeURIComponent(c.id)}>نوبت</Link></Button> : null}<Button variant="outline" onClick={() => { setEditing(c); setSaved(false); }}>ویرایش<span className="sr-only"> {c.name}</span></Button></div></article>)}</div></LoadingLayer>
     {!loading && !error && !visible.length ? <div className="empty-workspace"><Users size={34}/>{search.trim() ? <p role="status">مشتری‌ای با این جست‌وجو و فیلتر پیدا نشد.</p> : <><h2>{showArchived ? 'اولین مشتری را ثبت کن' : 'مشتری فعالی در فهرست نیست'}</h2><p>مشتری تازه ثبت کن یا نمایش بایگانی را بررسی کن.</p></>}</div> : null}
     {loading && !visible.length ? <Skeleton label="در حال خواندن مشتری‌ها…"/> : null}
     {list.next_cursor ? <Button variant="outline" disabled={loading} onClick={() => void load(list.next_cursor)}>مشتری‌های بیشتر</Button> : null}

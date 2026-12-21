@@ -20,14 +20,14 @@ async function fixture(page:Page){
  if(path==='/v1/provider/campaigns/audience')return send({items:[{id:'c1',name:'علی',consent,opted_out:false},{id:'c2',name:'رضا',consent:true,opted_out:true}]});
  if(path.endsWith('/sms-consent')){consent=true;return send({consent:true})}
  if(path==='/v1/provider/campaigns'&&method==='POST')return send({id:'cmp_test',version:1});
- if(path.endsWith('/estimate'))return send({recipients:1,excluded:0,credits:3,token:'proof',preview:'آرایشگاه آراد\nسلام\nلغو: https://example.test/unsubscribe/'});
+ if(path.endsWith('/estimate'))return send({recipients:1,excluded:0,credits:3,token:'proof',preview:'آرایشگاه آراد\nسلام\nلغو: https://example.test/unsubscribe/?token=un_00000000000000000000000002'});
  if(path.endsWith('/send'))return send({id:'cmp_test',state:'sending'});
  if(path.endsWith('/unsubscribe'))return send({unsubscribed:true});
  return send({items:[]});
  });return{calls,paid:()=>{state='paid'},fresh:()=>{needsFresh=true},simulator:()=>{simulated=true}};
 }
-test('campaign records consent, previews segment cost, then sends',async({page},info)=>{const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/provider/campaigns/');await expect(page.getByRole('checkbox',{name:'انتخاب رضا'})).toBeDisabled();await page.getByRole('button',{name:'ثبت اجازه',exact:true}).click();await page.getByLabel('اجازه را چگونه دریافت کردی؟').fill('اجازهٔ حضوری امروز');await page.getByRole('button',{name:'ثبت اجازهٔ مشتری'}).click();await page.getByRole('checkbox',{name:'انتخاب علی'}).check();await page.getByLabel('عنوان برای خودت').fill('دعوت دوباره');await page.getByLabel('متن پیام').fill('سلام');await page.getByRole('button',{name:'ذخیره و بررسی هزینه'}).click();await expect(page.getByText(/۳ اعتبار/)).toBeVisible();await page.screenshot({path:info.outputPath('campaign-mobile.png')});await page.getByRole('button',{name:'تأیید و ارسال'}).click();expect(f.calls.some(c=>c.path.endsWith('/send')&&c.body.version===1)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)});
-test('unsubscribe is explicit and does not run on page load',async({page})=>{const f=await fixture(page);await page.goto('/unsubscribe/?token=un_test');expect(f.calls).toHaveLength(0);await page.getByRole('button',{name:'تأیید لغو دریافت'}).click();await expect(page.getByText('دیگر پیامک تبلیغاتی این آرایشگاه را دریافت نمی‌کنی.')).toBeVisible();expect(f.calls[0].body).toEqual({token:'un_test'})});
+test('campaign records consent, previews segment cost, then sends',async({page},info)=>{const f=await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/provider/campaigns/');await expect(page.getByRole('checkbox',{name:'انتخاب رضا'})).toBeDisabled();await page.getByRole('button',{name:'ثبت اجازه',exact:true}).click();await page.getByLabel('اجازه را چگونه دریافت کردی؟').fill('اجازهٔ حضوری امروز');await page.getByRole('button',{name:'ثبت اجازهٔ مشتری'}).click();await page.getByRole('checkbox',{name:'انتخاب علی'}).check();await page.getByLabel('عنوان برای خودت').fill('دعوت دوباره');await page.getByLabel('متن پیام').fill('سلام');await page.getByRole('button',{name:'ذخیره و بررسی هزینه'}).click();await expect(page.getByText(/۳ اعتبار/)).toBeVisible();await expect(page.locator('.campaign-preview')).not.toContainText('un_000');await page.screenshot({path:info.outputPath('campaign-mobile.png')});await page.getByRole('button',{name:'تأیید و ارسال'}).click();expect(f.calls.some(c=>c.path.endsWith('/send')&&c.body.version===1)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)});
+test('unsubscribe is explicit and does not run on page load',async({page})=>{const f=await fixture(page);await page.goto('/unsubscribe/?token=un_00000000000000000000000001');expect(f.calls).toHaveLength(0);await page.getByRole('button',{name:'تأیید لغو دریافت'}).click();await expect(page.getByText('دیگر پیامک تبلیغاتی این کسب‌وکار را دریافت نمی‌کنی.')).toBeVisible();expect(f.calls[0].body).toEqual({token:'un_00000000000000000000000001'})});
 
 for (const simulated of [false,true]) {
  test('customer bookmarks cannot launch gateway or simulator, simulated='+simulated,async({page})=>{
@@ -45,3 +45,38 @@ for (const simulated of [false,true]) {
   expect(f.calls.filter(c=>c.path.endsWith('/simulate'))).toEqual([]);
  });
 }
+
+test('invalid or repeated unsubscribe parameters are removed without sending',async({page})=>{
+ const f=await fixture(page);
+ const token='un_'+'1'.repeat(26);
+ for(const query of ['token=un_bad','token='+token+'&token='+token,'token='+token+'%0a']){
+  await page.goto('/unsubscribe/?'+query);
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('لینک معتبر نیست');
+  await expect(page).toHaveURL(/\/unsubscribe\/$/);
+  await expect(page.getByRole('button',{name:'تأیید لغو دریافت'})).toBeDisabled();
+ }
+ expect(f.calls).toEqual([]);
+});
+
+test('unsubscribe needs positive acknowledgement and never echoes a rejected token',async({page})=>{
+ await fixture(page);
+ const token='un_'+'2'.repeat(26);
+ let attempts=0;
+ await page.route('**/v1/public/sms/unsubscribe',route=>{
+  expect(route.request().headers().referer).toBeUndefined();
+  expect(route.request().postDataJSON()).toEqual({token});
+  if(!attempts++)return route.fulfill({status:204});
+  return route.fulfill({status:404,json:{message:'شناسهٔ نامعتبر '+token}});
+ });
+ await page.goto('/unsubscribe/?token='+token);
+ await expect(page).toHaveURL(/\/unsubscribe\/$/);
+ const button=page.getByRole('button',{name:'تأیید لغو دریافت'});
+ await button.evaluate(node=>{(node as HTMLButtonElement).click();(node as HTMLButtonElement).click()});
+ await expect(page.getByRole('main').getByRole('alert')).toContainText('هنوز تأیید نشده');
+ expect(attempts).toBe(1);
+ await button.click();
+ await expect(page.getByRole('main').getByRole('alert')).toContainText('لینک معتبر نیست');
+ await expect(page.locator('body')).not.toContainText(token);
+ expect(await page.evaluate(()=>JSON.stringify([history.state,localStorage,sessionStorage]))).not.toContain(token);
+ await expect(button).toBeDisabled();
+});

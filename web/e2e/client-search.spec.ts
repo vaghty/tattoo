@@ -55,7 +55,7 @@ async function fixture(page: Page, hydration: 'normal' | 'fail-once' | 'missing'
         try { return await send({ items: [{ ...alternate, name: 'نتیجهٔ قدیمی' }], next_cursor: '' }); } catch { return; }
       }
       if (q === 'خطا' && failure) { failure = false; return send({ code: 'test.search', message: 'جست‌وجو موقتاً در دسترس نیست', request_id: 'search-fixture' }, 503); }
-      let items = q === 'فرهاد' || q === '۰۹۱۵۹۹۹۹۹۹۹' ? [far, archived] : q === 'رضا' ? [alternate] : q ? [] : added ? [added, ...first.slice(1)] : first;
+      let items = q === 'فرهاد' || q === '09159999999' ? [far, archived] : q === 'رضا' ? [alternate] : q ? [] : added ? [added, ...first.slice(1)] : first;
       if (filter === 'active') items = items.filter(c => !c.archived);
       if (!q && url.searchParams.get('cursor')) return send({ items: [first[49], far], next_cursor: '' });
       return send({ items, next_cursor: q ? '' : 'fixture-next-page' });
@@ -77,6 +77,8 @@ test('server search finds a client beyond loaded pages, scopes archive and recov
   expect(f.reads.at(-1)?.get('archived')).toBe('all');
   await page.getByLabel('نمایش بایگانی').uncheck();
   await search.fill('۰۹۱۵۹۹۹۹۹۹۹'); await expect(page.getByRole('heading', { name: far.name, exact: true })).toBeVisible();
+  await expect(search).toHaveValue('۰۹۱۵۹۹۹۹۹۹۹');
+  expect(f.reads.at(-1)?.get('q')).toBe('09159999999');
   await page.screenshot({ path: info.outputPath('client-full-phone-390.png'), fullPage: true });
   await search.fill('0915'); await expect(page.getByRole('status').filter({ hasText: 'مشتری‌ای با این جست‌وجو' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'اولین مشتری را ثبت کن' })).toHaveCount(0);

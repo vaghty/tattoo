@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, FileUp, Smartphone } from 'lucide-react';
 import type { ClientImportResult } from '@/lib/api/contract';
 import { commandKey, RequestError } from '@/lib/api/client';
-import { contactBatches, MAX_CONTACT_FILE_BYTES, parseContactFile, prepareContacts, type ContactPreview, type RawContact } from '@/lib/contact-import';
+import { emptyClientProfile, contactBatches, MAX_CONTACT_FILE_BYTES, parseContactFile, prepareContacts, type ContactPreview, type RawContact } from '@/lib/contact-import';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { RequestState } from '@/components/ui/request-state';
@@ -57,9 +57,16 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
   const [page, setPage] = useState(0), [excluded, setExcluded] = useState<Set<number>>(new Set()), [offset, setOffset] = useState(0), [totals, setTotals] = useState<ImportTotals>(emptyTotals);
   const [started, setStarted] = useState(false), [done, setDone] = useState(false), [serverFailures, setServerFailures] = useState<string[]>([]);
   const locked = useRef(false), pause = useRef(false), mounted = useRef(true), pendingKey = useRef(''), current = useRef(0), summary = useRef(emptyTotals());
-  const batches = useMemo(() => contactBatches(preview?.contacts.filter((_, i) => !excluded.has(i)) ?? []), [preview, excluded]);
+  const [includeDetails, setIncludeDetails] = useState(false);
+  const hasDetails = useMemo(() => preview?.contacts.some(contact =>
+    Object.values(contact.profile).some(Boolean)), [preview]);
+  const batches = useMemo(() => {
+    const chosen = preview?.contacts.filter((_, i) => !excluded.has(i)) ?? [];
+    return contactBatches(includeDetails || !hasDetails ? chosen : chosen.map(({name,phone}) =>
+      ({name,phone,profile:emptyClientProfile()})));
+  }, [preview, excluded, includeDetails, hasDetails]);
   const localIssues = useMemo(() => preview?.issues.map(issue =>
-    'ردیف ' + digits(issue.row) + ' · ' + issue.name + ' · ' + issue.reason) ?? [], [preview]);
+    'ردیف ' + digits(issue.row) + ' · ' + issue.reason) ?? [], [preview]);
   const selectedCount = (preview?.contacts.length ?? 0) - excluded.size;
   useLeaveGuard(busy || unknown || (started && !done));
   useEffect(() => {
@@ -70,7 +77,7 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
   }, []);
 
   function reset(next: ContactPreview) {
-    setPreview(next); setPage(0); setExcluded(new Set()); setOffset(0); setTotals(emptyTotals()); summary.current = emptyTotals(); current.current = 0; pendingKey.current = ''; setStarted(false); setDone(false); setServerFailures([]); setUnknown(false);
+    setIncludeDetails(false); setPreview(next); setPage(0); setExcluded(new Set()); setOffset(0); setTotals(emptyTotals()); summary.current = emptyTotals(); current.current = 0; pendingKey.current = ''; setStarted(false); setDone(false); setServerFailures([]); setUnknown(false);
   }
   async function readFile(file: File) {
     if (reading || busy || started) return;
@@ -87,8 +94,8 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
     setReading(true); setError(null);
     try {
       // select must run directly in the click gesture; no asynchronous work first.
-      const contacts = await picker.select(['name', 'tel', 'email'], { multiple: true });
-      if (mounted.current && contacts.length) reset(prepareContacts(contacts));
+      const contacts = await picker.select(['name', 'tel'], { multiple: true });
+      if (mounted.current && contacts.length) reset(prepareContacts(contacts.map(({name,tel}) => ({name,tel}))));
     } catch (cause) { if (mounted.current && cause instanceof Error && cause.name !== 'AbortError') setError(new Error('دسترسی به مخاطب‌ها انجام نشد. دوباره انتخاب کن یا فایل مخاطب‌ها را وارد کن.')); }
     finally { if (mounted.current) setReading(false); }
   }
@@ -97,7 +104,7 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
     const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = 'vaghty-contacts.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function run() {
-    if (locked.current || !batches.length) return;
+    if (reading || locked.current || !batches.length) return;
     locked.current = true; pause.current = false; setBusy(true); setError(null); setStarted(true);
     try {
       while (current.current < batches.length && !pause.current && mounted.current) {
@@ -113,13 +120,13 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
         setOffset(current.current); setTotals({ ...summary.current }); setUnknown(false);
         const failures = result.items.filter(item => item.status === 'invalid').map(item =>
           'بخش ' + digits(batchNumber) + '، مورد ' + digits(item.index+1) + ' · ' +
-          batch[item.index].name + ' · ' + (item.reason ? reasons[item.reason] : 'نیاز به اصلاح'));
+          (item.reason && Object.hasOwn(reasons, item.reason) ? reasons[item.reason] : 'نیاز به اصلاح'));
         if (failures.length) setServerFailures(old => [...old,...failures]);
       }
       if (mounted.current) { setDone(current.current === batches.length); onChanged(); }
     } catch (cause) {
       if (mounted.current) {
-        if (cause instanceof Error) setError(cause);
+        setError(new Error('ورود این بخش تأیید نشد. وضعیت بخش‌ها را بررسی کن و دوباره تلاش کن.'));
         setUnknown(previous => previous || (cause instanceof Error && cause.name === 'AbortError') || (cause instanceof RequestError && (cause.outcomeUnknown || cause.code === 'command.in_flight')));
         onChanged();
       }
@@ -130,15 +137,19 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
     if (!started || done || window.confirm('بخشی از مخاطب‌ها وارد شده‌اند و حفظ می‌شوند. پنجره بسته شود؟')) onClose();
   }
   return <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent className="workspace-dialog contact-import" allowBackdropClose={!busy && !unknown && !reading && (!preview || done)} onEscapeKeyDown={event => { if (busy || unknown || reading) event.preventDefault(); }}>
-    <DialogTitle className="dialog-title">وارد کردن مخاطب‌ها</DialogTitle><DialogDescription>همهٔ مخاطب‌ها را یکجا به دفتر مشتری‌ها اضافه کن؛ داشتن حساب وقتی لازم نیست.</DialogDescription>
+    <DialogTitle className="dialog-title">وارد کردن مخاطب‌ها</DialogTitle><DialogDescription>از گوشی فقط نام و شمارهٔ مخاطب‌های انتخابی خوانده می‌شود. تا وقتی ورود را تأیید نکنی، چیزی به سرور فرستاده نمی‌شود.</DialogDescription>
     <p className="field-note">نام و جزئیات فقط در دفتر تو ذخیره می‌شود. ثبت مخاطب حساب کاربری نمی‌سازد، پیامک نمی‌فرستد و رضایت تبلیغاتی ایجاد نمی‌کند. مشتری‌های قبلی و نام‌هایی که خودت گذاشته‌ای حفظ می‌شوند.</p>
     <div className="contact-import-sources"><Button variant="outline" onClick={() => void pickContacts()} disabled={!picker || reading || started}><Smartphone size={18}/>انتخاب از مخاطب‌های گوشی</Button><label className="contact-file"><FileUp size={18}/>انتخاب فایل CSV یا vCard<input aria-label="فایل مخاطب‌ها" type="file" accept=".csv,.vcf,text/csv,text/vcard" disabled={reading || started} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void readFile(file); }}/></label><Button variant="ghost" disabled={reading || busy} onClick={template}><Download size={17}/>قالب نمونهٔ CSV</Button></div>
     {!picker ? <p className="field-note">انتخاب مستقیم در مرورگرهای پشتیبانی‌شده و اتصال امن فعال است. در آیفون یا مرورگرهای دیگر، مخاطب‌ها را به‌صورت vCard یا CSV خروجی بگیر و فایل را انتخاب کن.</p> : null}
     <p className="field-note">تا ۱۰٬۰۰۰ مخاطب و ۵ مگابایت در هر فایل. شمارهٔ موبایل ایران لازم است؛ هر شمارهٔ متفاوت یک مشتری است. تاریخ تولد در CSV به شکل YYYY-MM-DD میلادی است.</p>
     {reading ? <p role="status">در حال آماده‌کردن پیش‌نمایش…</p> : null}<RequestState error={error}/>
     {preview ? <><div className="contact-import-summary" role="status"><strong>{digits(preview.contacts.length)} شمارهٔ آماده</strong><span>{digits(preview.duplicates)} شمارهٔ تکراری در فایل</span><span>{digits(preview.issues.length)} ردیف نیازمند اصلاح</span></div>
+      {!started && hasDetails && <label className="toggle-label">
+        <input type="checkbox" checked={includeDetails} onChange={event => setIncludeDetails(event.target.checked)}/>
+        جزئیات فایل مثل ایمیل، شمارهٔ دوم، نشانی، شرکت، تاریخ تولد و یادداشت هم وارد شود
+      </label>}
       {!started && preview.contacts.length ? <label className="toggle-label"><input type="checkbox" checked={!excluded.size} onChange={event => setExcluded(event.target.checked ? new Set() : new Set(preview.contacts.map((_, i) => i)))}/>انتخاب همهٔ مخاطب‌های آماده</label> : null}
-      {!started ? <div className="contact-import-list">{preview.contacts.slice(page * 50, (page + 1) * 50).map((contact, i) => { const index = page * 50 + i; return <label key={contact.phone}><input type="checkbox" checked={!excluded.has(index)} onChange={event => setExcluded(old => { const next = new Set(old); if (event.target.checked) next.delete(index); else next.add(index); return next; })}/><span>{contact.name}<small dir="ltr">{contact.phone}</small></span></label>; })}</div> : null}
+      {!started ? <div className="contact-import-list">{preview.contacts.slice(page * 50, (page + 1) * 50).map((contact, i) => { const index = page * 50 + i; return <label key={contact.phone}><input type="checkbox" checked={!excluded.has(index)} onChange={event => setExcluded(old => { const next = new Set(old); if (event.target.checked) next.delete(index); else next.add(index); return next; })}/><span><bdi>{contact.name}</bdi><small dir="ltr">{contact.phone}</small></span></label>; })}</div> : null}
       {!started && preview.contacts.length > 50 ? <div className="action-row"><Button variant="outline" disabled={!page} onClick={() => setPage(value => value - 1)}>قبلی</Button><span>صفحهٔ {digits(page + 1)} از {digits(Math.ceil(preview.contacts.length / 50))}</span><Button variant="outline" disabled={(page + 1) * 50 >= preview.contacts.length} onClick={() => setPage(value => value + 1)}>بعدی</Button></div> : null}
       <IssueList key={preview.total+':'+localIssues.length} items={localIssues} title="ردیف‌های واردنشده و دلیل آن‌ها"/>
       {started ? <div className="contact-import-progress" role="status">
@@ -150,7 +161,7 @@ export function ContactImport({ ctx, onClose, onChanged }: { ctx: ProviderContex
           : 'ورود از بخش ' + digits(offset+1) + ' ادامه می‌یابد. بخش‌های قبلی دوباره ارسال نمی‌شوند.'}</p>}
       </div> : null}
       <IssueList items={serverFailures} title="مخاطب‌های ردشده در سرور"/>
-      <div className="action-row">{done ? <Button onClick={onClose}>دیدن مشتری‌ها</Button> : <Button onClick={() => void run()} loading={busy} disabled={busy || !selectedCount}>{unknown ? 'بررسی همان درخواست و ادامه' : started ? 'ادامهٔ ورود مخاطب‌ها' : 'وارد کردن ' + digits(selectedCount) + ' مخاطب'}</Button>}{busy ? <Button variant="outline" onClick={() => { pause.current = true; }}>توقف پس از بخش جاری</Button> : null}</div>
+      <div className="action-row">{done ? <Button onClick={onClose}>دیدن مشتری‌ها</Button> : <Button onClick={() => void run()} loading={busy} disabled={busy || reading || !selectedCount}>{unknown ? 'بررسی همان درخواست و ادامه' : started ? 'ادامهٔ ورود مخاطب‌ها' : 'وارد کردن ' + digits(selectedCount) + ' مخاطب'}</Button>}{busy ? <Button variant="outline" onClick={() => { pause.current = true; }}>توقف پس از بخش جاری</Button> : null}</div>
     </> : null}
   </DialogContent></Dialog>;
 }

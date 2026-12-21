@@ -7,6 +7,5 @@ export default defineConfig({
   testMatch: [
     ...(Array.isArray(experience.testMatch) ? experience.testMatch : []),
     'otp-experience.spec.ts',
-    'offers.spec.ts',
   ],
 });

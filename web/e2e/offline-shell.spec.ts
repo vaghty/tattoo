@@ -125,8 +125,18 @@ test('loads the Persian app shell and client navigation offline, never stores AP
     await expect(page.getByRole('heading', { name: /تا اتصال دوباره/ })).toBeVisible();
     const afterOutage = (await cacheContents(page))[name];
     expect(afterOutage.some(path => path.startsWith('/v1/') || path.startsWith('/payment/') || path.startsWith('/unsubscribe/'))).toBe(false);
+    // The fallback retries the original GET on reconnect. Let it finish before navigating
+    // elsewhere, and prove that the private destination came back from the network.
+    const paymentPath = fixture.origin + '/payment/?id=unavailable';
+    const resumed = page.waitForResponse(response => response.url() === paymentPath &&
+      response.request().isNavigationRequest() && response.request().method() === 'GET');
     fixture.reconnect();
     if (emulateOffline) await context.setOffline(false);
+    const payment = await resumed;
+    expect(payment.ok()).toBe(true);
+    expect(await payment.headerValue('x-vaghty-shell')).toBeNull();
+    await expect(page.getByRole('heading', { level: 1, name: 'وضعیت پرداخت' })).toBeVisible();
+    expect(fixture.requests.some(request => request.method !== 'GET' && request.method !== 'HEAD')).toBe(false);
     const restored = await page.goto(fixture.origin + '/help/');
     expect(restored?.ok()).toBe(true);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

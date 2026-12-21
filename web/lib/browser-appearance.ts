@@ -9,7 +9,7 @@ export const subscribeAppearance = (update: () => void) => {
 export const appearanceSnapshot = () => `${appearanceValue(document.documentElement.dataset.appearance)}:${document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}`;
 export const appearanceServerSnapshot = () => 'system:light';
 
-function applyAppearance(preference: Appearance, animate: boolean) {
+export function applyAppearance(preference: Appearance, animate: boolean) {
   const root = document.documentElement;
   const theme = resolvedTheme(preference, matchMedia('(prefers-color-scheme: dark)').matches);
   if (animate && theme !== root.dataset.theme && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -32,33 +32,18 @@ export function toggleAppearance() {
   setAppearance(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 }
 
-export function mountAppearance() {
-  const media = matchMedia('(prefers-color-scheme: dark)');
-  const preference = () => appearanceValue(document.documentElement.dataset.appearance);
-  const systemChanged = () => { if (preference() === 'system') applyAppearance('system', true); };
-  const storageChanged = (event: StorageEvent) => {
-    if (event.key === appearanceKey || event.key === null) {
-      volatilePreference = undefined; applyAppearance(appearanceValue(event.newValue), true);
-    }
-  };
-  const returned = () => {
-    if (document.visibilityState !== 'visible') return;
-    let value = volatilePreference ?? preference();
-    if (volatilePreference === undefined) {
-      try { value = appearanceValue(localStorage.getItem(appearanceKey)); } catch { /* Keep the in-memory preference when storage is blocked. */ }
-    }
-    applyAppearance(value, false);
-  };
-  applyAppearance(preference(), false);
-  if (media.addEventListener) media.addEventListener('change', systemChanged);
-  else media.addListener(systemChanged);
-  window.addEventListener('storage', storageChanged);
-  document.addEventListener('visibilitychange', returned);
-  return () => {
-    if (media.removeEventListener) media.removeEventListener('change', systemChanged);
-    else media.removeListener(systemChanged);
-    window.removeEventListener('storage', storageChanged);
-    document.removeEventListener('visibilitychange', returned);
-    clearTimeout(transition); document.documentElement.removeAttribute('data-theme-transition');
-  };
+export function currentPreference() {
+  if (volatilePreference !== undefined) return volatilePreference;
+  try { return appearanceValue(localStorage.getItem(appearanceKey)); }
+  catch { return appearanceValue(document.documentElement.dataset.appearance); }
+}
+
+export function syncAppearance(value: string | null) {
+  volatilePreference = undefined;
+  applyAppearance(appearanceValue(value), true);
+}
+
+export function clearAppearanceTransition() {
+  clearTimeout(transition);
+  document.documentElement.removeAttribute('data-theme-transition');
 }

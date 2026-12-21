@@ -214,3 +214,36 @@ test('discovery retries the failed page with its submitted query and deduplicate
   expect(attempts).toEqual([['ونک','row19'],['ونک','row19']]);
   await expect(page.getByLabel('شهر و محله')).toHaveValue('تجریش');
 });
+
+test('Back restores the second discovery page and scroll with fresh cursors for the original filter', async ({page})=>{
+  await page.setViewportSize({width:390,height:780});
+  await fixture(page);
+  let generation=0;
+  const reads:string[]=[];
+  await page.route('**/v1/public/businesses?*',route=>{
+    const params=new URL(route.request().url()).searchParams;
+    if(params.get('neighborhood')!=='ونک')return route.fulfill({json:[]});
+    const cursor=params.get('cursor')||'';
+    if(!cursor)generation++;
+    reads.push(cursor);
+    return route.fulfill({json:Array.from({length:cursor?10:20},(_,i)=>({
+      ...workspace,id:generation+'-'+(i+(cursor?20:0))
+    }))});
+  });
+  await page.goto('/discover/?neighborhood=ونک');
+  await page.getByRole('button',{name:'نمایش بیشتر'}).click();
+  const cards=page.locator('.discover-card');
+  await expect(cards).toHaveCount(30);
+  await page.evaluate(()=>document.fonts.ready);
+  await cards.nth(25).evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+  const y=await page.evaluate(()=>scrollY);
+  await cards.nth(25).click();
+  await expect(page).toHaveURL(/business\/@arad/);
+  await page.goBack();
+  await expect(cards).toHaveCount(30);
+  await expect(cards.nth(25)).toBeInViewport();
+  // Font substitution on a fresh document may shift the row by a few CSS pixels.
+  await expect.poll(async()=>Math.abs(await page.evaluate(()=>scrollY)-y)).toBeLessThanOrEqual(4);
+  expect(reads).toEqual(['','1-19','','2-19']);
+  await expect(page.getByRole('searchbox')).toHaveValue('ونک');
+});

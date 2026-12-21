@@ -7,38 +7,10 @@
   gap: clamp(24px, 4vw, 44px);
 }
 
-.discover-hero {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--card);
-  box-shadow: var(--shadow-raised);
-}
-
 .discover-hero-content {
   display: grid;
-  gap: clamp(14px, 3vw, 24px);
-  padding: clamp(14px, 3.5vw, 32px);
-}
-
-.discover-hero-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.discover-hero-heading > div {
-  min-width: 0;
-}
-
-.discover-hero-icon {
-  display: grid;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  flex: none;
-  border-radius: 14px;
-  background: var(--accent);
-  color: var(--accent-foreground);
+  gap: 16px;
+  padding-block: 4px;
 }
 
 .discover-hero h2 {
@@ -62,7 +34,7 @@
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--background);
+  background: var(--card);
   color: var(--foreground);
 }
 
@@ -81,9 +53,8 @@
   padding-inline-start: 8px;
 }
 
-.discover-query-field svg {
-  flex: none;
-  color: var(--muted-foreground);
+.discover-query:focus-within {
+  border-color: var(--primary);
 }
 
 .discover-query-field input {
@@ -101,7 +72,7 @@
 
 .discover-results {
   display: grid;
-  gap: 16px;
+  gap: 10px;
 }
 
 .discover-results-heading {
@@ -136,10 +107,7 @@
   white-space: nowrap;
 }
 
-.discover-filter svg {
-  flex: none;
-  color: var(--primary);
-}
+
 
 .discover-refresh-note {
   color: var(--muted-foreground);
@@ -162,7 +130,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--card);
-  box-shadow: var(--shadow-raised);
+
   transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
 }
 
@@ -202,10 +170,9 @@
 }
 
 .discover-card-arrow {
-  width: 35px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--card);
+  width: 24px;
+  background: transparent;
+  font-size: 20px;
   color: var(--primary);
 }
 
@@ -218,21 +185,29 @@
 }
 
 .discover-card-copy p {
+  font-size: 13px;
+  color: var(--muted-foreground);
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
 
-.discover-card-copy svg,
-.discover-service-preview svg {
-  flex: none;
+.discover-card > .discover-card-copy {
+  padding: 14px;
+}
+
+.discover-service-preview > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .discover-card-details {
   display: grid;
   gap: 10px;
-  padding: 12px clamp(14px, 3vw, 22px) 16px;
-  border-block-start: 1px solid var(--border);
-  background: color-mix(in srgb, var(--muted) 46%, var(--card));
+  padding: 0 clamp(14px, 3vw, 22px) 16px;
 }
 
 .discover-service-preview {

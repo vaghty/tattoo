@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { MapPin, Search } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
 import { CustomerShell } from '@/components/customer-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
@@ -11,19 +11,22 @@ import { createClient, RequestError } from '@/lib/api/client';
 import { browserDirectory, directoryTTL, type DirectoryCard } from '@/lib/api/public-directory-cache';
 import { createRefreshGate } from '@/lib/api/visible-refresh';
 import { siteOnline, reachabilityEvent } from '@/lib/browser-request';
-import { CachedDirectoryCard } from './cached-directory';
 import type { DiscoveryEntry } from '@/lib/api/contract';
 import { money } from '@/lib/money-format';
 import './discover.css';
 
+const CachedDirectory = lazy(() => import('./cached-directory').catch(() => ({
+  default: () => <p role="status">برای دیدن فهرست دوباره به اینترنت وصل شو.</p>
+})));
 const PAGE_SIZE = 20;
+const MAX_RESTORE_PAGES = 10;
 
 export function Discover() {
   const [api] = useState(createClient);
   const read = useRef<AbortController | null>(null);
   const [results, setResults] = useState<{query:string; items:DiscoveryEntry[]; cursor:string} | null>(null);
   const [requested, setRequested] = useState({query:'', cursor:''});
-  const restoreY = useRef<number | null>(null);
+  const restorePosition = useRef<{y:number; remaining:number} | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const [neighborhood, setNeighborhood] = useState('');
   const [error, setError] = useState<Error | null>(null);
@@ -37,10 +40,21 @@ export function Discover() {
   useEffect(()=>{if(!preview)return;const t=setTimeout(()=>setPreview(null),Math.max(1,preview.at+directoryTTL-Date.now()));return()=>clearTimeout(t)},[preview]);
 
   useEffect(() => {
-    if (!matching || restoreY.current === null || loading || error) return;
-    window.scrollTo({top:restoreY.current, behavior:'instant'});
-    restoreY.current = null;
-  }, [results, matching, loading, error]);
+    const position = restorePosition.current;
+    if (!position || !matching || loading || error) return;
+    // Replay only the previously visible depth, using fresh cursors for this query.
+    if (cursor && position.remaining-- > 0) {
+      void load(cursor, applied);
+      return;
+    }
+    let active = true;
+    void document.fonts.ready.then(() => {
+      if (!active || position !== restorePosition.current) return;
+      window.scrollTo({top:position.y, behavior:'instant'});
+      restorePosition.current = null;
+    });
+    return () => { active = false; };
+  }, [results, matching, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function load(next: string, query: string, silent=false) {
     if(silent&&read.current)return;
@@ -76,13 +90,17 @@ export function Discover() {
     }
   }
 
+  function rememberPosition() {
+    window.history.replaceState({...history.state, discoveryY:window.scrollY, discoveryCount:matching ? items.length : 0}, '');
+  }
+
   function search(query: string) {
     const url = new URL(window.location.href);
     query = query.trim();
     if (query) url.searchParams.set('neighborhood', query);
     else url.searchParams.delete('neighborhood');
-    restoreY.current = null;
-    window.history.replaceState({...history.state, discoveryY:window.scrollY}, '');
+    restorePosition.current = null;
+    rememberPosition();
     window.history.pushState(null, '', url.pathname + url.search);
     setNeighborhood(query);
     void load('', query);
@@ -92,7 +110,9 @@ export function Discover() {
     const restore = () => {
       const query = new URLSearchParams(window.location.search).get('neighborhood') ?? '';
       const y = window.history.state?.discoveryY;
-      restoreY.current = Number.isFinite(y) && y >= 0 ? y : null;
+      const count = window.history.state?.discoveryCount;
+      const pages = Number.isInteger(count) ? Math.min(MAX_RESTORE_PAGES, Math.ceil(count/PAGE_SIZE)) : 1;
+      restorePosition.current = Number.isFinite(y) && y >= 0 ? {y,remaining:pages-1} : null;
       setNeighborhood(query);
       void load('', query);
     };
@@ -113,11 +133,9 @@ export function Discover() {
     <div className="discover">
       <section className="discover-hero" aria-labelledby="discover-title">
         <div className="discover-hero-content">
-          <div className="discover-hero-heading">
-            <div>
+          <div>
               <h2 id="discover-title">وقت خوب، نزدیک تو</h2>
               <p>سالن یا استودیوی دلخواهت را پیدا کن.</p>
-            </div>
           </div>
           <form className="discover-query" role="search" onSubmit={event => {
             event.preventDefault();
@@ -125,8 +143,7 @@ export function Discover() {
           }}>
             <label htmlFor="discover-neighborhood">شهر و محله</label>
             <div className="discover-query-field">
-              <MapPin size={20} aria-hidden="true"/>
-              <input id="discover-neighborhood" type="search" value={neighborhood} maxLength={100}
+              <input dir="auto" id="discover-neighborhood" type="search" value={neighborhood} maxLength={100}
                 onChange={event => setNeighborhood(event.target.value)} placeholder="مثلاً تهران، یوسف‌آباد"
                 autoComplete="address-level2"/>
             </div>
@@ -139,7 +156,7 @@ export function Discover() {
         <div className="discover-results-heading">
           <h2 ref={title} tabIndex={-1} id="discover-results-title">{applied ? 'نتایج جست‌وجو' : 'سالن‌ها و استودیوها'}</h2>
           {applied ? <button type="button" className="discover-filter" onClick={() => search('')}
-            aria-label={'حذف فیلتر ' + applied}><MapPin size={15} aria-hidden="true"/><bdi>{applied}</bdi><span aria-hidden="true">×</span></button> : null}
+            aria-label={'حذف فیلتر ' + applied}><bdi>{applied}</bdi><span aria-hidden="true">×</span></button> : null}
         </div>
         <RequestState error={error} retry={() => {
           title.current?.focus({preventScroll:true});
@@ -148,12 +165,14 @@ export function Discover() {
         {error && items.length ? <p className="discover-refresh-note" role="status">
           {requested.cursor ? 'ادامهٔ فهرست دریافت نشد.' : <>جست‌وجوی تازه دریافت نشد. نتایج قبلی برای <bdi>{results?.query || 'همهٔ محله‌ها'}</bdi> نمایش داده می‌شود.</>}
         </p> : null}
-        {preview&&!items.length&&<div aria-label="فهرست عمومی ذخیره‌شده"><p role="status">فهرست آخرین دریافت · <time dateTime={new Date(preview.at).toISOString()}>{new Date(preview.at).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})}</time>. برای قیمت و رزرو به اتصال نیاز است.</p><div className="discovery-list">{preview.cards.map(card=><CachedDirectoryCard key={card.username} card={card}/>)}</div></div>}
+        {preview&&!items.length&&<Suspense fallback={<Skeleton label="در حال خواندن فهرست…"/>}>
+          <CachedDirectory preview={preview}/>
+        </Suspense>}
         {loading && !items.length && !preview ? <Skeleton label="در حال جست‌وجو…"/> :
           <LoadingLayer pending={loading}>
             <div className="discovery-list" aria-busy={loading} onClick={event => {
               if (event.target instanceof Element && event.target.closest('a')) {
-                window.history.replaceState({...history.state, discoveryY:window.scrollY}, '');
+                rememberPosition();
               }
             }}>
               {items.map(workspace => <DiscoveryCard key={workspace.id} workspace={workspace}/>)}
@@ -186,14 +205,14 @@ function DiscoveryCard({ workspace }: { workspace: DiscoveryEntry }) {
           decoding="async" fetchPriority="low" onError={() => setFailedAvatar(avatar)}/> : (name || workspace.username).slice(0, 1)}
       </span>
       <div className="discover-card-copy">
-        <h3>{name}</h3>
-        {neighborhood ? <p><MapPin size={14} aria-hidden="true"/>{neighborhood}</p> : null}
+        <h3><bdi>{name}</bdi></h3>
+        {neighborhood ? <p><bdi>{neighborhood}</bdi></p> : null}
       </div>
       <span className="discover-card-arrow" aria-hidden="true">←</span>
     </div>
     <div className="discover-card-details">
       {preview ? <div className="discover-service-preview">
-        <div><span>{preview.name}</span><small>{preview.duration_minutes.toLocaleString('fa-IR')} دقیقه</small></div>
+        <div><bdi>{preview.name}</bdi><small>{preview.duration_minutes.toLocaleString('fa-IR')} دقیقه</small></div>
         <strong>{preview.price_rial == null ? 'قیمت با هماهنگی' : money(preview.price_rial)}</strong>
       </div> : null}
       <span className="discover-service-count">{studio ? 'نمونه‌کار و مشاورهٔ تتو' : available.length ? available.length.toLocaleString('fa-IR') + ' خدمت' : 'خدمات هنوز منتشر نشده‌اند'}</span>

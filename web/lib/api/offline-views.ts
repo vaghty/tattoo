@@ -48,15 +48,41 @@ export function createOfflineViews(realm:Realm,boundary:()=>DeviceBoundary,now=D
  // Once time or device evidence becomes invalid, rolling back the clock or
  // restoring a storage key must not revive the old view or its tickets.
  let lastSeen=now();
+ // Subscription reads can shorten the provider preview, never extend the identity proof.
+ // Remember a known deadline across same-account profile refreshes.
+ let access:{key:string;until:number}|null=null;
+ let accessRead=0;
+ function subscriptionRead(){
+  const current=proof;
+  if(realm!=='provider'||!current||locked||current.expires<=now()||current.device!==boundaryKey(boundary()))return null;
+  const started=now(),ownGeneration=generation,sequence=++accessRead;
+  return (value:unknown)=>{
+   if(sequence!==accessRead||generation!==ownGeneration||proof?.key!==current.key)return;
+   const active=object(value)&&value.business_id===current.biz&&value.status==='active'&&value.effective===true;
+   const duration=active&&typeof value.server_now==='string'&&typeof value.effective_until==='string'
+    ?Date.parse(value.effective_until)-Date.parse(value.server_now):0;
+   const until=Number.isFinite(duration)&&duration>0?started+duration:0;
+   access={key:current.key,until};
+   if(until<=now()){generation++;views={};paths.clear()}
+   emit();
+  };
+ }
+ function deadline(){
+  return proof ? Math.min(proof.expires,access?.key===proof.key?access.until:Infinity) : 0;
+ }
  function authorized(){
   const time=now();
   if(proof&&(!Number.isFinite(time)||time<lastSeen||proof.expires<=time||proof.device!==boundaryKey(boundary()))){
    proof=null;generation++;paths.clear();views={};
   }
   lastSeen=time;
+  if(proof&&access?.key===proof.key&&access.until<=time){
+   if(access.until!==0){access.until=0;generation++;views={};paths.clear()}
+   return false;
+  }
   return !!proof&&!locked;
  }
- function clear(){proof=null;locked=false;generation++;paths.clear();views={};emit()}
+ function clear(){access=null;proof=null;locked=false;generation++;paths.clear();views={};emit()}
  function bind(p:Pick<AuthProfile,'realm'|'id'|'memberships'>){
   const b=boundary(),device=boundaryKey(b);
   if(!p||p.realm!==realm||!id(p.id)||!Array.isArray(p.memberships)||!b?.origin||!device||p.memberships.some(m=>!m||!id(m.business_id)||!id(m.location_id)||!id(m.practitioner_id))){clear();return}
@@ -65,6 +91,7 @@ export function createOfflineViews(realm:Realm,boundary:()=>DeviceBoundary,now=D
   const key=JSON.stringify([realm,p.id,members,device]);
   authorized();
   if(!proof||proof.key!==key||proof.expires<=now()){generation++;views={};paths.clear()}
+  if(access&&access.key!==key)access=null;
   proof={actor:p.id,biz:realm==='provider'?p.memberships[0].business_id:'',device,key,expires:now()+proofTTL};locked=false;unreachable=false;emit();
  }
  function ticket(path:string){const kind=kindFor(realm,path);if(!kind||!authorized())return null;const n=(seq[kind]??0)+1;seq[kind]=n;return {generation,kind,path,n}}
@@ -78,10 +105,10 @@ export function createOfflineViews(realm:Realm,boundary:()=>DeviceBoundary,now=D
   paths.set(k,path);unreachable=false;emit();return true;
  }
  function read():SafeViews{return authorized()?Object.fromEntries(Object.entries(views).filter(([,v])=>v.at<=now()&&now()-v.at<projectionTTL)):{}}
- return {bind,clear,ticket,capture,read,readable:authorized,getVersion:()=>revision,isUnreachable:()=>unreachable,
+ return {bind,clear,ticket,capture,read,subscriptionRead,readable:authorized,getVersion:()=>revision,isUnreachable:()=>unreachable,
   lock(){if(!locked){locked=true;generation++;emit()}},changed(){generation++;views={};emit()},
   setUnreachable(v:boolean){if(v!==unreachable){unreachable=v;emit()}},subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn)}},
-  until(){return authorized()?Math.min(proof!.expires,...Object.values(read()).map(x=>x.at+projectionTTL)):0},
+  until(){return authorized()?Math.min(deadline(),...Object.values(read()).map(x=>x.at+projectionTTL)):0},
   refreshPaths(minAge:number){return authorized()?[...paths].filter(([k])=>!views[k]||now()-views[k]!.at>=minAge).map(([,path])=>path):[]}
  };
 }

@@ -137,3 +137,42 @@ test('expired, rolled-back or replaced evidence cannot resurrect a projection or
   assert.ok(v.capture(v.ticket(workspace),workspace,row));
  }
 });
+
+test('observed provider subscription bounds offline reads across profile refreshes and interrupted requests',()=>{
+ const s=create(),v=s.v;s.bind();
+ const active={business_id:'biz-a',status:'active',effective:true,server_now:'2026-12-20T13:00:00Z',effective_until:'2026-12-20T13:00:06Z'};
+ const earlier=v.subscriptionRead(),latest=v.subscriptionRead();
+ s.advance(2000);
+ latest(active);
+ earlier({...active,effective_until:'2031-12-20T13:00:06Z'});
+ assert.ok(v.capture(v.ticket(workspace),workspace,row));
+ s.bind();
+ assert.equal(v.until(),1006000);
+ const ticket=v.ticket(workspace);
+ s.advance(4000);
+ assert.deepEqual(v.read(),{});
+ s.bind();
+ assert.equal(v.ticket(workspace),null);
+ assert.equal(v.capture(ticket,workspace,row),false);
+ v.subscriptionRead()(active);
+ assert.deepEqual(v.read(),{});
+ assert.ok(v.capture(v.ticket(workspace),workspace,row));
+ assert.equal(v.until(),1012000);
+});
+
+test('wrong, inactive, malformed and stale subscription responses cannot revive a private preview',()=>{
+ const active={business_id:'biz-a',status:'active',effective:true,server_now:'2026-12-20T13:00:00Z',effective_until:'2031-12-20T13:00:00Z'};
+ for(const value of [null,{...active,business_id:'other'},{...active,effective:false},{...active,status:'inactive'},{...active,effective_until:'invalid'}]){
+  const s=create(),v=s.v;s.bind();
+  const old=v.subscriptionRead();
+  v.capture(v.ticket(workspace),workspace,row);
+  v.subscriptionRead()(value);
+  old(active);
+  assert.deepEqual(v.read(),{});
+  assert.equal(v.ticket(home),null);
+  v.bind(provider('actor-b','biz-b'));
+  assert.ok(v.ticket(home));
+ }
+ const c=create('customer');c.bind();
+ assert.equal(c.v.subscriptionRead(),null);
+});

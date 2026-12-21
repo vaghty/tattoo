@@ -122,3 +122,75 @@ test('changing audience filters clears old results and a repeated cursor never s
  await expect(dialog.getByText(/۰ انتخاب‌شده/)).toBeVisible();
  expect(f.writes).toEqual([]);
 });
+
+async function openAudience(page:Page,kind:'assigned'|'segment'){
+ await page.goto('/provider/offers/');
+ await page.getByRole('button',{name:'ساخت پیشنهاد جدید'}).click();
+ await page.getByRole('button',{name:/اولین نوبت با تخفیف/}).click();
+ const dialog=page.getByRole('dialog');
+ const next=dialog.getByRole('button',{name:'ادامه',exact:true});
+ await next.click();
+ await dialog.getByLabel('این پیشنهاد برای چه کسانی است؟').selectOption(kind);
+ return {dialog,next};
+}
+
+test('select all refuses shortened, duplicate and changed totals without losing an earlier choice',async({page})=>{
+ const f=await fixture(page);
+ const first={id:'one',name:'مشتری اول',completed:1,active_offers:0};
+ let mode='short';
+ await page.route('**/v1/provider/offer-audience?*',route=>{
+  const cursor=new URL(route.request().url()).searchParams.get('cursor');
+  const second=mode==='duplicate'?first:{...first,id:'two',name:'مشتری دوم'};
+  return route.fulfill({json:{
+   items:[cursor?second:first],next_cursor:cursor||mode==='short'?'':'two',
+   total:cursor&&mode==='changed'?3:2
+  }});
+ });
+ const {dialog}=await openAudience(page,'assigned');
+ await dialog.getByRole('checkbox',{name:/مشتری اول/}).check();
+ for(mode of ['short','duplicate','changed','valid']){
+  await dialog.getByRole('button',{name:'انتخاب همهٔ نتایج فیلتر'}).click();
+  if(mode==='valid')break;
+  await expect(dialog.getByText('فهرست مخاطبان کامل دریافت نشد.')).toBeVisible();
+  await expect(dialog.getByText(/۱ انتخاب‌شده/)).toBeVisible();
+  await dialog.getByRole('button',{name:'تلاش دوباره'}).click();
+  await expect(dialog.getByRole('checkbox',{name:/مشتری اول/})).toBeChecked();
+ }
+ await expect(dialog.getByText(/۲ انتخاب‌شده/)).toBeVisible();
+ expect(f.writes).toEqual([]);
+});
+
+test('subscription loss while checking groups closes the offer editor without publishing',async({page})=>{
+ const f=await fixture(page);
+ let revoked=false;
+ await page.route('**/v1/provider/offer-segments',route=>revoked
+  ? route.fulfill({status:403,json:{code:'provider.subscription_required',message:'اشتراک فعال نیست'}})
+  : route.fulfill({json:[{id:'seg',name:'گروه آزمایشی',count:1,version:1,client_ids:[]}]}));
+ const {dialog,next}=await openAudience(page,'segment');
+ await dialog.getByRole('checkbox',{name:/گروه آزمایشی/}).check();
+ for(let i=0;i<3;i++)await next.click();
+ revoked=true;
+ await dialog.getByRole('button',{name:'انتشار پیشنهاد'}).click();
+ await expect(page.getByRole('link',{name:/خرید، تمدید/})).toBeVisible();
+ await expect(dialog).toHaveCount(0);
+ expect(f.writes).toEqual([]);
+});
+
+test('a provider switch discards an in-flight audience read and selections',async({page})=>{
+ const f=await fixture(page);
+ let started=false,release!:()=>void;
+ const wait=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/v1/provider/offer-audience?*',async route=>{
+  started=true;
+  await wait;
+  await route.fulfill({json:{items:[{...client,name:'مخاطب قبلی'}],total:1,next_cursor:''}});
+ });
+ const {dialog}=await openAudience(page,'assigned');
+ await expect.poll(()=>started).toBe(true);
+ await page.route('**/v1/provider/profile',route=>route.fulfill({json:{...profile('provider'),id:'other',name:'ارائه‌دهنده دوم'}}));
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm:'provider'}})));
+ try {await expect(dialog).toHaveCount(0)} finally {release()}
+ await expect(page.getByRole('button',{name:'ساخت پیشنهاد جدید'})).toBeEnabled();
+ await expect(page.getByText('مخاطب قبلی')).toHaveCount(0);
+ expect(f.writes).toEqual([]);
+});

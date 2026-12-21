@@ -120,6 +120,7 @@ export function createSessionCore(realm: Realm) {
       try {
         const load = async (): Promise<T> => {
           const issued = !mutation ? views.ticket(path) : null;
+          const subscription = !mutation && path === '/v1/provider/subscription' ? views.subscriptionRead() : null;
           let owner: string | null = null;
           const withProof = issued && realm === 'customer' ? {...requestOptions, onReadOwner: (id: string|null) => {owner=id;}} : requestOptions;
           let result: T;
@@ -128,7 +129,10 @@ export function createSessionCore(realm: Realm) {
             if (!mutation && !options.signal?.aborted && ownEpoch === epoch && error instanceof Error && error.name === 'AbortError') result = await transport.call<T>(path, withProof);
             else throw error;
           }
-          if (epoch === ownEpoch && !options.signal?.aborted && !document.hidden && issued !== null) views.capture(issued, path, result, owner);
+          if (epoch === ownEpoch && !options.signal?.aborted && !document.hidden) {
+            subscription?.(result);
+            if (issued !== null) views.capture(issued, path, result, owner);
+          }
           return result;
         };
         if (mutation || options.signal) return await load();

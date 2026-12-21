@@ -1,4 +1,6 @@
 'use client';
+import { contactQuery } from '@/lib/contact-query';
+import { digits } from '@/lib/setup/fields';
 import { copyJSON } from '@/lib/browser-request';
 import { useEffect, useRef, useState } from 'react';
 import { Gift, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -19,7 +21,6 @@ import { TemplateIcon } from './template-icon';
 const steps=['انتخاب نوع پیشنهاد','تخفیف و خدمات','مخاطب‌ها','زمان‌بندی','نمایش و خبررسانی','پیش‌نمایش و انتشار'];
 const categories:Record<string,string>={all:'همه',personal:'اختصاصی',acquisition:'مشتری جدید',loyalty:'وفاداری',reactivation:'بازگشت',scheduling:'زمان‌های خلوت',seasonal:'مناسبت‌ها',creative:'ایده‌های بیشتر'};
 const ruleNames:Partial<Record<OfferRule['type'],string>>={COMPLETED_VISIT_COUNT:'تعداد مراجعهٔ انجام‌شده',VISITS_WITHIN_PERIOD:'مراجعه در ماه شمسی',DAYS_SINCE_LAST_VISIT:'روزهای گذشته از آخرین مراجعه',ADVANCE_BOOKING_DAYS:'حداقل روز تا زمان نوبت',LAST_MINUTE_HOURS:'حداکثر ساعت تا زمان نوبت',ASSOCIATED_WITHIN_DAYS:'روزهای فرصت پس از آشنایی',MAX_CAPACITY_PERCENT:'حداکثر درصد ظرفیت پُر',TOTAL_HISTORICAL_SPEND:'حداقل دریافتی واقعی گذشته',MINIMUM_SPEND:'حداقل مبلغ این رزرو',BIRTHDAY_WINDOW:'بازهٔ تولد',ANNIVERSARY_WINDOW:'بازهٔ سالگرد',BUNDLE_SERVICES:'خدماتی که باید با هم رزرو شوند',SERVICE_INCLUDED:'حداقل یکی از این خدمات',CUSTOMER_IN_SEGMENT:'عضویت در گروه مشتریان'};
-const digits=(s:string)=>s.replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
 const dayOf=(iso:string|null)=>iso?dateKey(new Date(iso)):'';
 const timeOf=(iso:string|null)=>iso?new Date(iso).toLocaleTimeString('en-GB',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'09:00';
 const timestamp=(date:string,time:string)=>date?new Date(date+'T'+time+':00+03:30').toISOString():null;
@@ -40,7 +41,11 @@ export function OfferWizard({ctx,templates,offer,initialClient='',slotStart='',s
  const [definition,setDefinition]=useState(()=>initialDefinition(templates,offer,initialClient,slotStart,slotEnd)),[step,setStep]=useState(offer||initialClient||slotStart?1:0),[category,setCategory]=useState('all'),[search,setSearch]=useState(''),[recipients,setRecipients]=useState<string[]>(initialClient?[initialClient]:[]),[segments,setSegments]=useState<OfferSegment[]>([]),[segmentName,setSegmentName]=useState(''),[error,setError]=useState<Error|null>(null),[savedDraft,setSavedDraft]=useState(false);
  const [checking,setChecking]=useState(false);
  const preflight=useRef<AbortController|null>(null);
- useEffect(()=>()=>{preflight.current?.abort()},[]);
+ useEffect(()=>{
+  // React Activity can hide and later restore this same editor instance.
+  setChecking(false);
+  return ()=>{preflight.current?.abort();preflight.current=null};
+ },[]);
  const cmd=useCommand(ctx.api),initial=useRef(JSON.stringify(definition)),d=definition,services=ctx.workspace.document.services.filter(s=>!s.archived),blocked=checking||cmd.busy||cmd.unknown,dirty=initial.current!==JSON.stringify(d)||recipients.length>0;
  useLeaveGuard(dirty);useEffect(()=>{let live=true;void ctx.api.call<OfferSegment[]>('/v1/provider/offer-segments').then(v=>{if(live)setSegments(v)}).catch(e=>{if(live&&e instanceof Error&&e.name!=='AbortError')setError(e)});return()=>{live=false}},[ctx.api]);
  function patch(next:Partial<OfferDefinition>){setDefinition(old=>({...old,...next}));setSavedDraft(false)}
@@ -81,8 +86,7 @@ export function OfferWizard({ctx,templates,offer,initialClient='',slotStart='',s
      if(!controller.signal.aborted)setError(new Error('بررسی گروه انجام نشد. دوباره تلاش کن.'));
      return;
     } finally {
-     preflight.current=null;
-     if(!controller.signal.aborted)setChecking(false);
+     if(preflight.current===controller){preflight.current=null;setChecking(false)}
     }
    }
   }
@@ -114,19 +118,49 @@ export function OfferWizard({ctx,templates,offer,initialClient='',slotStart='',s
  <p>پایان به وقت تهران · {offerDate(d.schedule.expires_at,'بدون تاریخ پایان ثابت')}</p>
  {d.schedule.relative_days>0&&<p>مدت اعتبار · {d.schedule.relative_days.toLocaleString('fa-IR')} روز</p>}
  <p className="offer-help">{d.service_ids.length?services.filter(s=>d.service_ids.includes(s.id)).map(s=>s.name).join('، '):'همهٔ خدمات فعال'} · سقف استفادهٔ هر مشتری: {d.per_customer_limit.toLocaleString('fa-IR')}</p><div className="offer-performance"><div><span>نمونهٔ قیمت {sample?.name}</span><strong><del>{money(String(gross))}</del> ← {money(String(gross-saving))}</strong></div><div><span>صرفه‌جویی نمونه</span><strong>{money(String(saving))}</strong></div></div><p className="offer-help">این یک مثال نمایشی است. مبلغ و شرایط قطعی بر اساس خدمات، زمان و هویت مشتری در رزرو محاسبه می‌شود.</p></section>{d.discount.type==='percentage'&&Number(d.discount.value)>=50&&d.audience==='everyone'&&!d.global_limit&&d.budget_rial==='0'?<p className="offer-warning">این تخفیف برای همه و بدون سقف کل است. برای کنترل هزینه می‌توانی محدودیت استفاده یا بودجه تعیین کنی.</p>:null}{d.template_id&&templates.find(t=>t.id===d.template_id)?.needs_dates&&(!d.schedule.starts_at||!d.schedule.expires_at)?<p className="offer-warning">برای این جشنواره، تاریخ شروع و پایان را در مرحلهٔ زمان‌بندی انتخاب کن.</p>:null}</>:null}
- </fieldset><div className="offer-wizard-footer"><Button type="button" variant="outline" disabled={blocked||step===0} onClick={()=>{setError(null);setStep(s=>s-1)}}><ChevronRight size={16}/>قبلی</Button>{step>0?<Button type="button" variant="ghost" disabled={blocked||!d.name.trim()} onClick={()=>void save(false)}>{offer&&offer.definition.status!=='draft'?'ذخیرهٔ تغییرات '+(offer.definition.status==='active'?'فعال':'پیشنهاد'):'ذخیرهٔ پیش‌نویس'}</Button>:null}{cmd.unknown?<Button type="button" disabled={cmd.busy} onClick={()=>void cmd.run('',{}).then(done=>{if(done)onSaved()})}>بررسی همان درخواست ذخیره</Button>:step>0?<Button type={step===5?'button':'submit'} onClick={step===5?()=>void save(true):undefined} disabled={blocked} loading={cmd.busy||checking}>{step===5?(offer?.definition.status==='active'?'ذخیره و اعمال تغییرات':'انتشار پیشنهاد'):'ادامه'}<ChevronLeft size={16}/></Button>:null}</div></form></DialogContent></Dialog>
+ </fieldset><div className="offer-wizard-footer"><Button type="button" variant="outline" disabled={blocked||step===0} onClick={()=>{setError(null);setStep(s=>s-1)}}><ChevronRight size={16}/>قبلی</Button>{step>0?<Button type="button" variant="ghost" disabled={blocked||!d.name.trim()} onClick={()=>void save(false)}>{offer&&offer.definition.status!=='draft'?'ذخیرهٔ تغییرات '+(offer.definition.status==='active'?'فعال':'پیشنهاد'):'ذخیرهٔ پیش‌نویس'}</Button>:null}{cmd.unknown?<Button type="button" disabled={cmd.busy} onClick={()=>void cmd.retry().then(done=>{if(done)onSaved()})}>بررسی همان درخواست ذخیره</Button>:step>0?<Button type={step===5?'button':'submit'} onClick={step===5?()=>void save(true):undefined} disabled={blocked} loading={cmd.busy||checking}>{step===5?(offer?.definition.status==='active'?'ذخیره و اعمال تغییرات':'انتشار پیشنهاد'):'ادامه'}<ChevronLeft size={16}/></Button>:null}</div></form></DialogContent></Dialog>
 }
 function AudiencePicker({ctx,selected,onChange}:{ctx:ProviderContext;selected:string[];onChange:(ids:string[])=>void}){
  const [kind,setKind]=useState('all'),[search,setSearch]=useState(''),[page,setPage]=useState<OfferAudiencePage>({items:[],next_cursor:'',total:0}),[error,setError]=useState<Error|null>(null),[busy,setBusy]=useState(false),read=useRef<AbortController|null>(null);
- async function load(cursor=''){read.current?.abort();const controller=new AbortController();read.current=controller;setBusy(true);setError(null);try{const v=await ctx.api.call<OfferAudiencePage>('/v1/provider/offer-audience?'+new URLSearchParams({kind,q:search,cursor}),{fresh:true,signal:controller.signal});if(!controller.signal.aborted)setPage(old=>({...v,items:cursor?[...old.items,...v.items]:v.items}))}catch(e){if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)}finally{if(read.current===controller)setBusy(false)}}
+ async function load(cursor=''){read.current?.abort();const controller=new AbortController();read.current=controller;setBusy(true);setError(null);try{const v=await ctx.api.call<OfferAudiencePage>('/v1/provider/offer-audience?'+new URLSearchParams({kind,q:contactQuery(search),cursor}),{fresh:true,signal:controller.signal});if(!controller.signal.aborted)setPage(old=>({...v,items:cursor?[...old.items,...v.items]:v.items}))}catch(e){if(!controller.signal.aborted&&e instanceof Error&&e.name!=='AbortError')setError(e)}finally{if(read.current===controller)setBusy(false)}}
  useEffect(()=>{
   setBusy(true);
   setError(null);
   setPage({items:[],next_cursor:'',total:0});
   const t=setTimeout(()=>void load(),200);return()=>{clearTimeout(t);read.current?.abort()}},[kind,search]); // eslint-disable-line react-hooks/exhaustive-deps
- async function all(){setBusy(true);setError(null);const controller=new AbortController();read.current?.abort();read.current=controller;try{let cursor='',ids:string[]=[];const seen=new Set<string>();do{
- if(seen.has(cursor))throw new Error('فهرست مخاطبان کامل دریافت نشد.');
- seen.add(cursor);
- const p=await ctx.api.call<OfferAudiencePage>('/v1/provider/offer-audience?'+new URLSearchParams({kind,q:search,cursor}),{signal:controller.signal});if(controller.signal.aborted)return;ids.push(...p.items.map(c=>c.id));cursor=p.next_cursor;if(ids.length>10000||new Set([...selected,...ids]).size>10000)throw new Error('حداکثر ۱۰ هزار مشتری را در یک پیشنهاد انتخاب کن.')}while(cursor);if(!controller.signal.aborted)onChange(Array.from(new Set([...selected,...ids])))}catch(e){if(!controller.signal.aborted&&e instanceof Error)setError(e)}finally{if(read.current===controller)setBusy(false)}}
- return <><div className="offer-two-columns"><label>نام یا شمارهٔ کامل مشتری<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در دفتر مشتریان"/></label><label>گروه هوشمند<select value={kind} onChange={e=>setKind(e.target.value)}>{Object.entries({all:'همهٔ مشتریان',new:'تازه‌وارد',once:'یک مراجعه',frequent:'پرتکرار',vip:'ویژه؛ ده مراجعه یا بیشتر',inactive:'بدون مراجعه در ۶۰ روز اخیر',birthday:'متولد این ماه شمسی',milestone:'یک نوبت تا هدیهٔ پنجم'}).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label></div><RequestState error={error} retry={()=>void load()}/><div className="offer-recipients" aria-busy={busy}>{page.items.map(c=><label className="offer-check offer-recipient" key={c.id}><input type="checkbox" disabled={busy} checked={selected.includes(c.id)} onChange={()=>onChange(toggle(selected,c.id))}/><span>{c.name}<small>{c.completed.toLocaleString('fa-IR')} مراجعه · {c.active_offers.toLocaleString('fa-IR')} پیشنهاد فعال</small></span></label>)}{!page.items.length&&!busy&&!error?<p className="offer-help">مشتری مطابق این فیلتر پیدا نشد.</p>:null}{busy?<p role="status">در حال خواندن مشتریان…</p>:null}</div><p className="offer-help">{selected.length.toLocaleString('fa-IR')} انتخاب‌شده · {page.total.toLocaleString('fa-IR')} مشتری مطابق فیلتر</p><div className="offer-tile-actions"><Button variant="outline" type="button" disabled={busy||!!error||!page.total||page.total>10000} onClick={()=>void all()}>انتخاب همهٔ نتایج فیلتر</Button>{page.next_cursor?<Button type="button" variant="outline" disabled={busy} onClick={()=>void load(page.next_cursor)}>مشتریان بیشتر</Button>:null}</div></>
+ async function all(){
+  if(busy||!page.total)return;
+  read.current?.abort();
+  const controller=new AbortController();
+  read.current=controller;
+  setBusy(true);
+  setError(null);
+  const incomplete=new Error('فهرست مخاطبان کامل دریافت نشد.');
+  try {
+   const ids=new Set<string>(), seen=new Set<string>();
+   let cursor='';
+   do {
+    if(seen.has(cursor))throw incomplete;
+    seen.add(cursor);
+    const params=new URLSearchParams({kind,q:contactQuery(search),cursor});
+    const result=await ctx.api.call<OfferAudiencePage>('/v1/provider/offer-audience?'+params,{fresh:true,signal:controller.signal});
+    if(controller.signal.aborted)return;
+    if(result.total!==page.total||!result.items.length||typeof result.next_cursor!=='string')throw incomplete;
+    for(const item of result.items){
+     if(!item.id||ids.has(item.id)||ids.size>=page.total)throw incomplete;
+     ids.add(item.id);
+    }
+    cursor=result.next_cursor;
+   }while(cursor);
+   if(ids.size!==page.total)throw incomplete;
+   const combined=new Set([...selected,...ids]);
+   if(combined.size>10000)throw new Error('حداکثر ۱۰ هزار مشتری را در یک پیشنهاد انتخاب کن.');
+   onChange([...combined]);
+  }catch(e){
+   if(!controller.signal.aborted&&e instanceof Error)setError(e);
+  }finally{
+   if(read.current===controller)setBusy(false);
+  }
+ }
+ return <><div className="offer-two-columns"><label>نام یا شمارهٔ کامل مشتری<input dir="auto" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در دفتر مشتریان"/></label><label>گروه هوشمند<select value={kind} onChange={e=>setKind(e.target.value)}>{Object.entries({all:'همهٔ مشتریان',new:'تازه‌وارد',once:'یک مراجعه',frequent:'پرتکرار',vip:'ویژه؛ ده مراجعه یا بیشتر',inactive:'بدون مراجعه در ۶۰ روز اخیر',birthday:'متولد این ماه شمسی',milestone:'یک نوبت تا هدیهٔ پنجم'}).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label></div><RequestState error={error} retry={()=>void load()}/><div className="offer-recipients" aria-busy={busy}>{page.items.map(c=><label className="offer-check offer-recipient" key={c.id}><input type="checkbox" disabled={busy} checked={selected.includes(c.id)} onChange={()=>onChange(toggle(selected,c.id))}/><span><bdi>{c.name}</bdi><small>{c.completed.toLocaleString('fa-IR')} مراجعه · {c.active_offers.toLocaleString('fa-IR')} پیشنهاد فعال</small></span></label>)}{!page.items.length&&!busy&&!error?<p className="offer-help">مشتری مطابق این فیلتر پیدا نشد.</p>:null}{busy?<p role="status">در حال خواندن مشتریان…</p>:null}</div><p className="offer-help">{selected.length.toLocaleString('fa-IR')} انتخاب‌شده · {page.total.toLocaleString('fa-IR')} مشتری مطابق فیلتر</p><div className="offer-tile-actions"><Button variant="outline" type="button" disabled={busy||!!error||!page.total||page.total>10000} onClick={()=>void all()}>انتخاب همهٔ نتایج فیلتر</Button>{page.next_cursor?<Button type="button" variant="outline" disabled={busy} onClick={()=>void load(page.next_cursor)}>مشتریان بیشتر</Button>:null}</div></>
 }

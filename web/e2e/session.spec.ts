@@ -139,10 +139,12 @@ test('customer session broadcasts do not reset the provider; provider expiry cle
 
 test('account name saves on submit and a rejected edit stays focused',async({page})=>{
   await providerFixture(page);
+  const attempts:string[]=[];
   let name='آراد',version=1;
   await page.route('**/v1/provider/profile',route=>{
     if(route.request().method()==='PATCH'){
       const next=route.request().postDataJSON().name;
+      attempts.push(next);
       if(next==='نام نامعتبر')return route.fulfill({status:422,json:{code:'profile.invalid',message:'نام معتبر وارد کن.',request_id:'profile-test'}});
       name=next;version++;
     }
@@ -150,11 +152,16 @@ test('account name saves on submit and a rejected edit stays focused',async({pag
   });
   await page.goto('/provider/account/');
   const input=page.getByLabel('نام و نام خانوادگی',{exact:true});
-  await input.fill('نام تازه');await input.blur();await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
+  await input.fill('نام تازه');await input.blur();
+  expect(attempts).toEqual([]);
+  await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('نام ذخیره شد');
   expect(name).toBe('نام تازه');
-  await input.fill('نام نامعتبر');await input.blur();await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
+  await input.fill('نام نامعتبر');await input.blur();
+  expect(attempts).toEqual(['نام تازه']);
+  await page.getByRole('button',{name:'ذخیره نام',exact:true}).click();
   await expect(page.locator('.request-state[role=alert]')).toContainText('نام معتبر وارد کن');
+  expect(attempts).toEqual(['نام تازه','نام نامعتبر']);
   await expect(input).toHaveValue('نام نامعتبر');await expect(input).toBeFocused();
 });
 

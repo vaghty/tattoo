@@ -138,11 +138,19 @@ test('invalid service price and overlapping schedule remain editable without sav
 
 test('username errors retain the edit and an uncertain rename reuses its key', async ({ page }) => {
   const f = await fixture(page, true);
+  const renames:{key:string;version:string;body:unknown}[]=[];
+  page.on('request', request => {
+    if(new URL(request.url()).pathname === '/v1/provider/workspace/username' && request.method()==='PATCH'){
+      renames.push({key:request.headers()['idempotency-key'],version:request.headers()['if-match'],body:request.postDataJSON()});
+    }
+  });
   await page.goto('/provider/setup/');
   await page.getByRole('button', { name: 'تغییر آدرس صفحه (اختیاری)' }).click();
   await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).fill('taken-name');
   await page.route('**/v1/provider/workspace/username', route => route.fulfill({ status: 409, json: { code: 'shop.username_taken', message: 'این نام کاربری قبلاً انتخاب شده است.', request_id: 'test' } }));
-  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();await page.getByRole('button',{name:'ذخیره نام کاربری',exact:true}).click();
+  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();
+  expect(renames).toHaveLength(0);
+  await page.getByRole('button',{name:'ذخیره نام کاربری',exact:true}).click();
   await expect(page.locator('.request-state[role=alert]')).toContainText('قبلاً انتخاب');
   await expect(page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true })).toHaveValue('taken-name');
   await expect(page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه' })).toBeDisabled();
@@ -154,12 +162,19 @@ test('username errors retain the edit and an uncertain rename reuses its key', a
     return route.fallback();
   });
   await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).fill('fresh-name');
-  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();await page.getByRole('button',{name:'ذخیره نام کاربری',exact:true}).click();
+  await page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true }).blur();
+  expect(renames).toHaveLength(1);
+  await page.getByRole('button',{name:'ذخیره نام کاربری',exact:true}).click();
   await expect(page.getByRole('button', { name: 'بررسی نتیجهٔ درخواست', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'نام کاربری ضروری', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'بررسی نتیجهٔ درخواست', exact: true }).click();
   await expect(page.getByText('آدرس صفحه ذخیره شد.')).toBeVisible();
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
+  expect(renames).toHaveLength(3);
+  expect(renames[1]).toMatchObject({body:{username:'fresh-name'},version:'"1"'});
+  expect(renames[1].key).toBeTruthy();
+  expect(renames[1]).toEqual(renames[2]);
+  expect(renames[1].key).not.toEqual(renames[0].key);
   expect(f.workspace().username).toBe('fresh-name');
   await expect(page.getByRole('button', { name: 'انتشار صفحهٔ آرایشگاه' })).toBeEnabled();
 });

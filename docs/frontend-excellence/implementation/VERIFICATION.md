@@ -74,3 +74,41 @@ Separate Chromium runs on static exports with mocked APIs overlap. No live write
 - ccf072f passed 50 checks after correcting a checkbox locator. The initial discovery build exceeded the allowed ceiling by one byte. Final discovery gzip JS was 164,443 bytes against 162,400 plus the existing 2,048 tolerance. Final export passed all 29 routes with 1,800,760 JS and 74,172 CSS bytes gzip. TypeScript and all 126 Node tests passed.
 
 Still required are live contract and concurrency tests, device testing, other browser engines and performance measurements.
+
+## 21 December 2026 · b39239a on ea76f86
+
+### Scope and repeatability
+
+All 486 baseline web blobs were checked against the GitHub tree. Node 24.24.0 and pre-existing local dependencies were used. A clean immutable install is still outstanding. From web, run npm run typecheck, npm test, npm run build and npm run verify. Run playwright test -c playwright.release.config.ts --workers=4 on the export. For the timing study use playwright test -c playwright.lab.config.ts separately with its single worker.
+
+- TypeScript and 132 unit tests passed. Next 16.5.0 webpack export and all 29 route budgets passed. Contract verification checked 189 implemented operations and 45 planned groups.
+- Chromium release run passed 471 of 472 tests. The one skip covers development effect replay. This includes 29 reflow tests at 15 sizes (435 geometry probes), 4 offline worker cases, and one mobile provider and two-customer journey with intercepted HTTP. The worker fixture serves static files on loopback. Account, username, portfolio, group recovery and booking assertions were independently rerun and passed. Do not add these repeats to the total.
+- A separate local axe-core 4.14.0 probe at 360×800 returned zero violations for the WCAG 2.0 and 2.1 A/AA tags on discovery, profile, booking, setup, calendar, clients, unsubscribe, anonymous login and landing fixtures. This covers one rendered state per route. No assistive technology session was performed.
+- Applied the reverse web diff in a temporary checkout. All five added web files disappeared and all 486 baseline blob hashes matched. Hosted rollback, persistence across a service worker downgrade and data migration remain untested.
+
+### Shipping size
+
+|Gzip bytes|Local baseline|Current|Change|
+|---|---:|---:|---:|
+|All JS|1,800,767|1,804,329|+3,562|
+|All CSS|74,172|74,224|+52|
+|Discovery JS|164,445|164,166|−279|
+|Business JS|181,122|181,039|−83|
+|Setup JS|187,006|186,830|−176|
+
+Both measurements use dependencies located directly inside web. Module paths from a symlinked dependency tree affected the earlier comparison. Existing thresholds and 2,048-byte tolerance are unchanged. Setup has 218 bytes of JS headroom and discovery has 282. Further shared code changes require measurement.
+
+### Mobile lab
+
+Five fresh contexts and five same-tab reloads per journey, Chromium with fourfold CPU throttling, DPR 2, 390×844, HTTP interception and no HTTP cache. The table reports synthetic LCP in milliseconds and maximum windowed layout shift. These samples do not establish device performance, user behavior or production percentiles.
+
+|Journey|Fresh median|Reload median|Maximum LCP|Maximum shift|
+|---|---:|---:|---:|---:|
+|Discovery|220|100|460|0.0000|
+|Profile|732|428|872|0.0714|
+|Booking|556|272|608|0.0000|
+|Today|208|216|284|0.0337|
+|Calendar|604|368|680|0.0000|
+|Setup|652|388|680|0.0000|
+
+Firefox, WebKit and physical device checks remain open for this revision. No live payment, OTP, SMS, storage permission or server concurrency test ran. Manual tattoo appointments without a service remain dependent on the API. See RESUME.md for the next sequence.

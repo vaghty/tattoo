@@ -10,3 +10,11 @@ Yarn 4.18.0 why -R semver traces 7.8.5 through Playwright 1.62.1, optional macOS
 ## V3 draft ownership
 
 The mounted setup editor holds its base revision separately from live session updates. The revision owns both the tab draft and If-Match. Only a newer response for the same workspace can unlock conflict recovery. A stale or failed read allows another GET. Explicit reapplication compares each locally changed top-level field against the base. Arrays are indivisible. A conflicting field blocks reapplication. A service has to match its original ID and content, with its index resolved against the new list. Publication status comes from the latest workspace. An acknowledged username-only revision can advance an unchanged base without raising a false conflict. Review text stays in memory. A cancelled navigation retains it.
+
+## 21 December 2026 · Recovery and privacy
+
+- Keep discovery scroll and item count in the history entry. Rebuild up to ten pages from current cursors before scrolling. The limit bounds automatic reads. Further results stay available manually. A changing sort order may move the original item.
+- Only a deliberate retry can reuse a pending JSON command. Bind it to the realm, session generation, actor and workspace. Keep private copies in memory. An explicit retry returns the original response to its caller, including a new reply ID. Reload discards this state and still needs authoritative reconciliation.
+- Ask the device picker for name and telephone only. File details need a separate selection on each import. Keep errors useful by batch, row and reason without repeating contact data.
+- Clear SMS query and fragment on mount. Keep only a valid single capability in memory until a definitive result. Reload requires reopening the message. No-referrer and history replacement cannot remove the initial request from server logs.
+- Cap offline previews at the earlier of the existing identity limit and an observed subscription deadline. Estimate remaining time from server timestamps at request start. A profile refresh cannot renew a known expired entitlement. Verify accounts with no observed subscription separately.

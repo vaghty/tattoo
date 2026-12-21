@@ -67,3 +67,13 @@ Remaining work includes isolated server tests for authorization across businesse
 - 7c095e4 · FE-P07-002. Minute selection from the agenda using the existing editor.
 - 4a03288 · FE-P07-004. Validate every batch index and total, page through all issues and preserve incomplete batch identity.
 - ccf072f · FE-P07-005. Review validity and audience, verify segment version and count, reject repeated cursors and require an explicit publish action. Simplify discovery rendering within unchanged budgets.
+
+## 21 December 2026 · Continuing from ea76f86
+
+- b5e42e7 · FE-P04-003, FE-P05-001, FE-P09-001, FE-P11-001. Restore discovery results and scroll after Back, simplify cards and defer theme observation.
+- a829720 · FE-P07-004, FE-P10-002, FE-P10-004. Minimize contact data, isolate mixed-direction text and require explicit SMS opt-out.
+- 0a90cb0 · FE-P06-003, FE-P07-002, FE-P11-002. Separate appointment outcomes, guard reference reads, test move conflicts and recover the original consultation decision.
+- f5212b4 · FE-P07-005, FE-P09-004. Validate audience pagination and ownership, and shorten preview lifetime using observed entitlement.
+- b047a64 · FE-P12-001. Add one release configuration and verify the actual network return after offline recovery.
+- 06e1e21 · FE-P02-003, FE-P02-004, FE-P07-005. Block new commands while an outcome is unresolved, isolate the payload and separate group recovery from offer publication.
+- b39239a · FE-P08-003. Count account edits, username requests, uploads and publishing separately.

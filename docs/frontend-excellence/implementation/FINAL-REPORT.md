@@ -1,4 +1,12 @@
-# Vaghty frontend implementation report · 20 December 2026
+# Vaghty frontend implementation report · 21 December 2026
+
+## 21 December 2026 · All 47 tasks have implementation work
+
+The current register has 1 VERIFIED, 2 IMPLEMENTED, 7 VERIFYING and 37 IN_PROGRESS. No task remains NOT_STARTED. Only FE-P01-001 has passed its full verification gate. Earlier checkpoints are historical.
+
+The latest work covers paginated discovery, ambiguous saves and calendar conflicts, offer publication, observed subscription expiry, contact privacy, SMS opt-out and distinct booking outcomes. See [LEDGER.md](LEDGER.md) for commits and [VERIFICATION.md](VERIFICATION.md) for scope. TypeScript, 132 unit tests, 29 static routes and 471 Chromium release tests passed. One development-only test was skipped. Release approval remains open.
+
+[Review all 47 task decisions](#all-47-tasks) or [continue in priority order](RESUME.md). The Chromium run used intercepted API responses. The rollback rehearsal restored all 486 baseline web files in a temporary copy. No hosted deployment, production mutation or vendor test was performed.
 
 ## 20 December 2026 · Booking recovery and provider workflows
 
@@ -125,7 +133,7 @@ The [original rubric](../Vaghty-Frontend-Roadmap.md#32-frontend-maturity-scoreca
 
 ## All 47 tasks
 
-One task has a verified disposition. Two are implemented pending broader validation, two are in verification, 23 are in progress and 19 have not started. The release gate stays open. [TASKS.md](TASKS.md) links each task to findings, scope, dependencies and acceptance criteria. The next critical work is draft conflict recovery and interrupted navigation, followed by remaining booking and entitlement checks.
+The 21 December register has 1 VERIFIED, 2 IMPLEMENTED, 7 VERIFYING and 37 IN_PROGRESS. No task remains NOT_STARTED. Each [register entry](TASKS.md) links to its original acceptance criteria. Release approval is open.
 
 ### 00 · Baseline
 
@@ -149,7 +157,7 @@ One task has a verified disposition. Two are implemented pending broader validat
 |FE-P02-001 · Model booking transitions explicitly|IN_PROGRESS|Hold and consultation commands retain identity across uncertain results. Verify live contention and remaining transitions.|
 |FE-P02-002 · Normalize read ownership and measure invalidation|IN_PROGRESS|Notification read invalidation covers exact list and query variants. Measure other commands and journeys.|
 |FE-P02-003 · Extract domain transition and selector seams before reorganizing|IN_PROGRESS|Shared route decoder rejects malformed receipts. More domain selectors remain.|
-|FE-P02-004 · Fence uncertain commands by immutable intent|IN_PROGRESS|Immutable retry covered for publication, enrollment and replies. Audit remaining command owners.|
+|FE-P02-004 · Fence uncertain commands by immutable intent|IN_PROGRESS|All 15 useCommand consumers reviewed. Explicit retry owns JSON, version and key. Test actor changes and interruption in every editor, including across reload.|
 |FE-P02-005 · Separate build advisories from runtime changes|IN_PROGRESS|Playwright build dependency deduplicated in PR 5. Animation deprecation and macOS checks remain.|
 |FE-P02-006 · Verify unused imports before pruning|IN_PROGRESS|Removed three unreachable components. Complete import and bundle review.|
 
@@ -167,13 +175,13 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P04-001 · Use one role-aware navigation model and canonical Studio routes|VERIFYING|Today and requests separated from Studio setup. Finish legacy route aliases.|
 |FE-P04-002 · Unify viewport and safe-area behavior|IN_PROGRESS|Viewport, keyboard, rotation and zoom simulations passed. Verify hardware keyboards and physical safe areas.|
-|FE-P04-003 · Make navigation and scroll restoration interruption-safe|IN_PROGRESS|Exercise interrupted navigation and deep scroll recovery.|
+|FE-P04-003 · Make navigation and scroll restoration interruption-safe|IN_PROGRESS|Discovery restores depth and position on Back. Verify interrupted loads, long histories and physical browser cache restoration.|
 
 ### 05 · Customer experience
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
-|FE-P05-001 · Bind discovery results and pagination to the filter that produced them|IN_PROGRESS|Submitted query labels, failure recovery and deduplication landed. Recheck deep pagination after Back.|
+|FE-P05-001 · Bind discovery results and pagination to the filter that produced them|VERIFYING|Failed queries, retries, deduplication and Back to page two covered. Verify changing result order and deep links on devices.|
 |FE-P05-002 · Give public profiles one type-driven next action|IN_PROGRESS|Studio shares portfolio, viewer and navigation with guarded consultation. Verify tenant and salon action hierarchy.|
 |FE-P05-003 · Create a coherent appointments and requests hub|IN_PROGRESS|Previous request pages and deadline-aware offer ordering covered. Verify browser Back scroll and tenant origins.|
 |FE-P05-004 · Keep review replies bound to the right thread|VERIFYING|Dirty reply guard, scoped editor and ID readback pass synthetic tests. Navigation dependency and real session validation remain.|
@@ -184,17 +192,17 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P06-001 · Keep typed appointment confirmation payment-free|IN_PROGRESS|Malformed or cross-business hold responses cannot open confirmation. Continue live payment-free path checks.|
 |FE-P06-002 · Make mandatory studio image explicit and safely recover upload|IN_PROGRESS|Custom command survives empty success and concurrent submits. Verify attachment recovery against real storage.|
-|FE-P06-003 · Make private reference visibility clear and test its boundaries|IN_PROGRESS|Studio notice and scoped image reads tested. Server authorization, retention and expiry checks pending.|
+|FE-P06-003 · Make private reference visibility clear and test its boundaries|IN_PROGRESS|Invalid private reference metadata blocks image reads. Check server authorization, storage headers, expiry and retention.|
 
 ### 07 · Provider operations
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
 |FE-P07-001 · Enable the right manual appointment action and request shortcut|IN_PROGRESS|Studios route to requests and salons respect custom intake. Manual studio entries require a service-free API.|
-|FE-P07-002 · Give calendar an equivalent list path and operable touch targets|IN_PROGRESS|Agenda supports editable free and closed intervals without dragging. Verify device touch, conflict and move paths.|
+|FE-P07-002 · Give calendar an equivalent list path and operable touch targets|IN_PROGRESS|Free and closed intervals work from the agenda. A move conflict offers a fresh read without replay. Physical touch checks remain.|
 |FE-P07-003 · Retire legacy initiation without dropping valid historical access|IN_PROGRESS|Funding and settlement initiation removed. Check historical refund recovery on staging.|
-|FE-P07-004 · Make partial contact import reviewable|IN_PROGRESS|Review all issues in pages, preserve incomplete batch key and show remaining counts. Verify picker denial and live imports.|
-|FE-P07-005 · Separate offer audience selection from publication|IN_PROGRESS|Explicit publication with schedule and segment review. Verify permission changes and atomic segment validation on server.|
+|FE-P07-004 · Make partial contact import reviewable|VERIFYING|Picker denial, minimal fields, opt-in file details and partial imports covered. Verify real device permissions and service responses with synthetic contacts.|
+|FE-P07-005 · Separate offer audience selection from publication|IN_PROGRESS|Incomplete audiences, actor change and subscription refusal block publication. Group retry keeps the offer open. Atomic validation on the server remains open.|
 
 ### 08 · Enrollment and subscriptions
 
@@ -202,16 +210,16 @@ One task has a verified disposition. Two are implemented pending broader validat
 |---|---|---|
 |FE-P08-001 · Separate sales closure from retryable offers failures|IN_PROGRESS|Enrollment now distinguishes closed sales, empty offers and retryable failures. Verify server-backed eligibility.|
 |FE-P08-002 · Explain activation, renewal and gateway return from actual state|IN_PROGRESS|Paid receipt now checks active access. Concurrent renewal and restoration remain open.|
-|FE-P08-003 · Cover profile/account/username/media write boundaries independently|IN_PROGRESS|Expand independent profile, account, handle and media mutation tests.|
+|FE-P08-003 · Cover profile/account/username/media write boundaries independently|VERIFYING|Separate write counts for name, handle and portfolio, with blur, conflict and lost responses covered. Finish reload, storage denial and actor matrix per editor.|
 
 ### 09 · Performance and resilience
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
-|FE-P09-001 · Guard restored setup budget and scroll position|IN_PROGRESS|Budgets preserved. Repeat delayed catalogue restoration and trace startup costs.|
-|FE-P09-002 · Create route performance baselines and media policy|IN_PROGRESS|Six-route lab and image guidance landed. Attribute shifts and collect genuine device traces.|
+|FE-P09-001 · Guard restored setup budget and scroll position|IN_PROGRESS|Setup JS is 186,830 gzip bytes within unchanged limits. Continue delayed media and catalogue restoration tests.|
+|FE-P09-002 · Create route performance baselines and media policy|IN_PROGRESS|Six journeys measured with five fresh and reload pairs each. Examine remaining shifts and repeat on devices.|
 |FE-P09-003 · Render public offline snapshots by business type without live claims|VERIFYING|Mixed directory expiry tested while offline. Verify additional storage and device lifecycle conditions.|
-|FE-P09-004 · Validate offline and restored-session entitlement|IN_PROGRESS|Restored provider reads gated on workspace refresh. Authoritative offline entitlement expiry remains open.|
+|FE-P09-004 · Validate offline and restored-session entitlement|IN_PROGRESS|Observed subscription expiry caps provider previews. Exercise sessions without subscription evidence and real renewal on reconnect.|
 |FE-P09-005 · Measure and harden inbox reconnect, ordering and announcements|IN_PROGRESS|Burst reconciliation and cache counts covered. Verify live reconnect ordering and assistive announcements.|
 |FE-P09-006 · Make notification interruptions and read recovery predictable|IN_PROGRESS|Bounded loading recovery and scoped read feedback. Test real network loss and assistive interruption timing.|
 
@@ -220,21 +228,21 @@ One task has a verified disposition. Two are implemented pending broader validat
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
 |FE-P10-001 · Neutral shared metadata and role-native Persian copy|IN_PROGRESS|Neutralized shared copy and removed misleading free claims. Complete string inventory.|
-|FE-P10-002 · Govern mixed-direction inputs, dates and status|NOT_STARTED|Audit mixed-direction inputs, date handling and status vocabulary.|
+|FE-P10-002 · Govern mixed-direction inputs, dates and status|IN_PROGRESS|Phone search normalizes Persian and Arabic digits, names preserve half-spaces. Tehran midnight covered. Continue mixed text and arrow-key checks.|
 |FE-P10-003 · Make auth and app feedback usable at zoom and by screen reader|IN_PROGRESS|Validate enlarged text, screen readers and dynamic feedback.|
-|FE-P10-004 · Inspect external links, unsubscribe/return and contact import privacy|NOT_STARTED|Inspect outbound links, unsubscribe, redirects and contact privacy.|
+|FE-P10-004 · Inspect external links, unsubscribe/return and contact import privacy|VERIFYING|Token validation, redaction, consent and denied import covered. Check initial request logging and return destinations on isolated origins.|
 |FE-P10-005 · Align narrow landing header with provider access|IN_PROGRESS|Narrow provider access improved. Check 200% root text and tab order in loading states.|
 
 ### 11 · Refinement
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
-|FE-P11-001 · Apply editorial discovery and restraint|NOT_STARTED|Refine discovery hierarchy across content densities.|
-|FE-P11-002 · Make confirmed, submitted and awaiting action feel different|NOT_STARTED|Differentiate confirmed, submitted and awaiting-action feedback across journeys.|
+|FE-P11-001 · Apply editorial discovery and restraint|IN_PROGRESS|Discovery cards have fewer borders and clearer type-specific actions. Controlled five-task review with users remains.|
+|FE-P11-002 · Make confirmed, submitted and awaiting action feel different|IN_PROGRESS|Receipts distinguish submission, waiting and confirmation. Check comprehension, notification consistency and screen-reader announcements.|
 
 ### 12 · Release verification
 
 |Task|State|Implementation and remaining acceptance work|
 |---|---|---|
-|FE-P12-001 · Run cross-role release matrix and rehearse rollback|IN_PROGRESS|Chromium and reflow matrix run. Final cross-engine, physical device, real API and rollback checks remain.|
-|FE-P12-002 · Establish privacy-first product metrics and validation cadence|IN_PROGRESS|Define privacy-safe product measures and validation cadence.|
+|FE-P12-001 · Run cross-role release matrix and rehearse rollback|IN_PROGRESS|Chromium release suite and source reversal rehearsed. Staged rollback, physical devices, cross-engine, assistive technology and API checks remain.|
+|FE-P12-002 · Establish privacy-first product metrics and validation cadence|IN_PROGRESS|Local consent-gated measurement functions and validation protocol exist. Moderated research and privacy approval remain open. No live collection.|

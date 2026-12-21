@@ -12,3 +12,9 @@ Before 65ac3bf an accepted reply absent from the first stale read offered no dir
 ## V3
 
 Three new workspace conflict cases failed against the original export. Reapply stalled, discard left a stale draft, and stale readback had no safe retry. Fixed and covered with service reorder and removal. Two username publication failures on the intermediate build led to c2fc11d. A global wrapping utility exceeded profile CSS by four bytes, resolved with local wrapping and no budget changes. axe flagged the visible date missing from the trigger name. 2eca61b resolved it.
+
+## 21 December 2026
+
+A decline retry used to run proposal validation, so an empty date could prevent recovery. A group retry could close the offer as if it had been saved. A pending action could also silently replace a new action passed to the shared hook. Regression tests exercise a lost decline, throttling, cross-session retry refusal, nested form mutation, and a lost group save with zero offer writes.
+
+The offline fixture attempted a second navigation during the automatic reconnect reload. It now waits for the original payment document to come from the network and checks the write count. An initial login accessibility probe used an authenticated fixture and followed its redirect. The anonymous fixture exercises the requested page.

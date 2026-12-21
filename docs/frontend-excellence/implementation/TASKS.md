@@ -1,6 +1,6 @@
 # Implementation register
 
-Each ID links to source files, scope and acceptance criteria. Phase is encoded by Pxx. Unstarted rows have no implementation, test evidence or commit. See LEDGER and VERIFICATION for active rows.
+Each ID links to source files, scope and acceptance criteria. The 21 December checkpoint covers all 47 tasks. See [LEDGER](LEDGER.md) and [VERIFICATION](VERIFICATION.md) for evidence and outstanding checks.
 
 |Task|Finding|Priority|Size|Dependencies|Status|
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Each ID links to source files, scope and acceptance criteria. Phase is encoded b
 |[FE-P04-001](../Vaghty-Frontend-Roadmap.md#fe-p04-001--use-one-role-aware-navigation-model-and-canonical-studio-routes)|UX-201|P1|L|FE-P02-003|VERIFYING|
 |[FE-P04-002](../Vaghty-Frontend-Roadmap.md#fe-p04-002--unify-viewport-and-safe-area-behavior)|MOB-001|P1|M|FE-P03-001, FE-P04-001|IN_PROGRESS|
 |[FE-P04-003](../Vaghty-Frontend-Roadmap.md#fe-p04-003--make-navigation-and-scroll-restoration-interruption-safe)|MOB-002|P1|M|FE-P01-001, FE-P01-002, FE-P04-001|IN_PROGRESS|
-|[FE-P05-001](../Vaghty-Frontend-Roadmap.md#fe-p05-001--bind-discovery-results-and-pagination-to-the-filter-that-produced-them)|DATA-101|P1|M|FE-P02-002|IN_PROGRESS|
+|[FE-P05-001](../Vaghty-Frontend-Roadmap.md#fe-p05-001--bind-discovery-results-and-pagination-to-the-filter-that-produced-them)|DATA-101|P1|M|FE-P02-002|VERIFYING|
 |[FE-P05-002](../Vaghty-Frontend-Roadmap.md#fe-p05-002--give-public-profiles-one-type-driven-next-action)|UX-104|P1|M|FE-P05-001, FE-P10-001|IN_PROGRESS|
 |[FE-P05-003](../Vaghty-Frontend-Roadmap.md#fe-p05-003--create-a-coherent-appointments-and-requests-hub)|UX-101|P1|M|FE-P04-001, FE-P06-001|IN_PROGRESS|
 |[FE-P05-004](../Vaghty-Frontend-Roadmap.md#fe-p05-004--keep-review-replies-bound-to-the-right-thread)|UX-206|P2|M|FE-P04-003|VERIFYING|
@@ -31,11 +31,11 @@ Each ID links to source files, scope and acceptance criteria. Phase is encoded b
 |[FE-P07-001](../Vaghty-Frontend-Roadmap.md#fe-p07-001--enable-the-right-manual-appointment-action-and-request-shortcut)|UX-202|P1|M|FE-P04-001, FE-P06-001|IN_PROGRESS|
 |[FE-P07-002](../Vaghty-Frontend-Roadmap.md#fe-p07-002--give-calendar-an-equivalent-list-path-and-operable-touch-targets)|A11Y-201|P1|M|FE-P07-001, FE-P04-002|IN_PROGRESS|
 |[FE-P07-003](../Vaghty-Frontend-Roadmap.md#fe-p07-003--retire-legacy-initiation-without-dropping-valid-historical-access)|UX-204|P1|L|FE-P08-002|IN_PROGRESS|
-|[FE-P07-004](../Vaghty-Frontend-Roadmap.md#fe-p07-004--make-partial-contact-import-reviewable)|DATA-004|P2|M|FE-P02-004|IN_PROGRESS|
+|[FE-P07-004](../Vaghty-Frontend-Roadmap.md#fe-p07-004--make-partial-contact-import-reviewable)|DATA-004|P2|M|FE-P02-004|VERIFYING|
 |[FE-P07-005](../Vaghty-Frontend-Roadmap.md#fe-p07-005--separate-offer-audience-selection-from-publication)|UX-207|P2|M|FE-P07-003|IN_PROGRESS|
 |[FE-P08-001](../Vaghty-Frontend-Roadmap.md#fe-p08-001--separate-sales-closure-from-retryable-offers-failures)|UX-203|P1|M|FE-P01-002, FE-P04-001|IN_PROGRESS|
 |[FE-P08-002](../Vaghty-Frontend-Roadmap.md#fe-p08-002--explain-activation-renewal-and-gateway-return-from-actual-state)|UX-205|P1|L|FE-P08-001, FE-P01-003|IN_PROGRESS|
-|[FE-P08-003](../Vaghty-Frontend-Roadmap.md#fe-p08-003--cover-profileaccountusernamemedia-write-boundaries-independently)|TEST-201|P1|M|FE-P01-001, FE-P01-002|IN_PROGRESS|
+|[FE-P08-003](../Vaghty-Frontend-Roadmap.md#fe-p08-003--cover-profileaccountusernamemedia-write-boundaries-independently)|TEST-201|P1|M|FE-P01-001, FE-P01-002|VERIFYING|
 |[FE-P09-001](../Vaghty-Frontend-Roadmap.md#fe-p09-001--guard-restored-setup-budget-and-scroll-position)|PERF-001|P1|S|FE-P00-001|IN_PROGRESS|
 |[FE-P09-002](../Vaghty-Frontend-Roadmap.md#fe-p09-002--create-route-performance-baselines-and-media-policy)|PERF-002|P2|M|FE-P09-001|IN_PROGRESS|
 |[FE-P09-003](../Vaghty-Frontend-Roadmap.md#fe-p09-003--render-public-offline-snapshots-by-business-type-without-live-claims)|DATA-003|P2|M|FE-P05-001|VERIFYING|
@@ -43,11 +43,11 @@ Each ID links to source files, scope and acceptance criteria. Phase is encoded b
 |[FE-P09-005](../Vaghty-Frontend-Roadmap.md#fe-p09-005--measure-and-harden-inbox-reconnect-ordering-and-announcements)|OBS-002|P2|M|FE-P02-002, FE-P09-004|IN_PROGRESS|
 |[FE-P09-006](../Vaghty-Frontend-Roadmap.md#fe-p09-006--make-notification-interruptions-and-read-recovery-predictable)|OBS-003|P2|M|FE-P09-005, FE-P10-003|IN_PROGRESS|
 |[FE-P10-001](../Vaghty-Frontend-Roadmap.md#fe-p10-001--neutral-shared-metadata-and-role-native-persian-copy)|RTL-002|P1|S|FE-P04-001|IN_PROGRESS|
-|[FE-P10-002](../Vaghty-Frontend-Roadmap.md#fe-p10-002--govern-mixed-direction-inputs-dates-and-status)|RTL-001|P2|M|FE-P10-001|NOT_STARTED|
+|[FE-P10-002](../Vaghty-Frontend-Roadmap.md#fe-p10-002--govern-mixed-direction-inputs-dates-and-status)|RTL-001|P2|M|FE-P10-001|IN_PROGRESS|
 |[FE-P10-003](../Vaghty-Frontend-Roadmap.md#fe-p10-003--make-auth-and-app-feedback-usable-at-zoom-and-by-screen-reader)|A11Y-005|P1|M|FE-P01-004, FE-P04-002|IN_PROGRESS|
-|[FE-P10-004](../Vaghty-Frontend-Roadmap.md#fe-p10-004--inspect-external-links-unsubscribereturn-and-contact-import-privacy)|SEC-004|P2|M|FE-P09-004|NOT_STARTED|
+|[FE-P10-004](../Vaghty-Frontend-Roadmap.md#fe-p10-004--inspect-external-links-unsubscribereturn-and-contact-import-privacy)|SEC-004|P2|M|FE-P09-004|VERIFYING|
 |[FE-P10-005](../Vaghty-Frontend-Roadmap.md#fe-p10-005--align-narrow-landing-header-with-provider-access)|RTL-003|P1|S|FE-P10-001|IN_PROGRESS|
-|[FE-P11-001](../Vaghty-Frontend-Roadmap.md#fe-p11-001--apply-editorial-discovery-and-restraint)|UI-002|P3|M|FE-P03-001, FE-P05-002, FE-P09-002|NOT_STARTED|
-|[FE-P11-002](../Vaghty-Frontend-Roadmap.md#fe-p11-002--make-confirmed-submitted-and-awaiting-action-feel-different)|JOY-001|P3|M|FE-P06-001, FE-P06-002, FE-P10-003|NOT_STARTED|
+|[FE-P11-001](../Vaghty-Frontend-Roadmap.md#fe-p11-001--apply-editorial-discovery-and-restraint)|UI-002|P3|M|FE-P03-001, FE-P05-002, FE-P09-002|IN_PROGRESS|
+|[FE-P11-002](../Vaghty-Frontend-Roadmap.md#fe-p11-002--make-confirmed-submitted-and-awaiting-action-feel-different)|JOY-001|P3|M|FE-P06-001, FE-P06-002, FE-P10-003|IN_PROGRESS|
 |[FE-P12-001](../Vaghty-Frontend-Roadmap.md#fe-p12-001--run-cross-role-release-matrix-and-rehearse-rollback)|TEST-002|P1|L|FE-P06-003, FE-P07-003, FE-P09-004, FE-P10-003|IN_PROGRESS|
 |[FE-P12-002](../Vaghty-Frontend-Roadmap.md#fe-p12-002--establish-privacy-first-product-metrics-and-validation-cadence)|OBS-001|P4|M|FE-P11-002, FE-P12-001|IN_PROGRESS|

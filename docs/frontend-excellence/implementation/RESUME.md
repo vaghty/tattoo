@@ -1,5 +1,17 @@
 # Resume Vaghty frontend
 
+## 21 December 2026 · All 47 tasks have implementation work
+
+The current register has 1 VERIFIED, 2 IMPLEMENTED, 7 VERIFYING and 37 IN_PROGRESS. No task remains NOT_STARTED. Only FE-P01-001 has passed its full verification gate. Earlier checkpoints are historical.
+
+The latest work covers paginated discovery, ambiguous saves and calendar conflicts, offer publication, observed subscription expiry, contact privacy, SMS opt-out and distinct booking outcomes. See [LEDGER.md](LEDGER.md) for commits and [VERIFICATION.md](VERIFICATION.md) for scope. TypeScript, 132 unit tests, 29 static routes and 471 Chromium release tests passed. One development-only test was skipped. Release approval remains open.
+
+### Remaining sequence
+
+1. Complete command recovery across reloads. Exercise expiry without a prior subscription response, contact batch acceptance and private attachment read permissions with isolated service fixtures. Require atomic audience checks at publication. Keep the studio request path while manual appointments require a service ID.
+2. Finish the editor conflict matrix, navigation interruptions, mixed-direction fields, dark theme contrast and Studio landmarks. Check five role tasks and receipt comprehension with Persian speakers.
+3. Reproduce the export with a clean immutable install. Run Firefox and WebKit, physical touch, keyboard and screen-reader checks. Exercise hosted rollback and inspect first-request token handling before release. Keep analytics off pending consent and privacy review.
+
 ## 20 December 2026 · Booking recovery and provider workflows
 
 Current totals are 1 VERIFIED, 2 IMPLEMENTED, 3 VERIFYING, 37 IN_PROGRESS and 4 NOT_STARTED. Previous checkpoints below are historical.

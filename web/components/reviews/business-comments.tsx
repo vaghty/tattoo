@@ -74,7 +74,8 @@ function CommentList({ username, api, signed, provider=false, beginOpen=false, a
   async function save(){
     const dest=task ? path+"/"+encodeURIComponent(task.item.id) : path;
     let ok:boolean;
-    if(task?.mode==="hide"){ok=await cmd.run(dest+"/hide",{method:"POST",version:task.item.version,body:{reason:text.trim()}});}
+    if(cmd.unknown)ok=await cmd.retry();
+    else if(task?.mode==="hide"){ok=await cmd.run(dest+"/hide",{method:"POST",version:task.item.version,body:{reason:text.trim()}});}
     else if(task?.mode==="delete"){ok=await cmd.run(dest,{method:"DELETE",version:task.item.version});}
     else if(task?.mode==="edit"){ok=await cmd.run(dest,{method:"PATCH",version:task.item.version,body:{comment:text.trim()}});}
     else{ok=await cmd.run(dest,{method:"POST",body:{comment:text.trim()}});}

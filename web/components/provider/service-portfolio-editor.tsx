@@ -66,7 +66,7 @@ export function ServicePortfolioEditor({api,service,onGuardChange}:{api:API;serv
   }
   async function save() {
     if(!saved?.version||(!dirty&&!command.unknown))return;
-    if(await command.run(path,{method:'PATCH',version:saved.version,body:{post_ids:ids,...(cover?{cover_post_id:cover}:{})}})){
+    if(command.unknown ? await command.retry() : await command.run(path,{method:'PATCH',version:saved.version,body:{post_ids:ids,...(cover?{cover_post_id:cover}:{})}})){
       setNotice('نمونه‌کارهای خدمت ذخیره شدند.');
       setRevision(value=>value+1);
     }

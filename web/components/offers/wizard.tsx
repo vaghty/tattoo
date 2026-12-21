@@ -90,8 +90,28 @@ export function OfferWizard({ctx,templates,offer,initialClient='',slotStart='',s
     }
    }
   }
-  if(!d.name.trim()){setError(new Error('عنوان پیشنهاد را وارد کن.'));setStep(1);return};if(d.audience==='assigned'&&!offer&&!recipients.length){setError(new Error('حداقل یک مشتری انتخاب کن.'));setStep(2);return};if(d.audience==='segment'&&!d.segment_ids.length){setError(new Error('گروه مشتریان را انتخاب کن.'));setStep(2);return};if(offer?.definition.status==='active'&&!cmd.unknown&&!window.confirm('این پیشنهاد فعال است. تغییرات ذخیره‌شده از همین حالا برای رزروهای تازه اعمال می‌شوند. ذخیره می‌کنی؟'))return;const path='/v1/provider/offers'+(offer?'/'+offer.id:'');const body={definition:{...d,status:publish?'active':offer?.definition.status??'draft'},client_ids:d.audience==='assigned'?recipients:[]};if(await cmd.run(path,{method:offer?'PUT':'POST',body,...(offer?{version:offer.version}:{})})){setSavedDraft(!publish);onSaved()}}
- async function saveSegment(){setError(null);if(!segmentName.trim()||!recipients.length){setError(new Error('نام گروه و حداقل یک مشتری لازم است.'));return};if(await cmd.run('/v1/provider/offer-segments',{method:'POST',body:{id:'',name:segmentName,version:0,count:recipients.length,client_ids:recipients}})){try{setSegments(await ctx.api.call<OfferSegment[]>('/v1/provider/offer-segments',{fresh:true}));setSegmentName('');setSavedDraft(true)}catch(e){if(e instanceof Error)setError(e)}}}
+  if(!d.name.trim()){setError(new Error('عنوان پیشنهاد را وارد کن.'));setStep(1);return};if(d.audience==='assigned'&&!offer&&!recipients.length){setError(new Error('حداقل یک مشتری انتخاب کن.'));setStep(2);return};if(d.audience==='segment'&&!d.segment_ids.length){setError(new Error('گروه مشتریان را انتخاب کن.'));setStep(2);return};if(offer?.definition.status==='active'&&!cmd.unknown&&!window.confirm('این پیشنهاد فعال است. تغییرات ذخیره‌شده از همین حالا برای رزروهای تازه اعمال می‌شوند. ذخیره می‌کنی؟'))return;const path='/v1/provider/offers'+(offer?'/'+offer.id:'');const body={definition:{...d,status:publish?'active':offer?.definition.status??'draft'},client_ids:d.audience==='assigned'?recipients:[]};savingSegment.current=false;if(await cmd.run(path,{method:offer?'PUT':'POST',body,...(offer?{version:offer.version}:{})})){setSavedDraft(!publish);onSaved()}}
+ const savingSegment=useRef(false);
+ async function finishSegment(){
+  savingSegment.current=false;
+  setSegmentName('');
+  setSavedDraft(true);
+  try{setSegments(await ctx.api.call<OfferSegment[]>('/v1/provider/offer-segments',{fresh:true}))}
+  catch(e){if(e instanceof Error)setError(e)}
+ }
+ async function saveSegment(){
+  if(blocked)return;
+  setError(null);
+  if(!segmentName.trim()||!recipients.length){setError(new Error('نام گروه و حداقل یک مشتری لازم است.'));return}
+  savingSegment.current=true;
+  if(await cmd.run('/v1/provider/offer-segments',{method:'POST',body:{id:'',name:segmentName,version:0,count:recipients.length,client_ids:recipients}}))await finishSegment();
+ }
+ async function retrySave(){
+  if(await cmd.retry()){
+   if(savingSegment.current)await finishSegment();
+   else onSaved();
+  }
+ }
  function setRule(index:number,next:Partial<OfferRule>){patch({rules:d.rules.map((r,i)=>i===index?{...r,...next}:r)})}
  const sample=services.find(s=>!d.service_ids.length||d.service_ids.includes(s.id)),gross=BigInt(sample?.price_rial??'0'),value=/^\d+$/.test(d.discount.value)?BigInt(d.discount.value):0n;
  let saving=d.discount.type==='percentage'?((gross*value+500n)/1000n)*10n:value;if(saving>gross)saving=gross;if(d.discount.cap_rial!=='0'&&/^\d+$/.test(d.discount.cap_rial)&&saving>BigInt(d.discount.cap_rial))saving=BigInt(d.discount.cap_rial);
@@ -118,7 +138,7 @@ export function OfferWizard({ctx,templates,offer,initialClient='',slotStart='',s
  <p>پایان به وقت تهران · {offerDate(d.schedule.expires_at,'بدون تاریخ پایان ثابت')}</p>
  {d.schedule.relative_days>0&&<p>مدت اعتبار · {d.schedule.relative_days.toLocaleString('fa-IR')} روز</p>}
  <p className="offer-help">{d.service_ids.length?services.filter(s=>d.service_ids.includes(s.id)).map(s=>s.name).join('، '):'همهٔ خدمات فعال'} · سقف استفادهٔ هر مشتری: {d.per_customer_limit.toLocaleString('fa-IR')}</p><div className="offer-performance"><div><span>نمونهٔ قیمت {sample?.name}</span><strong><del>{money(String(gross))}</del> ← {money(String(gross-saving))}</strong></div><div><span>صرفه‌جویی نمونه</span><strong>{money(String(saving))}</strong></div></div><p className="offer-help">این یک مثال نمایشی است. مبلغ و شرایط قطعی بر اساس خدمات، زمان و هویت مشتری در رزرو محاسبه می‌شود.</p></section>{d.discount.type==='percentage'&&Number(d.discount.value)>=50&&d.audience==='everyone'&&!d.global_limit&&d.budget_rial==='0'?<p className="offer-warning">این تخفیف برای همه و بدون سقف کل است. برای کنترل هزینه می‌توانی محدودیت استفاده یا بودجه تعیین کنی.</p>:null}{d.template_id&&templates.find(t=>t.id===d.template_id)?.needs_dates&&(!d.schedule.starts_at||!d.schedule.expires_at)?<p className="offer-warning">برای این جشنواره، تاریخ شروع و پایان را در مرحلهٔ زمان‌بندی انتخاب کن.</p>:null}</>:null}
- </fieldset><div className="offer-wizard-footer"><Button type="button" variant="outline" disabled={blocked||step===0} onClick={()=>{setError(null);setStep(s=>s-1)}}><ChevronRight size={16}/>قبلی</Button>{step>0?<Button type="button" variant="ghost" disabled={blocked||!d.name.trim()} onClick={()=>void save(false)}>{offer&&offer.definition.status!=='draft'?'ذخیرهٔ تغییرات '+(offer.definition.status==='active'?'فعال':'پیشنهاد'):'ذخیرهٔ پیش‌نویس'}</Button>:null}{cmd.unknown?<Button type="button" disabled={cmd.busy} onClick={()=>void cmd.retry().then(done=>{if(done)onSaved()})}>بررسی همان درخواست ذخیره</Button>:step>0?<Button type={step===5?'button':'submit'} onClick={step===5?()=>void save(true):undefined} disabled={blocked} loading={cmd.busy||checking}>{step===5?(offer?.definition.status==='active'?'ذخیره و اعمال تغییرات':'انتشار پیشنهاد'):'ادامه'}<ChevronLeft size={16}/></Button>:null}</div></form></DialogContent></Dialog>
+ </fieldset><div className="offer-wizard-footer"><Button type="button" variant="outline" disabled={blocked||step===0} onClick={()=>{setError(null);setStep(s=>s-1)}}><ChevronRight size={16}/>قبلی</Button>{step>0?<Button type="button" variant="ghost" disabled={blocked||!d.name.trim()} onClick={()=>void save(false)}>{offer&&offer.definition.status!=='draft'?'ذخیرهٔ تغییرات '+(offer.definition.status==='active'?'فعال':'پیشنهاد'):'ذخیرهٔ پیش‌نویس'}</Button>:null}{cmd.unknown?<Button type="button" disabled={cmd.busy} onClick={()=>void retrySave()}>{savingSegment.current?'بررسی ذخیرهٔ گروه':'بررسی همان درخواست ذخیره'}</Button>:step>0?<Button type={step===5?'button':'submit'} onClick={step===5?()=>void save(true):undefined} disabled={blocked} loading={cmd.busy||checking}>{step===5?(offer?.definition.status==='active'?'ذخیره و اعمال تغییرات':'انتشار پیشنهاد'):'ادامه'}<ChevronLeft size={16}/></Button>:null}</div></form></DialogContent></Dialog>
 }
 function AudiencePicker({ctx,selected,onChange}:{ctx:ProviderContext;selected:string[];onChange:(ids:string[])=>void}){
  const [kind,setKind]=useState('all'),[search,setSearch]=useState(''),[page,setPage]=useState<OfferAudiencePage>({items:[],next_cursor:'',total:0}),[error,setError]=useState<Error|null>(null),[busy,setBusy]=useState(false),read=useRef<AbortController|null>(null);

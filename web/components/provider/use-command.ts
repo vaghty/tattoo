@@ -1,35 +1,57 @@
 "use client";
 import { useRef, useState } from 'react';
-import { commandKey, RequestError, type Options } from '@/lib/api/client';
+import { RequestError, type Options } from '@/lib/api/client';
+import { nextAttempt, type Attempt } from '@/lib/api/command-attempt';
+import { copyJSON } from '@/lib/browser-request';
 import type { ProviderContext } from './shell';
 import { useLeaveGuard } from './use-leave-guard';
-// Keep the exact logical command after a timeout. A retry cannot become a second appointment.
-export function useCommand(api:ProviderContext['api']){
- const [busy,setBusy]=useState(false),[error,setError]=useState<Error|null>(null),[unknown,setUnknown]=useState(false);
- const pending=useRef<{path:string;options:Options}|null>(null),lock=useRef(false);
- useLeaveGuard(busy||unknown);
- async function run(path:string,options:Options,result?:{current:unknown}):Promise<boolean>{
-  if(lock.current)return false;lock.current=true;setBusy(true);setError(null);
-  const retrying=!!pending.current;
-  const attempt=pending.current??{path,options:{...options,key:commandKey()}};pending.current=attempt;
-  try{const data=await api.call(attempt.path,attempt.options);if(result)result.current=data;pending.current=null;setUnknown(false);return true}
-  catch(e){
-   // A rejected retry only describes that transport attempt. It cannot resolve the first write.
-   const interrupted=retrying&&e instanceof RequestError&&[0,408,429].includes(e.status);
-   const aborted=e instanceof Error&&e.name==='AbortError';
-   const uncertain=interrupted||aborted||(e instanceof RequestError&&(e.outcomeUnknown||e.code==='command.in_flight'));
-   if(interrupted||aborted)setError(new Error('نتیجهٔ درخواست هنوز روشن نیست. همان درخواست را دوباره بررسی کن.'));
-   else if(e instanceof Error)setError(e);
-   setUnknown(uncertain);
-   if(!uncertain)pending.current=null;
-   return false;
+
+type Result = {current: unknown};
+
+export function useCommand(api: ProviderContext['api']) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [unknown, setUnknown] = useState(false);
+  const pending = useRef<Attempt | null>(null);
+  const lock = useRef(false);
+  useLeaveGuard(busy || unknown);
+
+  async function send(input?: {path: string; options: Options}, result?: Result) {
+    if (lock.current) return false;
+    const attempt = nextAttempt(api.commandScope(), pending.current, input);
+    if (!attempt) return false;
+    pending.current = attempt;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const {path, options} = attempt;
+      const data = await api.call(path, {...options, body: copyJSON(options.body)});
+      pending.current = null;
+      setUnknown(false);
+      if (attempt.scope !== api.commandScope()) return false;
+      if (result) result.current = data;
+      return true;
+    } catch (e) {
+      // A rejected retry only describes that transport attempt. It cannot resolve the first write.
+      const interrupted = !input && e instanceof RequestError && [0,408,429].includes(e.status);
+      const aborted = e instanceof Error && e.name === 'AbortError';
+      const uncertain = interrupted || aborted || (e instanceof RequestError && (e.outcomeUnknown || e.code === 'command.in_flight'));
+      if (interrupted || aborted) setError(new Error('نتیجهٔ درخواست هنوز روشن نیست. همان درخواست را دوباره بررسی کن.'));
+      else if (e instanceof Error) setError(e);
+      setUnknown(uncertain);
+      if (!uncertain) pending.current = null;
+      return false;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
-  finally{lock.current=false;setBusy(false)}
- }
- function clear(){if(!pending.current){setError(null);setUnknown(false)}}
- function retry(){
-  const attempt=pending.current;
-  return attempt ? run(attempt.path,attempt.options) : Promise.resolve(false);
- }
- return {run,retry,busy,error,unknown,clear};
+
+  return {
+    run: (path: string, options: Options, result?: Result) => send({path, options}, result),
+    retry: (result?: Result) => send(undefined, result),
+    clear() { if (!pending.current) { setError(null); setUnknown(false); } },
+    busy, error, unknown,
+  };
 }

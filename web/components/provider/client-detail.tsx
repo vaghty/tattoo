@@ -57,10 +57,10 @@ export function ClientDetail({ id, ctx, onClose, onChanged }: { id: string; ctx:
   }, [ctx.api, path]);
   useEffect(() => { void loadDetail(); void loadHistory(); return () => { detailRead.current?.abort(); historyRead.current?.abort(); }; }, [loadDetail, loadHistory]);
   function close() { if (cmd.busy || cmd.unknown) return; if (!dirty || window.confirm('تغییرات پرونده ذخیره نشده است. بدون ذخیره خارج می‌شوی؟')) onClose(); }
-  async function save() { setSaved(false); if (detail && await cmd.run(path + '/note', { method: 'PATCH', body: { private_note: note }, version: detail.note_version })) { setSaved(true); await loadDetail(); } }
+  async function save() { setSaved(false); if (!contact && detail && (cmd.unknown ? await cmd.retry() : await cmd.run(path + '/note', { method: 'PATCH', body: { private_note: note }, version: detail.note_version }))) { setSaved(true); await loadDetail(); } }
   async function saveContact() {
     setContactSaved(false);
-    if (detail && contact && await cmd.run(path + '/contact', { method: 'PATCH', body: contact, version: detail.client.version })) { setContact(null); setContactSaved(true); await loadDetail(true); onChanged?.(); }
+    if (detail && contact && (cmd.unknown ? await cmd.retry() : await cmd.run(path + '/contact', { method: 'PATCH', body: contact, version: detail.client.version }))) { setContact(null); setContactSaved(true); await loadDetail(true); onChanged?.(); }
   }
   function beginContact() { if (detail) { cmd.clear(); setContactSaved(false); setContact({ name: detail.client.name, phone: detail.client.phone, profile: detail.profile ?? emptyClientProfile() }); } }
   return <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent className="workspace-dialog client-detail" onCloseAutoFocus={event => { event.preventDefault(); if (opener?.isConnected) opener.focus(); }} allowBackdropClose={!cmd.busy && !cmd.unknown} onEscapeKeyDown={event => { if (cmd.busy || cmd.unknown) event.preventDefault(); }}>

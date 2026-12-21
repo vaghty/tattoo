@@ -194,3 +194,29 @@ test('a provider switch discards an in-flight audience read and selections',asyn
  await expect(page.getByText('مخاطب قبلی')).toHaveCount(0);
  expect(f.writes).toEqual([]);
 });
+
+test('retrying a lost group save preserves the offer draft and never publishes it', async ({page}) => {
+ const f = await fixture(page);
+ const writes: {key:string;body:unknown}[] = [];
+ await page.route('**/v1/provider/offer-segments', route => {
+  const request = route.request();
+  if (request.method() !== 'POST') return route.fallback();
+  writes.push({key:request.headers()['idempotency-key'],body:request.postDataJSON()});
+  return writes.length === 1 ? route.abort('failed') : route.fulfill({json:{id:'segment'}});
+ });
+ const {dialog} = await openAudience(page, 'assigned');
+ await dialog.getByRole('checkbox',{name:/سارا آزمون/}).check();
+ await dialog.getByText('ذخیرهٔ این انتخاب به عنوان گروه').click();
+ await dialog.getByLabel('نام گروه').fill('گروه آزمایشی');
+ await dialog.getByRole('button',{name:'ذخیرهٔ گروه مشتریان'}).click();
+ const retry = dialog.getByRole('button',{name:'بررسی ذخیرهٔ گروه'});
+ await expect(retry).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'ذخیرهٔ پیش‌نویس'})).toBeDisabled();
+ await retry.click();
+ await expect(dialog.getByText('گروه ذخیره شد.')).toBeVisible();
+ await expect(dialog.getByRole('checkbox',{name:/سارا آزمون/})).toBeChecked();
+ expect(writes).toHaveLength(2);
+ expect(writes[0].key).toBeTruthy();
+ expect(writes[1]).toEqual(writes[0]);
+ expect(f.writes).toEqual([]);
+});

@@ -46,7 +46,7 @@ function Editor({api,id,close}:{api:API;id:string;close:()=>void}) {
     <DialogTitle>امتیاز همین نوبت</DialogTitle>
     <DialogDescription>این امتیاز فقط برای این نوبت است و میانگین کلی کسب‌وکار را تغییر نمی‌دهد.</DialogDescription>
     <RequestState pending={!vote&&!error} error={error} retry={reload}/>
-    <RequestState error={command.error} retry={command.unknown?()=>void save("PUT"):stale?reload:undefined}/>
+    <RequestState error={command.error} retry={command.unknown?()=>void command.retry().then(ok=>{if(ok)close()}):stale?reload:undefined}/>
     {vote && <form onSubmit={event=>{event.preventDefault();void save("PUT");}}>
       {vote.eligible ? <fieldset disabled={locked||stale}>
         <legend>چند ستاره به این نوبت می‌دهی؟</legend>

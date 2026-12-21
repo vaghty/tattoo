@@ -17,6 +17,7 @@ export function createSession(realm:Realm,guardsReady:()=>Promise<void>){
  }).catch(e=>{loading=null;offline=true;change();before={...before,status:'error',error:new Error('برای بازکردن این بخش یک‌بار به اینترنت وصل شو.')};emit();throw e});return loading}
  function act<T>(fn:(s:Core)=>Promise<T>,write=false){if(core)return fn(core);if(write)return Promise.reject(stale());const owned=epoch;return load().then(s=>{if(owned!==epoch)throw stale();return fn(s)})}
  const api:Core['api']={
+  commandScope:()=>core?.api.commandScope()??'',
   request:<T>(path:string,o:Options={})=>act(s=>s.api.request<T>(path,o),(o.method??'GET')!=='GET'),
   authenticated:<T>(path:string,o:Options,rotate:()=>Promise<string>)=>act(s=>s.api.authenticated<T>(path,o,rotate),(o.method??'GET')!=='GET'),
   call:<T>(path:string,o:Options&{fresh?:boolean}={})=>act(s=>s.api.call<T>(path,o),(o.method??'GET')!=='GET'),

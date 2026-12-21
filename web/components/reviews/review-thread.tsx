@@ -104,7 +104,9 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
     if (!signed || closed || pending || stale || command.busy) return;
     const dest = task ? path + "/" + encodeURIComponent(task.item.id) : path;
     let ok: boolean;
-    if (task?.mode === "hide") {
+    if (command.unknown && task && task.mode !== "reply") {
+      ok = await command.retry();
+    } else if (task?.mode === "hide") {
       ok=await command.run(dest+"/hide", {method:"POST",version:task.item.version,body:{reason:text.trim()}});
     } else if (task?.mode === "edit") {
       ok=await command.run(dest, {method:"PATCH",version:task.item.version, body:{comment:text.trim()}});
@@ -112,7 +114,7 @@ function ThreadContents({ review, username, signed, sessionApi, provider, askLog
       ok=await command.run(dest, {method:"DELETE", version:task.item.version});
     } else {
       const result = {current: null as unknown};
-      ok=await command.run(path, {method:"POST",body:{comment:text.trim(), ...(task?.mode==="reply" ? {reply_to_id:task.item.id} : {})}}, result);
+      ok=command.unknown ? await command.retry(result) : await command.run(path, {method:"POST",body:{comment:text.trim(), ...(task?.mode==="reply" ? {reply_to_id:task.item.id} : {})}}, result);
       if (ok) {
         const data = result.current;
         const id = data && typeof data === "object" && "id" in data && typeof data.id === "string" ? data.id : "";

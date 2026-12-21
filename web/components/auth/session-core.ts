@@ -101,6 +101,7 @@ export function createSessionCore(realm: Realm) {
   }
   const api = {
     ...transport,
+    commandScope: () => state.profile ? JSON.stringify([realm, epoch, state.profile.id, state.workspace?.id]) : '',
     logout: () => { views.clear(); return transport.logout(); },
     peek: cache.peek,
     invalidate: cache.clear,

@@ -83,7 +83,7 @@ function ReviewEditor({ api, path, refresh, close }: { api: SessionAPI; path: st
     <DialogTitle>امتیاز کلی من</DialogTitle>
     <DialogDescription>این امتیاز مستقل از کامنت‌ها و نوبت‌های توست.</DialogDescription>
     <RequestState pending={!mine && !error} error={error} retry={() => setEpoch(i => i + 1)}/>
-    <RequestState error={command.error} retry={command.unknown ? () => void save("PUT")
+    <RequestState error={command.error} retry={command.unknown ? () => void command.retry().then(ok => { if (ok) { refresh(); close(); } })
       : stale ? () => { command.clear(); setEpoch(i => i + 1); } : undefined}/>
     {mine && updateEnabled ? <form onSubmit={event => { event.preventDefault(); void save("PUT"); }}>
       <fieldset disabled={lock} className="review-rating">

@@ -53,7 +53,7 @@ export function ProfileEditor({ api, feed, edit, services, onClose, onSaved, res
   if(uploadLock.current||cmd.busy||discarding||(!uploadUnknown&&!cmd.unknown&&waitForPreview))return;
   uploadLock.current=true;setUploading(true);setError(null);
   try{
-   if(cmd.unknown){if(await cmd.run('/v1/provider/content',{method:'POST'}))onSaved();return}
+   if(cmd.unknown){if(await cmd.retry())onSaved();return}
    let mediaID=item?.media_id??asset?.id;
    if(selected&&!mediaID){
     if(!uploadKey.current)uploadKey.current=commandKey();

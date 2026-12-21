@@ -55,7 +55,7 @@ export function BookingReceipt({
         <span>
           {complete ? <Check size={32} /> : <CalendarDays size={32} />}
         </span>
-        <p>{receiptCopy}</p>
+        <p role="status">{receiptCopy}</p>
         <small>شمارهٔ پیگیری</small>
         <bdi>{booking.id}</bdi>
       </div>

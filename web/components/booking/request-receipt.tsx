@@ -77,13 +77,17 @@ function CustomerRequest({ api,id }: { api:SessionAPI;id:string }) {
  const disabled=pending||command.busy||command.unknown;
  return <>
   <RequestState error={error} pending={pending} retry={refresh}/>
-  <RequestState error={command.error} retry={command.unknown?()=>void command.run(path+'/respond',{method:'POST'}).then(ok=>{if(ok)done()}):()=>{done();setSlotRead(n=>n+1)}}/>
+  <RequestState error={command.error} retry={command.unknown?()=>void command.retry().then(ok=>{if(ok)done()}):()=>{done();setSlotRead(n=>n+1)}}/>
   {!error&&request&&<>
-   <p role="status" className="handshake-state">{stale?'مهلت پیشنهاد باید دوباره بررسی شود.':requestStatus[request.state]}</p>
+   <div role="status" aria-atomic="true" className="request-summary" data-state={stale?'stale':request.state}>
+    <p className="handshake-state">{stale?'مهلت پیشنهاد باید دوباره بررسی شود.':requestStatus[request.state]}</p>
+    {request.state==='requested'&&<p>{custom?'درخواست ارسال شد و هنوز نوبتی ثبت نشده. وقتی کسب‌وکار مدت و شرایط را پیشنهاد دهد، اینجا می‌بینی.':'این زمان هنوز رزرو نشده است. وقتی کسب‌وکار پیشنهاد بدهد، در حسابت می‌بینی.'}</p>}
+    {!stale&&request.state==='offered'&&<p>{legacyDeposit?'برای ادامه از کسب‌وکار پیشنهاد تازه بخواه.':'نوبت توست که پیشنهاد را بررسی کنی. این زمان تا تأیید نهایی رزرو نمی‌شود.'}</p>}
+    {request.state==='payment_failed_retryable'&&<p>این تلاش نوبت را قطعی نکرد. می‌توانی جزئیات پرداخت قبلی را ببینی یا منتظر پیشنهاد تازه بمانی.</p>}
+    {request.state==='accepted'&&<p>پیشنهاد را پذیرفتی. برای اطمینان از ثبت نوبت، وضعیت را به‌روزرسانی کن.</p>}
+    {request.state==='confirmed'&&request.booking_id&&<p>زمان قطعی و جزئیات را در رسید نوبت ببین.</p>}
+   </div>
    <RequestTerms request={request} realm="customer"/>
-   {request.state==='requested'&&<p>{custom?'درخواست ارسال شد و هنوز نوبتی ثبت نشده. وقتی کسب‌وکار مدت و شرایط را پیشنهاد دهد، اینجا می‌بینی.':'این زمان هنوز رزرو نشده است. وقتی کسب‌وکار پیشنهاد بدهد، در حسابت می‌بینی.'}</p>}
-   {!stale&&request.state==='offered'&&<p>{legacyDeposit?'برای ادامه از کسب‌وکار پیشنهاد تازه بخواه.':'این زمان تا تأیید نهایی رزرو نمی‌شود'}</p>}
-   {request.state==='payment_failed_retryable'&&<p>این تلاش نوبت را قطعی نکرد. می‌توانی جزئیات پرداخت قبلی را ببینی یا منتظر پیشنهاد تازه بمانی.</p>}
    {choose&&<fieldset className="custom-offer-form" disabled={disabled}>
     <legend>انتخاب وقت از تقویم</legend>
     <div className="handshake-edit">

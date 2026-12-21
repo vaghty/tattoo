@@ -95,6 +95,10 @@ test('standalone custom request, private preview, free slot and confirmation',as
  await page.setViewportSize({width:390,height:844});
  const {writes}=await install(page);
  await submit(page,true);
+ const status=page.locator('.request-summary[role=status]');
+ await expect(status).toHaveAttribute('data-state','requested');
+ await expect(status).toContainText('هنوز نوبتی ثبت نشده');
+ await expect(page.getByText('زمان نوبت',{exact:true})).toHaveCount(0);
  expect(writes[0].body).toContain('name="note"');
  expect(writes[0].body).toContain('name="attachment"');
  expect(writes[0].body).not.toContain('service_id');
@@ -108,10 +112,15 @@ test('standalone custom request, private preview, free slot and confirmation',as
  expect(writes[1].body).not.toHaveProperty('date');
  await page.goto('/booking/?request='+requestID);
  const confirm=page.getByRole('button',{name:'تأیید نهایی نوبت'});
+ await expect(status).toHaveAttribute('data-state','offered');
+ await expect(status).toContainText('تا تأیید نهایی');
  await expect(confirm).toBeDisabled();
  await page.getByLabel('ساعت آزاد').selectOption('10:00');
  await confirm.click();
  await expect(page.getByRole('link',{name:'مشاهدهٔ رسید نوبت'})).toBeVisible();
+ await expect(status).toHaveAttribute('data-state','confirmed');
+ await expect(status).toContainText('نوبت قطعی شد');
+ await expect(page.getByText('مهلت پاسخ (تهران)')).toHaveCount(0);
  expect(writes[2].body).toMatchObject({action:'accept',revision:1,start:'10:00'});
 });
 
@@ -400,4 +409,44 @@ test('offer deadline disables decisions while open and rechecks the server with 
  await expect(page.getByText('مهلت درخواست تمام شد',{exact:true})).toBeVisible();
  expect(reads).toBe(2);
  expect(writes).toEqual([]);
+});
+
+test('decline retry survives a timeout and throttling without requiring a proposal or changing the key',async({page})=>{
+ const {writes}=await install(page);
+ await submit(page);
+ const attempts:{key:string,body:string|null}[]=[];
+ await page.route('**/v1/provider/booking-requests/*/respond',route=>{
+  const req=route.request();
+  attempts.push({key:req.headers()['idempotency-key'],body:req.postData()});
+  if(attempts.length===1)return route.abort('failed');
+  if(attempts.length===2)return route.fulfill({status:429,json:{code:'busy'}});
+  return route.fallback();
+ });
+ await page.goto('/provider/calendar/?request='+requestID);
+ const decline=page.getByRole('button',{name:'رد درخواست',exact:true});
+ await decline.click();
+ const retry=page.locator('.provider-requests .request-state button');
+ await retry.click();
+ await expect.poll(()=>attempts.length).toBe(2);
+ await expect(decline).toBeDisabled();
+ await retry.click();
+ await expect(page.getByText('درخواست رد شد',{exact:false})).toBeVisible();
+ expect(attempts[0].key).toBeTruthy();
+ expect(attempts).toEqual(Array(3).fill(attempts[0]));
+ expect(writes[1].body).toMatchObject({action:'decline'});
+});
+
+test('unusable private attachment metadata does not create media elements or send a read',async({page})=>{
+ await install(page);
+ let reads=0;
+ await page.route('**/v1/customer/booking-requests/'+requestID,route=>route.fulfill({json:{
+  id:requestID,kind:'custom',state:'requested',timeline:[],quote:{address:'تهران'},expires_at:'2035-09-10T12:00:00Z',
+  attachments:[{id:'..',mime:'image/png'},{id:'a',mime:'text/plain'},{id:'b',mime:null}]
+ }}));
+ await page.route('**/attachments/**',route=>{reads++;return route.abort()});
+ await page.goto('/booking/?request='+requestID);
+ const media=page.getByLabel('پیوست‌های خصوصی');
+ await expect(media.getByText('این پیوست قابل نمایش نیست.')).toHaveCount(3);
+ await expect(media.locator('img,video,audio,a')).toHaveCount(0);
+ expect(reads).toBe(0);
 });

@@ -56,14 +56,17 @@ export function RequestTerms({ request, realm }: { request:BookingRequest;realm:
    <div><dt>نشانی</dt><dd>{q.address}</dd></div>
    <div><dt>خدمات</dt><dd>{custom?customLabel:q.services.map(s=>s.name).join('، ')}</dd></div>
    {hasTerms&&<>
-    <div><dt>زمان</dt><dd>{q.date?<>{persianDate(q.date)}، <bdi>{q.start}</bdi></>:request.booking_id?'در رسید نوبت':'انتخاب از تقویم کسب‌وکار'} · {q.duration_minutes.toLocaleString('fa-IR')} دقیقه</dd></div>
+    <div><dt>{request.state==='confirmed'?'زمان نوبت':request.proposal?'زمان پیشنهادی':'زمان درخواستی'}</dt><dd>{q.date?<>{persianDate(q.date)}، <bdi>{q.start}</bdi></>:request.booking_id?'در رسید نوبت':'انتخاب از تقویم کسب‌وکار'} · {q.duration_minutes.toLocaleString('fa-IR')} دقیقه</dd></div>
     <div><dt>قیمت</dt><dd>{q.total_rial?toman(q.total_rial):'قیمت با هماهنگی'}</dd></div>
    </>}
-   <div><dt>مهلت پاسخ (تهران)</dt><dd>{Number.isFinite(Date.parse(request.expires_at)) ? <time dateTime={request.expires_at}>{dateTime.format(new Date(request.expires_at))}</time> : 'نامشخص'}</dd></div>
+   {['requested','offered'].includes(request.state)&&<div><dt>مهلت پاسخ (تهران)</dt><dd>{Number.isFinite(Date.parse(request.expires_at)) ? <time dateTime={request.expires_at}>{dateTime.format(new Date(request.expires_at))}</time> : 'نامشخص'}</dd></div>}
   </dl>
-  {request.note && <p className="handshake-note"><strong>{custom?'توضیحات مشتری: ':'یادداشت مشتری: '}</strong>{request.note}</p>}
+  {request.note && <p className="handshake-note"><strong>{custom?'توضیحات مشتری: ':'یادداشت مشتری: '}</strong><bdi>{request.note}</bdi></p>}
   {Boolean(request.attachments?.length)&&<ul className="custom-media" aria-label="پیوست‌های خصوصی">
    {request.attachments?.map((attachment,i)=>{
+    if(!/^[a-zA-Z0-9_-]+$/.test(attachment?.id??'')||!/^(image|audio|video)\//.test(attachment.mime??'')){
+     return <li key={i}>این پیوست قابل نمایش نیست.</li>;
+    }
     const source='/v1/'+realm+'/booking-requests/'+encodeURIComponent(request.id)+'/attachments/'+encodeURIComponent(attachment.id);
     const number=(i+1).toLocaleString('fa-IR');
     const label=(attachment.mime.startsWith('image/')?'عکس':attachment.mime.startsWith('video/')?'ویدیو':'ویس')+' '+number;

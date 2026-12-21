@@ -56,9 +56,9 @@ function ProviderRequestForm({api,path,request,pending,refresh}:{api:SessionAPI;
   if(await command.run(path+'/respond',{method:'POST',body}))setUpdated(true);
  }
  return <>
-  <p role="status" className="handshake-state">{requestStatus[request.state]}{request.customer_name?' · '+request.customer_name:''}</p>
+  <p role="status" className="handshake-state">{requestStatus[request.state]}{request.customer_name&&<> · <bdi>{request.customer_name}</bdi></>}</p>
   <RequestTerms request={request} realm="provider"/>
-  <RequestState error={command.error} retry={command.unknown?()=>void respond('offer'):()=>{command.clear();refresh()}}/>
+  <RequestState error={command.error} retry={command.unknown?()=>void command.retry().then(ok=>{if(ok)setUpdated(true)}):()=>{command.clear();refresh()}}/>
   {active&&<form onSubmit={e=>{e.preventDefault();void respond('offer')}}>
    {custom?<fieldset disabled={disabled} className="custom-offer-form">
     <legend>پیشنهاد سرویس اختصاصی</legend>

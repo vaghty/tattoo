@@ -275,3 +275,31 @@ for (const viewport of [{width:768,height:1024},{width:844,height:390},{width:19
   await page.screenshot({path:info.outputPath('calendar-viewport.png'),fullPage:true});
  });
 }
+
+test('move conflict keeps the editor open until a deliberate fresh read and never replays the move',async({page})=>{
+ const writes=await fixture(page);
+ let moves=0,reads=0;
+ page.on('request',req=>{if(req.url().includes('/calendar/range?'))reads++});
+ await page.route('**/v1/provider/appointments/apt1/time',route=>{
+  moves++;
+  expect(route.request().method()).toBe('PATCH');
+  expect(route.request().postDataJSON()).toEqual({date,start:'14:00'});
+  expect(route.request().headers()['if-match']).toBeTruthy();
+  return route.fulfill({status:409,json:{code:'shop.schedule_conflict',message:'تداخل'}});
+ });
+ await page.goto('/provider/calendar/?date='+date);
+ await page.locator('.schedule-appointment').click();
+ await page.getByRole('button',{name:'جابجایی',exact:true}).click();
+ await setTime(page,'ساعت شروع','14','00');
+ await page.getByRole('button',{name:'ذخیرهٔ زمان تازه'}).click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog.getByRole('alert')).toContainText('این بازه دیگر آزاد نیست');
+ const before=reads;
+ page.once('dialog',d=>d.accept());
+ await dialog.getByRole('button',{name:'دیدن تقویم تازه و بستن فرم'}).click();
+ await expect(dialog).toHaveCount(0);
+ await expect.poll(()=>reads).toBeGreaterThan(before);
+ await expect(page.locator('.schedule-appointment')).toHaveCount(1);
+ expect(moves).toBe(1);
+ expect(writes).toEqual([]);
+});

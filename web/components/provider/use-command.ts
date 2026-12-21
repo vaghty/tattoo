@@ -8,11 +8,19 @@ import { useLeaveGuard } from './use-leave-guard';
 
 type Result = {current: unknown};
 
-export function useCommand(api: ProviderContext['api']) {
+type Journal = {
+  restore(): Attempt | null;
+  save(a: Attempt): void;
+  finish(a: Attempt): void;
+};
+
+export function useCommand(api: ProviderContext['api'], journal?: Journal) {
+  const [initial] = useState(() => journal?.restore() ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const [unknown, setUnknown] = useState(false);
-  const pending = useRef<Attempt | null>(null);
+  const [unresolved, setUnresolved] = useState(initial);
+  const unknown = !!unresolved;
+  const pending = useRef<Attempt | null>(initial);
   const lock = useRef(false);
   useLeaveGuard(busy || unknown);
 
@@ -21,6 +29,7 @@ export function useCommand(api: ProviderContext['api']) {
     const attempt = nextAttempt(api.commandScope(), pending.current, input);
     if (!attempt) return false;
     pending.current = attempt;
+    if (input) journal?.save(attempt);
     lock.current = true;
     setBusy(true);
     setError(null);
@@ -28,7 +37,8 @@ export function useCommand(api: ProviderContext['api']) {
       const {path, options} = attempt;
       const data = await api.call(path, {...options, body: copyJSON(options.body)});
       pending.current = null;
-      setUnknown(false);
+      journal?.finish(attempt);
+      setUnresolved(null);
       if (attempt.scope !== api.commandScope()) return false;
       if (result) result.current = data;
       return true;
@@ -39,8 +49,11 @@ export function useCommand(api: ProviderContext['api']) {
       const uncertain = interrupted || aborted || (e instanceof RequestError && (e.outcomeUnknown || e.code === 'command.in_flight'));
       if (interrupted || aborted) setError(new Error('نتیجهٔ درخواست هنوز روشن نیست. همان درخواست را دوباره بررسی کن.'));
       else if (e instanceof Error) setError(e);
-      setUnknown(uncertain);
-      if (!uncertain) pending.current = null;
+      setUnresolved(uncertain ? attempt : null);
+      if (!uncertain) {
+        journal?.finish(attempt);
+        pending.current = null;
+      }
       return false;
     } finally {
       lock.current = false;
@@ -51,7 +64,7 @@ export function useCommand(api: ProviderContext['api']) {
   return {
     run: (path: string, options: Options, result?: Result) => send({path, options}, result),
     retry: (result?: Result) => send(undefined, result),
-    clear() { if (!pending.current) { setError(null); setUnknown(false); } },
-    busy, error, unknown,
+    clear() { if (!pending.current) { setError(null); setUnresolved(null); } },
+    busy, error, unknown, unresolved,
   };
 }

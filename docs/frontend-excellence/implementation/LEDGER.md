@@ -77,3 +77,9 @@ Remaining work includes isolated server tests for authorization across businesse
 - b047a64 · FE-P12-001. Add one release configuration and verify the actual network return after offline recovery.
 - 06e1e21 · FE-P02-003, FE-P02-004, FE-P07-005. Block new commands while an outcome is unresolved, isolate the payload and separate group recovery from offer publication.
 - b39239a · FE-P08-003. Count account edits, username requests, uploads and publishing separately.
+
+### FE-P02-004 · Offer management recovery · 21 December 2026
+
+In progress. Save the original key, action, offer ID, version and timestamp before dispatch for pause, resume, publish, duplicate and archive. Only the same tab and matching command scope can restore for 30 minutes. No automatic replay. Storage failures retain the in-memory path. Expired records require checking the server state before repeating an action. This does not cover offer creation, audience selection or other commands.
+
+Targeted Node tests cover reload, scope, invalid records, storage failure and cleanup. Next verify actual reload and lost responses in browser fixtures, then check session changes, server key retention and stale versions before expanding recovery to other commands. Keep private payloads out of browser storage.

@@ -1,5 +1,15 @@
 # Resume Vaghty frontend
 
+## 21 December 2026 · Recovery, Studio and export checks
+
+The [register](TASKS.md) now records **7 VERIFIED, 9 VERIFYING and 31 IN_PROGRESS**. No release approval. The [acceptance record](ACCEPTANCE.md) maps each remaining item to the next check. Earlier totals below are historical.
+
+The provider editor now shares workspace navigation, preserves pending publication across a same-revision reload and handles mixed scripts and enlarged text. Booking rejects mismatched receipt IDs and retains an uncertain request through account revalidation. Provider offline previews require evidence of active access. Segment publication goes through audience review. Contact import restores focus to search after completion. Recovery remains incomplete for other commands.
+
+The clean install, production export, TypeScript, 136 unit tests and all 29 route budgets passed. Chromium passed 538 export cases. The single development replay case passed separately. The selected Firefox and WebKit suites each passed 46 cases. These use synthetic data. Run the isolated service checks, real-device and assisted interaction sessions, consent review and hosted rollback before release.
+
+## Earlier checkpoints
+
 ## 21 December 2026 · All 47 tasks have implementation work
 
 The current register has 1 VERIFIED, 2 IMPLEMENTED, 7 VERIFYING and 37 IN_PROGRESS. No task remains NOT_STARTED. Only FE-P01-001 has passed its full verification gate. Earlier checkpoints are historical.

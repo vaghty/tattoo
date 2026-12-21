@@ -83,3 +83,8 @@ Remaining work includes isolated server tests for authorization across businesse
 In progress. Save the original key, action, offer ID, version and timestamp before dispatch for pause, resume, publish, duplicate and archive. Only the same tab and matching command scope can restore for 30 minutes. No automatic replay. Storage failures retain the in-memory path. Expired records require checking the server state before repeating an action. This does not cover offer creation, audience selection or other commands.
 
 Targeted Node tests cover reload, scope, invalid records, storage failure and cleanup. Next verify actual reload and lost responses in browser fixtures, then check session changes, server key retention and stale versions before expanding recovery to other commands. Keep private payloads out of browser storage.
+
+### 21 December 2026 · Verification follow-up
+
+- 37f358d · FE-P01-002/003/004, P02-001/004, P03-002, P04-001/003, P05-001, P06-003, P07-004/005, P09-001/004. Shared studio chrome, scoped pending publication, receipt ownership, request recovery, private image validation, contact import, segment review, scroll restoration and offline subscription proof. Expanded Chromium release coverage to 59 spec files.
+- b924156 · FE-P00-001, P01-002, P09-002, P12-001. Added the local export runner and login privacy assertions. See [acceptance evidence](ACCEPTANCE.md) for precise scope, reproducibility and remaining checks.

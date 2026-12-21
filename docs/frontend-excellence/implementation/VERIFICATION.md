@@ -1,4 +1,14 @@
 # Verification
+
+## 21 December 2026 · Recovery, Studio and export checks
+
+The [register](TASKS.md) now records **7 VERIFIED, 9 VERIFYING and 31 IN_PROGRESS**. No release approval. The [acceptance record](ACCEPTANCE.md) maps each remaining item to the next check. Earlier totals below are historical.
+
+The provider editor now shares workspace navigation, preserves pending publication across a same-revision reload and handles mixed scripts and enlarged text. Booking rejects mismatched receipt IDs and retains an uncertain request through account revalidation. Provider offline previews require evidence of active access. Segment publication goes through audience review. Contact import restores focus to search after completion. Recovery remains incomplete for other commands.
+
+The clean install, production export, TypeScript, 136 unit tests and all 29 route budgets passed. Chromium passed 538 export cases. The single development replay case passed separately. The selected Firefox and WebKit suites each passed 46 cases. These use synthetic data. Run the isolated service checks, real-device and assisted interaction sessions, consent review and hosted rollback before release.
+
+## Earlier checkpoints
 Run in web with repository lockfile dependencies. Use npm run build, npm run typecheck, npm test and npm run verify. Run node_modules/.bin/playwright test -c playwright.provider-experience.config.ts --workers=4 with PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH pointing to a compatible Chromium. No application server.
 - 6c87022 passed 298 Chromium export tests with one development-only skip.
 - 2df7288 passed five Studio export scenarios including lost response, replay, 412 and invalid payload.

@@ -11,6 +11,7 @@ const smoke=[
   'browser Back and Forward follow',
   'tenant root renders',
   'failed filter during paging',
+  'Back after an offline filter failure',
   'scroll input during a delayed Back',
   'rejected studio edits',
   'studio publication recovery',

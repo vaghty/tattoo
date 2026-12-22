@@ -317,3 +317,26 @@ test('scroll input during a delayed Back read cancels automatic paging', async (
   await expect(cards).toHaveCount(25);
   expect(reads).toBe(4);
 });
+
+test('Back after an offline filter failure restores the original result ownership',async({page})=>{
+  await fixture(page);
+  const seen:string[]=[];
+  await page.route('**/v1/public/businesses?*',route=>{
+    const term=new URL(route.request().url()).searchParams.get('neighborhood')||'';
+    seen.push(term);
+    if(term==='تجریش')return route.abort('internetdisconnected');
+    return route.fulfill({json:[workspace]});
+  });
+  await page.goto('/discover/?neighborhood=ونک');
+  await expect(page.locator('.discover-card')).toHaveCount(1);
+  const input=page.getByRole('searchbox');
+  await input.fill('تجریش');
+  await input.press('Enter');
+  await expect(page.locator('.discover-refresh-note bdi')).toHaveText('ونک');
+  await expect(input).toBeFocused();
+  await page.goBack();
+  await expect(input).toHaveValue('ونک');
+  await expect(page.locator('.discover-refresh-note')).toHaveCount(0);
+  await expect(page.locator('.discover-card')).toHaveCount(1);
+  expect(seen).toEqual(['ونک','تجریش','ونک']);
+});

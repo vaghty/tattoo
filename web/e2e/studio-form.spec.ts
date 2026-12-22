@@ -204,6 +204,12 @@ test('rejected studio edits leave the published questionnaire intact at 200% tex
   await page.evaluate(()=>document.documentElement.style.fontSize='200%');
   const field=page.getByLabel('پرسش ۱',{exact:true});
   await field.fill(edit);
+  await expect(field).toBeFocused();
+  await field.press('End');
+  await field.press('ArrowLeft');
+  await expect(field).toBeFocused();
+  expect(submitted).toHaveLength(0);
+  await expect(page.getByRole('button',{name:'انتشار',exact:true})).toBeDisabled();
   await page.getByLabel('پرسش‌ها را تأیید می‌کنم').check();
   const publish=page.getByRole('button',{name:'انتشار',exact:true});
   await publish.focus();

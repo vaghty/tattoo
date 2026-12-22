@@ -55,3 +55,55 @@ jobs:
         run: |
           echo "Frontend checks for $GITHUB_SHA use intercepted APIs and loopback fixtures." >> "$GITHUB_STEP_SUMMARY"
           echo "API and DB integration, physical devices, assistive technology and staging rollback require separate evidence." >> "$GITHUB_STEP_SUMMARY"
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: barbers_test
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: barbers_test
+        ports: ['15432:5432']
+        options: >-
+          --health-cmd "pg_isready -U barbers_test -d barbers_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports: ['16379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      PLAYWRIGHT_EXPORT: '0'
+      VAGHTY_REAL_MOBILE_CROSS_ROLE: '1'
+      VAGHTY_REAL_NOTIFICATION_CHAIN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - name: Prepare disposable loopback tests
+        run: |
+          corepack enable
+          yarn install --immutable
+          yarn playwright install --with-deps chromium
+          yarn build
+          cd ../api
+          go build -o /tmp/barbers-e2e-server .
+      - name: Run cross-role booking and WebSocket notification journeys
+        run: |
+          yarn playwright test -c playwright.config.ts --workers=1 \
+            mobile-cross-role-journey.spec.ts realtime-notification-backend.spec.ts

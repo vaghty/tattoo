@@ -453,3 +453,23 @@ test('private receipt with a different id is rejected before rendering',async({p
  await expect(page.getByText(/اطلاعات نوبت با درخواست هم‌خوانی ندارد/)).toBeVisible();
  await expect(page.locator('body')).not.toContainText('PRIVATE_WRONG_RECEIPT');
 });
+
+for (const change of ['day','services'] as const) {
+  test('Forward cannot revive review after changing '+change, async ({page}) => {
+    await setup(page);
+    await selectAndReview(page);
+    await page.goBack();
+    await expect(page.locator('.booking-days')).toBeVisible();
+    if (change === 'day') {
+      await page.locator('.booking-days [aria-pressed=false]').first().click();
+    } else {
+      await page.goBack();
+      for (const box of await page.getByRole('checkbox').all()) await box.uncheck();
+      await page.goForward();
+    }
+    await page.goForward();
+    const expected = change === 'day' ? 'چه زمانی برایت مناسب است؟' : 'چه خدماتی می‌خواهی؟';
+    await expect(page.locator('#booking-title')).toHaveText(expected,{timeout:3000});
+    await expect(page.locator('.booking-slots [aria-pressed=true]')).toHaveCount(0);
+  });
+}

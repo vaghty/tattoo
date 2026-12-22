@@ -16,9 +16,10 @@ test('booking entry keeps receipt and consultation identities distinct',()=>{
 });
 test('history cannot manufacture a receipt or recover review without a live quote',()=>{
  for(const step of [0,1,2,3]){
-  assert.equal(restoreBookingStep({business:'a',step},'a',true),step);
-  assert.equal(restoreBookingStep({business:'a',step},'a',false),Math.min(1,step));
-  assert.equal(restoreBookingStep({business:'a',step},'b',true),null);
+  assert.equal(restoreBookingStep({business:'a',step},'a',true,true),step);
+  assert.equal(restoreBookingStep({business:'a',step},'a',false,true),Math.min(1,step));
+  assert.equal(restoreBookingStep({business:'a',step},'a',true,false),0);
+  assert.equal(restoreBookingStep({business:'a',step},'b',true,true),null);
  }
- for(const step of [-1,1.5,'1',4,5,null])assert.equal(restoreBookingStep({business:'a',step},'a',true),null);
+ for(const step of [-1,1.5,'1',4,5,null])assert.equal(restoreBookingStep({business:'a',step},'a',true,true),null);
 });

@@ -51,6 +51,11 @@ test('tenant root renders its business and starts a booking on the same host wit
   await page.getByRole('checkbox').first().check();
   await page.getByRole('button',{name:'انتخاب زمان',exact:true}).click();
   await expect(page.getByRole('button',{name:/10:00/})).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('checkbox').first()).toBeChecked();
+  await page.goBack();
+  await expect(page).toHaveURL(origin+'/');
+  await expect(page.getByRole('heading',{name:'آرایشگاه آراد',exact:true})).toBeVisible();
   expect(f.calls.some(path=>path.includes('/v1/customer/'))).toBe(false);
   expect(f.calls.some(path=>path.includes('/view'))).toBe(false);
   expect(f.calls.every(path=>path.startsWith(origin))).toBe(true);

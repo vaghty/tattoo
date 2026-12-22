@@ -7,6 +7,12 @@ import {chromium,firefox,webkit} from '@playwright/test';
 
 const root=resolve(import.meta.dirname,'..');
 const smoke=[
+  'Forward cannot revive review',
+  'browser Back and Forward follow',
+  'tenant root renders',
+  'failed filter during paging',
+  'scroll input during a delayed Back',
+  'rejected studio edits',
   'studio publication recovery',
   'one workspace landmark',
   'private attachment failures',

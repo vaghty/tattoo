@@ -1,4 +1,5 @@
 "use client";
+import {flushSync} from "react-dom";
 import { recoveryError, requireCommandId, unresolvedCommand } from './command-result';
 import {displayTotal,needsReview,receiptStep} from './receipt-state';
 import dynamic from 'next/dynamic';
@@ -76,23 +77,23 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
   if(!stageHistory.current){window.history.replaceState(state,'');stageHistory.current=true}
   else window.history.pushState(state,'');
  },[handle,receiptID,booking,step]);
- useEffect(()=>{
+ useLayoutEffect(()=>{
   if(receiptID||booking)return;
   const back=(event:PopStateEvent)=>{
    const marker=event.state?.vaghtyBookingStep;
-   const next=restoreBookingStep(marker,handle,Boolean(quoteRef.current));
+   const next=restoreBookingStep(marker,handle,Boolean(quoteRef.current),ids.length>0);
    if(next===null)return;
    if(intent.current || lock.current){
     window.history.pushState({...window.history.state,vaghtyBookingStep:{business:handle,step}},'');
     return;
    }
-   setError(null);
-   setStep(next);
    // Update only public stage metadata; private quotes stay in mounted memory.
    if(next!==marker.step)window.history.replaceState({...window.history.state,vaghtyBookingStep:{business:handle,step:next}},'');
+   // Complete the stage transition before the router processes the same traversal.
+   flushSync(()=>{setError(null);setStep(next)});
   };
-  window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back);
- },[handle,receiptID,booking,step]);
+  window.addEventListener('popstate',back,true);return()=>window.removeEventListener('popstate',back,true);
+ },[handle,receiptID,booking,step,ids.length]);
  const quoteRef=useRef<Quote|null>(null),privatePricing=useRef(false);quoteRef.current=quote;
  // Personalized review data has the same visibility/account lifetime as a
  // receipt. Anonymous service/time selection still needs no identity request.
@@ -167,6 +168,13 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
  },[api,step,handle,date,idsKey,requestedAvailability]);
  async function run(action:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError(null);try{await action()}catch(e){if(e instanceof Error&&e.name!=='AbortError')setError(e)}finally{lock.current=false;setBusy(false)}}
  const services=shop?.document.services.filter(s=>!s.archived)??[],chosen=services.filter(s=>ids.includes(s.id)),duration=chosen.reduce((n,s)=>n+s.duration_minutes,0),subtotal=chosen.some(s=>!s.price_rial)?'':chosen.reduce((n,s)=>n+BigInt(s.price_rial),0n).toString();
+ // Forward can revisit review only while all inputs still match its quote.
+ function invalidateSelection(){
+  setQuote(null);
+  setPrepayment('');
+  setReadyAccount('');
+  setSlotNotice('');
+ }
  function edit(next:number){if(busy||uncertain)return;setReadyAccount('');setError(null);setQuote(null);setPrepayment('');intent.current=null;setStep(next)}
  const approvalChoice = chosen.some(service => service.approval_required);
  // The server computes the signed default when no override is supplied.
@@ -273,7 +281,8 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
     {services.map(service => <label className={'booking-service ' + (ids.includes(service.id) ? 'selected' : '')} key={service.id}>
       <input type="checkbox" checked={ids.includes(service.id)} onChange={() => {
         setIDs(old => old.includes(service.id) ? old.filter(id => id !== service.id) : [...old, service.id]);
-        setQuote(null);
+        invalidateSelection();
+        setStart('');
       }}/>
       <span className="booking-checkbox" aria-hidden="true"><Check size={15}/></span>
       <span className="booking-service-copy">
@@ -295,7 +304,7 @@ function Journey({handle,receiptID}:{handle:string;receiptID:string}){
   </> : null}
  {step===1 ? <>
   {slotNotice?<p className="booking-slot-notice" role="status">{slotNotice}</p>:null}
-  <TimeStep {...{duration, date, start, error, review}} setDate={value=>{setDate(value);setSlotNotice('')}} setStart={value=>{setStart(value);setSlotNotice('')}} busy={availabilityBusy} slots={liveSlots}/>
+  <TimeStep {...{duration, date, start, error, review}} setDate={value=>{setDate(value);invalidateSelection()}} setStart={value=>{if(value!==start)invalidateSelection();setStart(value)}} busy={availabilityBusy} slots={liveSlots}/>
  </> : null}
  {step===2 && quote ? <ReviewStep quote={quote} busy={busy} selectedOffer={selectedOffer} prepayment={prepayment}
    onOffer={offerID => {setSelectedOffer(offerID);void run(async()=>{const body:QuoteInput={service_ids:ids,date,start,...(offerID?{offer_id:offerID}:{})};const q=await priced(body);setQuote(q);setPrepayment(q.prepayment_rial);intent.current=null})}}

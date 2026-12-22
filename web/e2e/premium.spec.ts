@@ -247,3 +247,73 @@ test('Back restores the second discovery page and scroll with fresh cursors for 
   expect(reads).toEqual(['','1-19','','2-19']);
   await expect(page.getByRole('searchbox')).toHaveValue('ونک');
 });
+
+test('failed filter during paging ignores late rows and Back restores the original query', async ({page}) => {
+  await fixture(page);
+  const rows = Array.from({length:20}, (_,i) => ({...workspace,id:'row'+i}));
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => { release = resolve; });
+  let attempts = 0;
+  await page.route('**/v1/public/businesses?*', async route => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('cursor')) {
+      await delayed;
+      return route.fulfill({json:[{...workspace,id:'late'}]});
+    }
+    if (params.get('neighborhood') === 'ونک') return route.fulfill({json:rows});
+    if (++attempts === 1) return route.fulfill({status:503,json:{code:'fixture.offline'}});
+    return route.fulfill({json:[workspace]});
+  });
+  await page.goto('/discover/?neighborhood=ونک');
+  const cards = page.locator('.discover-card');
+  const input = page.getByRole('searchbox');
+  const pending = page.waitForRequest(r => r.url().includes('cursor=row19'));
+  await page.getByRole('button',{name:'نمایش بیشتر'}).click();
+  await pending;
+  try {
+    await input.fill('تجریش');
+    await input.press('Enter');
+    await expect(page.locator('.discover-refresh-note bdi')).toHaveText('ونک');
+    await expect(input).toBeFocused();
+    await expect(cards).toHaveCount(20);
+    await page.locator('.request-state').getByRole('button',{name:'تلاش دوباره'}).click();
+    await expect(page.locator('#discover-results-title')).toBeFocused();
+    await expect(cards).toHaveCount(1);
+  } finally { release(); }
+  await page.goBack();
+  await expect(input).toHaveValue('ونک');
+  await expect(cards).toHaveCount(20);
+  await expect(page.locator('.discover-refresh-note')).toHaveCount(0);
+  expect(attempts).toBe(2);
+});
+
+test('scroll input during a delayed Back read cancels automatic paging', async ({page})=>{
+  await fixture(page);
+  let reads=0;
+  let release!:()=>void;
+  const wait=new Promise<void>(resolve=>{release=resolve});
+  await page.route('**/v1/public/businesses?*',async route=>{
+    const params=new URL(route.request().url()).searchParams;
+    if(params.get('neighborhood')!=='ونک')return route.fulfill({json:[]});
+    if(++reads===3)await wait;
+    const second=!!params.get('cursor');
+    return route.fulfill({json:Array.from({length:second?5:20},(_,i)=>({...workspace,id:String(i+(second?20:0))}))});
+  });
+  await page.goto('/discover/?neighborhood=ونک');
+  await page.getByRole('button',{name:'نمایش بیشتر'}).click();
+  const cards=page.locator('.discover-card');
+  await expect(cards).toHaveCount(25);
+  const input=page.getByRole('searchbox');
+  await input.fill('تجریش');
+  await input.press('Enter');
+  await expect(page.locator('.discover-empty')).toBeVisible();
+  await page.goBack();
+  await expect.poll(()=>reads).toBe(3);
+  await page.evaluate(()=>window.dispatchEvent(new WheelEvent('wheel',{deltaY:100})));
+  release();
+  await expect(cards).toHaveCount(20);
+  await expect(page.getByRole('button',{name:'نمایش بیشتر'})).toBeEnabled();
+  await page.getByRole('button',{name:'نمایش بیشتر'}).click();
+  await expect(cards).toHaveCount(25);
+  expect(reads).toBe(4);
+});

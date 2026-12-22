@@ -39,9 +39,10 @@ export function decodeBookingEntry(search:ReceiptQuery,tenant=''):BookingEntry {
  return {kind:custom==='1'?'custom':'standard',handle};
 }
 
-export function restoreBookingStep(marker:unknown,business:string,hasQuote:boolean){
+export function restoreBookingStep(marker:unknown,business:string,hasQuote:boolean,hasServices:boolean){
  if(!marker||typeof marker!=='object'||!('business' in marker)||marker.business!==business||!('step' in marker))return null;
  const {step}=marker;
  if(step!==0&&step!==1&&step!==2&&step!==3)return null;
+ if(!hasServices)return 0;
  return step>=2&&!hasQuote?1:step;
 }

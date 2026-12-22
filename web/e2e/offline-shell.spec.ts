@@ -151,6 +151,11 @@ test('allows an open draft to survive a new deploy; new shell activates after cl
     await active(page);
     await page.evaluate(() => {
       const input = document.createElement('input');
+      localStorage.setItem('vaghty-public-directory-1',JSON.stringify({
+        schema:2,at:Date.now()-86401000,cards:['salon','tattoo'].map(kind=>({
+          kind,username:kind,name:'expired-'+kind,services:0,preview:null
+        }))
+      }));
       input.id = 'fixture-draft';
       input.value = 'ویرایش ذخیره‌نشده';
       document.body.append(input);
@@ -173,6 +178,16 @@ test('allows an open draft to survive a new deploy; new shell activates after cl
     await expect.poll(async () => Object.keys(await cacheContents(nextPage)), { timeout: 14_000 })
       .toEqual(['vaghty-shell-' + fixture.next]);
     await expect(nextPage.getByRole('heading', { level: 1 })).toBeVisible();
+    // The new worker must serve Discovery offline without resurrecting old directory entries.
+    await expect.poll(async()=>(await cacheContents(nextPage))['vaghty-shell-'+fixture.next]?.length,{timeout:55_000}).toBe(fixture.max);
+    expect(await nextPage.evaluate(()=>localStorage.getItem('vaghty-public-directory-1'))).toContain('expired-tattoo');
+    fixture.disconnect();
+    await context.setOffline(true);
+    await nextPage.goto(fixture.origin+'/discover/');
+    await expect(nextPage.getByRole('searchbox')).toBeVisible();
+    await expect.poll(()=>nextPage.evaluate(()=>localStorage.getItem('vaghty-public-directory-1'))).toBeNull();
+    await expect(nextPage.getByText(/expired-(tattoo|salon)/)).toHaveCount(0);
+    await expect(nextPage.locator('.discover-card')).toHaveCount(0);
   } finally { fixture.close(); }
 });
 

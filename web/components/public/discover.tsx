@@ -49,18 +49,13 @@ export function Discover() {
     }
     let active = true;
     // Wait for the newly appended rows to participate in layout before checking fonts.
-    const stop = () => { restorePosition.current = null; };
-    const events = ['wheel','touchstart','keydown'];
-    const cleanup = () => events.forEach(name => window.removeEventListener(name,stop));
-    events.forEach(name => window.addEventListener(name,stop,{passive:true}));
     const frame = requestAnimationFrame(async () => {
       await document.fonts.ready;
-      cleanup();
       if (!active || position !== restorePosition.current) return;
       window.scrollTo({top:position.y, behavior:'instant'});
       restorePosition.current = null;
     });
-    return () => { active = false; cleanup(); cancelAnimationFrame(frame); };
+    return () => { active = false; cancelAnimationFrame(frame); };
   }, [results, matching, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function load(next: string, query: string, silent=false) {
@@ -114,6 +109,11 @@ export function Discover() {
   }
 
   useEffect(() => {
+    // A user gesture during a pending page read also cancels restoration.
+    const stop = () => { restorePosition.current = null; };
+    const events = ['wheel','touchstart','keydown'];
+    const cleanup = () => events.forEach(name => window.removeEventListener(name,stop));
+    events.forEach(name => window.addEventListener(name,stop,{passive:true}));
     const restore = () => {
       const query = new URLSearchParams(window.location.search).get('neighborhood') ?? '';
       const y = window.history.state?.discoveryY;
@@ -129,7 +129,7 @@ export function Discover() {
     document.addEventListener('visibilitychange',refresh);window.addEventListener('online',refresh);window.addEventListener(reachabilityEvent,refresh);
     window.addEventListener('popstate', restore);
     return () => {
-      gate.close();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);window.removeEventListener(reachabilityEvent,refresh);
+      cleanup();gate.close();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);window.removeEventListener(reachabilityEvent,refresh);
       read.current?.abort();
       api.dispose();
       window.removeEventListener('popstate', restore);

@@ -182,3 +182,40 @@ for(const [path,width] of [['setup',320],['services',390],['profile',1440]] as c
   expect(await page.locator('.studio-editor').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  });
 }
+
+test('rejected studio edits leave the published questionnaire intact at 200% text',async({page})=>{
+  await page.setViewportSize({width:320,height:680});
+  await premiumFixture(page);
+  const original='اندازه تقریبی';
+  const edit='پرسش منتشر نشده';
+  const questions=Array.from({length:16},(_,i)=>({
+    id:'size'+i,kind:'short',label:i?'پرسش بلند درباره طرح '+i:original,required:true
+  }));
+  const studio={...workspace,business_type:'tattoo',document:{...workspace.document,services:[],
+    studio_form:{version:6,confirmed:true,questions}}};
+  const submitted:string[]=[];
+  await page.route('**/v1/provider/workspace*',route=>{
+    if(route.request().method()==='GET')return route.fulfill({json:studio});
+    submitted.push(route.request().postDataJSON().document.studio_form.questions[0].label);
+    return route.fulfill({status:422,json:{code:'validation.invalid'}});
+  });
+  await page.route('**/v1/public/businesses/arad',route=>route.fulfill({json:studio}));
+  await page.goto('/provider/setup/');
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  const field=page.getByLabel('پرسش ۱',{exact:true});
+  await field.fill(edit);
+  await page.getByLabel('پرسش‌ها را تأیید می‌کنم').check();
+  const publish=page.getByRole('button',{name:'انتشار',exact:true});
+  await publish.focus();
+  await expect(publish).toBeInViewport();
+  await publish.press('Enter');
+  await expect(page.getByText(/انتشار انجام نشد/)).toBeVisible();
+  expect(submitted).toEqual([edit]);
+  await expect(field).toHaveValue(edit);
+  expect(await page.locator('.studio-editor').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  page.on('dialog',dialog=>dialog.accept());
+  await page.goto('/business/@arad');
+  await page.getByRole('link',{name:'ارسال طرح'}).click();
+  await expect(page.getByLabel(new RegExp(original))).toBeVisible();
+  await expect(page.getByLabel(new RegExp(edit))).toHaveCount(0);
+});

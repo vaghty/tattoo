@@ -40,7 +40,7 @@ test('single-click navigation reuses session and workspace across provider route
   await page.route('**/v1/**', route => {
     const path = new URL(route.request().url()).pathname;
     calls.push(path);
-    if (path.endsWith('/profile')) return route.fulfill({ json: { id: 'p1', realm: 'provider', name: 'آراد', phone: '+989120000000', memberships: [], version: 1 } });
+    if (path.endsWith('/profile')) return route.fulfill({ json: { id: 'p1', realm: 'provider', name: 'آراد', phone: '+989120000000', memberships: [], version: 1, csrf_token: 'fixture-csrf' } });
     if (path.endsWith('/workspace')) return route.fulfill({ json: { id: 'w1', version: 1, published: false, document: { name: 'آراد', owner_name: 'آراد', neighborhood: 'تهران', address: 'تهران', services: [], week: [], exceptions: [] } } });
     if (path.endsWith('/calendar/range')) return route.fulfill({ json: { days: [{date: new URL(route.request().url()).searchParams.get('from'), spans:[{start:'00:00',end:'24:00',state:'closed'}]}] } });
     return route.fulfill({ json: { items: [], next_cursor: '' } });
@@ -70,7 +70,7 @@ async function providerFixture(page: import('@playwright/test').Page) {
     const path = new URL(route.request().url()).pathname;
     calls.push(path);
     if (!signedIn) return route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'وارد شوید' } });
-    if (path.endsWith('/profile')) return route.fulfill({ json: { id: 'p1', realm: 'provider', name: 'آراد', phone: '+989120000000', memberships: [], version: 1 } });
+    if (path.endsWith('/profile')) return route.fulfill({ json: { id: 'p1', realm: 'provider', name: 'آراد', phone: '+989120000000', memberships: [], version: 1, csrf_token: 'fixture-csrf' } });
     if (path.endsWith('/workspace')) {
       if (route.request().method() === 'POST') { name = route.request().postDataJSON().document.name; version++; workspaceWrites++; }
       return route.fulfill({ json: { id: 'w1', version, published: false, document: { name, owner_name: 'آراد', neighborhood: 'تهران', address: 'تهران', services: [], week: [], exceptions: [] } } });

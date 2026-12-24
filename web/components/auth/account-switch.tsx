@@ -24,7 +24,7 @@ function matches(session: Session, realm: Realm, id: string) {
 async function verifiedProfile(session: Session, realm: Realm, signal: AbortSignal) {
   // A menu only checks availability. A raw GET never attempts refresh or
   // re-authentication, and none of the profile contents are displayed here.
-  const profile = await session.api.request<AuthProfile>('/v1/' + realm + '/profile', { signal, timeoutMs: 8000 });
+  const profile = await session.api.profileRead({ signal, timeoutMs: 8000 });
   return typeof profile?.id === 'string' && profile.id && profile.realm === realm
     && matches(session, realm, profile.id) ? profile.id : null;
 }

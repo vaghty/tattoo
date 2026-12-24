@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {premiumFixture,workspace} from './helpers/premium-fixture';
+import {addDays} from '../components/calendar/model';
+import {today} from '../lib/format';
 test('studio editor keeps the reference locked and hides the catalogue',async({page})=>{
  await page.setViewportSize({width:360,height:800});
  await premiumFixture(page);
@@ -116,19 +118,65 @@ test('discard studio draft restores the published form without a mutation',async
  expect(writes).toBe(0);
 });
 
-test('studio calendar ignores catalogue booking links and offers requests instead',async({page})=>{
- await page.setViewportSize({width:320,height:568});
+for (const outcome of ['confirmed','malformed','conflict'] as const) {
+ test('studio manual appointment stays service-free, explicit and recoverable: '+outcome,async({page})=>{
+  await page.setViewportSize({width:320,height:820});
+  await premiumFixture(page);
+  const day=addDays(today(),2);
+  const studio={...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[]}};
+  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:studio}));
+  const writes:{key:string;body:unknown}[]=[];
+  const receipt={id:'apt_studio',kind:'tattoo_manual',client_id:'client1',client_name:'علی رضایی',
+   service_id:'',service_name:'جلسه تتو',services:[],price_rial:'',payment_mode:'none',status:'confirmed',version:1,customer_booking:false,online_rial:'0',offline_rial:'0',
+   starts_at:new Date(day+'T10:00:00+03:30').toISOString(),ends_at:new Date(day+'T10:30:00+03:30').toISOString()};
+  await page.route('**/v1/provider/appointments',async route=>{
+   const request=route.request();
+   writes.push({key:request.headers()['idempotency-key'],body:request.postDataJSON()});
+   if(outcome==='malformed'&&writes.length===1)return route.fulfill({json:{id:'not-a-confirmation'}});
+   if(outcome==='conflict')return route.fulfill({status:409,json:{code:'shop.schedule_conflict'}});
+   return route.fulfill({json:receipt});
+  });
+  await page.goto('/provider/calendar/?book=1&date='+day+'&start=10:00&client=client1');
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByRole('heading',{name:'نوبت دستی تازه'})).toBeVisible();
+  await expect(dialog.getByLabel('خدمت',{exact:true})).toHaveCount(0);
+  expect(writes).toHaveLength(0);
+  await dialog.getByRole('button',{name:'ثبت نوبت',exact:true}).click();
+  if (outcome==='malformed') {
+   await expect(page.getByRole('status').filter({hasText:'نوبت ثبت شد.'})).toHaveCount(0);
+   await expect(dialog.getByRole('button',{name:'بررسی نتیجهٔ همان درخواست'})).toBeEnabled();
+   await expect(dialog.getByLabel('مدت دلخواه (دقیقه)')).toBeDisabled();
+   await dialog.getByRole('button',{name:'بررسی نتیجهٔ همان درخواست'}).click();
+  }
+  if(outcome==='conflict'){
+   await expect(dialog.getByText('این بازه دیگر آزاد نیست یا با ساعت کاری تداخل دارد. زمان دیگری انتخاب کن.')).toBeVisible();
+   await expect(page.getByRole('status').filter({hasText:'نوبت ثبت شد.'})).toHaveCount(0);
+   await expect(dialog.getByLabel('مدت دلخواه (دقیقه)')).toBeEditable();
+  } else {
+   await expect(page.getByRole('status').filter({hasText:'نوبت ثبت شد.'})).toBeVisible();
+   await expect(dialog).toHaveCount(0);
+   const calendar=page.locator('.calendar-workspace');
+   await expect(calendar.getByRole('link',{name:'درخواست‌ها',exact:true})).toHaveAttribute('href','/provider/calendar/?request=list');
+   await expect(calendar.getByRole('link',{name:'ویرایش ساعت کاری'})).toHaveAttribute('href','/provider/setup/');
+   await expect(calendar.getByRole('button',{name:'نوبت دستی'})).toBeEnabled();
+  }
+  expect(writes).toHaveLength(outcome==='malformed'?2:1);
+  expect(writes[0].key).toBeTruthy();
+  expect(writes[0].body).toEqual({kind:'tattoo_manual',date:day,start:'10:00',duration_minutes:30,client_id:'client1'});
+  if(outcome==='malformed')expect(writes[1]).toEqual(writes[0]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+ });
+}
+
+test('studio without working hours cannot start a manual appointment but still reaches requests',async({page})=>{
  await premiumFixture(page);
- const studio={...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[]}};
+ const studio={...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[],week:workspace.document.week.map(day=>({...day,intervals:[]}))}};
  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:studio}));
- await page.goto('/provider/calendar/?book=1&start=10:00');
+ await page.goto('/provider/calendar/?book=1&start=10:00&client=client1');
  const calendar=page.locator('.calendar-workspace');
  await expect(calendar.getByRole('link',{name:'درخواست‌ها',exact:true})).toHaveAttribute('href','/provider/calendar/?request=list');
- await expect(calendar.getByRole('link',{name:'ویرایش ساعت کاری'})).toHaveAttribute('href','/provider/setup/');
+ await expect(calendar.getByRole('button',{name:'نوبت دستی'})).toBeDisabled();
  await expect(page.getByRole('dialog')).toHaveCount(0);
- await expect(calendar.getByRole('button',{name:'نوبت دستی'})).toHaveCount(0);
- await expect(calendar.locator('.setup-nudge')).toHaveCount(0);
- expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test('studio edits survive cancelled navigation and discard clears the guard',async({page})=>{
@@ -224,4 +272,71 @@ test('rejected studio edits leave the published questionnaire intact at 200% tex
   await page.getByRole('link',{name:'ارسال طرح'}).click();
   await expect(page.getByLabel(new RegExp(original))).toBeVisible();
   await expect(page.getByLabel(new RegExp(edit))).toHaveCount(0);
+});
+
+const manualDay=addDays(today(),2);
+test('manual tattoo: grid-aligned start error points to time control, rather than valid duration',async({page})=>{
+  await page.setViewportSize({width:320,height:820});
+  await premiumFixture(page);
+  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:{...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[]}}}));
+  const writes:string[]=[];
+  await page.route('**/v1/provider/appointments',r=>{if(r.request().method()==='POST')writes.push(r.request().postData()??'');return r.fulfill({status:422,json:{code:'validation.invalid'}});});
+  await page.goto('/provider/calendar/?book=1&date='+manualDay+'&start=10:07&client=client1');
+  const dialog=page.getByRole('dialog',{name:'نوبت دستی تازه'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'ساعت شروع',exact:true})).toContainText('10:07');
+  await expect(dialog.getByLabel('مدت دلخواه (دقیقه)')).toHaveValue('30');
+  await dialog.getByRole('button',{name:'ثبت نوبت',exact:true}).click();
+  await expect(dialog.getByRole('alert')).toContainText('گام‌های ۵ دقیقه‌ای');
+  expect(writes).toEqual([]);
+  await expect(dialog.getByRole('button',{name:'ساعت شروع',exact:true})).toBeFocused({timeout:1500});
+});
+
+test('manual tattoo dialog at enlarged text retains reachable submit and no horizontal reflow overflow',async({page})=>{
+  await page.setViewportSize({width:320,height:680});
+  await premiumFixture(page);
+  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:{...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[]}}}));
+  await page.goto('/provider/calendar/?book=1&date='+manualDay+'&start=10:00&client=client1');
+  const dialog=page.getByRole('dialog',{name:'نوبت دستی تازه'});
+  await expect(dialog).toBeVisible();
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  const submit=dialog.getByRole('button',{name:'ثبت نوبت',exact:true});
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeInViewport();
+  await expect(submit).toBeEnabled();
+  const sizes=await dialog.evaluate(el=>({dialogOverflow:el.scrollWidth-el.clientWidth,pageOverflow:document.documentElement.scrollWidth-innerWidth,dir:getComputedStyle(el).direction}));
+  expect(sizes.dir).toBe('rtl'); expect(sizes.pageOverflow).toBeLessThanOrEqual(1); expect(sizes.dialogOverflow).toBeLessThanOrEqual(1);
+});
+
+test('manual tattoo keyboard focus stays in sheet and restores opener without writes',async({page})=>{
+  await page.setViewportSize({width:320,height:680});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await premiumFixture(page);
+  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:{...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[]}}}));
+  let writes=0;
+  page.on('request',req=>{if(req.method()!=='GET'&&new URL(req.url()).pathname==='/v1/provider/appointments')writes++;});
+  await page.goto('/provider/calendar/?date='+manualDay);
+  const opener=page.getByRole('button',{name:'نوبت دستی',exact:true});
+  await opener.focus(); await page.keyboard.press('Enter');
+  const dialog=page.getByRole('dialog',{name:'نوبت دستی تازه'});
+  await expect(dialog).toBeVisible();
+  for(const key of ['Tab','Shift+Tab']) for(let i=0;i<18;i++){
+   await page.keyboard.press(key);
+   expect(await dialog.evaluate(el=>el.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect(writes).toBe(0);
+});
+
+test('new manual tattoo detail does not mislead with online or in-person payment totals',async({page})=>{
+  await page.setViewportSize({width:320,height:680}); await premiumFixture(page);
+  await page.route('**/v1/provider/workspace*',route=>route.fulfill({json:{...workspace,business_type:'tattoo',published:true,document:{...workspace.document,services:[]}}}));
+  const apt={id:'apt_typed',kind:'tattoo_manual',client_id:'client1',client_name:'علی رضایی',service_id:'',service_name:'جلسه تتو',services:[],price_rial:'',payment_mode:'none',online_rial:'0',offline_rial:'0',status:'confirmed',version:1,starts_at:new Date(manualDay+'T10:00:00+03:30').toISOString(),ends_at:new Date(manualDay+'T10:30:00+03:30').toISOString()};
+  await page.route('**/v1/provider/calendar/range?*',route=>route.fulfill({json:{days:[{date:manualDay,spans:[{state:'booked',start:'10:00',end:'10:30'}],appointments:[apt]}]}}));
+  await page.goto('/provider/calendar/?date='+manualDay+'&appointment='+apt.id);
+  const dialog=page.getByRole('dialog',{name:'جزئیات نوبت'});
+  await expect(dialog.getByText('بدون پرداخت در وقتی')).toBeVisible();
+  await expect(dialog.getByText(/آنلاین:.*حضوری:/)).toHaveCount(0,{timeout:1500});
 });

@@ -114,7 +114,7 @@ test('a signed fractional Toman default reaches booking hold without an explicit
 
 test('an authenticated customer can reprice and retain the whole Toman override',async({page,baseURL})=>{
  const calls=await setup(page,{activeAccount:true,explicitOverride:'900010'});
- await page.context().addCookies([{name:'customer_csrf',value:'fixture-csrf',url:baseURL!}]);
+ await page.context().addCookies([{name:'customer_csrf',value:'test',url:baseURL!}]);
  await selectAndReview(page);
  await page.getByText('تغییر مبلغ پیش‌پرداخت (اختیاری)',{exact:true}).click();
  const amount=page.getByLabel(/پیش‌پرداخت دلخواه/), reprice=page.getByRole('button',{name:'به‌روزرسانی مبلغ',exact:true});
@@ -385,7 +385,7 @@ test('mobile review heading and browser history commit together after the quote'
 test('schedule-v1 confirms directly without finance',async({page,baseURL})=>{
  await page.setViewportSize({width:360,height:800});
  const calls=await setup(page,{activeAccount:true,schedule:true});
- await page.context().addCookies([{name:'customer_csrf',value:'fixture-csrf',url:baseURL!}]);
+ await page.context().addCookies([{name:'customer_csrf',value:'test',url:baseURL!}]);
  await selectAndReview(page);
  await expect(page.getByText(/بیعانه|پرداخت/)).toHaveCount(0);
  await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
@@ -400,7 +400,7 @@ test('schedule-v1 confirms directly without finance',async({page,baseURL})=>{
 
 test('pending schedule receipt stays read-only and never enters financial confirmation',async({page,baseURL})=>{
  const calls=await setup(page,{activeAccount:true,schedule:true,awaiting:true});
- await page.context().addCookies([{name:'customer_csrf',value:'fixture-csrf',url:baseURL!}]);
+ await page.context().addCookies([{name:'customer_csrf',value:'test',url:baseURL!}]);
  await selectAndReview(page);
  await page.getByRole('button',{name:'ادامه و تأیید شماره'}).click();
  await page.getByRole('button',{name:'ادامه با این حساب'}).click();

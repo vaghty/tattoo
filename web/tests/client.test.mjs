@@ -97,3 +97,83 @@ test('older browsers can cancel reads and receive independent JSON responses', a
     globalThis.structuredClone = previous;
   }
 });
+
+test('401 recovery serializes the original immutable command after nested form mutation', async () => {
+  const started = Promise.withResolvers(), release = Promise.withResolvers();
+  const requests = [];
+  const client = createClient(async (path, options) => {
+    requests.push({ path, ...options });
+    return options.headers['X-CSRF-Token'] === 'fresh'
+      ? response(200, { saved: true }) : response(401, { code: 'session.expired' });
+  });
+  const intent = { method: 'PATCH', csrf: 'old', key: 'original-key', version: 3, body: { service: { name: 'قبل' } } };
+  const pending = client.authenticated('/v1/provider/workspace', intent, async () => {
+    started.resolve(); await release.promise; return 'fresh';
+  });
+  await started.promise;
+  intent.method = 'DELETE'; intent.key = 'different-key'; intent.version = 4;
+  intent.body.service.name = 'بعد';
+  release.resolve();
+  await pending;
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].method, requests[0].method);
+  assert.equal(requests[1].headers['Idempotency-Key'], requests[0].headers['Idempotency-Key']);
+  assert.equal(requests[1].headers['If-Match'], requests[0].headers['If-Match']);
+  assert.equal(requests[1].body, requests[0].body);
+});
+
+test('401 recovery preserves original multipart fields and upload bytes without persistence', async () => {
+  const started = Promise.withResolvers(), release = Promise.withResolvers();
+  const requests = [];
+  const data = new FormData();
+  data.append('question', 'اول');
+  data.append('question', 'دوم');
+  data.append('image', new Blob(['synthetic-image'], { type: 'image/png' }), 'reference.png');
+  const client = createClient(async (_path, options) => {
+    const fields = [];
+    for (const [k,v] of options.body) fields.push([k, typeof v === 'string' ? v : [v.name, v.type, await v.text()]]);
+    requests.push(fields);
+    return options.headers['X-CSRF-Token'] === 'fresh' ? response(200, {}) : response(401, { code: 'session.expired' });
+  });
+  const pending = client.authenticated('/v1/customer/uploads', { method: 'POST', key: 'original-upload', csrf: 'old', body: data }, async () => {
+    started.resolve(); await release.promise; return 'fresh';
+  });
+  await started.promise;
+  data.delete('question'); data.set('image', new Blob(['replacement']), 'other.png'); data.append('extra', 'new');
+  release.resolve();
+  await pending;
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[1], requests[0]);
+});
+
+test('an aborted intent cannot leave again after shared auth rotation', async () => {
+  const started = Promise.withResolvers(), release = Promise.withResolvers();
+  const abort = new AbortController();
+  let requests = 0;
+  const client = createClient(async (_path, options) => {
+    requests++;
+    return options.headers['X-CSRF-Token'] === 'fresh' ? response(200, {}) : response(401, { code: 'session.expired' });
+  });
+  const pending = client.authenticated('/v1/provider/workspace', { method: 'PATCH', signal: abort.signal, csrf: 'old', key: 'one', body: {name: 'draft'} }, async () => {
+    started.resolve(); await release.promise; return 'fresh';
+  });
+  await started.promise;
+  abort.abort();
+  release.resolve();
+  await assert.rejects(pending, { name: 'AbortError' });
+  assert.equal(requests, 1);
+});
+
+test('overlapping 401s from different observed session tokens never share a rotation result',async()=>{
+ const pending=Promise.withResolvers(),entered=Promise.withResolvers();
+ const requests=[];
+ const client=createClient(async(_path,options)=>{
+  requests.push(options.headers['X-CSRF-Token']);
+  return options.headers['X-CSRF-Token']==='fresh-old'?response(200,{}):response(401,{});
+ });
+ const first=client.authenticated('/v1/provider/workspace',{csrf:'old',method:'POST',key:'old-intent'},async()=>{entered.resolve();await pending.promise;return 'fresh-old'});
+ await entered.promise;
+ await assert.rejects(client.authenticated('/v1/provider/workspace',{csrf:'other',method:'POST',key:'other-intent'},()=>assert.fail('wrong rotation')),e=>e.status===401&&e.code==='auth.session_changed');
+ pending.resolve();await first;
+ assert.deepEqual(requests,['old','other','fresh-old']);
+});

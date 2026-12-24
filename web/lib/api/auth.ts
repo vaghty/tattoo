@@ -1,30 +1,45 @@
-import { createClient, RequestError, type Realm, type Options } from './client';
-import { advanceFence } from './session-fence';
+import { createClient, changedSession, type Realm, type Options } from './client.ts';
 import type { AuthProfile } from './contract';
-export function csrf(realm: Realm) {
-  return document.cookie.split('; ').find(v=>v.startsWith(`${realm}_csrf=`))?.split('=')[1] ?? '';
-}
+import { csrf } from './session-cookie.ts';
+export { csrf, notifySession } from './session-cookie.ts';
 export function authClient(realm: Realm, onRotation?: () => void) {
   const client=createClient();
-  async function rotate() {
-    onRotation?.();
-    if(!csrf(realm))throw new RequestError(401,{code:'auth.session_expired',message:'برای ادامه وارد شوید.',request_id:''});
-    const run=async()=>{
-      // Another tab may already have rotated while this tab waited for the lock.
-      try{return (await client.request<AuthProfile>(`/v1/${realm}/profile`)).csrf_token;}
-      catch(e){if(!(e instanceof RequestError)||e.status!==401)throw e;}
-      const renewed=await client.request<AuthProfile>(`/v1/${realm}/auth/refresh`,{method:'POST',csrf:csrf(realm)});
-      advanceFence(realm); window.dispatchEvent(new CustomEvent('vaghty-read-rotation',{detail:realm}));
-      return renewed.csrf_token;
-    };
-    return navigator.locks ? navigator.locks.request(`barbers-auth-${realm}`,run) : run();
+  let binding:{scope:string;csrf:string;cookie:string}|null=null, generation=0;
+  const cookie=()=>csrf(realm);
+  const current=()=>!binding||binding.cookie===cookie();
+  function proof(profile:AuthProfile) {
+    if(!profile||profile.realm!==realm||typeof profile.id!=='string'||!profile.id||!Array.isArray(profile.memberships)||typeof profile.csrf_token!=='string'||!profile.csrf_token)throw changedSession();
+    const seen=cookie();
+    if(seen&&seen!==profile.csrf_token)throw changedSession();
+    return {scope:JSON.stringify([profile.id,profile.memberships]),csrf:profile.csrf_token,cookie:seen};
   }
-  return { ...client, call:<T>(path:string,options:Options={})=>client.authenticated<T>(path,{...options,csrf:csrf(realm)},rotate), profile:()=>client.authenticated<AuthProfile>(`/v1/${realm}/profile`,{},rotate),
-    save:(name:string,version:number)=>client.authenticated<AuthProfile>(`/v1/${realm}/profile`,{method:'PATCH',body:{name},version,csrf:csrf(realm)},rotate),
-    logout:()=>client.request<void>(`/v1/${realm}/auth/logout`,{method:'POST',csrf:csrf(realm)}) };
-}
-export function notifySession(realm: Realm, options: {revalidate?:boolean} = {}) {
- advanceFence(realm);
- window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm,...options}}));
-  if('BroadcastChannel' in window){const c=new BroadcastChannel('barbers-session');c.postMessage({realm,...options});c.close();}
+  function bind(profile:AuthProfile) {
+    const next=proof(profile);
+    if(binding&&binding.scope!==next.scope){generation++;client.dispose();}
+    binding=next;
+  }
+  function dispose() { generation++;binding=null;client.dispose(); }
+  async function call<T>(path:string,options:Options={}) {
+    const seen=cookie(),original=binding?.csrf??seen, expected=binding?.scope, own=generation;
+    const read=(options.method??'GET')==='GET', profile=read&&path===`/v1/${realm}/profile`;
+    if(!profile&&!current())throw changedSession();
+    const result=await client.authenticated<T>(path,{...options,csrf:original},async()=>{
+      onRotation?.();
+      const {rotateSession}=await import('./auth-rotation.ts');
+      return rotateSession(realm,original,client,()=>own===generation&&binding?.scope===expected,(p)=>{
+        const next=proof(p);
+        if(expected&&expected!==next.scope)throw changedSession();
+        binding=next;
+        return next.csrf;
+      });
+    });
+    if(!profile&&(own!==generation||!current()||!binding&&cookie()!==seen)){
+      if(!read)throw new DOMException('Session changed','AbortError');
+      throw changedSession();
+    }
+    return result;
+  }
+  return { ...client, bind, current, dispose, call, profile:()=>call<AuthProfile>(`/v1/${realm}/profile`),
+    save:(name:string,version:number)=>call<AuthProfile>(`/v1/${realm}/profile`,{method:'PATCH',body:{name},version}),
+    logout:()=>client.request<void>(`/v1/${realm}/auth/logout`,{method:'POST',csrf:binding?.csrf??cookie()}) };
 }

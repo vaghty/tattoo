@@ -1,6 +1,6 @@
 import { siteOnline } from '@/lib/browser-request';
 import { authClient } from '@/lib/api/auth';
-import { RequestError, type Options, type Realm } from '@/lib/api/client';
+import { changedSession, RequestError, type Options, type Realm } from '@/lib/api/client';
 import type { AuthProfile, Workspace } from '@/lib/api/contract';
 import { createReadCache } from '@/lib/api/read-cache';
 import { createOfflineViews, kindFor } from '@/lib/api/offline-views';
@@ -11,6 +11,7 @@ import { initial, type Snapshot } from './session-state';
 export function createSessionCore(realm: Realm) {
   const views = createOfflineViews(realm, () => deviceBoundary(realm));
   const transport = authClient(realm, () => views.clear());
+  const { bind: bindProfile, current: currentActor, authenticated: _directRotation, request: rawRequest, ...publicTransport } = transport;
   const cache = createReadCache();
   const listeners = new Set<() => void>();
   let state = initial, epoch = 0, checkedAt = 0;
@@ -74,6 +75,7 @@ export function createSessionCore(realm: Realm) {
           }
           cache.put(path, restored);
         }
+        bindProfile(profile);
         if (document.hidden) views.lock();
         else {
           views.bind(profile);
@@ -104,14 +106,16 @@ export function createSessionCore(realm: Realm) {
     try { await work; } finally { if (checking === work) checking = null; }
   }
   const api = {
-    ...transport,
+    ...publicTransport,
+    profileRead: (options:Pick<Options,'signal'|'timeoutMs'>={}) => rawRequest<AuthProfile>(`/v1/${realm}/profile`,options),
     commandScope: () => state.profile ? JSON.stringify([realm, epoch, state.profile.id, state.workspace?.id]) : '',
     logout: () => { views.clear(); return transport.logout(); },
-    peek: cache.peek,
+    peek: <T>(key:string) => currentActor() ? cache.peek<T>(key) : null,
     invalidate: cache.clear,
     async call<T>(path: string, options: Options & { fresh?: boolean } = {}): Promise<T> {
       // The shared client is realm-bound, including cache keys.
       if (!path.startsWith(`/v1/${realm}/`)) throw new Error('Wrong session realm');
+      if(!currentActor()){reset('anonymous');throw changedSession();}
       const { fresh, ...requestOptions } = options;
       const mutation = (options.method ?? 'GET') !== 'GET';
       const ownEpoch = epoch;
@@ -134,18 +138,22 @@ export function createSessionCore(realm: Realm) {
             if (!mutation && !options.signal?.aborted && ownEpoch === epoch && error instanceof Error && error.name === 'AbortError') result = await transport.call<T>(path, withProof);
             else throw error;
           }
-          if (epoch === ownEpoch && !options.signal?.aborted && !document.hidden) {
+          if(epoch!==ownEpoch||options.signal?.aborted)throw new DOMException('Session changed','AbortError');
+          if(owner!==null&&owner!==state.profile?.id)throw changedSession();
+          if (!document.hidden) {
             subscription?.(result);
             if (issued !== null && views.capture(issued, path, result, owner)) checkPreview();
           }
           return result;
         };
         if (mutation || options.signal) return await load();
-        try { return await cache.read(path, load, fresh); }
-        catch (error) {
-          if (ownEpoch === epoch && error instanceof Error && error.name === 'AbortError') return await cache.read(path, load, true);
+        const result = await cache.read(path, load, fresh).catch(error=>{
+          if (ownEpoch === epoch && error instanceof Error && error.name === 'AbortError') return cache.read(path, load, true);
           throw error;
-        }
+        });
+        if(epoch!==ownEpoch)throw new DOMException('Session changed','AbortError');
+        if(!currentActor())throw changedSession();
+        return result;
       } catch (error) {
         if (ownEpoch===epoch && error instanceof RequestError) {
           if(error.status===401)reset('anonymous'); else if(error.status===403){
@@ -197,6 +205,7 @@ export function createSessionCore(realm: Realm) {
     setWorkspace: (value: Workspace) => { cache.put('/v1/provider/workspace', value); emit({ workspace: value }); },
     setProfile: (profile: AuthProfile) => {
       if(state.profile && (state.profile.id!==profile.id||JSON.stringify(state.profile.memberships)!==JSON.stringify(profile.memberships)))reset();
+      bindProfile(profile);
       if(!document.hidden)views.bind(profile);else views.lock();
       checkedAt = Date.now(); emit({ profile, status: 'authenticated', error: null }); },
     suspend: () => { profileRead?.abort(); views.lock(); emit({ suspended: true }); },

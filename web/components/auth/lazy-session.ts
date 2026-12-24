@@ -18,8 +18,7 @@ export function createSession(realm:Realm,guardsReady:()=>Promise<void>){
  function act<T>(fn:(s:Core)=>Promise<T>,write=false){if(core)return fn(core);if(write)return Promise.reject(stale());const owned=epoch;return load().then(s=>{if(owned!==epoch)throw stale();return fn(s)})}
  const api:Core['api']={
   commandScope:()=>core?.api.commandScope()??'',
-  request:<T>(path:string,o:Options={})=>act(s=>s.api.request<T>(path,o),(o.method??'GET')!=='GET'),
-  authenticated:<T>(path:string,o:Options,rotate:()=>Promise<string>)=>act(s=>s.api.authenticated<T>(path,o,rotate),(o.method??'GET')!=='GET'),
+  profileRead:o=>act(s=>s.api.profileRead(o)),
   call:<T>(path:string,o:Options&{fresh?:boolean}={})=>act(s=>s.api.call<T>(path,o),(o.method??'GET')!=='GET'),
   profile:()=>act(s=>s.api.profile()),save:(n,v)=>act(s=>s.api.save(n,v),true),logout:()=>act(s=>s.api.logout(),true),
   dispose:()=>{epoch++;core?.api.dispose()},peek:<T>(p:string)=>core?.api.peek<T>(p)??null,invalidate:()=>{core?.api.invalidate()}

@@ -1,4 +1,5 @@
 import { copyJSON, requestDeadline, siteOnline } from '../browser-request.ts';
+import type { RotationState } from './auth-retry.ts';
 export { commandKey } from '../browser-request.ts';
 import type { APIError } from "./contract";
 
@@ -23,6 +24,8 @@ export class RequestError extends Error {
   }
 }
 
+export const changedSession = () => new RequestError(401,{code:'auth.session_changed',message:'حساب تغییر کرده؛ دوباره وارد شو.',request_id:''});
+
 export type Options = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
@@ -39,7 +42,7 @@ export type Options = {
 // credentials. Dispose on logout; late results from that session are discarded.
 export function createClient(fetcher: typeof fetch = fetch) {
   let generation = 0;
-  let refresh: Promise<string> | null = null;
+  const rotation: RotationState = { current: null };
   const active = new Set<AbortController>();
   const reads = new Map<string, Promise<unknown>>();
   let readGeneration = 0;
@@ -50,7 +53,7 @@ export function createClient(fetcher: typeof fetch = fetch) {
     invalidateReads();
     for (const controller of active) controller.abort();
     active.clear();
-    refresh = null;
+    rotation.current = null;
   }
 
   // Coalesce only simultaneous reads owned by this client. No response survives
@@ -69,10 +72,9 @@ export function createClient(fetcher: typeof fetch = fetch) {
   }
 
   async function perform<T>(path: string, options: Options = {}): Promise<T> {
-    if (!path.startsWith("/v1/") || path.includes("\\") || path.includes("#")) throw new Error("API path must be same-origin /v1/");
     // Reject normalization out of /v1/ (including percent-encoded dot segments).
-    const normalized = new URL(path, "https://same-origin.invalid");
-    if (!normalized.pathname.startsWith("/v1/")) throw new Error("Invalid API path");
+    if (!path.startsWith("/v1/") || path.includes("\\") || path.includes("#") ||
+        !new URL(path, "https://same-origin.invalid").pathname.startsWith("/v1/")) throw new Error("Invalid API path");
     const ownGeneration = generation;
     const method = options.method ?? "GET";
     const mutation = method !== "GET";
@@ -96,7 +98,7 @@ export function createClient(fetcher: typeof fetch = fetch) {
     if (options.version !== undefined) headers["If-Match"] = `"${options.version}"`;
     try {
       const response = await fetcher(path, { method, headers, credentials: "same-origin", cache: "no-store", redirect: "error", body: multipart ? options.body as FormData : options.body === undefined ? undefined : JSON.stringify(options.body), signal });
-      if (ownGeneration !== generation) throw new DOMException("Session changed", "AbortError");
+      if (ownGeneration !== generation) throw new DOMException("Request discarded", "AbortError");
       let body: unknown;
       if (response.status !== 204) {
         if (response.headers.get("Content-Type")?.includes("application/json")) {
@@ -117,7 +119,7 @@ export function createClient(fetcher: typeof fetch = fetch) {
           details: value?.details,
         }, retry && /^\d+$/.test(retry) ? Number(retry) : null, mutation && response.status >= 500);
       }
-      if (!mutation && ownReadGeneration !== readGeneration) throw new DOMException("Data changed during read", "AbortError");
+      if (!mutation && ownReadGeneration !== readGeneration) throw new DOMException("Request discarded", "AbortError");
       if (!mutation) options.onReadOwner?.(response.headers.get('X-Vaghty-View-Owner'));
       return body as T;
     } catch (error) {
@@ -136,16 +138,25 @@ export function createClient(fetcher: typeof fetch = fetch) {
   // after a 401, with the original body/key/version; never on timeout or 5xx.
   async function authenticated<T>(path: string, options: Options, rotate: () => Promise<string>): Promise<T> {
     const ownGeneration = generation;
+    // Own the submitted wire intent for the lifetime of a possible 401 retry.
+    // Upload files are immutable; copy the FormData fields, never persist them.
+    options = { ...options };
+    if (typeof FormData !== 'undefined' && options.body instanceof FormData) {
+      const body = new FormData();
+      options.body.forEach((value, key) => body.append(key, value));
+      options.body = body;
+    } else options.body = copyJSON(options.body);
+    const current = () => {
+      if (ownGeneration !== generation || options.signal?.aborted) throw new DOMException("Request discarded", "AbortError");
+    };
+    current();
     try { return await request<T>(path, options); }
     catch (error) {
       if (!(error instanceof RequestError) || error.status !== 401) throw error;
-      if (!refresh) {
-        const pending = rotate(); refresh = pending;
-        void pending.finally(() => { if (refresh === pending) refresh = null; }).catch(() => {});
-      }
-      const csrf = await refresh;
-      if (ownGeneration !== generation) throw new DOMException("Session changed", "AbortError");
-      return request<T>(path, { ...options, csrf });
+      current();
+      const {retry401}=await import('./auth-retry.ts');
+      current();
+      return retry401(rotation,options.csrf,rotate,current,csrf=>request<T>(path,{...options,csrf}));
     }
   }
   return { request, authenticated, dispose };

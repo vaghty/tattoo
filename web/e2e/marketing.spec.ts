@@ -267,8 +267,9 @@ test('marketing renews an expired access session without login or OTP', async ({
   await page.context().addCookies([{ name: 'provider_csrf', value: 'fixture', domain: '127.0.0.1', path: '/' }]);
   let profileReads = 0; const writes: string[] = [];
   page.on('request', request => { if (request.method() === 'POST') writes.push(new URL(request.url()).pathname); });
-  await page.route('**/v1/provider/profile', route => ++profileReads <= 2 ? route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'منقضی', request_id: 'fixture' } }) : route.fallback());
-  await page.route('**/v1/provider/auth/refresh', route => route.fulfill({ json: { csrf_token: 'renewed-fixture' } }));
+  const renewed = { id: 'provider-a', realm: 'provider', name: 'آراد', phone: '+989120000000', version: 1, csrf_token: 'renewed-fixture', memberships: [], test_mode: true };
+  await page.route('**/v1/provider/profile', route => ++profileReads <= 2 ? route.fulfill({ status: 401, json: { code: 'auth.session_expired', message: 'منقضی', request_id: 'fixture' } }) : route.fulfill({json:renewed}));
+  await page.route('**/v1/provider/auth/refresh', route => route.fulfill({ json: renewed, headers: { 'Set-Cookie': 'provider_csrf=renewed-fixture; Path=/; SameSite=Lax' } }));
   await page.goto('/landing/');
   await expect(page.locator('.mkt-hero [data-marketing-primary]')).toHaveText('رفتن به دفتر من');
   await expect(page.locator('.marketing a[href^="/login/"]')).toHaveCount(0);

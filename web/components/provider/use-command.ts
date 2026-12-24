@@ -6,7 +6,7 @@ import { copyJSON } from '@/lib/browser-request';
 import type { ProviderContext } from './shell';
 import { useLeaveGuard } from './use-leave-guard';
 
-type Result = {current: unknown};
+type Result = {current: unknown; accepts?: (value: unknown, attempt: Attempt) => boolean};
 
 type Journal = {
   restore(): Attempt | null;
@@ -21,6 +21,7 @@ export function useCommand(api: ProviderContext['api'], journal?: Journal) {
   const [unresolved, setUnresolved] = useState(initial);
   const unknown = !!unresolved;
   const pending = useRef<Attempt | null>(initial);
+  const validator = useRef<Result['accepts']>(undefined);
   const lock = useRef(false);
   useLeaveGuard(busy || unknown);
 
@@ -29,14 +30,19 @@ export function useCommand(api: ProviderContext['api'], journal?: Journal) {
     const attempt = nextAttempt(api.commandScope(), pending.current, input);
     if (!attempt) return false;
     pending.current = attempt;
-    if (input) journal?.save(attempt);
+    if (input) { validator.current = result?.accepts; journal?.save(attempt); }
     lock.current = true;
     setBusy(true);
     setError(null);
     try {
       const {path, options} = attempt;
       const data = await api.call(path, {...options, body: copyJSON(options.body)});
+      const accepts = validator.current ?? result?.accepts;
+      if (accepts && !accepts(data, attempt)) {
+        throw new RequestError(0, { code: 'request.invalid_response', message: 'نتیجهٔ ثبت روشن نیست؛ همان درخواست را دوباره بررسی کن.', request_id: '' }, null, true);
+      }
       pending.current = null;
+      validator.current = undefined;
       journal?.finish(attempt);
       setUnresolved(null);
       if (attempt.scope !== api.commandScope()) return false;
@@ -53,6 +59,7 @@ export function useCommand(api: ProviderContext['api'], journal?: Journal) {
       if (!uncertain) {
         journal?.finish(attempt);
         pending.current = null;
+        validator.current = undefined;
       }
       return false;
     } finally {

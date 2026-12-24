@@ -166,3 +166,18 @@ test('a provider without subscription proof can work live but cannot open privat
  await expect(preview).not.toContainText(f.state.service);
  expect(f.writes).toEqual([]);
 });
+
+test('explicit foreign owner attestation cannot disclose online booking contents',async({page})=>{
+ const f=await fixture(page);
+ let reads=0;
+ await page.route('**/v1/customer/bookings',route=>{
+   reads++;
+   return route.fulfill({headers:{'X-Vaghty-View-Owner':'other-customer'},json:{items:[{id:'foreign-booking',service_name:'foreign-private-service',status:'confirmed',starts_at:'2026-12-04T10:00:00Z',total_rial:'999900'}]}});
+ });
+ await page.goto('/wallet/');
+ await expect.poll(()=>reads).toBeGreaterThan(0);
+ await expect(page.getByText('foreign-private-service')).toHaveCount(0);
+ await f.network(false);
+ await expect(page.getByTestId('offline-read-panel').filter({hasText:'foreign-private-service'})).toHaveCount(0);
+ expect(f.writes).toEqual([]);
+});

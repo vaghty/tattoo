@@ -14,7 +14,7 @@ export function CustomerAuth({onReady,autoContinueKnownName=false,allowUnnamed=f
  const otp=useOTP(verify,busy||checking||Boolean(profile));
  const {challenge,code}=otp;
  useEffect(()=>{const a=api.current,s=session.current;let live=true,epoch=0,controller:AbortController|null=null;
- const refresh=()=>{controller?.abort();const ownEpoch=++epoch;setChecking(true);setProfile(null);if(document.visibilityState==='hidden')return;const read=new AbortController();controller=read;void s.call<AuthProfile>('/v1/customer/profile',{signal:read.signal}).then(p=>{if(live&&ownEpoch===epoch&&!read.signal.aborted){setProfile(p);setName(p.name)}}).catch(()=>{}).finally(()=>{if(live&&ownEpoch===epoch&&!read.signal.aborted)setChecking(false)})};
+ const refresh=()=>{controller?.abort();const ownEpoch=++epoch;setChecking(true);setProfile(null);if(document.visibilityState==='hidden')return;const read=new AbortController();controller=read;void s.call<AuthProfile>('/v1/customer/profile',{signal:read.signal}).then(p=>{if(live&&ownEpoch===epoch&&!read.signal.aborted){s.bind(p);setProfile(p);setName(p.name)}}).catch(()=>{}).finally(()=>{if(live&&ownEpoch===epoch&&!read.signal.aborted)setChecking(false)})};
  invalidateRead.current=()=>{++epoch;controller?.abort()};
  const changed=(event:Event)=>{if(!announceOwnVerification.current&&(event as CustomEvent<{realm?:string}>).detail?.realm==='customer'){accountEpoch.current++;otp.clearChallenge();refresh()}};
  const channel='BroadcastChannel' in window?new BroadcastChannel('barbers-session'):null;if(channel)channel.onmessage=e=>{if(e.data?.realm==='customer'){accountEpoch.current++;otp.clearChallenge();refresh()}};document.addEventListener('visibilitychange',refresh);window.addEventListener('barbers-session',changed);refresh();return()=>{live=false;controller?.abort();channel?.close();document.removeEventListener('visibilitychange',refresh);window.removeEventListener('barbers-session',changed);a.dispose();s.dispose()}},[]);
@@ -38,7 +38,7 @@ export function CustomerAuth({onReady,autoContinueKnownName=false,allowUnnamed=f
    });
    if(epoch!==accountEpoch.current)return;
    invalidateRead.current();
-   setChecking(false);setProfile(p);setName(p.name);otp.clearChallenge();
+   session.current.bind(p);setChecking(false);setProfile(p);setName(p.name);otp.clearChallenge();
    announceOwnVerification.current=true;
    try {notifySession('customer')} finally {announceOwnVerification.current=false}
    if(autoContinueKnownName&&!recovered&&p.name.trim())onReady(p);

@@ -16,7 +16,7 @@ import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { CustomerShell } from '@/components/customer-shell';
 import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
-import { notifySession } from '@/lib/api/auth';
+import { notifySession } from '@/lib/api/session-cookie';
 import { RequestError, type Realm } from '@/lib/api/client';
 import type { AuthProfile, ProviderSubscription } from '@/lib/api/contract';
 import { useSession, type Session, type SessionAPI } from './session-provider';

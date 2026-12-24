@@ -201,3 +201,7 @@
 .agenda-times :is(select,button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .agenda-times :disabled { opacity: .7; }
 .agenda-times:not(:has(fieldset)) { display: none; }
+
+/* Tattoo operators keep both consultation and service-free manual booking actions. */
+.calendar-workspace-heading-studio { flex-wrap: wrap; }
+.calendar-workspace-heading-studio .calendar-workspace-actions { flex-wrap: wrap; flex-shrink: 1; }

@@ -1,7 +1,7 @@
 import type { authClient } from '@/lib/api/auth';
 import {commandKey,RequestError} from '../api/client';
 
-export type PushAPI = ReturnType<typeof authClient>;
+export type PushAPI = Pick<ReturnType<typeof authClient>, 'call'>;
 export type Device = {installation_id:string;transport:'mock'|'fcm';permission:'granted'};
 export type DeviceState = {mock_enabled:boolean;devices:Device[]};
 export async function sendTestNotification(api:PushAPI,intent:{current:string|null}) {

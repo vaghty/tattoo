@@ -212,3 +212,33 @@ for (const width of [320,1280]) {
   expect(writes).toEqual([]);
  });
 }
+
+test('calendar completion creates no collection and legacy paid receipts stay readable',async({page})=>{
+  await premiumFixture(page);
+  const day=today();
+  const old={...appointment('apt_old','مشتری قدیمی','09:00','09:30','completed'),starts_at:day+'T09:00:00+03:30',ends_at:day+'T09:30:00+03:30',payment_mode:'manual',online_rial:'1000000',offline_rial:'700000'};
+  const current={...appointment('apt_now','مشتری تازه','10:00','10:30','in_progress'),starts_at:day+'T10:00:00+03:30',ends_at:day+'T10:30:00+03:30',payment_mode:'none'};
+  const writes:{path:string;body:unknown}[]=[];
+  await page.route('**/v1/provider/calendar/range?*',route=>route.fulfill({json:{days:[{date:day,spans:[{start:'09:00',end:'19:00',state:'free'}],appointments:[old,current]}]}}));
+  await page.route('**/v1/provider/appointments/apt_now',route=>{
+    writes.push({path:new URL(route.request().url()).pathname,body:route.request().postDataJSON()});
+    return route.fulfill({json:{id:'apt_now',status:'completed'}});
+  });
+  await page.route('**/v1/provider/appointments/*/cash',route=>{
+    writes.push({path:new URL(route.request().url()).pathname,body:route.request().postDataJSON()});
+    return route.fulfill({status:403,json:{code:'test.forbidden'}});
+  });
+  await page.goto('/provider/calendar/?date='+day);
+  await page.getByRole('group',{name:'نمای تقویم'}).getByRole('button',{name:'فهرست'}).click();
+  await page.getByRole('region',{name:'برنامهٔ روز'}).getByRole('button',{name:/مشتری قدیمی/}).click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByText(/آنلاین:.*حضوری:/)).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'ثبت دریافت حضوری'})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('region',{name:'برنامهٔ روز'}).getByRole('button',{name:/مشتری تازه/}).click();
+  await dialog.getByRole('button',{name:'پایان خدمت',exact:true}).click();
+  await expect(dialog.getByLabel('مبلغ دریافت‌شده (تومان)')).toHaveCount(0);
+  await dialog.getByRole('button',{name:'تأیید و ذخیره',exact:true}).click();
+  await expect(page.getByRole('status').filter({hasText:'وضعیت نوبت ذخیره شد.'})).toBeVisible();
+  expect(writes).toEqual([{path:'/v1/provider/appointments/apt_now',body:{status:'completed',collected_rial:'0'}}]);
+});

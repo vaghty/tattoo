@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSession, type Session, type SessionAPI } from '@/components/auth/session-provider';
-import { csrf } from '@/lib/api/auth';
+import { csrf } from '@/lib/api/session-cookie';
 import { RequestError, type Realm } from '@/lib/api/client';
 import { reachabilityEvent, siteOnline } from '@/lib/browser-request';
 import { getPublicSite } from '@/lib/site-context';

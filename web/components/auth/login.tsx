@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { SessionLoading } from '@/components/ui/loading';
 import { createClient, RequestError } from '@/lib/api/client';
-import { notifySession } from '@/lib/api/auth';
+import { notifySession } from '@/lib/api/session-cookie';
 import { safeNext } from '@/lib/safe-next';
 import { checkoutURL, readCheckoutSelection } from '@/lib/checkout-links';
 import { useSession } from './session-provider';

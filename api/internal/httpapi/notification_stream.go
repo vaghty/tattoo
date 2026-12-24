@@ -33,24 +33,13 @@ func (a Auth) notificationStream(w http.ResponseWriter, r *http.Request, realm s
 		if err != nil {
 			return
 		}
-		defer conn.Close()
-		ctx, cancel := context.WithCancel(r.Context())
-		defer cancel()
-		conn.SetReadLimit(256)
-		go func() {
-			// Only control frames are expected. Disconnect or an application
-			// frame ends the subscription, releasing its budget promptly.
-			_, _, _ = conn.ReadMessage()
-			cancel()
-		}()
+		ctx, stop := startNotificationSocket(r.Context(), conn, notificationPongWait)
+		if stop == nil {
+			return
+		}
+		defer stop()
 		a.watchNotifications(ctx, "ws", realm, cookie(r, realm+"_session"), session.Principal, func(event, revision string) bool {
-			if conn.SetWriteDeadline(time.Now().Add(5*time.Second)) != nil {
-				return false
-			}
-			return conn.WriteJSON(struct {
-				Event    string `json:"event"`
-				Revision string `json:"revision,omitempty"`
-			}{event, revision}) == nil
+			return writeNotificationSocket(conn, event, revision, 5*time.Second)
 		})
 		return
 	}

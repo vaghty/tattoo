@@ -2,6 +2,7 @@ package shop
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -54,6 +55,51 @@ func (s Store) tattooManualAccess(ctx context.Context, tx pgx.Tx, actor int64, w
 		return ErrBookingUnavailable
 	}
 	return nil
+}
+
+// Admit lifecycle requests before postgres.Execute reads a durable receipt.
+// A successful earlier operation does not confer permanent paid access. The
+// discriminator is immutable at the database boundary, so classify only the
+// actor's currently owned row before locking; legacy service-backed records
+// keep their existing per-key lock/replay behavior.
+func (s Store) authorizeAppointmentLifecycle(ctx context.Context, tx pgx.Tx, actor int64, id string) error {
+	if err := setProviderSchedulingContext(ctx, tx, actor); err != nil {
+		return err
+	}
+	var kind, business string
+	err := tx.QueryRow(ctx, `SELECT a.appointment_kind,a.business_id FROM appointments a JOIN businesses b ON b.id=a.business_id WHERE a.id=$1 AND b.owner_id=$2`, id, actor).Scan(&kind, &business)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrStale
+	}
+	if err != nil {
+		return err
+	}
+	if kind != tattooManualKind {
+		return nil
+	}
+	// Grant revocation and subscription capture already serialize on the same
+	// owner lock. Hold it through both cached and fresh command transactions.
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", actor)); err != nil {
+		return err
+	}
+	// Re-read the current owner workspace and owned typed appointment after any
+	// lock wait. Do not compare version/status here: a paid identical retry is
+	// specifically allowed to read the earlier successful command's receipt.
+	w, err := read(ctx, tx, actor, false)
+	if err != nil {
+		return err
+	}
+	if w.ID == "" || w.ID != business {
+		return ErrStale
+	}
+	var present bool
+	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM appointments WHERE business_id=$1 AND id=$2 AND appointment_kind=$3)`, w.ID, id, tattooManualKind).Scan(&present); err != nil {
+		return err
+	}
+	if !present {
+		return ErrStale
+	}
+	return s.tattooManualAccess(ctx, tx, actor, w)
 }
 
 func (s Store) bookTattooManual(ctx context.Context, actor int64, key string, in Book) (postgres.Result, error) {

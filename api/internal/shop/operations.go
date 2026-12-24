@@ -34,11 +34,13 @@ func (s Store) Progress(ctx context.Context, actor int64, key, id string, versio
 	if e != nil || amount < 0 || amount > 100000000000 || (in.Status != "in_progress" && in.Status != "completed") || (in.Status != "completed" && amount != 0) {
 		return postgres.Result{}, ErrInvalid
 	}
-	return s.command(ctx, actor, key, "appointment.progress", struct {
+	return s.authorizedCommand(ctx, actor, key, "appointment.progress", struct {
 		ID      string
 		Version int64
 		Input   Progress
-	}{id, version, in}, func(tx pgx.Tx) (any, error) {
+	}{id, version, in}, func(tx pgx.Tx) error {
+		return s.authorizeAppointmentLifecycle(ctx, tx, actor, id)
+	}, func(tx pgx.Tx) (any, error) {
 		if err := setProviderSchedulingContext(ctx, tx, actor); err != nil {
 			return nil, err
 		}
@@ -131,11 +133,13 @@ func (s Store) Move(ctx context.Context, actor int64, key, id string, version in
 		return postgres.Result{}, ErrInvalid
 	}
 	start := d.Add(time.Duration(m) * time.Minute)
-	return s.command(ctx, actor, key, "appointment.move", struct {
+	return s.authorizedCommand(ctx, actor, key, "appointment.move", struct {
 		ID      string
 		Version int64
 		Input   Move
-	}{id, version, in}, func(tx pgx.Tx) (any, error) {
+	}{id, version, in}, func(tx pgx.Tx) error {
+		return s.authorizeAppointmentLifecycle(ctx, tx, actor, id)
+	}, func(tx pgx.Tx) (any, error) {
 		if err := setProviderSchedulingContext(ctx, tx, actor); err != nil {
 			return nil, err
 		}

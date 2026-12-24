@@ -68,6 +68,7 @@ func TestTattooManualHTTPReview(t *testing.T) {
 	}
 	q := parsed.Query()
 	q.Set("search_path", quoted+",public")
+	q.Set("application_name", schema)
 	parsed.RawQuery = q.Encode()
 	t.Setenv("TEST_DATABASE_URL", parsed.String())
 	f := newSecurityFixture(t)
@@ -207,6 +208,9 @@ func TestTattooManualHTTPReview(t *testing.T) {
 	}
 	need(request("PATCH", endpoint+"/"+ap.ID+"/time", fmt.Sprintf(`{"date":%q,"start":"11:00"}`, date), "foreign-move", &other, securityOrigin, other.CSRF, 1), 412)
 	need(request("POST", endpoint+"/"+ap.ID+"/cash", `{"amount_rial":"1000000"}`, "disabled-cash", &owner, securityOrigin, owner.CSRF, 0), 404)
+	futureMove := fmt.Sprintf(`{"date":%q,"start":"11:00"}`, date)
+	need(request("PATCH", endpoint+"/"+ap.ID+"/time", futureMove, "typed-future-move", &owner, securityOrigin, owner.CSRF, 1), 200)
+	need(request("PATCH", endpoint+"/"+ap.ID+"/time", futureMove, "typed-future-move", &owner, securityOrigin, owner.CSRF, 1), 200)
 	// Move preserving duration onto today's future local five-minute slot, then
 	// exercise progress on same civil day (existing observed-operation policy).
 	// At the last 50 minutes of the local day simply create the lifecycle fixture
@@ -216,10 +220,10 @@ func TestTattooManualHTTPReview(t *testing.T) {
 	if m+45 < 23*60+55 {
 		today := now.Format("2006-01-02")
 		start := fmt.Sprintf("%02d:%02d", m/60, m%60)
-		need(request("PATCH", endpoint+"/"+ap.ID+"/time", fmt.Sprintf(`{"date":%q,"start":%q}`, today, start), "typed-move", &owner, securityOrigin, owner.CSRF, 1), 200)
-		need(request("PATCH", endpoint+"/"+ap.ID, `{"status":"in_progress","collected_rial":"0"}`, "typed-progress", &owner, securityOrigin, owner.CSRF, 2), 200)
-		need(request("PATCH", endpoint+"/"+ap.ID, `{"status":"completed","collected_rial":"1"}`, "deny-collected", &owner, securityOrigin, owner.CSRF, 3), 400)
-		need(request("PATCH", endpoint+"/"+ap.ID, `{"status":"completed","collected_rial":"0"}`, "typed-complete", &owner, securityOrigin, owner.CSRF, 3), 200)
+		need(request("PATCH", endpoint+"/"+ap.ID+"/time", fmt.Sprintf(`{"date":%q,"start":%q}`, today, start), "typed-move", &owner, securityOrigin, owner.CSRF, 2), 200)
+		need(request("PATCH", endpoint+"/"+ap.ID, `{"status":"in_progress","collected_rial":"0"}`, "typed-progress", &owner, securityOrigin, owner.CSRF, 3), 200)
+		need(request("PATCH", endpoint+"/"+ap.ID, `{"status":"completed","collected_rial":"1"}`, "deny-collected", &owner, securityOrigin, owner.CSRF, 4), 400)
+		need(request("PATCH", endpoint+"/"+ap.ID, `{"status":"completed","collected_rial":"0"}`, "typed-complete", &owner, securityOrigin, owner.CSRF, 4), 200)
 	} else {
 		t.Log("same-civil-day lifecycle not exercised at late local hour")
 	}
@@ -227,8 +231,48 @@ func TestTattooManualHTTPReview(t *testing.T) {
 	if err = f.db.QueryRow(ctx, `SELECT (SELECT count(*) FROM appointments WHERE business_id=$1),(SELECT count(*) FROM money_payments WHERE purpose<>'subscription')`, w.ID).Scan(&count, &charge); err != nil || count != 1 || charge != 0 {
 		t.Fatal(count, charge, err)
 	}
-	if _, err = f.db.Exec(ctx, `UPDATE subscription_grants SET state='revoked', reversal_reference='http-review-reversal', reversal_reason='synthetic revoke' WHERE business_id=$1 AND source_kind='paid' AND state='active'`, w.ID); err != nil {
+	// No synthetic trigger: the existing paid-grant update holds its ordinary
+	// owner advisory lock. HTTP boundary may see the last committed paid state,
+	// but cached lifecycle replay must serialize and recheck in the command.
+	revoke, err := f.db.Begin(ctx)
+	if err != nil {
 		t.Fatal(err)
 	}
+	defer revoke.Rollback(context.Background())
+	if _, err = revoke.Exec(ctx, `UPDATE subscription_grants SET state='revoked', reversal_reference='http-review-reversal', reversal_reason='synthetic revoke' WHERE business_id=$1 AND source_kind='paid' AND state='active'`, w.ID); err != nil {
+		t.Fatal(err)
+	}
+	results := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		results <- request("PATCH", endpoint+"/"+ap.ID+"/time", futureMove, "typed-future-move", &owner, securityOrigin, owner.CSRF, 1)
+	}()
+	waiting := false
+	for !waiting {
+		select {
+		case result := <-results:
+			t.Fatalf("HTTP cached replay escaped pending revocation: status=%d", result.Code)
+		default:
+		}
+		if err = f.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE application_name=$1 AND wait_event_type='Lock' AND query LIKE 'SELECT pg_advisory_xact_lock(hashtextextended%')`, schema).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if !waiting {
+			select {
+			case <-ctx.Done():
+				t.Fatal("HTTP replay failed to serialize", ctx.Err())
+			case <-time.After(15 * time.Millisecond):
+			}
+		}
+	}
+	if err = revoke.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	denied := <-results
+	need(denied, 409)
+	var domainError Error
+	if err = json.Unmarshal(denied.Body.Bytes(), &domainError); err != nil || domainError.Code != "booking.unavailable" {
+		t.Fatal(domainError.Code, err)
+	}
 	need(call(body, "real-typed-command", &owner, securityOrigin, owner.CSRF), 403)
+	need(request("PATCH", endpoint+"/"+ap.ID+"/time", futureMove, "typed-future-move", &owner, securityOrigin, owner.CSRF, 1), 403)
 }

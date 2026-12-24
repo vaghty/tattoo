@@ -1,0 +1,3 @@
+# Product acceptance
+
+Exactly two types (salon and tattoo studio). Persian mobile-first, explicit writes, server authoritative capacity, no customer payments and only approved provider subscription. All original A01–A16 are tracked individually in TASKS.json, not marked passed on prior reports. Focused work: service-free manual tattoo scheduling, customer/provider auth boundary, submission stability, media privacy and promotional SMS restriction. No device access, moderated Persian-user tasks or end-to-end live integrations in this session. No product-scope waiver. A10 same-slot contention and A12 legacy forbidden payment path remain mandatory.

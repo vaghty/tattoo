@@ -1,0 +1,5 @@
+# Realtime verification
+
+Current v1 protocol carries only invalidation/session-expired/heartbeat hints, authoritative inbox read separate. Existing SSE remains unchanged. WebSocket correction adds native ping on 15s application heartbeat, bounded 60s pong deadline, existing 256B read limit, sole writer bounded deadline, context cancellation and synchronous reader teardown. Tested genuine local loopback for application frame cancellation, joined blocked reader, missed pong, unchanged JSON heartbeat plus native control frames. Root `go test -race -count=5` on exact helper/fixture plus `go test -race -count=1 ./internal/httpapi -run TestNotification` passed. No real proxy/multi-instance Redis replay, measured 24h soak, production latency, reconnect load or complete outbox protocol. G-RT remains unpassed.
+
+Independent reviewer 9.3/10 narrow patch: seven race repetitions against exact API; four separate loopback PONG-extension/parent-cancel repetitions passed; heartbeat retained across initial short deadline, parent cancel joined reader promptly. Published three exact files in commit c520f68c6e252a4d13085c103f3a030c1c7b5909. This does not close G-RT.

@@ -1,0 +1,84 @@
+{
+  "decision": "NO-GO",
+  "review_branch": "release/vaghty-production-20261225",
+  "integrated_baseline_commit": "1e02f0fefd8a6332fd81f0e02ff5fb13d22b0a2b",
+  "integrated_baseline_tree": "9016f50823f48af8a96d95f3da88f184b50852d2",
+  "gates": {
+    "G0": {
+      "status": "NOT_PASSED",
+      "evidence": [
+        "13 refs and exact tree reconstruction, 187 traceable records; host/complete audit not closed"
+      ],
+      "mandatory_condition": "Current baseline, source inventory, task traceability and integration plan verified."
+    },
+    "G-FE": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "All frontend tasks and current regression/route/browser/device criteria."
+    },
+    "G-BE": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "All backend tasks, contract parity, tests and integration."
+    },
+    "G-SEC": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "Tenant/auth/privacy and finance policy verified; no unresolved high/critical security."
+    },
+    "G-DB": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "Concurrency, migration compatibility and paired restore evidence."
+    },
+    "G-RT": {
+      "status": "NOT_PASSED",
+      "evidence": [
+        "scoped WS race tests pass; multi-instance/proxy/scale not proven"
+      ],
+      "mandatory_condition": "Full planned realtime correctness, fallback, measured scale and security."
+    },
+    "G-PRODUCT": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "Original A01–A16 plus release-scoped journeys and approved product decisions."
+    },
+    "G-OPS": {
+      "status": "NOT_PASSED",
+      "evidence": [
+        "hosted integration CI failure 51672130355; isolated offline journal 40/40"
+      ],
+      "mandatory_condition": "Trusted CI, signed immutable artifact, staging topology, controller and recovery."
+    },
+    "G-SRE": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "Capacity, telemetry, fault tests, required soak and recovery."
+    },
+    "G-QA": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "Independent full integrated candidate validation and current evidence."
+    },
+    "G-CANDIDATE": {
+      "status": "NOT_PASSED",
+      "evidence": [],
+      "mandatory_condition": "All pre-cutover gates green; exact artifact and final scorecard, no unresolved P0/P1 release blockers or unapproved risks."
+    },
+    "G-AUTH": {
+      "status": "NOT_AUTHORIZED",
+      "evidence": [],
+      "mandatory_condition": "Separate initial production cutover authorization, exact release/target/manifest binding, valid signature/trust roots."
+    },
+    "G-LIVE": {
+      "status": "NOT_EXECUTED",
+      "evidence": [],
+      "mandatory_condition": "Authorized cutover, origin/public checks, worker uniqueness, integrity and monitoring, rollback capability."
+    },
+    "G-STABLE": {
+      "status": "NOT_EXECUTED",
+      "evidence": [],
+      "mandatory_condition": "Actual post-release observation window, agreed stability thresholds, no regression and final owner report."
+    }
+  }
+}

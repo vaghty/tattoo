@@ -1,0 +1,3 @@
+# Security and privacy review
+
+Release requirements: no customer payments anywhere, subscription-only money, no conflicting promotional SMS initiation; preserve historical reads, refunds under approved policy, cancellation and records; no personal identifiers, tokens or upstream URLs from private media logs. Security specialist reproduced campaign admission and worker dispatch plus media logging flaws on exact old source using synthetic data and fake vendors. Targeted candidate patches and valid-session matrix are being verified. This is not a full tenant/finance/admin callback or cross-browser identity acceptance. G-SEC / G-PRODUCT remain unpassed.

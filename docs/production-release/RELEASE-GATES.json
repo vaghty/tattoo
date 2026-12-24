@@ -1,5 +1,5 @@
 {
-  "decision": "NO-GO",
+  "decision": "BLOCKED_NO_GO",
   "review_branch": "release/vaghty-production-20261225",
   "integrated_baseline_commit": "1e02f0fefd8a6332fd81f0e02ff5fb13d22b0a2b",
   "integrated_baseline_tree": "9016f50823f48af8a96d95f3da88f184b50852d2",
@@ -7,62 +7,81 @@
     "G0": {
       "status": "NOT_PASSED",
       "evidence": [
-        "13 refs and exact tree reconstruction, 187 traceable records; host/complete audit not closed"
+        "13 pinned refs, 187 source-linked records, 219 acyclic deps, 1,634 exact original source blobs; production host inventory unknown"
       ],
       "mandatory_condition": "Current baseline, source inventory, task traceability and integration plan verified."
     },
     "G-FE": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "Final exact 153/153 units, 29 route budgets, 147 serial Chromium, 4 manual challenges, 50+12 independent scope; full 47 original FE criteria, cross-engine/device/AT/real service open"
+      ],
       "mandatory_condition": "All frontend tasks and current regression/route/browser/device criteria."
     },
     "G-BE": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "15 file typed slice independent 16+23 passes; runtime role/deferred lifecycle replay/remaining roadmap open",
+        "Final exact local full API 464/464 race, vet/mod verify pass, actual app-role architecture open"
+      ],
       "mandatory_condition": "All backend tasks, contract parity, tests and integration."
     },
     "G-SEC": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "9 file campaign/privacy scoped independent 9.2; final dependency scan zero on Go1.26.12, actual Docker go1.26.11 remains; current role/legacy finance/staging open",
+        "Official source/symbol vulnerability scan 0 findings after dependency remediation under tested Go1.26.12; old Docker runtime remains"
+      ],
       "mandatory_condition": "Tenant/auth/privacy and finance policy verified; no unresolved high/critical security."
     },
     "G-DB": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "100-way capacity synthetic one winner; 079→080 legacy upgrade; constrained provider full app INSERT rejected by pre-existing FORCE RLS; paired restore/old binary unavailable"
+      ],
       "mandatory_condition": "Concurrency, migration compatibility and paired restore evidence."
     },
     "G-RT": {
       "status": "NOT_PASSED",
       "evidence": [
-        "scoped WS race tests pass; multi-instance/proxy/scale not proven"
+        "Scoped native WS ping, 9.3/10; multiinstance proxy and outbox/full protocol/load missing"
       ],
       "mandatory_condition": "Full planned realtime correctness, fallback, measured scale and security."
     },
     "G-PRODUCT": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "Service-free manual UI/contract, no fresh cash/SMS, historical receipt; A01–A16 full integrated proof, moderated users unavailable"
+      ],
       "mandatory_condition": "Original A01–A16 plus release-scoped journeys and approved product decisions."
     },
     "G-OPS": {
       "status": "NOT_PASSED",
       "evidence": [
-        "hosted integration CI failure 51672130355; isolated offline journal 40/40"
+        "Hosted CI latest 51674357371 failed; offline journal 44/44 and actionlint pass; actual runner, signed artifacts, runtime base and staging/recovery unavailable",
+        "Final source push CI 51674891712 failed; preferred official Go1.26.12 builder tag 404 / mirror 503"
       ],
       "mandatory_condition": "Trusted CI, signed immutable artifact, staging topology, controller and recovery."
     },
     "G-SRE": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "Promtool 13 rules/19 assertion pass, local fault tests only; production capacity/soak/telemetry unmeasured"
+      ],
       "mandatory_condition": "Capacity, telemetry, fault tests, required soak and recovery."
     },
     "G-QA": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "Final exact source serial 92+55 Chrome passes; earlier readiness timeouts separately preserved; actual real physical/AT/staging gates open"
+      ],
       "mandatory_condition": "Independent full integrated candidate validation and current evidence."
     },
     "G-CANDIDATE": {
       "status": "NOT_PASSED",
-      "evidence": [],
+      "evidence": [
+        "Multiple mandatory gates unpassed; no signed immutable container/artifact or approved cutover packet"
+      ],
       "mandatory_condition": "All pre-cutover gates green; exact artifact and final scorecard, no unresolved P0/P1 release blockers or unapproved risks."
     },
     "G-AUTH": {
@@ -80,5 +99,7 @@
       "evidence": [],
       "mandatory_condition": "Actual post-release observation window, agreed stability thresholds, no regression and final owner report."
     }
-  }
+  },
+  "review_source_commit": "77bb758665e70acb6e668ce3d967339ae606fe49",
+  "review_source_tree": "769e0b1c0904bac3bd97b8e563e0b48b0a0c8c4a"
 }

@@ -5583,5 +5583,132 @@
   ],
   "integrated_baseline_commit": "1e02f0fefd8a6332fd81f0e02ff5fb13d22b0a2b",
   "integrated_baseline_tree": "9016f50823f48af8a96d95f3da88f184b50852d2",
-  "review_branch": "release/vaghty-production-20261225"
+  "review_branch": "release/vaghty-production-20261225",
+  "corrective_slices": [
+    {
+      "id": "FIX-RT-001",
+      "parent_ids": [
+        "BE-ENH-RT4",
+        "BE-P05",
+        "SRE-FAULT-08"
+      ],
+      "score": 9.3,
+      "scope": "WebSocket read pump lifetime and ping/pong only",
+      "review_status": "SCOPED_VERIFIED",
+      "commit": "c520f68c6e252a4d13085c103f3a030c1c7b5909",
+      "evidence": [
+        "root race fixture 5 repeats, package pass",
+        "independent 7 race repetitions and 4 loopback challenges; exact remote readback"
+      ],
+      "remaining": "G-RT, proxy/multi-instance/load/authorized stream integration open"
+    },
+    {
+      "id": "FIX-CI-001",
+      "parent_ids": [
+        "REL-G-OPS"
+      ],
+      "score": 9.3,
+      "scope": "Pinned workflow actions and checkout persistence only",
+      "review_status": "SCOPED_VERIFIED",
+      "commit": "965579a51465fdde4e4f038214edfee722ccaf2f",
+      "evidence": [
+        "exact static before/after; independent review and actionlint pass"
+      ],
+      "remaining": "Hosted CI failed; trustworthy runner and actual release gate open"
+    },
+    {
+      "id": "FIX-SEC-001",
+      "parent_ids": [
+        "PRODUCT-A12",
+        "REL-G-SEC",
+        "FE-P07-003"
+      ],
+      "score": 9.2,
+      "scope": "Campaign submission/estimate/dispatch and media logging correction",
+      "review_status": "SCOPED_VERIFIED",
+      "commit": "fca9b32adfac97aba0e945010f0f603feb67b41c",
+      "evidence": [
+        "final 33 campaign race tests, 29 independent focused tests, 98 full money top-level passes separate run; actual red/green estimate correction"
+      ],
+      "remaining": "Integrated API rerun; expired-provider policy and all-resource staging gates open"
+    },
+    {
+      "id": "FIX-BE-001",
+      "parent_ids": [
+        "BE-P09",
+        "FE-P07-001",
+        "PRODUCT-A10",
+        "QA-TATTOO"
+      ],
+      "score": 9.2,
+      "scope": "typed manual appointment creation, historical receipt preservation and offline migration guard",
+      "review_status": "SCOPED_VERIFIED",
+      "commit": "9245d867b90b52487781df314204ea69968b6690",
+      "evidence": [
+        "16 top-level +23 subtests author and independent fresh PG race pass",
+        "100 contenders one winner across pools; real HTTP 20 assertions; historical cash red→green; 189 generated ops"
+      ],
+      "remaining": "cached Move/Progress entitlement, actual constrained runtime inserts, wall-clock expiry edge, compatible rollback and held-funds policy open"
+    },
+    {
+      "id": "FIX-FE-001",
+      "parent_ids": [
+        "FE-P07-001",
+        "FE-P07-003",
+        "PRODUCT-A14",
+        "QA-AUTH",
+        "QA-TATTOO"
+      ],
+      "score": 9.2,
+      "scope": "immutable attempts, account isolation, manual typed UI/receipt/accessibility corrections",
+      "review_status": "SCOPED_VERIFIED",
+      "commit": "6163000d242f8d18eb0efcd176bf5e3bd02f36c3",
+      "evidence": [
+        "153/153 full unit; exact 29 route budgets; 50 independent unit +12 intercepted security Chromium; 4 serial manual challenges and 106/108 initial targeted browser +2 reruns pass"
+      ],
+      "remaining": "full real-device/AT/integrated live API and final broader QA remain open"
+    },
+    {
+      "id": "FIX-OPS-JOURNAL-001",
+      "parent_ids": [
+        "REL-G-OPS",
+        "SRE-FAULT-11"
+      ],
+      "score": 9.2,
+      "scope": "offline signed admission journal replay fence and restrictive umask durability",
+      "review_status": "SCOPED_VERIFIED_HELD_BRANCH_ONLY",
+      "commit": null,
+      "evidence": [
+        "44/44 independent offline tests and prior umask0200 +0777 red→green; patch d38dfd115d87ec3a241bab2ec05fcfae8a18ba86383c0d9d030f5e4d82b2ad79"
+      ],
+      "remaining": "not integrated or deployment-admitted; held branch runner trust and actual recovery open"
+    },
+    {
+      "id": "FIX-DEP-001",
+      "parent_ids": [
+        "REL-G-SEC",
+        "REL-G-BE",
+        "REL-G-OPS"
+      ],
+      "score": 9.2,
+      "review_status": "SCOPED_VERIFIED",
+      "scope": "pinned dependency source remediation under Go1.26.12",
+      "commit": "77bb758665e70acb6e668ce3d967339ae606fe49",
+      "evidence": [
+        "independent official six-module ZIP/H1/graph check; cohesive lockfile update; final 464 top-level/1,761 incl subtests race all pass +vet",
+        "official source scan 0 findings vs previous 4 IDs/7 findings; time-bound DB snapshot"
+      ],
+      "remaining": "production Docker builder Go1.26.11 incompatible with tested security scope; exact requested patched tag unavailable; immutable artifact/staging gate not passed"
+    }
+  ],
+  "graph_validation": {
+    "records": 187,
+    "unique_ids": 187,
+    "dependency_edges": 219,
+    "unknown_dependencies": 0,
+    "topological_waves": 10,
+    "cyclic_records": 0
+  },
+  "final_tested_source_commit": "77bb758665e70acb6e668ce3d967339ae606fe49",
+  "final_tested_source_tree": "769e0b1c0904bac3bd97b8e563e0b48b0a0c8c4a"
 }

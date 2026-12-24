@@ -12465,6 +12465,13 @@
           },
           "customer_booking": {
             "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tattoo_manual"
+            ],
+            "description": "Present only for a typed manual tattoo appointment. service_id is the empty absence marker, services is empty and price_rial is unknown (empty)."
           }
         },
         "required": [
@@ -12508,46 +12515,149 @@
         "additionalProperties": false
       },
       "ManualBooking": {
-        "type": "object",
-        "properties": {
-          "client_id": {
-            "type": "string"
-          },
-          "service_id": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string"
-          },
-          "start": {
-            "type": "string"
-          },
-          "end": {
-            "type": "string"
-          },
-          "new_client": {
+        "anyOf": [
+          {
             "type": "object",
-            "required": [
-              "name",
-              "phone"
-            ],
             "properties": {
-              "name": {
+              "client_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "service_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "date": {
                 "type": "string"
               },
-              "phone": {
+              "start": {
                 "type": "string"
+              },
+              "end": {
+                "type": "string"
+              },
+              "new_client": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                }
               }
-            }
+            },
+            "required": [
+              "service_id",
+              "date",
+              "start"
+            ],
+            "additionalProperties": false,
+            "description": "Existing service-backed manual appointment. Provide exactly one client identifier or new contact; optional end overrides duration (5–480 minutes, multiple of 5).",
+            "oneOf": [
+              {
+                "required": [
+                  "client_id"
+                ],
+                "not": {
+                  "required": [
+                    "new_client"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "new_client"
+                ],
+                "not": {
+                  "required": [
+                    "client_id"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tattoo_manual"
+                ]
+              },
+              "duration_minutes": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 480,
+                "multipleOf": 5
+              },
+              "client_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "new_client": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                }
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][05]$"
+              }
+            },
+            "required": [
+              "kind",
+              "duration_minutes",
+              "date",
+              "start"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "client_id"
+                ],
+                "not": {
+                  "required": [
+                    "new_client"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "new_client"
+                ],
+                "not": {
+                  "required": [
+                    "client_id"
+                  ]
+                }
+              }
+            ],
+            "description": "Owner-only payment-free tattoo studio session. No catalogue service ID or end override; duration is required. Date/start use Tehran civil time. Confirm only on explicit submit; enforce current paid entitlement and schedule capacity."
           }
-        },
-        "required": [
-          "service_id",
-          "date",
-          "start"
         ],
-        "additionalProperties": false,
-        "description": "Provide exactly one of client_id or new_client. Optional end overrides duration (5–480 minutes, multiple of 5); service price is preserved."
+        "description": "Explicit service-backed legacy/salon appointment or typed service-free tattoo session."
       },
       "ResourceID": {
         "type": "object",
@@ -14418,6 +14528,13 @@
           "collected_rial": {
             "type": "string",
             "pattern": "^[0-9]+$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tattoo_manual"
+            ],
+            "description": "Present only for a typed manual tattoo appointment. service_id is the empty absence marker, services is empty and price_rial is unknown (empty)."
           }
         },
         "required": [

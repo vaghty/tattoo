@@ -229,7 +229,7 @@ func (s Store) ClientAppointments(ctx context.Context, actor int64, id, cursor s
 	return out, tx.Commit(ctx)
 }
 
-const appointmentHistorySelect = `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,COALESCE(a.price_rial::text,''),a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.collected_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE ` + recordedAppointment
+const appointmentHistorySelect = `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,COALESCE(a.price_rial::text,''),a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.collected_rial::text,a.customer_id IS NOT NULL,a.appointment_kind FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE ` + recordedAppointment
 
 type appointmentHistoryQuery interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
@@ -245,7 +245,7 @@ func (s Store) readAppointmentHistory(ctx context.Context, db appointmentHistory
 	defer rows.Close()
 	for rows.Next() {
 		var v ClientHistoryItem
-		if err = rows.Scan(&v.ID, &v.ClientID, &v.ClientName, &v.ServiceID, &v.ServiceName, &v.Price, &v.Start, &v.End, &v.Status, &v.Version, &v.Services, &v.PaymentMode, &v.Online, &v.Offline, &v.Collected, &v.CustomerBooking); err != nil {
+		if err = rows.Scan(&v.ID, &v.ClientID, &v.ClientName, &v.ServiceID, &v.ServiceName, &v.Price, &v.Start, &v.End, &v.Status, &v.Version, &v.Services, &v.PaymentMode, &v.Online, &v.Offline, &v.Collected, &v.CustomerBooking, &v.Kind); err != nil {
 			return out, err
 		}
 		out.Items = append(out.Items, v)

@@ -86,6 +86,7 @@ type ClientList struct {
 	Next  string   `json:"next_cursor"`
 }
 type Appointment struct {
+	Kind            string    `json:"kind,omitempty"`
 	Services        []Service `json:"services"`
 	Online          string    `json:"online_rial"`
 	Offline         string    `json:"offline_rial"`
@@ -118,6 +119,9 @@ type Book struct {
 	ServiceID string          `json:"service_id"`
 	Date      string          `json:"date"`
 	Start     string          `json:"start"`
+	// Omit the discriminator and duration for existing service-backed commands.
+	Kind     string `json:"kind,omitempty"`
+	Duration int    `json:"duration_minutes,omitempty"`
 }
 
 func empty() Workspace {

@@ -92,3 +92,30 @@ WHERE b.owner_id=$1`, providerID).Scan(&in.Business.ID, &kind, &in.Now, &starts,
 	out.ProviderState = businesspolicy.Evaluate(in).Reason
 	return out, nil
 }
+
+// PaidForOwnedWorkspace verifies the current provider term on the command's
+// own connection. Private calendar management is independent of publication;
+// the caller supplies the authenticated owner and their persisted business ID.
+func PaidForOwnedWorkspace(ctx context.Context, tx pgx.Tx, owner int64, business string) (bool, error) {
+	sub, err := tx.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	if err = providerContext(ctx, sub, owner); err != nil {
+		_ = sub.Rollback(ctx)
+		return false, err
+	}
+	var owned bool
+	if err = sub.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM businesses WHERE id=$1 AND owner_id=$2)`, business, owner).Scan(&owned); err != nil {
+		_ = sub.Rollback(ctx)
+		return false, err
+	}
+	if !owned {
+		return false, sub.Rollback(ctx)
+	}
+	out, err := observeTx(ctx, sub, owner)
+	if rollback := sub.Rollback(ctx); rollback != nil {
+		return false, rollback
+	}
+	return out.ProviderState == businesspolicy.Allowed, err
+}

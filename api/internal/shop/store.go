@@ -50,6 +50,10 @@ func (s Store) Get(ctx context.Context, actor int64) (Workspace, error) {
 	return read(ctx, s.DB, actor, false)
 }
 func (s Store) command(ctx context.Context, actor int64, key, op string, input any, fn func(pgx.Tx) (any, error)) (postgres.Result, error) {
+	return s.authorizedCommand(ctx, actor, key, op, input, nil, fn)
+}
+
+func (s Store) authorizedCommand(ctx context.Context, actor int64, key, op string, input any, authorize func(pgx.Tx) error, fn func(pgx.Tx) (any, error)) (postgres.Result, error) {
 	if e := s.expireProviderHolds(ctx, actor); e != nil {
 		return postgres.Result{}, e
 	}
@@ -57,7 +61,7 @@ func (s Store) command(ctx context.Context, actor int64, key, op string, input a
 	if e != nil {
 		return postgres.Result{}, e
 	}
-	return postgres.Execute(ctx, s.DB, postgres.Command{Realm: "provider", ActorID: strconv.FormatInt(actor, 10), Operation: op, Key: key, Body: body}, func(tx pgx.Tx) (postgres.Result, error) {
+	result, e := postgres.Execute(ctx, s.DB, postgres.Command{Realm: "provider", ActorID: strconv.FormatInt(actor, 10), Operation: op, Key: key, Body: body, Authorize: authorize}, func(tx pgx.Tx) (postgres.Result, error) {
 		// Serialize one business's schedule and configuration, including first creation.
 		if _, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("shop:%d", actor)); e != nil {
 			return postgres.Result{}, e
@@ -69,6 +73,16 @@ func (s Store) command(ctx context.Context, actor int64, key, op string, input a
 		b, e := json.Marshal(result)
 		return postgres.Result{Status: 200, Body: b}, e
 	})
+	var pgErr *pgconn.PgError
+	if errors.As(e, &pgErr) {
+		switch pgErr.Code {
+		case "P0TAT":
+			return postgres.Result{}, ErrBookingUnavailable
+		case "P0TME":
+			return postgres.Result{}, ErrStale
+		}
+	}
+	return result, e
 }
 func event(ctx context.Context, tx pgx.Tx, actor int64, business, kind, id string) error {
 	_, e := tx.Exec(ctx, `INSERT INTO shop_events(business_id,actor_id,kind,resource_id) VALUES($1,$2,$3,$4)`, business, actor, kind, id)
@@ -320,13 +334,13 @@ func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar
 	if w.ID == "" {
 		return out, nil
 	}
-	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,COALESCE(a.price_rial::text,''),a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid','refunded')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
+	rows, e := tx.Query(ctx, `SELECT a.id,a.client_id,c.name,a.service_id,a.service_name,COALESCE(a.price_rial::text,''),a.starts_at,a.ends_at,a.status,a.version,a.services,a.payment_mode,a.online_rial::text,a.offline_rial::text,a.customer_id IS NOT NULL,a.appointment_kind FROM appointments a JOIN shop_clients c ON c.business_id=a.business_id AND c.id=a.client_id WHERE a.business_id=$1 AND a.starts_at>=$2 AND a.starts_at<$3 AND (a.customer_id IS NULL OR a.status='held' OR a.payment_status IN ('none','simulated_succeeded','paid','refunded')) ORDER BY a.starts_at`, w.ID, d, d.AddDate(0, 0, 1))
 	if e != nil {
 		return out, e
 	}
 	for rows.Next() {
 		var a Appointment
-		if e = rows.Scan(&a.ID, &a.ClientID, &a.ClientName, &a.ServiceID, &a.ServiceName, &a.Price, &a.Start, &a.End, &a.Status, &a.Version, &a.Services, &a.PaymentMode, &a.Online, &a.Offline, &a.CustomerBooking); e != nil {
+		if e = rows.Scan(&a.ID, &a.ClientID, &a.ClientName, &a.ServiceID, &a.ServiceName, &a.Price, &a.Start, &a.End, &a.Status, &a.Version, &a.Services, &a.PaymentMode, &a.Online, &a.Offline, &a.CustomerBooking, &a.Kind); e != nil {
 			rows.Close()
 			return out, e
 		}
@@ -352,6 +366,12 @@ func (s Store) Calendar(ctx context.Context, actor int64, date string) (Calendar
 	return out, tx.Commit(ctx)
 }
 func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (postgres.Result, error) {
+	if in.Kind == tattooManualKind {
+		return s.bookTattooManual(ctx, actor, key, in)
+	}
+	if in.Kind != "" || in.Duration != 0 {
+		return postgres.Result{}, ErrInvalid
+	}
 	d, e := parseDate(in.Date)
 	m, ok := minutes(in.Start)
 	if e != nil || !ok {
@@ -365,6 +385,9 @@ func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (post
 		}
 		if w.ID == "" {
 			return nil, ErrIncomplete
+		}
+		if w.BusinessType == "tattoo" {
+			return nil, ErrInvalid
 		}
 		var now time.Time
 		if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
@@ -396,35 +419,11 @@ func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (post
 			return nil, ErrConflict
 		}
 
-		clientID := in.ClientID
-		if in.NewClient != nil {
-			if clientID != "" || !validText(in.NewClient.Name, 100, true) {
-				return nil, ErrInvalid
-			}
-			pk, encrypted, err := s.Identity.ProtectContact(in.NewClient.Phone)
-			if err != nil {
-				return nil, ErrInvalid
-			}
-			clientID = identity.NewID("cli")
-			_, err = tx.Exec(ctx, `INSERT INTO shop_clients(id,business_id,name,phone_key,phone_cipher) VALUES($1,$2,$3,$4,$5)`, clientID, w.ID, in.NewClient.Name, pk, encrypted)
-			var pe *pgconn.PgError
-			if errors.As(err, &pe) && pe.Code == "23505" {
-				return nil, ErrContact
-			}
-			if err != nil {
-				return nil, err
-			}
-			if err = event(ctx, tx, actor, w.ID, "client.saved", clientID); err != nil {
-				return nil, err
-			}
-		}
-		a := Appointment{ID: identity.NewID("apt"), ClientID: clientID, ServiceID: svc.ID, ServiceName: svc.Name, Price: svc.Price, Start: start, End: end, Status: "confirmed", Version: 1, Services: []Service{*svc}, PaymentMode: "manual"}
-		if e = tx.QueryRow(ctx, `SELECT name FROM shop_clients WHERE business_id=$1 AND id=$2 AND NOT archived`, w.ID, clientID).Scan(&a.ClientName); errors.Is(e, pgx.ErrNoRows) {
-			return nil, ErrMissing
-		}
+		clientID, clientName, e := s.manualAppointmentClient(ctx, tx, actor, w, in)
 		if e != nil {
 			return nil, e
 		}
+		a := Appointment{ID: identity.NewID("apt"), ClientID: clientID, ClientName: clientName, ServiceID: svc.ID, ServiceName: svc.Name, Price: svc.Price, Start: start, End: end, Status: "confirmed", Version: 1, Services: []Service{*svc}, PaymentMode: "manual"}
 		lineItems, _ := json.Marshal(a.Services)
 		var employee string
 		if e = tx.QueryRow(ctx, `SELECT id FROM practitioners WHERE business_id=$1`, w.ID).Scan(&employee); e != nil && !errors.Is(e, pgx.ErrNoRows) {
@@ -455,11 +454,49 @@ func (s Store) Book(ctx context.Context, actor int64, key string, in Book) (post
 		return a, event(ctx, tx, actor, w.ID, "appointment.created", a.ID)
 	})
 }
+
+// Resolve the explicit existing/new-contact choice inside the appointment command.
+// The business predicate and composite foreign key enforce tenant ownership.
+func (s Store) manualAppointmentClient(ctx context.Context, tx pgx.Tx, actor int64, w Workspace, in Book) (string, string, error) {
+	clientID := in.ClientID
+	if in.NewClient != nil {
+		if clientID != "" || !validText(in.NewClient.Name, 100, true) {
+			return "", "", ErrInvalid
+		}
+		pk, encrypted, err := s.Identity.ProtectContact(in.NewClient.Phone)
+		if err != nil {
+			return "", "", ErrInvalid
+		}
+		clientID = identity.NewID("cli")
+		_, err = tx.Exec(ctx, `INSERT INTO shop_clients(id,business_id,name,phone_key,phone_cipher) VALUES($1,$2,$3,$4,$5)`, clientID, w.ID, in.NewClient.Name, pk, encrypted)
+		var pe *pgconn.PgError
+		if errors.As(err, &pe) && pe.Code == "23505" {
+			return "", "", ErrContact
+		}
+		if err != nil {
+			return "", "", err
+		}
+		if err = event(ctx, tx, actor, w.ID, "client.saved", clientID); err != nil {
+			return "", "", err
+		}
+	}
+	var name string
+	if err := tx.QueryRow(ctx, `SELECT name FROM shop_clients WHERE business_id=$1 AND id=$2 AND NOT archived`, w.ID, clientID).Scan(&name); errors.Is(err, pgx.ErrNoRows) {
+		return "", "", ErrMissing
+	} else if err != nil {
+		return "", "", err
+	}
+	return clientID, name, nil
+}
+
 func (s Store) Cancel(ctx context.Context, actor int64, key, id string, version int64) (postgres.Result, error) {
 	return s.command(ctx, actor, key, "appointment.cancel", struct {
 		ID      string
 		Version int64
 	}{id, version}, func(tx pgx.Tx) (any, error) {
+		if err := setProviderSchedulingContext(ctx, tx, actor); err != nil {
+			return nil, err
+		}
 		w, e := read(ctx, tx, actor, true)
 		if e != nil {
 			return nil, e

@@ -8,7 +8,7 @@ import (
 
 // RegisterSubscription exposes owner-scoped access and invoice history.
 // Existing grants and receipts remain readable with checkout closed.
-func (a Auth) RegisterSubscription(mux *http.ServeMux) {
+func (a Auth) RegisterSubscription(mux routeRegistrar) {
 	if a.Shop == nil || a.Service == nil {
 		return
 	}

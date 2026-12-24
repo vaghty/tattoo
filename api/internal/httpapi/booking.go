@@ -11,10 +11,11 @@ import (
 	"vaghty.com/barbers/internal/shop"
 )
 
-func (a Auth) RegisterBooking(mux *http.ServeMux) {
+func (a Auth) RegisterBooking(mux routeRegistrar) {
 	if a.Shop == nil {
 		return
 	}
+	a.RegisterPrivateBookingDetails(mux)
 	s := a.Shop
 	send := func(w http.ResponseWriter, r *http.Request, out any, e error) {
 		if e != nil {

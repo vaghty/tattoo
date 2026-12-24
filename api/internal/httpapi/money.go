@@ -41,7 +41,7 @@ func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
 	}
 	Fail(w, r, status, code, message)
 }
-func (a Auth) RegisterMoney(mux *http.ServeMux) {
+func (a Auth) RegisterMoney(mux routeRegistrar) {
 	if a.Money == nil {
 		return
 	}

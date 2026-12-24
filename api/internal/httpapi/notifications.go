@@ -11,12 +11,11 @@ import (
 	"vaghty.com/barbers/internal/shop"
 )
 
-func (a Auth) RegisterNotifications(mux *http.ServeMux) {
+func (a Auth) RegisterNotifications(mux routeRegistrar) {
 	if a.Shop == nil {
 		return
 	}
 	s := a.Shop
-	a.RegisterPrivateBookingDetails(mux)
 	var mu sync.Mutex
 	connections := map[string]int{}
 	for _, realm := range []string{"provider", "customer"} {

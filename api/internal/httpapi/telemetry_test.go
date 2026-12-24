@@ -16,7 +16,7 @@ func TestTelemetryRedactsRequestAndPreservesStreaming(t *testing.T) {
 	captureRequests(t)
 	previous := otel.GetTracerProvider()
 	recorder := tracetest.NewSpanRecorder()
-	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSampler(sdktrace.AlwaysSample()), sdktrace.WithSpanProcessor(recorder))
 	otel.SetTracerProvider(provider)
 	t.Cleanup(func() { otel.SetTracerProvider(previous) })
 	mux := http.NewServeMux()

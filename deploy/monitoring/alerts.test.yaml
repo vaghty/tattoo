@@ -123,3 +123,22 @@ tests:
       - eval_time: 8m
         alertname: VaghtyPairedMediaBackupStale
         exp_alerts: []
+  - name: sustained internal stream errors fire and recover
+    interval: 1m
+    input_series:
+      - series: 'vaghty_stream_closed_total{service_name="vaghty-api",realm="provider",transport="ws",reason="revision_error"}'
+        values: '0+4x12 48+0x12'
+      - series: 'vaghty_stream_closed_total{service_name="vaghty-api",realm="customer",transport="sse",reason="session-expired"}'
+        values: '0+80x24'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: VaghtyStreamBackendFailures
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: VaghtyStreamBackendFailures
+        exp_alerts:
+          - exp_labels: {severity: warning, realm: provider, transport: ws}
+            exp_annotations: {summary: "Repeated internal stream failures. Check session, policy and revision query health."}
+      - eval_time: 23m
+        alertname: VaghtyStreamBackendFailures
+        exp_alerts: []

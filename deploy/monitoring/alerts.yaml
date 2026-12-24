@@ -67,3 +67,11 @@ groups:
         for: 5m
         labels: {severity: critical}
         annotations: {summary: "Required paired database and media backup is missing or older than 30 hours"}
+      - alert: VaghtyStreamBackendFailures
+        expr: |
+          sum by (realm, transport) (
+            increase(vaghty_stream_closed_total{service_name="vaghty-api",reason=~"auth_error|revision_error|policy_error"}[5m])
+          ) >= 10
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Repeated internal stream failures. Check session, policy and revision query health."}

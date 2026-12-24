@@ -11,7 +11,7 @@ import (
 
 // RegisterClientReports adds owner-only CRM and reporting routes. Root app
 // registration invokes it once alongside RegisterShop.
-func (a Auth) RegisterClientReports(mux *http.ServeMux) {
+func (a Auth) RegisterClientReports(mux routeRegistrar) {
 	if a.Shop == nil {
 		return
 	}

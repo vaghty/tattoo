@@ -5,7 +5,7 @@ import (
  "vaghty.com/barbers/internal/shop"
 )
 
-func(a Auth) RegisterPrivateBookingDetails(mux *http.ServeMux){
+func(a Auth) RegisterPrivateBookingDetails(mux routeRegistrar){
  for _,realm:=range []string{"customer","provider"}{
   for _,suffix:=range []string{"details","calendar.ics"}{
    mux.Handle("GET /v1/"+realm+"/bookings/{id}/"+suffix,Origin(a.Origin,http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){

@@ -8,7 +8,7 @@ import (
 	"vaghty.com/barbers/internal/identity"
 )
 
-func (a Auth) RegisterPlanInterest(mux *http.ServeMux) {
+func (a Auth) RegisterPlanInterest(mux routeRegistrar) {
 	if a.Shop == nil {
 		return
 	}

@@ -109,8 +109,23 @@ func Result(v any) (postgres.Result, error) {
 	b, e := json.Marshal(v)
 	return postgres.Result{Status: 200, Body: b}, e
 }
+
+// Preserve consent and contact management, explicit legacy campaign
+// cancellation, customer cancellation and provider subscriptions only.
+// In particular an extensible sms.* prefix must not admit new commerce.
+func subscriptionOnlyCommandAllowed(realm, op string) bool {
+	switch realm {
+	case "provider":
+		return op == "subscription.purchase" || op == "sms.contact" ||
+			strings.HasPrefix(op, "sms.consent:") || strings.HasPrefix(op, "sms.cancel:")
+	case "customer":
+		return strings.HasPrefix(op, "booking.cancel:")
+	default:
+		return false
+	}
+}
 func (s *Store) Command(ctx context.Context, realm string, actor int64, key, op string, in any, fn func(pgx.Tx) (any, error)) (postgres.Result, error) {
-	if s.subscriptionOnly && op != "subscription.purchase" && !strings.HasPrefix(op, "booking.cancel:") && !strings.HasPrefix(op, "sms.") {
+	if s.subscriptionOnly && !subscriptionOnlyCommandAllowed(realm, op) {
 		return postgres.Result{}, ErrUnavailable
 	}
 	b, e := json.Marshal(in)

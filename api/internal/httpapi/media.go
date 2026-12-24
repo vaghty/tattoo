@@ -195,7 +195,8 @@ func serveObject(w http.ResponseWriter, r *http.Request, objects *media.Objects,
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(25 * time.Second))
 		writeMediaHeaders(w, file, start, end, partial)
 		if _, err = io.CopyN(w, body, mediaLength(file.Size, start, end, partial)); err != nil && r.Context().Err() == nil {
-			slog.Warn("media stream interrupted", "error", err)
+			// Transport errors can include the private object key or URL.
+			slog.WarnContext(r.Context(), "media stream interrupted", "request_id", RequestID(r.Context()), "error_code", "media.stream_interrupted")
 		}
 		return
 	}
@@ -257,7 +258,9 @@ func mediaFail(w http.ResponseWriter, r *http.Request, e error) {
 	status, code, message := 500, "media.unavailable", "ذخیره نشد. وضعیت را بررسی و دوباره تلاش کنید."
 	switch {
 	case errors.Is(e, media.ErrStorage):
-		slog.Warn("media storage unavailable", "error", e)
+		// Upstream errors can include signed URLs, private object keys or
+		// sensitive vendor response content. Keep bounded correlation only.
+		slog.WarnContext(r.Context(), "media storage unavailable", "request_id", RequestID(r.Context()), "error_code", media.ErrStorage.Error())
 		status, code = http.StatusServiceUnavailable, media.ErrStorage.Error()
 	case errors.Is(e, media.ErrAvatarType):
 		status, code, message = 400, e.Error(), "برای عکس پروفایل یک تصویر JPEG یا PNG انتخاب کنید."

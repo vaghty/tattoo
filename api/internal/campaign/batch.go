@@ -14,7 +14,7 @@ import (
 // untouched recipients queued and uncertain submissions available for inquiry.
 func (s *Store) DispatchBatch(ctx context.Context, ids []int64) error {
 	k, ok := s.Sender.(Kavenegar)
-	if !ok || !s.Enabled {
+	if !ok || !s.canSubmit() {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
@@ -32,6 +32,9 @@ func (s *Store) DispatchBatch(ctx context.Context, ids []int64) error {
 }
 
 func (s *Store) dispatchRecipient(ctx context.Context, k Kavenegar, id int64) error {
+	if !s.canSubmit() {
+		return nil
+	}
 	release, e := s.Money.AcquireWorker(ctx)
 	if e != nil {
 		return e

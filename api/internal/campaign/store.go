@@ -21,6 +21,14 @@ type Store struct {
 	Sender   Sender
 	Enabled  bool
 }
+
+// New promotional work is paused in subscription-only operation, even if a
+// legacy configuration or caller enables campaigns. Submitted recipients must
+// still be reconciled, queued credit holds preserved, and opt-outs honored.
+func (s *Store) canSubmit() bool {
+	return s.Enabled && s.Money != nil && !s.Money.SubscriptionOnly()
+}
+
 type Draft struct {
 	Title   string   `json:"title"`
 	Message string   `json:"message"`
@@ -73,7 +81,7 @@ type Estimate struct {
 }
 
 func (s *Store) Summary(ctx context.Context, actor int64) (Summary, error) {
-	out := Summary{Price: "10000", Enabled: s.Enabled, RecoveryEnabled: s.Sender != nil, SalesEnabled: s.Money.SMSEnabled, Items: []Campaign{}}
+	out := Summary{Price: "10000", Enabled: s.canSubmit(), RecoveryEnabled: s.Sender != nil, SalesEnabled: s.Money.SMSEnabled && !s.Money.SubscriptionOnly(), Items: []Campaign{}}
 	e := postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`); err != nil {
 			return err
@@ -153,7 +161,7 @@ func (s *Store) Consent(ctx context.Context, actor int64, key, id string, consen
 	})
 }
 func (s *Store) Save(ctx context.Context, actor int64, key, id string, in Draft) (postgres.Result, error) {
-	if !s.Enabled {
+	if !s.canSubmit() {
 		return postgres.Result{}, money.ErrUnavailable
 	}
 	in.Title = strings.TrimSpace(in.Title)
@@ -308,6 +316,11 @@ func (s *Store) audienceTx(ctx context.Context, tx pgx.Tx, actor int64, id strin
 	return out, recipients, nil
 }
 func (s *Store) Estimate(ctx context.Context, actor int64, id string) (Estimate, error) {
+	// An estimate refreshes quote expiry and creates a new signed preview.
+	// Retired promotional work must not be re-admitted via this GET path.
+	if !s.canSubmit() {
+		return Estimate{}, money.ErrUnavailable
+	}
 	var out Estimate
 	e := postgres.InTx(ctx, s.Money.DB, func(tx pgx.Tx) error {
 		if _, e := tx.Exec(ctx, `UPDATE sms_campaigns SET quote_expires_at=clock_timestamp()+interval '10 minutes' WHERE id=$1 AND provider_id=$2 AND state='draft'`, id, actor); e != nil {
@@ -320,7 +333,7 @@ func (s *Store) Estimate(ctx context.Context, actor int64, id string) (Estimate,
 	return out, e
 }
 func (s *Store) Send(ctx context.Context, actor int64, key, id string, version int64, token string) (postgres.Result, error) {
-	if !s.Enabled {
+	if !s.canSubmit() {
 		return postgres.Result{}, money.ErrUnavailable
 	}
 	return s.Money.Command(ctx, "provider", actor, key, "sms.send:"+id, map[string]any{"version": version, "token": token}, func(tx pgx.Tx) (any, error) {
@@ -431,7 +444,7 @@ func (s *Store) Process(ctx context.Context, id int64) error {
 	}
 	// A disabled admission switch pauses unsent recipients without consuming or
 	// releasing their reserved credits. Submitted work must still be inquired.
-	if state == "queued" && !s.Enabled {
+	if state == "queued" && !s.canSubmit() {
 		return nil
 	}
 	result := Delivery{State: "rejected"}
@@ -549,7 +562,7 @@ func (s *Store) pendingRecipients(ctx context.Context) ([]int64, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	// Do not let a long paused queue consume the batch limit and starve inquiry.
-	rows, err := s.Money.DB.Query(ctx, `SELECT id FROM sms_recipients WHERE (state IN ('submitting','accepted') OR ($1 AND state='queued')) AND next_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 200`, s.Enabled)
+	rows, err := s.Money.DB.Query(ctx, `SELECT id FROM sms_recipients WHERE (state IN ('submitting','accepted') OR ($1 AND state='queued')) AND next_at<=clock_timestamp() AND updated_at<clock_timestamp()-interval '10 seconds' ORDER BY updated_at,id LIMIT 200`, s.canSubmit())
 	if err != nil {
 		return nil, err
 	}

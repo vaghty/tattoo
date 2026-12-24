@@ -193,7 +193,10 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 			finance.Gateway = gateway
 		}
 	}
-	campaigns := &campaign.Store{Money: finance, Identity: service, Enabled: os.Getenv("CAMPAIGNS_ENABLED") == "1"}
+	// The release is subscription-only and permits transactional SMS, not
+	// new promotional campaign submission. Keep the historical inquiry adapter.
+	finance.RestrictToSubscriptions()
+	campaigns := &campaign.Store{Money: finance, Identity: service, Enabled: os.Getenv("CAMPAIGNS_ENABLED") == "1" && !finance.SubscriptionOnly()}
 	if campaigns.Enabled && (os.Getenv("KAVENEGAR_CAMPAIGN_SENDER") == "" || os.Getenv("KAVENEGAR_API_KEY") == "") {
 		return nil, errors.New("approved campaign sender and key are required")
 	}
@@ -222,7 +225,6 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	auth.SMSCallbacks = os.Getenv("SMS_CALLBACK_ENABLED") == "1"
 	auth.Money = finance
 	auth.Campaign = campaigns
-	finance.RestrictToSubscriptions()
 	auth.Shop.SchedulingOnly = true
 	auth.Shop.RealPayments = finance.PaymentsEnabled && finance.RefundsEnabled
 	if cidr := os.Getenv("TRUSTED_PROXY_CIDR"); cidr != "" {

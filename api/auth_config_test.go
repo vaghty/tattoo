@@ -63,7 +63,7 @@ func TestSimulatorDoesNotRetainLiveCampaignSender(t *testing.T) {
 	}
 }
 
-func TestCreditSalesCanStopWhileExistingCreditCampaignsContinue(t *testing.T) {
+func TestLegacyCampaignSwitchCannotReviveSubmissionInSubscriptionOnlyMode(t *testing.T) {
 	for name, value := range map[string]string{"APP_ENV": "production", "APP_ORIGIN": "https://app.test", "AUTH_KEY_B64": "YmFyYmVycy1sb2NhbC10ZXN0LWtleS0wMDAwMDAwMDA=", "SMS_PROVIDER": "kavenegar", "KAVENEGAR_API_KEY": "fixture-key", "KAVENEGAR_OTP_TEMPLATE": "fixture-template", "KAVENEGAR_CAMPAIGN_SENDER": "1000", "PAYMENT_PROVIDER": "none", "SMS_CREDITS_ENABLED": "0", "CAMPAIGNS_ENABLED": "1", "VANDAR_API_KEY": "", "PAYMENTS_ENABLED": "0", "REFUNDS_ENABLED": "0", "PAYOUTS_ENABLED": "0", "KYC_ENABLED": "0", "TRUSTED_PROXY_CIDR": "", "TRANSACTIONAL_SMS_ENABLED": "0"} {
 		t.Setenv(name, value)
 	}
@@ -71,8 +71,8 @@ func TestCreditSalesCanStopWhileExistingCreditCampaignsContinue(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if a.Money.SMSEnabled || !a.Campaign.Enabled || a.Campaign.Sender == nil {
-		t.Fatal("sales and campaign admission were coupled")
+	if a.Money.SMSEnabled || a.Campaign.Enabled || a.Campaign.Sender == nil || !a.Money.SubscriptionOnly() {
+		t.Fatal("retired campaign admission revived or recovery adapter lost")
 	}
 }
 

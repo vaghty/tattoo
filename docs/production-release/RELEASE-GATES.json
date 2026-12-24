@@ -14,7 +14,8 @@
     "G-FE": {
       "status": "NOT_PASSED",
       "evidence": [
-        "Final exact 153/153 units, 29 route budgets, 147 serial Chromium, 4 manual challenges, 50+12 independent scope; full 47 original FE criteria, cross-engine/device/AT/real service open"
+        "Final exact 153/153 units, 29 route budgets, 147 serial Chromium, 4 manual challenges, 50+12 independent scope; full 47 original FE criteria, cross-engine/device/AT/real service open",
+        "104 additional exact fixture Chromium cases +1 separate dev replay pass; total 252 of 554 original IDs, 302 remaining; 29 unchanged budget pass; locked Firefox/WebKit HTTP403, no tests; real device/AT/API open"
       ],
       "mandatory_condition": "All frontend tasks and current regression/route/browser/device criteria."
     },
@@ -66,7 +67,8 @@
         "Hosted CI latest 51674357371 failed; offline journal 44/44 and actionlint pass; actual runner, signed artifacts, runtime base and staging/recovery unavailable",
         "Final source push CI 51674891712 failed; preferred official Go1.26.12 builder tag 404 / mirror 503",
         "Fresh CI source/doc run both failure 8 jobs zero steps/logs 404; old source cannot be considered compatible rollback",
-        "New source CI 51677917255 failed all four jobs zero steps"
+        "New source CI 51677917255 failed all four jobs zero steps",
+        "Source and docs CI 51677917255 /51678272831 both four jobs failure with null steps/log URLs; no trusted hosted green"
       ],
       "mandatory_condition": "Trusted CI, signed immutable artifact, staging topology, controller and recovery."
     },
@@ -80,7 +82,8 @@
     "G-QA": {
       "status": "NOT_PASSED",
       "evidence": [
-        "Final exact source serial 92+55 Chrome passes; earlier readiness timeouts separately preserved; actual real physical/AT/staging gates open"
+        "Final exact source serial 92+55 Chrome passes; earlier readiness timeouts separately preserved; actual real physical/AT/staging gates open",
+        "104 additional exact fixture Chromium cases +1 separate dev replay pass; total 252 of 554 original IDs, 302 remaining; 29 unchanged budget pass; locked Firefox/WebKit HTTP403, no tests; real device/AT/API open"
       ],
       "mandatory_condition": "Independent full integrated candidate validation and current evidence."
     },

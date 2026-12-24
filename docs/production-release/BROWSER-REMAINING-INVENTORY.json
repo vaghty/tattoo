@@ -1,0 +1,1215 @@
+{
+  "inventory": 554,
+  "passed": 252,
+  "remaining_without_pass": 302,
+  "cases": [
+    {
+      "test_id": "fd11a3d0e6100edc747e-6638dd05adec5df92ce5",
+      "location_and_title": "calendar.spec.ts:117:5 › provider closes selected range and manages appointment with keyboard"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-41ffcb4dc3e1a46fc5c6",
+      "location_and_title": "calendar.spec.ts:127:5 › drag selection and unknown booking preserve the exact request"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-db3956f5778d2c7236c4",
+      "location_and_title": "calendar.spec.ts:136:5 › public profile shows anonymous calendar and passes time into booking"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-017878737a24ccf1af6f",
+      "location_and_title": "calendar.spec.ts:166:5 › accurate hover preview, duration choice, and reopening a closed range"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-53181360dba2c7bfe94f",
+      "location_and_title": "calendar.spec.ts:191:5 › drop reschedules immediately, invalid drops do not write, and live events refresh"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-3f3ffa6617606c7e67d9",
+      "location_and_title": "calendar.spec.ts:209:5 › shared 24-hour clock supports both rings, minutes, and direct entry at 320px"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-08125d0e54c3ac1be882",
+      "location_and_title": "calendar.spec.ts:226:6 › touch calendar › hold and drag reschedules without opening the appointment dialog"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-44f1337d777fe1009ab9",
+      "location_and_title": "calendar.spec.ts:265:6 › calendar fills viewport at 1920x1080"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-4366df0de7a567c67965",
+      "location_and_title": "calendar.spec.ts:265:6 › calendar fills viewport at 768x1024"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-5d798ec1e71dba881c6a",
+      "location_and_title": "calendar.spec.ts:265:6 › calendar fills viewport at 844x390"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-464e5275ce5fcd3f9b86",
+      "location_and_title": "calendar.spec.ts:279:5 › move conflict keeps the editor open until a deliberate fresh read and never replays the move"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-da24dfda44baa1615abc",
+      "location_and_title": "calendar.spec.ts:53:43 › calendar day week month and inline client at 1280px"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-1ced6cbf5bfeea2a0311",
+      "location_and_title": "calendar.spec.ts:53:43 › calendar day week month and inline client at 320px"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-ab5998a57189e801e2c4",
+      "location_and_title": "calendar.spec.ts:53:43 › calendar day week month and inline client at 390px"
+    },
+    {
+      "test_id": "fd11a3d0e6100edc747e-b620e8fa9a1857980e4d",
+      "location_and_title": "calendar.spec.ts:99:5 › weekly layout adapts when a narrow provider viewport widens"
+    },
+    {
+      "test_id": "0e076fdc9cd89368e1a8-7a7ef515b717b69fb496",
+      "location_and_title": "campaign-recovery.spec.ts:103:5 › Pro allowance separates monthly and purchased credits on mobile"
+    },
+    {
+      "test_id": "0e076fdc9cd89368e1a8-9e765577bf6b776790ec",
+      "location_and_title": "campaign-recovery.spec.ts:48:5 › disabling after preview blocks new sends while delivery history keeps updating"
+    },
+    {
+      "test_id": "0e076fdc9cd89368e1a8-61e334f94532d02ac859",
+      "location_and_title": "campaign-recovery.spec.ts:75:5 › disabled environment without credentials preserves readable history and explains recovery"
+    },
+    {
+      "test_id": "0e076fdc9cd89368e1a8-6b94f53230b3f2c90ac6",
+      "location_and_title": "campaign-recovery.spec.ts:89:5 › wallet credit purchase explicitly uses earned funds"
+    },
+    {
+      "test_id": "0e076fdc9cd89368e1a8-1e4f5280b4d3a8188df6",
+      "location_and_title": "campaign-recovery.spec.ts:94:5 › all-client selection reaches the server and shows the planned credit use"
+    },
+    {
+      "test_id": "0e076fdc9cd89368e1a8-825bde86e7dc9b6238b8",
+      "location_and_title": "campaign-recovery.spec.ts:99:5 › recipient history distinguishes delivered and vendor-blocked messages"
+    },
+    {
+      "test_id": "76be6db98047f8aefa1c-5251f526f007537e89ea",
+      "location_and_title": "client-reports.spec.ts:57:5 › private note survives unknown save using exact command and history stays paged"
+    },
+    {
+      "test_id": "76be6db98047f8aefa1c-a205e25811030668b12d",
+      "location_and_title": "client-reports.spec.ts:73:5 › archived client keeps private history and history error is retryable"
+    },
+    {
+      "test_id": "76be6db98047f8aefa1c-0d29c18bd4ab6823bad7",
+      "location_and_title": "client-reports.spec.ts:79:5 › reports explain truthful money, use30/90day ranges and recover errors at320px"
+    },
+    {
+      "test_id": "3826bd9816055f088795-6edc1240646b8c77ebb8",
+      "location_and_title": "client-search.spec.ts:111:5 › selected-ID hydration failure survives search and retries the same off-page client"
+    },
+    {
+      "test_id": "3826bd9816055f088795-84066f6b8505d2d06a53",
+      "location_and_title": "client-search.spec.ts:134:7 › archived selected client remains unavailable after unrelated search succeeds"
+    },
+    {
+      "test_id": "3826bd9816055f088795-9e0886411af2d043be15",
+      "location_and_title": "client-search.spec.ts:134:7 › missing selected client remains unavailable after unrelated search succeeds"
+    },
+    {
+      "test_id": "3826bd9816055f088795-76c3bc1b3c223af58cfc",
+      "location_and_title": "client-search.spec.ts:151:5 › lazy client editor keeps dirty form and the exact unknown command"
+    },
+    {
+      "test_id": "3826bd9816055f088795-bf297055136428562145",
+      "location_and_title": "client-search.spec.ts:68:5 › server search finds a client beyond loaded pages, scopes archive and recovers empty/errors"
+    },
+    {
+      "test_id": "3826bd9816055f088795-652c194a62d953b95b95",
+      "location_and_title": "client-search.spec.ts:94:5 › rapid query changes ignore a late response and client shortcut hydrates the remote picker"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-27636eb751aa7eddc4c6",
+      "location_and_title": "contact-import.spec.ts:101:5 › popup renames only the provider contact and preserves unsaved notes through unknown contact save"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-8c023bf15e4e683e152f",
+      "location_and_title": "contact-import.spec.ts:116:5 › version conflict retains contact edits and fresh read requires explicit replacement"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-97d1e92184ab44c0ffcb",
+      "location_and_title": "contact-import.spec.ts:124:5 › incomplete second batch cannot advance or replay the first batch and all failures are reviewable"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-cd861f4b919f01e1d43b",
+      "location_and_title": "contact-import.spec.ts:162:5 › denied picker can retry and only name and number enter a reviewed import"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-b6f414dcffb7f9c41c25",
+      "location_and_title": "contact-import.spec.ts:186:46 › extra contact file fields require an explicit choice false"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-e510f673c9f40716ae76",
+      "location_and_title": "contact-import.spec.ts:186:46 › extra contact file fields require an explicit choice true"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-ba7568063848b3d06677",
+      "location_and_title": "contact-import.spec.ts:67:5 › complete CSV import reviews invalid/duplicate rows and recovers original batch before continuing"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-5d72b00d51eb03f213f8",
+      "location_and_title": "contact-import.spec.ts:85:5 › supported phone picker imports only chosen contacts and allows review exclusions"
+    },
+    {
+      "test_id": "7d85554ef9c104f5d20f-0d6d46b9c174d7dafa6a",
+      "location_and_title": "contact-import.spec.ts:93:5 › vCard fallback preserves contact names and safe detail preview at320px"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-c5e54cfec71c375457a7",
+      "location_and_title": "dashboard.spec.ts:27:5 › notification drawer is keyboard usable, filters unread and marks all read"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-e34f46197e9639882d55",
+      "location_and_title": "dashboard.spec.ts:28:5 › notification click marks read before taking provider to exact appointment"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-0ccafa40f11f8a8400ea",
+      "location_and_title": "dashboard.spec.ts:29:5 › future notification kind cannot navigate off site"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-e1607b5176db87b115f6",
+      "location_and_title": "dashboard.spec.ts:30:5 › home updates on notification signal and keeps simulated money out of actual receipts"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-aa1085c4829ea2340a02",
+      "location_and_title": "dashboard.spec.ts:32:5 › weekly performance switches metrics and the agenda links to full history"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-2ede81872630b79d701c",
+      "location_and_title": "dashboard.spec.ts:45:5 › a cached open interval only offers a future booking start"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-3b28a5007cd1beddb54e",
+      "location_and_title": "dashboard.spec.ts:55:5 › inbox pagination keeps earlier items and active filter remains usable"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-f7ea7c79b989a718e444",
+      "location_and_title": "dashboard.spec.ts:56:5 › expired session removes the open notification portal on return"
+    },
+    {
+      "test_id": "90cda532ab82d274b30b-7afa8c9e6640451f660b",
+      "location_and_title": "dashboard.spec.ts:58:5 › mock notification action sends idempotency key and refreshes the inbox on a small phone"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-afec478cc88e30c4e364",
+      "location_and_title": "home.spec.ts:112:5 › salon with custom intake and no approval service offers both actions"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-cef8efba8cb8149b34d6",
+      "location_and_title": "home.spec.ts:44:39 › provider home at 1280px"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-994630fbf87e36507581",
+      "location_and_title": "home.spec.ts:44:39 › provider home at 320px"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-629d22b52a7f90196c32",
+      "location_and_title": "home.spec.ts:44:39 › provider home at 390px"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-489351a8b2b72b8e1225",
+      "location_and_title": "home.spec.ts:55:5 › public root and provider-only OTP, even with customer realm and unsafe next"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-479b3140ecefba863de8",
+      "location_and_title": "home.spec.ts:63:5 › calendar failure shows retry without misleading totals"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-d36e2cda8af68a3ff04c",
+      "location_and_title": "home.spec.ts:67:5 › empty home gives an honest empty state and setup actions"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-7aec93b85b13f9383733",
+      "location_and_title": "home.spec.ts:70:5 › expired provider session clears private home on return to the tab"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-2f93cf9b5cf499361abe",
+      "location_and_title": "home.spec.ts:77:5 › home coalesces notification bursts and keeps loaded totals during refresh"
+    },
+    {
+      "test_id": "d318381359a9b96acb1e-603f6dc388e9979d92b6",
+      "location_and_title": "home.spec.ts:95:5 › protected shell reserves loading space with reduced motion"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-9a65ac3a6e7c8bc463cd",
+      "location_and_title": "in-app-notifications.spec.ts:106:5 › after socket loss ordinary HTTPS reconciliation catches up without reopening the app"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-1f9e9a5a829603964dfe",
+      "location_and_title": "in-app-notifications.spec.ts:132:5 › returning to the same provider recovers the missed event once without replaying older inbox items"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-cf2f14097acab8e221a9",
+      "location_and_title": "in-app-notifications.spec.ts:161:5 › returning as a different provider establishes a new baseline"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-3ffa8406bfc6ffbc819e",
+      "location_and_title": "in-app-notifications.spec.ts:193:5 › provider payment uses its own status read and opens the inbox only on request"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-9ad2b161d284c50a57d0",
+      "location_and_title": "in-app-notifications.spec.ts:210:5 › failed toast read preserves navigation and reconciles without repeating the write"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-518b86310942a99fdbae",
+      "location_and_title": "in-app-notifications.spec.ts:234:5 › one burst reconciles once and a read from another tab retires the visible toast"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-16bc9d4e537da53c1fd6",
+      "location_and_title": "in-app-notifications.spec.ts:257:5 › marking notices read keeps the current workspace across foreground navigation"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-9982ddf97087551b2505",
+      "location_and_title": "in-app-notifications.spec.ts:39:5 › provider toast on a small non-home screen follows the comment to its actual thread"
+    },
+    {
+      "test_id": "e6d5a2f7a5cb49d4157b-c0256016cfa51c987ead",
+      "location_and_title": "in-app-notifications.spec.ts:69:5 › customer has its own live inbox, can mute only the toast, and receives a new quote after reenabling"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-ae951d3888f2d09213d6",
+      "location_and_title": "marketing.spec.ts:103:5 › an uncertain interest save retries its original key and desired value"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-ffeb4e0ed730f0e895ca",
+      "location_and_title": "marketing.spec.ts:112:5 › the labelled demo works with keyboard tabs and creates no real booking"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-c56615ebf9c77d288255",
+      "location_and_title": "marketing.spec.ts:152:17 › marketing session both has the correct direct action on every page"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-0d1f8cf3761fb12be779",
+      "location_and_title": "marketing.spec.ts:152:17 › marketing session customer has the correct direct action on every page"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-56ccbe0891399d1af1ea",
+      "location_and_title": "marketing.spec.ts:152:17 › marketing session draft has the correct direct action on every page"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-fffe3c26dca5e0c04e46",
+      "location_and_title": "marketing.spec.ts:152:17 › marketing session new has the correct direct action on every page"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-19d9988a44e040d61d34",
+      "location_and_title": "marketing.spec.ts:152:17 › marketing session published has the correct direct action on every page"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-3a888414d49707746869",
+      "location_and_title": "marketing.spec.ts:152:17 › marketing session unpublished has the correct direct action on every page"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-9387cf75a3b93ce52ff8",
+      "location_and_title": "marketing.spec.ts:172:5 › homepage stays visible when the session request stalls or fails"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-ccc8ab0b888395e475e1",
+      "location_and_title": "marketing.spec.ts:200:5 › marketing keeps login hidden while checking identity and does not infer logout from a server error"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-f1c8791bb4c46bd5c2d4",
+      "location_and_title": "marketing.spec.ts:213:5 › direct login never displays the OTP form before an existing session is resolved"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-70589f125212cbe624c3",
+      "location_and_title": "marketing.spec.ts:225:5 › every demo thumbnail opens its own photo with six distinct haircut samples"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-f1865250644106bce2cc",
+      "location_and_title": "marketing.spec.ts:238:5 › a failed workspace read retains authenticated entry and offers a scoped retry"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-b3a75424a79969845ff8",
+      "location_and_title": "marketing.spec.ts:250:5 › marketing clears a previous account and public page during a cross-tab identity change"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-3d92d9997933dd945ebc",
+      "location_and_title": "marketing.spec.ts:265:5 › marketing renews an expired access session without login or OTP"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-3064a7baeab0a172150b",
+      "location_and_title": "marketing.spec.ts:279:5 › changing demo services clears the previous time and reset restores the portfolio"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-8d0dafc9b65dd88e18df",
+      "location_and_title": "marketing.spec.ts:27:48 › marketing routes stay readable at 1280px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-88f35a6b77c90a65f742",
+      "location_and_title": "marketing.spec.ts:27:48 › marketing routes stay readable at 320px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-6726dae2e36cb925e252",
+      "location_and_title": "marketing.spec.ts:27:48 › marketing routes stay readable at 390px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-a451623d3265e120904f",
+      "location_and_title": "marketing.spec.ts:27:48 › marketing routes stay readable at 768px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-21a5ed87a0b2f84a2efd",
+      "location_and_title": "marketing.spec.ts:293:43 › photographic landing is readable in dark mode at 1280px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-89e9b5ef325300f4e340",
+      "location_and_title": "marketing.spec.ts:293:43 › photographic landing is readable in dark mode at 320px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-52452aa517453b4cc4ed",
+      "location_and_title": "marketing.spec.ts:293:43 › photographic landing is readable in dark mode at 430px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-8ec8f2de541da2b03857",
+      "location_and_title": "marketing.spec.ts:304:42 › mobile first impression and complete demo stay usable at 320px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-7156137b41e5ca83eff7",
+      "location_and_title": "marketing.spec.ts:304:42 › mobile first impression and complete demo stay usable at 390px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-6d1043f8555ec615dc2b",
+      "location_and_title": "marketing.spec.ts:304:42 › mobile first impression and complete demo stay usable at 430px"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-e6241380aa21920af2ab",
+      "location_and_title": "marketing.spec.ts:336:5 › mobile account menu keeps its full accessible name and stays within the screen"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-072b26550e8bf597c89e",
+      "location_and_title": "marketing.spec.ts:350:5 › a failed demo download retains the static walkthrough and can be retried without reloading"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-f3b6fe7342a252f626b0",
+      "location_and_title": "marketing.spec.ts:365:5 › landing A11: RTL tabs control real panels and keep one roving tab stop"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-747592c4c3e267b35af1",
+      "location_and_title": "marketing.spec.ts:395:5 › landing A11: keyboard booking holds modal focus and restores a useful control"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-c7ead57a5bd4aa9bd731",
+      "location_and_title": "marketing.spec.ts:436:7 › landing A11 static reading order › landing A11: no-JS skip link bypasses navigation and reaches the next main control"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-ac44a3f13f08e03a8894",
+      "location_and_title": "marketing.spec.ts:43:7 › static first impression › hero shows a useful labelled poster and a working start link without JavaScript"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-858aa95c53ca077b5d1f",
+      "location_and_title": "marketing.spec.ts:452:7 › landing A11 reflow: keyboard can finish demo at 320×400"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-360fa66dcced9886c004",
+      "location_and_title": "marketing.spec.ts:452:7 › landing A11 reflow: keyboard can finish demo at 568×320"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-359db72de4607539dd72",
+      "location_and_title": "marketing.spec.ts:452:7 › landing A11 reflow: keyboard can finish demo at 640×360"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-f7d1514febe75f6e5f8b",
+      "location_and_title": "marketing.spec.ts:490:38 › provider entry stays readable and keyboard reachable at 320"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-c7a327ca959614fa300e",
+      "location_and_title": "marketing.spec.ts:490:38 › provider entry stays readable and keyboard reachable at 360"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-422759af4ae609f99bd5",
+      "location_and_title": "marketing.spec.ts:490:38 › provider entry stays readable and keyboard reachable at 390"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-06c4ad9af1e9fb23dc21",
+      "location_and_title": "marketing.spec.ts:53:5 › anonymous interest preserves the plan through login without registering it"
+    },
+    {
+      "test_id": "4c3e36aab13a1592a9d5-156eba58aa7c183429ea",
+      "location_and_title": "marketing.spec.ts:88:5 › interest requires an explicit click and supports withdrawal and account isolation"
+    },
+    {
+      "test_id": "7c00a4d88180c55fe621-79c2b1a6138a496f6308",
+      "location_and_title": "mobile-cross-role-journey.spec.ts:212:5 › cross-role mobile custom journey (exported browser + HTTP contract double)"
+    },
+    {
+      "test_id": "5b279863a359564d2d6d-2a72e8578f5fb1f2165c",
+      "location_and_title": "money.spec.ts:29:5 › campaign records consent, previews segment cost, then sends"
+    },
+    {
+      "test_id": "5b279863a359564d2d6d-24abb43f863b87ddc046",
+      "location_and_title": "money.spec.ts:30:5 › unsubscribe is explicit and does not run on page load"
+    },
+    {
+      "test_id": "5b279863a359564d2d6d-f8aa16074b13a3c02c71",
+      "location_and_title": "money.spec.ts:33:6 › customer bookmarks cannot launch gateway or simulator, simulated=false"
+    },
+    {
+      "test_id": "5b279863a359564d2d6d-e9c36c78c50f26512e5f",
+      "location_and_title": "money.spec.ts:33:6 › customer bookmarks cannot launch gateway or simulator, simulated=true"
+    },
+    {
+      "test_id": "5b279863a359564d2d6d-b918d6620f9fab23b30a",
+      "location_and_title": "money.spec.ts:49:5 › invalid or repeated unsubscribe parameters are removed without sending"
+    },
+    {
+      "test_id": "5b279863a359564d2d6d-d826e47a949f57dd8e2e",
+      "location_and_title": "money.spec.ts:61:5 › unsubscribe needs positive acknowledgement and never echoes a rejected token"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-8944b61e35f7ed066664",
+      "location_and_title": "offers.spec.ts:104:5 › changing audience filters clears old results and a repeated cursor never selects a partial audience"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-1133349dd5a9aae67666",
+      "location_and_title": "offers.spec.ts:137:5 › select all refuses shortened, duplicate and changed totals without losing an earlier choice"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-52fb4aa2619d6eadc253",
+      "location_and_title": "offers.spec.ts:163:5 › subscription loss while checking groups closes the offer editor without publishing"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-014595da7220d8544fea",
+      "location_and_title": "offers.spec.ts:179:5 › a provider switch discards an in-flight audience read and selections"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-e9a1dd6d7eefacb1fe82",
+      "location_and_title": "offers.spec.ts:198:5 › retrying a lost group save preserves the offer draft and never publishes it"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-02cba876941b86ce253a",
+      "location_and_title": "offers.spec.ts:224:41 › offer actions survive lost response and reload without implicit replay at 1440"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-3379699a7ba6db3b9320",
+      "location_and_title": "offers.spec.ts:224:41 › offer actions survive lost response and reload without implicit replay at 320"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-1fb4db2ee0274f8dfa97",
+      "location_and_title": "offers.spec.ts:224:41 › offer actions survive lost response and reload without implicit replay at 390"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-5f2beb2e72ec47565751",
+      "location_and_title": "offers.spec.ts:264:5 › a saved segment draft cannot bypass audience review or publish an empty group"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-25ca14e41d366fbe06c7",
+      "location_and_title": "offers.spec.ts:47:5 › provider publishes a configurable first-visit offer and retries exact unknown command"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-8d3364745c205b2f177c",
+      "location_and_title": "offers.spec.ts:50:5 › CRM quick action creates a private30percent offer in the customer file"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-05c8728f13b38e0c5e21",
+      "location_and_title": "offers.spec.ts:53:5 › profile badge opens conditions and disappears at expiry without reloading"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-fdf8e78d2371edc91f91",
+      "location_and_title": "offers.spec.ts:56:5 › personal service pricing and MyOffers stay Persian and fit320pixels"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-0c8c95bac30f6224317e",
+      "location_and_title": "offers.spec.ts:59:5 › multi-service checkout shows eligible line saving and immutable discounted receipt"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-ef3e5b3ac9b4bc80f56d",
+      "location_and_title": "offers.spec.ts:62:5 › customer session invalidation clears a personalized review before checkout"
+    },
+    {
+      "test_id": "7c44679dcedc229ba5e1-f247bc9e88f83c206aac",
+      "location_and_title": "offers.spec.ts:66:5 › segment changes require a new audience review before explicit publication"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-2650a239d15468ebafe6",
+      "location_and_title": "payment-polling.spec.ts:120:5 › known offline payments pause and revalidate on reconnect"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-aa068021b1f90d59be58",
+      "location_and_title": "payment-polling.spec.ts:132:5 › hidden payments pause and resume only after account revalidation"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-4428a2eea6f1f6556832",
+      "location_and_title": "payment-polling.spec.ts:144:5 › initial offline payment offers recovery without starting a read"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-abb0b91a9a09137219cb",
+      "location_and_title": "payment-polling.spec.ts:161:5 › explicit payment retry bypasses backoff and cancels the previous timer"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-313e078b20e9918cfb3a",
+      "location_and_title": "payment-polling.spec.ts:176:7 › an in-flight payment pauses while hidden and waits for delayed account validation"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-4b708ad57af43cc1f1c3",
+      "location_and_title": "payment-polling.spec.ts:176:7 › an in-flight payment pauses while offline and waits for delayed account validation"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-a200b87b645841787f21",
+      "location_and_title": "payment-polling.spec.ts:209:5 › manual review stops automatic polling and explains safe next step"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-1f05cb7ccc8ef23a1f6f",
+      "location_and_title": "payment-polling.spec.ts:60:7 › payment failed stops recurring reads"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-b2744d0c3a430d926a89",
+      "location_and_title": "payment-polling.spec.ts:60:7 › payment paid stops recurring reads"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-f912eee1d4324b51d7b0",
+      "location_and_title": "payment-polling.spec.ts:70:5 › a delayed payment read never overlaps another poll"
+    },
+    {
+      "test_id": "42dc6848ef7f26a8ab20-0d4bb11c14495aa098ab",
+      "location_and_title": "payment-polling.spec.ts:82:5 › payment read errors back off to a bounded delay then stop at a terminal result"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-97cfa2d485713c5d59d1",
+      "location_and_title": "premium.spec.ts:109:5 › small-height sheets retain a keyboard focus trap and guarded drag dismissal"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-321d8ec08476e14a8dd7",
+      "location_and_title": "premium.spec.ts:133:5 › offline banner is explicit and appearance has accessible contrast"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-71d73154b71e124495af",
+      "location_and_title": "premium.spec.ts:163:59 › offline document dark is branded and honest"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-9b1f317d33dec69fbc22",
+      "location_and_title": "premium.spec.ts:163:59 › offline document light is branded and honest"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-9e16d1a18e505183f535",
+      "location_and_title": "premium.spec.ts:175:59 › entry and recovery surfaces dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-4f55b3492eeeea3dfdda",
+      "location_and_title": "premium.spec.ts:175:59 › entry and recovery surfaces light"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-2c11b385f993f03fa884",
+      "location_and_title": "premium.spec.ts:194:5 › discovery retries the failed page with its submitted query and deduplicates overlaps"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-bd56588d747fb57d9da7",
+      "location_and_title": "premium.spec.ts:218:5 › Back restores the second discovery page and scroll with fresh cursors for the original filter"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-0dae8f4e343df3773b34",
+      "location_and_title": "premium.spec.ts:251:5 › failed filter during paging ignores late rows and Back restores the original query"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-20944c46e4b3308fb2fa",
+      "location_and_title": "premium.spec.ts:290:5 › scroll input during a delayed Back read cancels automatic paging"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-c10326ebeeb57091f5c1",
+      "location_and_title": "premium.spec.ts:321:5 › Back after an offline filter failure restores the original result ownership"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-b37f244497cb1b8f2c00",
+      "location_and_title": "premium.spec.ts:32:59 › secondary surfaces dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-ae848403465834b3ff41",
+      "location_and_title": "premium.spec.ts:32:59 › secondary surfaces light"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-b5ac975335676aec4a65",
+      "location_and_title": "premium.spec.ts:44:5 › theme persists, search survives history and the media viewer restores focus"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-450ac367886411e7f008",
+      "location_and_title": "premium.spec.ts:69:5 › provider tabs restore their own scroll and offline chrome fits the viewport"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-18469803d95cd003b7b0",
+      "location_and_title": "premium.spec.ts:94:5 › search failure labels previous results and retries the requested neighborhood"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-77bdcf4267e118797745",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 1280px dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-58a7e2d2d92e0f2d2aa9",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 1280px light"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-e1fbbdb28dbc8c2a65ed",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 320px dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-1066c2e280bd1503e1ec",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 320px light"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-958fdfa495b0983166bc",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 360px dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-f73b07b41bb58a70b75c",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 360px light"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-6e6f65b7c380544fad17",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 390px dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-d8fc6f0b97e46093b7f7",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 390px light"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-018c5e0d5fe92c3a4d75",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 430px dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-6e174312c21af7302b4d",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 430px light"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-bce27e3bd9fa35149919",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 768px dark"
+    },
+    {
+      "test_id": "1fb7ddc5863c49f0e0e5-73d2907998364871bc00",
+      "location_and_title": "premium.spec.ts:9:7 › premium surfaces 768px light"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-5d8b3c8c173aa8f6d7f2",
+      "location_and_title": "pricing-catalogue.spec.ts:114:5 › an anonymous visitor can reach legacy preference management without registering interest"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-17630c21c8b4900a0eeb",
+      "location_and_title": "pricing-catalogue.spec.ts:39:7 › Basic catalogue is readable and purchase remains unavailable at 1280px dark"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-4476f80649d4704e743b",
+      "location_and_title": "pricing-catalogue.spec.ts:39:7 › Basic catalogue is readable and purchase remains unavailable at 1280px light"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-ff2ce29a67f27861a7f9",
+      "location_and_title": "pricing-catalogue.spec.ts:39:7 › Basic catalogue is readable and purchase remains unavailable at 320px dark"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-a0111a621eeabb7149de",
+      "location_and_title": "pricing-catalogue.spec.ts:39:7 › Basic catalogue is readable and purchase remains unavailable at 320px light"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-8db287e3daf08cd7be18",
+      "location_and_title": "pricing-catalogue.spec.ts:60:5 › catalogue loading and failure do not show invented prices and retry reads the API again"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-68b40c9ec4af8257cead",
+      "location_and_title": "pricing-catalogue.spec.ts:84:17 › a duplicate identifiers fails closed without purchasable terms"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-f2a7102b5478be12a880",
+      "location_and_title": "pricing-catalogue.spec.ts:84:17 › a invalid amount fails closed without purchasable terms"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-bf6c4b9fa74986b2c4c7",
+      "location_and_title": "pricing-catalogue.spec.ts:84:17 › a missing period fails closed without purchasable terms"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-78894a20df84b4a30a4f",
+      "location_and_title": "pricing-catalogue.spec.ts:84:17 › a null response fails closed without purchasable terms"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-8a4c08c15588f1f6220b",
+      "location_and_title": "pricing-catalogue.spec.ts:84:17 › a retired Basic offer fails closed without purchasable terms"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-41aa3c63f0c3e84d7e82",
+      "location_and_title": "pricing-catalogue.spec.ts:84:17 › a unsupported sale activation fails closed without purchasable terms"
+    },
+    {
+      "test_id": "8d9480b7794eea884bf9-a26329791491ae040bef",
+      "location_and_title": "pricing-catalogue.spec.ts:93:5 › legacy Enterprise withdrawal retains its original command after a lost response and restores focus"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-4f708a1de7df1cf755a5",
+      "location_and_title": "pro-commerce.spec.ts:120:5 › pricing does not silently forward malformed or duplicate referral parameters"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-0453e8fdf7d14d7ca4bf",
+      "location_and_title": "pro-commerce.spec.ts:130:5 › invalid link can be discarded; manual code and exact attempt survive lost response and reload"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-1316dbd5d17ffa301d85",
+      "location_and_title": "pro-commerce.spec.ts:150:5 › paid historical Basic does not assert Pro activation from another grant or URL"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-01603483096fd89bd881",
+      "location_and_title": "pro-commerce.spec.ts:157:5 › checkout launches only the approved Vandar origin and browser Back does not relaunch it"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-b278eb3dafdddd15bc14",
+      "location_and_title": "pro-commerce.spec.ts:187:7 › paid receipt checks access without rebilling after expired"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-dada2377217c66220f9e",
+      "location_and_title": "pro-commerce.spec.ts:187:7 › paid receipt checks access without rebilling after inactive"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-d8c6ac65fe1897a7557b",
+      "location_and_title": "pro-commerce.spec.ts:187:7 › paid receipt checks access without rebilling after ineffective"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-80c1802c6358e2222268",
+      "location_and_title": "pro-commerce.spec.ts:187:7 › paid receipt checks access without rebilling after wrongAmount"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-0cce38bf1863e37c50de",
+      "location_and_title": "pro-commerce.spec.ts:187:7 › paid receipt checks access without rebilling after wrongPayment"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-dd32e069d8bf0aa5afbc",
+      "location_and_title": "pro-commerce.spec.ts:70:7 › invite checkout at 320px has six terms, no manual input, and verified Pro receipt"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-102869b7f13a9d23c8a9",
+      "location_and_title": "pro-commerce.spec.ts:70:7 › invite checkout at 768px has six terms, no manual input, and verified Pro receipt"
+    },
+    {
+      "test_id": "0391af29c67fa331301e-d22cb16d557c01b84526",
+      "location_and_title": "pro-commerce.spec.ts:97:5 › pricing invite remains through OTP and setup without signup attribution"
+    },
+    {
+      "test_id": "b5bd2258483b19a01826-98c3a7a74f1e593ffc57",
+      "location_and_title": "profile-editor.spec.ts:110:5 › closing a dirty media composer only offers to discard and never publishes"
+    },
+    {
+      "test_id": "b5bd2258483b19a01826-caa6a16bf2a66cfc452c",
+      "location_and_title": "profile-editor.spec.ts:149:5 › existing content deletion retries the original DELETE and version after a lost response"
+    },
+    {
+      "test_id": "b5bd2258483b19a01826-143a651850cd947aa44c",
+      "location_and_title": "profile-editor.spec.ts:168:5 › avatar clear keeps its original empty-media command and feed version after a lost response"
+    },
+    {
+      "test_id": "b5bd2258483b19a01826-0990cdbc097919e1f3fe",
+      "location_and_title": "profile-editor.spec.ts:66:5 › lazy profile editor retains a dirty draft and upload/create keys after lost responses"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-0f448e70df9557f687f0",
+      "location_and_title": "profile-submit.spec.ts:124:6 › workspace revision conflict discard"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-0592e543793ef98e7f1f",
+      "location_and_title": "profile-submit.spec.ts:124:6 › workspace revision conflict reapply"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-0e1e4b0635dca733743f",
+      "location_and_title": "profile-submit.spec.ts:124:6 › workspace revision conflict stale"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-3d85478c692ce4c3d93a",
+      "location_and_title": "profile-submit.spec.ts:171:6 › service conflict protects identity after removal"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-824dcc4d494312ebeedc",
+      "location_and_title": "profile-submit.spec.ts:171:6 › service conflict protects identity after reorder"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-b02b45f21248a4aa3e67",
+      "location_and_title": "profile-submit.spec.ts:209:5 › workspace drafts and pending offer keys cannot follow a provider change or logout"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-bc85ca20c5fb1eb137b4",
+      "location_and_title": "profile-submit.spec.ts:32:6 › profile changes stay local across blur and reload until step submit at 1440px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-8d98991460262085739c",
+      "location_and_title": "profile-submit.spec.ts:32:6 › profile changes stay local across blur and reload until step submit at 320px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-e9831a07673ed00746c6",
+      "location_and_title": "profile-submit.spec.ts:32:6 › profile changes stay local across blur and reload until step submit at 390px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-10eb8b1f32064dbbe08e",
+      "location_and_title": "profile-submit.spec.ts:5:7 › dirty checklist Edit 0 stays local at 1440px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-f40bfb88c271f0caf461",
+      "location_and_title": "profile-submit.spec.ts:5:7 › dirty checklist Edit 0 stays local at 320px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-e22c9e113376d2cd996a",
+      "location_and_title": "profile-submit.spec.ts:5:7 › dirty checklist Edit 0 stays local at 390px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-94d9845c62f5aaeea795",
+      "location_and_title": "profile-submit.spec.ts:5:7 › dirty checklist Edit 1 stays local at 1440px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-a0f0987300eb1ee91564",
+      "location_and_title": "profile-submit.spec.ts:5:7 › dirty checklist Edit 1 stays local at 320px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-6697aae73a1349bf3cd1",
+      "location_and_title": "profile-submit.spec.ts:5:7 › dirty checklist Edit 1 stays local at 390px"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-1dc3f2928d3a31959984",
+      "location_and_title": "profile-submit.spec.ts:68:5 › storage denial and duplicate Continue clicks do not autosave or duplicate a step"
+    },
+    {
+      "test_id": "0aba042c475a0a5f7782-2d507819cf115eed95bd",
+      "location_and_title": "profile-submit.spec.ts:99:5 › discard removes local workspace edits without submitting or resurrecting them"
+    },
+    {
+      "test_id": "cb6e55555704c6dcb14e-2271c760e7c0580df68e",
+      "location_and_title": "provider-controls-redesign.spec.ts:23:5 › pending client save blocks repeat input and incidental dismissal"
+    },
+    {
+      "test_id": "cb6e55555704c6dcb14e-26e09b0824f522ac4950",
+      "location_and_title": "provider-controls-redesign.spec.ts:6:5 › keyboard dismissal returns to the main landmark when the opener disappears"
+    },
+    {
+      "test_id": "ee53fe894a51e9f93fe9-b48be0d928d5feea17e4",
+      "location_and_title": "provider-crm-redesign.spec.ts:105:5 › CRM malformed next visit avoids a false empty state and keeps other fields useful"
+    },
+    {
+      "test_id": "ee53fe894a51e9f93fe9-62af2255441fbc85851e",
+      "location_and_title": "provider-crm-redesign.spec.ts:50:5 › CRM mobile shows the server-active day while independent history is still loading"
+    },
+    {
+      "test_id": "ee53fe894a51e9f93fe9-c01405c5c46e0e045aeb",
+      "location_and_title": "provider-crm-redesign.spec.ts:76:5 › CRM note quick access protects an unfinished note without losing the client booking path"
+    },
+    {
+      "test_id": "ee53fe894a51e9f93fe9-f2d9c9bad44cf7247d88",
+      "location_and_title": "provider-crm-redesign.spec.ts:95:5 › CRM archived snapshots keep history without a new reservation"
+    },
+    {
+      "test_id": "1b79e1742af2d7f55892-52da1cc7c3e4d29990ff",
+      "location_and_title": "provider-enrollment.spec.ts:137:5 › ambiguous enrollment retries only the frozen business choice"
+    },
+    {
+      "test_id": "1b79e1742af2d7f55892-3fc2b2fb14b784650dda",
+      "location_and_title": "provider-enrollment.spec.ts:5:7 › unpaid registration salon"
+    },
+    {
+      "test_id": "1b79e1742af2d7f55892-47a685018cf811448b31",
+      "location_and_title": "provider-enrollment.spec.ts:5:7 › unpaid registration tattoo"
+    },
+    {
+      "test_id": "1b79e1742af2d7f55892-883177a47484e06e478e",
+      "location_and_title": "provider-enrollment.spec.ts:71:5 › expiry removes an already loaded workspace and allows renewal"
+    },
+    {
+      "test_id": "1b79e1742af2d7f55892-40cecf182e11db114818",
+      "location_and_title": "provider-enrollment.spec.ts:96:5 › offers retry preserves registration across closure, empty response and refresh"
+    },
+    {
+      "test_id": "e336777ea3836e326e01-a010530195fa498d4bcf",
+      "location_and_title": "provider-management-redesign.spec.ts:4:5 › secondary provider screens keep their functions without crowding small viewports"
+    },
+    {
+      "test_id": "42e87c3caa409ceeddff-3ea4c4f550655193410e",
+      "location_and_title": "provider-profile-redesign.spec.ts:45:5 › draft page hides public actions and an unavailable portfolio can be retried"
+    },
+    {
+      "test_id": "42e87c3caa409ceeddff-9d58a6b79b3053a6b698",
+      "location_and_title": "provider-profile-redesign.spec.ts:7:7 › owner profile stays compact and editable at 320px dark"
+    },
+    {
+      "test_id": "42e87c3caa409ceeddff-fb9b6a123ae389df0516",
+      "location_and_title": "provider-profile-redesign.spec.ts:7:7 › owner profile stays compact and editable at 768px light"
+    },
+    {
+      "test_id": "836e528cab869781cd88-329b9e3ca169daa6b0fb",
+      "location_and_title": "provider-services-redesign.spec.ts:29:5 › services at 320px show real filters and edit the selected archived service"
+    },
+    {
+      "test_id": "836e528cab869781cd88-ddefaf8ff9896082b636",
+      "location_and_title": "provider-services-redesign.spec.ts:60:5 › services at 768px offer a first-service shortcut and an honest empty filter result"
+    },
+    {
+      "test_id": "5e4fad8381cdae7c85c1-4abb19d70eded71d61e0",
+      "location_and_title": "provider-subdomain-redesign.spec.ts:28:5 › Pro owner checks the latest name, explicitly activates, shares, then disables"
+    },
+    {
+      "test_id": "5e4fad8381cdae7c85c1-064864862a2834fcb9e8",
+      "location_and_title": "provider-subdomain-redesign.spec.ts:7:5 › Basic owner sees the Pro lock without availability or write requests"
+    },
+    {
+      "test_id": "5e4fad8381cdae7c85c1-b4bf26b2c14f8a95d2d5",
+      "location_and_title": "provider-subdomain-redesign.spec.ts:97:5 › unpublished rollout keeps the reserved name private and retries the same command after an uncertain result"
+    },
+    {
+      "test_id": "3c440e195486d54bc838-b4eb6694197875210c93",
+      "location_and_title": "public-business-reviews-redesign.spec.ts:117:5 › business owner hides a comment with reason and version, removing its conversation entry"
+    },
+    {
+      "test_id": "3c440e195486d54bc838-117191494af771843ef9",
+      "location_and_title": "public-business-reviews-redesign.spec.ts:143:5 › notice reply survives rejection, then clears on customer identity change"
+    },
+    {
+      "test_id": "3c440e195486d54bc838-bb8d4969a048a9821610",
+      "location_and_title": "public-business-reviews-redesign.spec.ts:7:5 › mobile customer can post multiple comments without rating, repair rejected text and reply"
+    },
+    {
+      "test_id": "d68538246a39b4b72ec7-24c1b2e50dc3b7a7259c",
+      "location_and_title": "public-customer-menu-redesign.spec.ts:114:5 › anonymous discovery menu does not ask for provider identity"
+    },
+    {
+      "test_id": "d68538246a39b4b72ec7-0edf72f9ec2873b1821e",
+      "location_and_title": "public-customer-menu-redesign.spec.ts:127:5 › a late availability check cannot restore a switch after the other session changes"
+    },
+    {
+      "test_id": "d68538246a39b4b72ec7-54dfde2cc3f1978ce7bd",
+      "location_and_title": "public-customer-menu-redesign.spec.ts:149:5 › an offline event removes the switch but leaves customer help reachable"
+    },
+    {
+      "test_id": "d68538246a39b4b72ec7-e2d1a4bdfd11494495f0",
+      "location_and_title": "public-customer-menu-redesign.spec.ts:42:7 › hamburger and both active accounts can switch without login at 320px"
+    },
+    {
+      "test_id": "d68538246a39b4b72ec7-8dc57e0653ca55b4bbb6",
+      "location_and_title": "public-customer-menu-redesign.spec.ts:42:7 › hamburger and both active accounts can switch without login at 390px"
+    },
+    {
+      "test_id": "d68538246a39b4b72ec7-4bbe1736474e1e516e93",
+      "location_and_title": "public-customer-menu-redesign.spec.ts:93:7 › an expired other session stays hidden from the customer menu and is not refreshed"
+    },
+    {
+      "test_id": "d68538246a39b4b72ec7-4b2d7e5e87ef546b4524",
+      "location_and_title": "public-customer-menu-redesign.spec.ts:93:7 › an expired other session stays hidden from the provider menu and is not refreshed"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-bc188a2a9f39423146f4",
+      "location_and_title": "refinement.spec.ts:102:5 › inbox refresh works away from home and unread-write failure does not block the destination"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-c95ba268a3791dc06d19",
+      "location_and_title": "refinement.spec.ts:112:35 › public profile services and closed hours fit 1280px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-4a634ad3f6ffef417d20",
+      "location_and_title": "refinement.spec.ts:112:35 › public profile services and closed hours fit 320px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-225a634a8b4a4b249dbf",
+      "location_and_title": "refinement.spec.ts:123:5 › portfolio and bookings failures cannot masquerade as empty successful reads"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-1f4f0ba6f74983b9ef43",
+      "location_and_title": "refinement.spec.ts:133:5 › customer account uses customer OTP without redirecting to provider login"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-388c6b99f4f9017264ff",
+      "location_and_title": "refinement.spec.ts:140:5 › missing payment and consent links offer recovery instead of endless loading"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-948cdb5af6fddf4bca26",
+      "location_and_title": "refinement.spec.ts:145:35 › landing has subscription disclosure and a readable layout at 1280px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-85dcd1a4d1ebe847ea04",
+      "location_and_title": "refinement.spec.ts:145:35 › landing has subscription disclosure and a readable layout at 320px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-363df5929157970d7ac1",
+      "location_and_title": "refinement.spec.ts:153:43 › portfolio, stories and independent calendar at 1280px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-e09f58cb36787b7d4d5c",
+      "location_and_title": "refinement.spec.ts:153:43 › portfolio, stories and independent calendar at 320px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-ad25064f1ad38f787f24",
+      "location_and_title": "refinement.spec.ts:153:43 › portfolio, stories and independent calendar at 390px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-11df28014679dcfaab28",
+      "location_and_title": "refinement.spec.ts:153:43 › portfolio, stories and independent calendar at 768px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-4599eae5933e58b9383e",
+      "location_and_title": "refinement.spec.ts:184:5 › failed portfolio image has an explicit fallback and a usable viewer"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-873d305e6f6f9c1da0f4",
+      "location_and_title": "refinement.spec.ts:43:44 › shared provider pages and navigation fit 1280px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-7e6a33925c095a2bb2da",
+      "location_and_title": "refinement.spec.ts:43:44 › shared provider pages and navigation fit 1920px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-b453f78062e1dfda0d09",
+      "location_and_title": "refinement.spec.ts:43:44 › shared provider pages and navigation fit 320px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-99d479bc452b4cf14bfb",
+      "location_and_title": "refinement.spec.ts:43:44 › shared provider pages and navigation fit 768px"
+    },
+    {
+      "test_id": "2cba574eae72c893644c-9998f7a77bc75db57f26",
+      "location_and_title": "refinement.spec.ts:92:5 › client shortcut prefills booking and a time edit is retained on dismiss"
+    },
+    {
+      "test_id": "2bf90954867b6474f91c-7477cd754f847dc9ac4f",
+      "location_and_title": "setup-avatar.spec.ts:134:5 › standalone services and hours never show or read the onboarding avatar"
+    },
+    {
+      "test_id": "2bf90954867b6474f91c-2e6f67e5c9485592ea31",
+      "location_and_title": "setup-avatar.spec.ts:145:5 › stale avatar version refreshes read-only; a fresh write needs another explicit Save"
+    },
+    {
+      "test_id": "2bf90954867b6474f91c-469ad93baa34476a1253",
+      "location_and_title": "setup-avatar.spec.ts:166:5 › a corrupt photo cannot enable Save or start a media command"
+    },
+    {
+      "test_id": "2bf90954867b6474f91c-e0c1102efd433b2e9009",
+      "location_and_title": "setup-avatar.spec.ts:71:5 › show optional photo only after workspace setup; Skip never reads or writes media and no photo is required to publish"
+    },
+    {
+      "test_id": "2bf90954867b6474f91c-39ea5cf1681b11277a55",
+      "location_and_title": "setup-avatar.spec.ts:95:5 › preview is local until explicit Save, discard is safe, and lost avatar response reuses the command"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-0f3c344a5215228c5fcf",
+      "location_and_title": "setup.spec.ts:120:5 › invalid service price and overlapping schedule remain editable without saving"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-6e5c8389b5b8a823644c",
+      "location_and_title": "setup.spec.ts:139:5 › username errors retain the edit and an uncertain rename reuses its key"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-1de4e8b60528af57b2fd",
+      "location_and_title": "setup.spec.ts:182:5 › desktop schedule and calendar keyboard dismissal keep focus and fit the viewport"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-2def3b7f34d99ffc76c2",
+      "location_and_title": "setup.spec.ts:196:5 › details stay local on blur and rejected saves preserve the field and step"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-37dfd0b861bd522339b9",
+      "location_and_title": "setup.spec.ts:217:5 › service edits stay local until submission"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-da1c2a6cd91baf7a415f",
+      "location_and_title": "setup.spec.ts:231:7 › quick start reaches publication in three stages at 320px"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-ad95d0d640cdf63c8060",
+      "location_and_title": "setup.spec.ts:231:7 › quick start reaches publication in three stages at 768px"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-bd1f060b497c8a1a381a",
+      "location_and_title": "setup.spec.ts:268:5 › draft resumes at the first missing stage and keeps the Pro checkout return"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-cea40a459e3813a9fb97",
+      "location_and_title": "setup.spec.ts:37:5 › provider completes setup with precise pricing, weekly breaks, username and publish"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-e4418183acbb2a434d73",
+      "location_and_title": "setup.spec.ts:87:9 › Pacific/Honolulu › Persian calendar keeps the same Tehran civil date and edits a closure"
+    },
+    {
+      "test_id": "cca0b3e1305f7160eea0-0050e7722653aa2ef69c",
+      "location_and_title": "setup.spec.ts:87:9 › Pacific/Kiritimati › Persian calendar keeps the same Tehran civil date and edits a closure"
+    },
+    {
+      "test_id": "aa04fcd21f2c9afe6748-a6bf4597f5b76e344197",
+      "location_and_title": "share-kit.spec.ts:33:38 › current apex link decodes from the share QR"
+    },
+    {
+      "test_id": "aa04fcd21f2c9afe6748-a29b565f2530e84f262d",
+      "location_and_title": "share-kit.spec.ts:33:38 › current subdomain link decodes from the share QR"
+    },
+    {
+      "test_id": "aa04fcd21f2c9afe6748-6dbfaf93727b4468d73b",
+      "location_and_title": "share-kit.spec.ts:64:5 › unpublished pages do not offer a customer-ready share kit"
+    },
+    {
+      "test_id": "aa04fcd21f2c9afe6748-221fd6843b4f4452c927",
+      "location_and_title": "share-kit.spec.ts:70:5 › printable card escapes public text and QR rejects unsafe URLs"
+    },
+    {
+      "test_id": "aa04fcd21f2c9afe6748-82203f25261ea9aa1dfe",
+      "location_and_title": "share-kit.spec.ts:82:5 › marketing studio exports mobile QR, branded A5 PDF and a real 1080×1920 booking Story"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-a96bc1ff48405a23b8ab",
+      "location_and_title": "subscription-status.spec.ts:102:5 › inconsistent effective expiry and incomplete active grant intervals fail closed"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-af874d85687454dc8043",
+      "location_and_title": "subscription-status.spec.ts:121:5 › loading and request failure stay distinct from an empty history and retry recovers"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-4f7ee0318f0e4424579c",
+      "location_and_title": "subscription-status.spec.ts:137:138 › malformed snapshot null is not displayed as subscription history"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-3cde66ab7ee22df023ee",
+      "location_and_title": "subscription-status.spec.ts:137:138 › malformed snapshot {\"server_now\":\"2026-11-14T12:00:00Z\",\"business_id\":\"business-a\",\"status\":\"inactive\",\"sales_enabled\":false,\"checkout_enabled\":false,\"admission_reason\":\"integration_pending\",\"policy_version\":\"private-policy-version\",\"policy_pending\":[\"private-policy-gate\"],\"effective\":false,\"effective_until\":null,\"orders\":[],\"grants\":null} is not displayed as subscription history"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-94bd9ba7f0accadd0edf",
+      "location_and_title": "subscription-status.spec.ts:137:138 › malformed snapshot {\"server_now\":\"2026-11-14T12:00:00Z\",\"business_id\":\"business-a\",\"status\":\"inactive\",\"sales_enabled\":false,\"checkout_enabled\":false,\"admission_reason\":\"integration_pending\",\"policy_version\":\"private-policy-version\",\"policy_pending\":[\"private-policy-gate\"],\"effective\":true,\"effective_until\":null,\"orders\":[],\"grants\":[]} is not displayed as subscription history"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-17987e9924b15ab7e4da",
+      "location_and_title": "subscription-status.spec.ts:137:138 › malformed snapshot {\"server_now\":\"2026-11-14T12:00:00Z\",\"business_id\":\"business-a\",\"status\":\"inactive\",\"sales_enabled\":false,\"checkout_enabled\":true,\"admission_reason\":\"integration_pending\",\"policy_version\":\"private-policy-version\",\"policy_pending\":[\"private-policy-gate\"],\"effective\":false,\"effective_until\":null,\"orders\":[],\"grants\":[]} is not displayed as subscription history"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-f448929e5ff8c2dd4165",
+      "location_and_title": "subscription-status.spec.ts:144:5 › a customer cookie cannot authorize provider subscription access and login preserves the route"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-0d751038c2b2259c8843",
+      "location_and_title": "subscription-status.spec.ts:151:5 › logout clears previously displayed subscription history"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-90b6ed5bb8777223e89d",
+      "location_and_title": "subscription-status.spec.ts:162:5 › a late subscription read from the old account cannot replace the new account history"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-264f420ad4c1c5d73a64",
+      "location_and_title": "subscription-status.spec.ts:175:5 › stale paid Basic offers cannot initiate a new order"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-5524bf8d47f9c438a626",
+      "location_and_title": "subscription-status.spec.ts:187:5 › historic Basic receipts and Pro receipts retain their original plan and amounts"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-f50d892f189346b8ba15",
+      "location_and_title": "subscription-status.spec.ts:46:86 › subscription history is readable at 1280px dark without enabling purchase"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-85ed571c6b4b1b827b74",
+      "location_and_title": "subscription-status.spec.ts:46:86 › subscription history is readable at 1280px light without enabling purchase"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-623102933bb028ef5379",
+      "location_and_title": "subscription-status.spec.ts:46:86 › subscription history is readable at 320px dark without enabling purchase"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-a830d11c75df8c85d680",
+      "location_and_title": "subscription-status.spec.ts:46:86 › subscription history is readable at 320px light without enabling purchase"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-b8f87af46274ebc3c9cc",
+      "location_and_title": "subscription-status.spec.ts:70:5 › an empty inactive subscription has explicit empty histories and no publication enforcement claim"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-327f62e7e855139b7784",
+      "location_and_title": "subscription-status.spec.ts:80:5 › a provider without a business can reach setup without fetching a workspace"
+    },
+    {
+      "test_id": "7fd291f9b37e9593e84a-d0b98f5213fe92025061",
+      "location_and_title": "subscription-status.spec.ts:87:5 › stored active grants display past, future and current intervals using server time"
+    }
+  ]
+}

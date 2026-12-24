@@ -17,3 +17,6 @@
 
 ## Continuation correction (2026-12-24 UTC)
 The typed Move/Progress cached-response precheck gap described above is now **scoped repaired** and independently accepted 9.4/10. Current owner transaction lock and paid entitlement are checked before receipt lookup; exact paid replay still works, revocation-first denies and replay-first blocks revocation until earlier replay commits. Physical network reply after wall-clock expiry is not claimed impossible. Entire BE/SEC/DB gates remain open. Actual old integrated pre-080 source compatibility rehearsal strengthened the rollback blocker: old readiness/read/cancel pass, typed Move/Progress rejected P0TAT with no durable changes, and old Progress erases synthetic historical receipt 125000→0. Do not designate that source as recovery artifact. Actual deploy role and CI still unavailable.
+
+## Browser continuation
+Locked Firefox 153.0 rev1538 and WebKit 26.5 rev2336 Debian13 official URLs both explicit HTTP403; binary artifacts and dependencies not obtained. Authorized exact runtime environment needed. Source/doc CI 51677917255 and 51678272831 each four jobs failed with null steps/log URL. 302 original browser-inventory cases still lack pass; actual API, physical devices, AT, RLS role architecture, compatible rollback, approved runtime/build, staging and soak gates remain open. No bypass or version substitution.

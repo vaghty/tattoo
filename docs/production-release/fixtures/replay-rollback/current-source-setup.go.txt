@@ -1,0 +1,58 @@
+package shop
+
+import (
+	"encoding/json"
+	"os"
+	"testing"
+	"time"
+	"vaghty.com/barbers/internal/identity"
+)
+
+// Synthetic setup only; the wrapper creates a fresh disposable loopback DB.
+func TestRollbackSourceFixtureSetup(t *testing.T) {
+	s, actor := fixture(t)
+	ctx := t.Context()
+	s.SchedulingOnly = true
+	d := document()
+	d.Services = nil
+	r, e := s.Save(ctx, actor, "rollback-studio-draft", 1, Save{Document: d})
+	w := decode[Workspace](t, r, e)
+	if _, e = s.DB.Exec(ctx, `UPDATE businesses SET business_type='tattoo' WHERE id=$1`, w.ID); e != nil {
+		t.Fatal(e)
+	}
+	settleManualFixtureTerm(t, s, actor)
+	today := time.Now().In(Tehran).Format("2006-01-02")
+	future := time.Now().In(Tehran).AddDate(0, 0, 2).Format("2006-01-02")
+	// This fixture executes in the morning local time; confirmed future-on-today
+	// is eligible for the existing status-only progression policy.
+	if time.Now().In(Tehran).Hour() >= 9 {
+		t.Fatal("fixture requires local time before 09:00; do not fake clocks")
+	}
+	r, e = s.Book(ctx, actor, "rollback-typed-future", Book{Kind: tattooManualKind, Duration: 45, Date: future, Start: "10:00", NewClient: &BookingContact{Name: "آزمون", Phone: "09121112233"}})
+	a := decode[Appointment](t, r, e)
+	r, e = s.Book(ctx, actor, "rollback-typed-today", Book{Kind: tattooManualKind, Duration: 30, Date: today, Start: "10:00", ClientID: a.ClientID})
+	b := decode[Appointment](t, r, e)
+	legacy, la := fixture(t)
+	lw := saveWorkspace(t, legacy, la, true)
+	lc := client(t, legacy, la)
+	r, e = legacy.Book(ctx, la, "rollback-legacy-future", Book{Date: future, Start: "10:00", ClientID: lc.ID, ServiceID: lw.Document.Services[0].ID})
+	old := decode[Appointment](t, r, e)
+	receipt := identity.NewID("apt")
+	prev := time.Now().In(Tehran).AddDate(0, 0, -1)
+	rs := time.Date(prev.Year(), prev.Month(), prev.Day(), 10, 0, 0, 0, Tehran)
+	if _, e = legacy.DB.Exec(ctx, `INSERT INTO appointments(id,business_id,client_id,service_id,service_name,price_rial,starts_at,ends_at,status,offline_rial,collected_rial,payment_mode) VALUES($1,$2,$3,$4,'Historical fixture',2500000,$5,$6,'in_progress',125000,125000,'manual')`, receipt, lw.ID, lc.ID, lw.Document.Services[0].ID, rs, rs.Add(30*time.Minute)); e != nil {
+		t.Fatal(e)
+	}
+	data := struct {
+		Actor, LegacyActor                                                 int64
+		TypedMove, TypedProgress, LegacyMove, LegacyReceipt, Today, Future string
+	}{actor, la, a.ID, b.ID, old.ID, receipt, today, future}
+	raw, e := json.Marshal(data)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(os.Getenv("ROLLBACK_FIXTURE_FILE"), raw, 0600); e != nil {
+		t.Fatal(e)
+	}
+	t.Log("new 080 source created two typed rows and two legacy fixture rows; no real messages or payment vendors")
+}

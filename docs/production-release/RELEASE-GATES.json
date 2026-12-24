@@ -22,7 +22,9 @@
       "status": "NOT_PASSED",
       "evidence": [
         "15 file typed slice independent 16+23 passes; runtime role/deferred lifecycle replay/remaining roadmap open",
-        "Final exact local full API 464/464 race, vet/mod verify pass, actual app-role architecture open"
+        "Final exact local full API 464/464 race, vet/mod verify pass, actual app-role architecture open",
+        "Typed Move/Progress paid replay guard independently 9.4 scope, actual 53 PG race outcomes and vet PASS; entire BE open",
+        "Exact 60-overlay final 466 top-level /1766 inclusive Go race all pass, vet and postcheck 0 drift"
       ],
       "mandatory_condition": "All backend tasks, contract parity, tests and integration."
     },
@@ -30,14 +32,17 @@
       "status": "NOT_PASSED",
       "evidence": [
         "9 file campaign/privacy scoped independent 9.2; final dependency scan zero on Go1.26.12, actual Docker go1.26.11 remains; current role/legacy finance/staging open",
-        "Official source/symbol vulnerability scan 0 findings after dependency remediation under tested Go1.26.12; old Docker runtime remains"
+        "Official source/symbol vulnerability scan 0 findings after dependency remediation under tested Go1.26.12; old Docker runtime remains",
+        "Independent replay-first and revoke-first red→green and source rescan 0 findings; production role/runtime gates remain",
+        "New exact source rescan 0 official findings under Go1.26.12; deployment compiler still older"
       ],
       "mandatory_condition": "Tenant/auth/privacy and finance policy verified; no unresolved high/critical security."
     },
     "G-DB": {
       "status": "NOT_PASSED",
       "evidence": [
-        "100-way capacity synthetic one winner; 079→080 legacy upgrade; constrained provider full app INSERT rejected by pre-existing FORCE RLS; paired restore/old binary unavailable"
+        "100-way capacity synthetic one winner; 079→080 legacy upgrade; constrained provider full app INSERT rejected by pre-existing FORCE RLS; paired restore/old binary unavailable",
+        "Actual pre-080 source rollback incompatibility reproduced; no compatible previous image or paired restore proof"
       ],
       "mandatory_condition": "Concurrency, migration compatibility and paired restore evidence."
     },
@@ -59,7 +64,9 @@
       "status": "NOT_PASSED",
       "evidence": [
         "Hosted CI latest 51674357371 failed; offline journal 44/44 and actionlint pass; actual runner, signed artifacts, runtime base and staging/recovery unavailable",
-        "Final source push CI 51674891712 failed; preferred official Go1.26.12 builder tag 404 / mirror 503"
+        "Final source push CI 51674891712 failed; preferred official Go1.26.12 builder tag 404 / mirror 503",
+        "Fresh CI source/doc run both failure 8 jobs zero steps/logs 404; old source cannot be considered compatible rollback",
+        "New source CI 51677917255 failed all four jobs zero steps"
       ],
       "mandatory_condition": "Trusted CI, signed immutable artifact, staging topology, controller and recovery."
     },
@@ -100,6 +107,6 @@
       "mandatory_condition": "Actual post-release observation window, agreed stability thresholds, no regression and final owner report."
     }
   },
-  "review_source_commit": "77bb758665e70acb6e668ce3d967339ae606fe49",
-  "review_source_tree": "769e0b1c0904bac3bd97b8e563e0b48b0a0c8c4a"
+  "review_source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+  "review_source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905"
 }

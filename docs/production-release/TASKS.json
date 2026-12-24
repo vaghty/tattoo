@@ -5699,6 +5699,26 @@
         "official source scan 0 findings vs previous 4 IDs/7 findings; time-bound DB snapshot"
       ],
       "remaining": "production Docker builder Go1.26.11 incompatible with tested security scope; exact requested patched tag unavailable; immutable artifact/staging gate not passed"
+    },
+    {
+      "id": "FIX-BE-REPLAY-002",
+      "parent_ids": [
+        "BE-P09",
+        "PRODUCT-A10",
+        "QA-TATTOO",
+        "REL-G-SEC",
+        "REL-G-DB"
+      ],
+      "score": 9.4,
+      "scope": "typed Move/Progress pre-receipt paid entitlement and owner revocation serialization",
+      "review_status": "SCOPED_VERIFIED",
+      "commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "evidence": [
+        "author red/green 18 top +28 subtests; independent both ordinary transaction orders red→green 22 top +31 subtests, vet exit0; real HTTP denied after revoke",
+        "exact 4-source-file remote readback; no legacy finance, migration, privilege changes",
+        "Exact updated 448 source/fixture preimage: full Go 466/1766 pass, vet/mod verify, clean source scan; no drift."
+      ],
+      "remaining": "full role architecture and release gates; old-source rollback incompatibility demonstrated; network reply may arrive after wall-clock expiry"
     }
   ],
   "graph_validation": {
@@ -5709,6 +5729,6 @@
     "topological_waves": 10,
     "cyclic_records": 0
   },
-  "final_tested_source_commit": "77bb758665e70acb6e668ce3d967339ae606fe49",
-  "final_tested_source_tree": "769e0b1c0904bac3bd97b8e563e0b48b0a0c8c4a"
+  "final_tested_source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+  "final_tested_source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905"
 }

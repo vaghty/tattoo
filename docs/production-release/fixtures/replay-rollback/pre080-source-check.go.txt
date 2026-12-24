@@ -1,0 +1,127 @@
+package shop
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"os"
+	"testing"
+	"time"
+	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/sms"
+	"vaghty.com/barbers/migrations"
+)
+
+// The old source is actual integrated pre-080 source; it is not the previous
+// production container/binary. Only ordinary Store methods against fixture DB.
+func TestRollbackSourceOldImplementation(t *testing.T) {
+	ctx := t.Context()
+	raw, e := os.ReadFile(os.Getenv("ROLLBACK_FIXTURE_FILE"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	var f struct {
+		Actor, LegacyActor                                                 int64
+		TypedMove, TypedProgress, LegacyMove, LegacyReceipt, Today, Future string
+	}
+	if e = json.Unmarshal(raw, &f); e != nil {
+		t.Fatal(e)
+	}
+	cfg, e := pgxpool.ParseConfig(os.Getenv("TEST_DATABASE_URL"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if cfg.ConnConfig.Host != "127.0.0.1" || cfg.ConnConfig.Database != "barbers_test" {
+		t.Fatal("disposable loopback DB required")
+	}
+	db, e := pgxpool.NewWithConfig(ctx, cfg)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	auth, e := identity.New(db, bytes.Repeat([]byte{41}, 32), sms.TestSender{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	s := Store{DB: db, Identity: auth, SchedulingOnly: true}
+	if e = migrations.Check(ctx, db); e != nil {
+		t.Fatal("old readiness", e)
+	}
+	t.Log("old embedded migration readiness accepts expanded schema")
+	c, e := s.Calendar(ctx, f.Actor, f.Future)
+	if e != nil {
+		t.Fatal(e)
+	}
+	found := false
+	for _, a := range c.Appointments {
+		if a.ID == f.TypedMove {
+			found = true
+			if a.ServiceID != "" || a.ServiceName != "جلسه تتو" || a.Version != 1 || a.End.Sub(a.Start) != 45*time.Minute || a.PaymentMode != "none" {
+				t.Fatal(a)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("typed row not visible")
+	}
+	t.Log("old calendar preserves service-free typed display snapshot but lacks discriminator")
+	wantDenied := func(err error) {
+		t.Helper()
+		var pe *pgconn.PgError
+		if !errors.As(err, &pe) || pe.Code != "P0TAT" {
+			t.Fatalf("want deferred typed entitlement failure, got %v", err)
+		}
+	}
+	before := func(id string) (int64, int) {
+		t.Helper()
+		var version int64
+		var events int
+		if e := db.QueryRow(ctx, `SELECT version FROM appointments WHERE id=$1`, id).Scan(&version); e != nil {
+			t.Fatal(e)
+		}
+		if e := db.QueryRow(ctx, `SELECT count(*) FROM shop_events WHERE resource_id=$1`, id).Scan(&events); e != nil {
+			t.Fatal(e)
+		}
+		return version, events
+	}
+	v, n := before(f.TypedMove)
+	_, e = s.Move(ctx, f.Actor, "rollback-old-typed-move", f.TypedMove, v, Move{Date: f.Future, Start: "11:00"})
+	wantDenied(e)
+	vv, nn := before(f.TypedMove)
+	if v != vv || n != nn {
+		t.Fatal("failed old move changed state/event")
+	}
+	v, n = before(f.TypedProgress)
+	_, e = s.Progress(ctx, f.Actor, "rollback-old-typed-progress", f.TypedProgress, v, Progress{Status: "in_progress", Collected: "0"})
+	wantDenied(e)
+	vv, nn = before(f.TypedProgress)
+	if v != vv || n != nn {
+		t.Fatal("failed old progress changed state/event")
+	}
+	var count int
+	if e = db.QueryRow(ctx, `SELECT count(*) FROM command_results WHERE logical_key IN ('rollback-old-typed-move','rollback-old-typed-progress')`).Scan(&count); e != nil || count != 0 {
+		t.Fatal("failed commands persisted", count, e)
+	}
+	t.Log("old typed Move and Progress both fail closed P0TAT; versions/events/results unchanged")
+	if _, e = s.Cancel(ctx, f.Actor, "rollback-old-typed-cancel", f.TypedMove, 1); e != nil {
+		t.Fatal(e)
+	}
+	var status string
+	if e = db.QueryRow(ctx, `SELECT status FROM appointments WHERE id=$1`, f.TypedMove).Scan(&status); e != nil || status != "cancelled" {
+		t.Fatal(status, e)
+	}
+	if _, e = s.Move(ctx, f.LegacyActor, "rollback-old-legacy-move", f.LegacyMove, 1, Move{Date: f.Future, Start: "11:00"}); e != nil {
+		t.Fatal("legacy move", e)
+	}
+	t.Log("old typed cancellation and legacy move succeed in synthetic fixture")
+	if _, e = s.Progress(ctx, f.LegacyActor, "rollback-old-legacy-receipt", f.LegacyReceipt, 1, Progress{Status: "completed", Collected: "0"}); e != nil {
+		t.Fatal(e)
+	}
+	var off, total int64
+	if e = db.QueryRow(ctx, `SELECT offline_rial,collected_rial FROM appointments WHERE id=$1`, f.LegacyReceipt).Scan(&off, &total); e != nil || off != 0 || total != 0 {
+		t.Fatal("expected known old-source receipt regression reproduced", off, total, e)
+	}
+	t.Log("old source regressively overwrites synthetic historical receipt 125000 -> 0; incompatible rollback reproduced")
+}

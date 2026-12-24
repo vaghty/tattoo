@@ -1,0 +1,26 @@
+{
+  "old": {
+    "files": 435,
+    "extra": [
+      "internal/shop/rollback_source_fixture_test.go"
+    ],
+    "missing": [],
+    "drift": [],
+    "manifest_sha256": "0a7b2d088c7de59f766f0ff4f06dcdd5440ac440732180c123d7850400871118"
+  },
+  "current": {
+    "files": 446,
+    "extra": [
+      "internal/shop/rollback_source_fixture_test.go"
+    ],
+    "missing": [],
+    "drift": [],
+    "manifest_sha256": "9902e565af139e08a81013e45a90ed8620abbcbe10d1d60227662a4a953fafdc"
+  },
+  "log_sha256": "97e5c7c7e0ebfcb6eabc6092fe3e6c5f7ec6c084bb8ed5da87e0d3deefed7e53",
+  "fixture_source_sha256": {
+    "old": "3bf549bd87617a368a66b4d445cdc0319dde9bae674b9b91f6216be48ee6a7af",
+    "current": "ae149c8af3a6ed8d8d83429c42e05c29bbb0400ab9e1a657a9f6d0cff36e8003"
+  },
+  "scope": "two exact owned source trees, synthetic test-only additions; no previous production binary or deployment"
+}

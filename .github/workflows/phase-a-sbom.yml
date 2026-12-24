@@ -1,16 +1,11 @@
 name: Phase A baseline image SBOM
-on:
-  push:
-    branches:
-      - audit/engineering-master-phase-a
-    paths:
-      - .github/workflows/phase-a-sbom.yml
+on: [workflow_dispatch]
 permissions:
   contents: read
 jobs:
   image-sbom:
-    if: ${{ !vars.TATTOO_CI_RUNNER_LABEL || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ${{ vars.TATTOO_CI_RUNNER_LABEL || 'ubuntu-latest' }}
+    if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' }}
+    runs-on: [self-hosted, Linux, X64, tattoo-ci]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -41,10 +36,8 @@ jobs:
             printf '%s high/critical results: ' "$image"
             jq '[.Results[]?.Vulnerabilities[]?] | length' "phase-a-image-evidence/${image}.advisories.json"
           done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: phase-a-baseline-image-evidence
-          path: phase-a-image-evidence/
-          if-no-files-found: warn
-          retention-days: 7
+      - name: Write baseline artifact checksums to the job summary
+        run: |
+          if [ -d phase-a-image-evidence ]; then
+            sha256sum phase-a-image-evidence/* >> "$GITHUB_STEP_SUMMARY"
+          fi

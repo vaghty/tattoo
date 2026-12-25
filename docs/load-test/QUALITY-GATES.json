@@ -1,0 +1,134 @@
+{
+  "decision": "BLOCKED_NO_GO",
+  "gates": [
+    {
+      "id": "LG00",
+      "status": "HOLD",
+      "criterion": "Inventory and authorization",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG01",
+      "status": "HOLD",
+      "criterion": "Harness and fixtures",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG02",
+      "status": "HOLD",
+      "criterion": "Core API capacity",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance.",
+        "v1.1 maximum capacity report and independent raw calculation review mandatory; does not waive other gates."
+      ]
+    },
+    {
+      "id": "LG03",
+      "status": "NOT_STARTED",
+      "criterion": "Booking correctness",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG04",
+      "status": "BLOCKED_EXTERNAL",
+      "criterion": "PostgreSQL/Redis",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG05",
+      "status": "NOT_STARTED",
+      "criterion": "Identity/multi-device",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG06",
+      "status": "NOT_STARTED",
+      "criterion": "Realtime",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG07",
+      "status": "HOLD",
+      "criterion": "Push/notification queue",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG08",
+      "status": "HOLD",
+      "criterion": "SMS/scheduled workers",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG09",
+      "status": "HOLD",
+      "criterion": "Media/admin",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG10",
+      "status": "HOLD",
+      "criterion": "Web/PWA/native",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG11",
+      "status": "BLOCKED_EXTERNAL",
+      "criterion": "Recovery and soak",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance."
+      ]
+    },
+    {
+      "id": "LG12",
+      "status": "NOT_STARTED",
+      "criterion": "Independent integrated QA",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance.",
+        "v1.1 maximum capacity report and independent raw calculation review mandatory; does not waive other gates."
+      ]
+    },
+    {
+      "id": "LG13",
+      "status": "BLOCKED_EXTERNAL",
+      "criterion": "Release decision",
+      "score": null,
+      "evidence": [
+        "Scoped prior functional/initial diagnostic and independent inventory are not whole capacity acceptance.",
+        "v1.1 maximum capacity report and independent raw calculation review mandatory; does not waive other gates."
+      ]
+    }
+  ]
+}

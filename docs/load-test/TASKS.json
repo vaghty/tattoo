@@ -1,0 +1,1640 @@
+{
+  "directive_sha256": "97b0c6e8c54497fe2488bc0e7edffc496902147f934d94eabfaffd21409c0668",
+  "count": 126,
+  "tasks": [
+    {
+      "id": "LT-001",
+      "phase": "Phase A",
+      "task": "Pin current source refs, build locks and release gates",
+      "depends_on": [],
+      "status": "VERIFYING",
+      "evidence": [
+        "Latest Wave F+G exact source refs and release receipts verified; no global release certification."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-002",
+      "phase": "Phase A",
+      "task": "Mount/OpenAPI operation accounting",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Static exact251 route inventory, 201 OpenAPI /50 admin-only omitted; no operations unmapped. Independent final acceptance and runtime role/surface admission still held."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-003",
+      "phase": "Phase A",
+      "task": "DB/Redis/media runtime and role inventory",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": [
+        "Known migration045 ordinary role RLS failures; specialist must identify exact documented app role, no privilege widening.",
+        "Independent storage-inventory ac2eb525... actual role architecture missing and prior42501. Blocked constrained app HTTP execution."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-004",
+      "phase": "Phase A",
+      "task": "Existing functional and 29-route exact baseline",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Wave F580 functional Chromium/184 unit/201 contract/29 budgets, Wave G563/2103 prior functional evidence; not load parity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-005",
+      "phase": "Phase A",
+      "task": "Pin supported runner versions and capabilities",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-006",
+      "phase": "Phase A",
+      "task": "Environment isolation manifest and resource envelope",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "ENVIRONMENT.md actual visible cloud and guards; cgroup/role/runtime parity incomplete."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-007",
+      "phase": "Phase A",
+      "task": "Provisional workload mix and explicit accepted load limits",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "WORKLOAD-MODEL.md provisional read-only static model/predefined SLO, actual broad journey mix unmeasured."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-008",
+      "phase": "Phase A",
+      "task": "Run ledger and raw evidence index",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-009",
+      "phase": "Phase A",
+      "task": "Target/role/stop guard tests",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Static wrong-target+stop guard selftest, actual stop 2/5; initial L0 cloud interrupted, no completed capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-010",
+      "phase": "Phase A",
+      "task": "Single-user route-class baseline and generator overhead",
+      "depends_on": [
+        "LT-001"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Pre-directive synthetic PG-owner diagnostic: 1212 requests/2.1185s, 1211 HTTP200/1 HTTP429 protection; not a least-privilege or sustainable capacity phase.",
+        "Initial owner-role diagnostic1212/2.1185s; 120/min limit observed, not capacity; new static L0 retry."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-011",
+      "phase": "Journeys",
+      "task": "Public discovery search paging and filters",
+      "depends_on": [
+        "LT-010"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-012",
+      "phase": "Journeys",
+      "task": "Salon and tattoo profile/intake separation",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-013",
+      "phase": "Journeys",
+      "task": "Authoritative availability and Tehran boundaries",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-014",
+      "phase": "Journeys",
+      "task": "Synthetic OTP and distinct realms",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-015",
+      "phase": "Journeys",
+      "task": "Refresh and multi-device session lifecycle",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-016",
+      "phase": "Journeys",
+      "task": "Instant salon booking and receipt",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-017",
+      "phase": "Journeys",
+      "task": "Booking uncertainty and idempotency",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-018",
+      "phase": "Journeys",
+      "task": "Customer appointment history/cancel",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-019",
+      "phase": "Journeys",
+      "task": "Provider Today and calendar",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-020",
+      "phase": "Journeys",
+      "task": "Manual salon booking",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-021",
+      "phase": "Journeys",
+      "task": "Manual service-free tattoo booking",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-022",
+      "phase": "Journeys",
+      "task": "Private tattoo consultation and custom salon request",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-023",
+      "phase": "Journeys",
+      "task": "Provider move/cancel/progress/complete",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-024",
+      "phase": "Journeys",
+      "task": "CRM/contact/media synthetic authorization",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-025",
+      "phase": "Journeys",
+      "task": "Review/reply and provider subscription simulator",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-026",
+      "phase": "Journeys",
+      "task": "Both-realm inbox and device registration",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-027",
+      "phase": "Journeys",
+      "task": "Realtime WS/SSE and REST reconciliation",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-028",
+      "phase": "Journeys",
+      "task": "Scoped admin/reporting and PWA/native journeys",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-029",
+      "phase": "Journeys",
+      "task": "Reminders/preferences and historical compatibility",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-030",
+      "phase": "Journeys",
+      "task": "Full mixed chain; hot/distinct slot and idempotency assertions",
+      "depends_on": [
+        "LT-011"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Scenario-audit SCENARIOS.json exact30 journeys/20 LT groups/5 consistency drills with mounted routes, safe preconditions, existing evidence vs gaps. No actual new journey load."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-031",
+      "phase": "Capacity",
+      "task": "L0 open-arrival smoke with stop guard",
+      "depends_on": [
+        "LT-030"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "New static-only L0 initial infra interruption; durable per-response journal retry underway.",
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation.",
+        "Static-only L0 completed, separate app role blocked. No integrated L0 claim."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-032",
+      "phase": "Capacity",
+      "task": "L1 5 RPS baseline and fixture reset",
+      "depends_on": [
+        "LT-031"
+      ],
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": [
+        "L1 static warmup600 complete, durable partial1309 valid records, cloud interruption before terminal; raw448ac40117a513a246abac3831270191e06fc8f7fe48ebf21ba64fe31bd2980b. No full baseline or rerun."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-033",
+      "phase": "Capacity",
+      "task": "L2 10 RPS healthy steady state",
+      "depends_on": [
+        "LT-031"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-034",
+      "phase": "Capacity",
+      "task": "L3 25 RPS only after lower clean stage",
+      "depends_on": [
+        "LT-031"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-035",
+      "phase": "Capacity",
+      "task": "L4 50 RPS conditional safe headroom",
+      "depends_on": [
+        "LT-031"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-036",
+      "phase": "Capacity",
+      "task": "Optional L5/L6 100/200 RPS only if authorized headroom",
+      "depends_on": [
+        "LT-031"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-037",
+      "phase": "Capacity",
+      "task": "Separate bounded actual socket capacity/burst",
+      "depends_on": [
+        "LT-031"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-038",
+      "phase": "Capacity",
+      "task": "Local 1h and approved staging 24h soak",
+      "depends_on": [
+        "LT-031"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-039",
+      "phase": "Notification",
+      "task": "N01 committed event coverage/reconciliation",
+      "depends_on": [
+        "LT-038"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-040",
+      "phase": "Notification",
+      "task": "N01 eligible 1/2/3 device generation fanout",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-041",
+      "phase": "Notification",
+      "task": "N02 bounded batch claim/page continuation",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-042",
+      "phase": "Notification",
+      "task": "N02 transport semantics/correlation",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-043",
+      "phase": "Notification",
+      "task": "N03 bounded local queue event rate ladder",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-044",
+      "phase": "Notification",
+      "task": "N04 isolated fake retry/cooldown and TTL",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-045",
+      "phase": "Notification",
+      "task": "N05 backlog recovery and lease truthfulness",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-046",
+      "phase": "Notification",
+      "task": "N06 foreground presentation ACK/cross-device read",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-047",
+      "phase": "Notification",
+      "task": "N07 reminder and consultation eligibility",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-048",
+      "phase": "Notification",
+      "task": "N08 both-realm session lifecycle under ordinary load",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-049",
+      "phase": "Notification",
+      "task": "N09 actual WS/SSE and N10 device acceptance separation",
+      "depends_on": [
+        "LT-039"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Independent notification-inventory067ed0de... maps prior functional evidence vs unmeasured queue/worker/transport/role capacity."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-050",
+      "phase": "Frontend",
+      "task": "Browser/engine/native inventory and exact versions",
+      "depends_on": [
+        "LT-049"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Frontend inventory actual29 consumer/12 admin templates, native module/tool absent; no real client performance yet."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-051",
+      "phase": "Frontend",
+      "task": "Cold/warm mobile RTL viewport probes",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-052",
+      "phase": "Frontend",
+      "task": "Landing to discovery/profile/availability/booking journey",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-053",
+      "phase": "Frontend",
+      "task": "Private tattoo brief and proposal journey",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-054",
+      "phase": "Frontend",
+      "task": "Provider today/calendar/manual move and status",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-055",
+      "phase": "Frontend",
+      "task": "Inbox/deep-link/back/read and preferences",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-056",
+      "phase": "Frontend",
+      "task": "Session revoke and private state clearance",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-057",
+      "phase": "Frontend",
+      "task": "Offline/PWA update and BFCache/revalidation",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-058",
+      "phase": "Frontend",
+      "task": "Measured lab performance, current static budgets, device/AT boundaries",
+      "depends_on": [
+        "LT-050"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Prior strict29 static asset budgets; guard dry plan only, actual lab metrics missing."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-059",
+      "phase": "Recovery",
+      "task": "Isolated API restart and client correctness",
+      "depends_on": [
+        "LT-058"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-060",
+      "phase": "Recovery",
+      "task": "Isolated worker restart before/after fake acceptance",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-061",
+      "phase": "Recovery",
+      "task": "Redis outage/recovery",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-062",
+      "phase": "Recovery",
+      "task": "Database interruption/fail closed/recovery",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-063",
+      "phase": "Recovery",
+      "task": "Media simulator outage/recovery",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-064",
+      "phase": "Recovery",
+      "task": "Fake FCM/SMS quotas and ambiguous correlation",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-065",
+      "phase": "Recovery",
+      "task": "Local gateway restart/stale cache/reconciliation",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-066",
+      "phase": "Recovery",
+      "task": "Resource fault cutoff and bounded recovery",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-067",
+      "phase": "Recovery",
+      "task": "Paired backup restore and compatible recovery/rollback",
+      "depends_on": [
+        "LT-059"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-068",
+      "phase": "SLOs",
+      "task": "Pre-register route class latency and throughput thresholds",
+      "depends_on": [
+        "LT-067"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-069",
+      "phase": "SLOs",
+      "task": "Expected success/5xx/network errors and intentional status accounting",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-070",
+      "phase": "SLOs",
+      "task": "Open offered/achieved rate and generator drops",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-071",
+      "phase": "SLOs",
+      "task": "Inbox logical completeness and critical duplicate/stale/foreign invariant",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-072",
+      "phase": "SLOs",
+      "task": "Realtime hint and revoke propagation latency",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-073",
+      "phase": "SLOs",
+      "task": "Due-job lag and stable queue drain",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-074",
+      "phase": "SLOs",
+      "task": "Browser lab + strict static budgets",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-075",
+      "phase": "SLOs",
+      "task": "CPU/RSS/pool and disk headroom",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-076",
+      "phase": "SLOs",
+      "task": "Stop flags, failed telemetry and explicit safety cutoffs",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual static operator stop2/5, wrong target tests, disk >=20% threshold and bounded arrivals."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-077",
+      "phase": "SLOs",
+      "task": "Raw per-run distributions and redacted metrics provenance",
+      "depends_on": [
+        "LT-068"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-078",
+      "phase": "Optimization",
+      "task": "Profile actual first bottleneck",
+      "depends_on": [
+        "LT-077"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-079",
+      "phase": "Optimization",
+      "task": "Baseline reproducible repetitions",
+      "depends_on": [
+        "LT-078"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-080",
+      "phase": "Optimization",
+      "task": "Hypothesis and correctness regression",
+      "depends_on": [
+        "LT-078"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-081",
+      "phase": "Optimization",
+      "task": "Narrow reviewed source patch where supported",
+      "depends_on": [
+        "LT-078"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-082",
+      "phase": "Optimization",
+      "task": "Same seed/topology/mix remeasurement",
+      "depends_on": [
+        "LT-078"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-083",
+      "phase": "Optimization",
+      "task": "Independent effect/headroom and uncertainty",
+      "depends_on": [
+        "LT-078"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-084",
+      "phase": "Optimization",
+      "task": "Exact affected functional/static tests",
+      "depends_on": [
+        "LT-078"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-085",
+      "phase": "Optimization",
+      "task": "Accepted/held changes with rollback impact",
+      "depends_on": [
+        "LT-078"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-086",
+      "phase": "Quality gates",
+      "task": "LG00 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-085"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-087",
+      "phase": "Quality gates",
+      "task": "LG01 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-088",
+      "phase": "Quality gates",
+      "task": "LG02 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-089",
+      "phase": "Quality gates",
+      "task": "LG03 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-090",
+      "phase": "Quality gates",
+      "task": "LG04 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-091",
+      "phase": "Quality gates",
+      "task": "LG05 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-092",
+      "phase": "Quality gates",
+      "task": "LG06 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-093",
+      "phase": "Quality gates",
+      "task": "LG07 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-094",
+      "phase": "Quality gates",
+      "task": "LG08 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-095",
+      "phase": "Quality gates",
+      "task": "LG09 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-096",
+      "phase": "Quality gates",
+      "task": "LG10 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-097",
+      "phase": "Quality gates",
+      "task": "LG11 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-098",
+      "phase": "Quality gates",
+      "task": "LG12 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-099",
+      "phase": "Quality gates",
+      "task": "LG13 required evidence and independent gate decision",
+      "depends_on": [
+        "LT-086"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-100",
+      "phase": "Deliverables",
+      "task": "Guarded load-tests runner code & README",
+      "depends_on": [
+        "LT-099"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-101",
+      "phase": "Deliverables",
+      "task": "Versioned config, threshold and phase admission",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-102",
+      "phase": "Deliverables",
+      "task": "Synthetic fixture and reset verifier",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-103",
+      "phase": "Deliverables",
+      "task": "Scenarios of actual mounted routes and safe assertions",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-104",
+      "phase": "Deliverables",
+      "task": "Realtime and local simulator acceptance code",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-105",
+      "phase": "Deliverables",
+      "task": "Browser controlled lab probe and redacted evidence",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-106",
+      "phase": "Deliverables",
+      "task": "Run ledger, machine-readable task/quality matrix",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-107",
+      "phase": "Deliverables",
+      "task": "Capacity results/bottleneck/recovery/privacy docs",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-108",
+      "phase": "Deliverables",
+      "task": "Exact isolated release branch checkpoint and artifact index",
+      "depends_on": [
+        "LT-100"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-109",
+      "phase": "Final",
+      "task": "Exact environment/source/candidate and coverage accounting",
+      "depends_on": [
+        "LT-108"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-110",
+      "phase": "Final",
+      "task": "Measured stage and per-route capacity/limiter table",
+      "depends_on": [
+        "LT-109"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-111",
+      "phase": "Final",
+      "task": "Sustainable envelope and operating recommendation only if verified",
+      "depends_on": [
+        "LT-109"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-112",
+      "phase": "Final",
+      "task": "Optimization comparison and preserved negatives",
+      "depends_on": [
+        "LT-109"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-113",
+      "phase": "Final",
+      "task": "Consistency/recovery/browser constraints and all gate blockers",
+      "depends_on": [
+        "LT-109"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-114",
+      "phase": "Final",
+      "task": "Persian final report, prioritized follow-up, global release decision",
+      "depends_on": [
+        "LT-109"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-115",
+      "phase": "Maximum capacity",
+      "task": "Record exact tested topology and environment envelope",
+      "depends_on": [
+        "LT-114",
+        "LT-031"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-116",
+      "phase": "Maximum capacity",
+      "task": "Measure peak observed vs sustainable vs recommended and limiting stage separately",
+      "depends_on": [
+        "LT-115",
+        "LT-115"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation.",
+        "Actual completed L0 and partial L1 recorded separately, unknown full capacity null."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-117",
+      "phase": "Maximum capacity",
+      "task": "Predefined comparable repeated baseline/final measurements and uncertainty",
+      "depends_on": [
+        "LT-115",
+        "LT-116"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-118",
+      "phase": "Maximum capacity",
+      "task": "Evidence-based capacity interval or NOT_ESTABLISHED",
+      "depends_on": [
+        "LT-115",
+        "LT-117"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation.",
+        "Actual completed L0 and partial L1 recorded separately, unknown full capacity null."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-119",
+      "phase": "Maximum capacity",
+      "task": "Report independent capacity axes and actual mixed workload vector",
+      "depends_on": [
+        "LT-115",
+        "LT-118"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation.",
+        "Actual completed L0 and partial L1 recorded separately, unknown full capacity null."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-120",
+      "phase": "Maximum capacity",
+      "task": "Active-user equivalence from measured journey frequency only",
+      "depends_on": [
+        "LT-115",
+        "LT-119"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-121",
+      "phase": "Maximum capacity",
+      "task": "Booking/provider/notification mixed capacity and measured fanout",
+      "depends_on": [
+        "LT-115",
+        "LT-120"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-122",
+      "phase": "Maximum capacity",
+      "task": "Conditional daily/monthly volume and scaling sensitivities",
+      "depends_on": [
+        "LT-115",
+        "LT-121"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-123",
+      "phase": "Maximum capacity",
+      "task": "Measured before/after optimization deltas on matched runs",
+      "depends_on": [
+        "LT-115",
+        "LT-122"
+      ],
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-124",
+      "phase": "Maximum capacity",
+      "task": "English and Persian maximum-capacity report with actual charts",
+      "depends_on": [
+        "LT-115",
+        "LT-123"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation.",
+        "Actual completed L0 and partial L1 recorded separately, unknown full capacity null."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-125",
+      "phase": "Maximum capacity",
+      "task": "Machine-readable capacity matrix/CSV with null unknowns",
+      "depends_on": [
+        "LT-115",
+        "LT-124"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation.",
+        "Actual completed L0 and partial L1 recorded separately, unknown full capacity null."
+      ],
+      "reviewer": null,
+      "score": null
+    },
+    {
+      "id": "LT-126",
+      "phase": "Maximum capacity",
+      "task": "Independent reviewer reproduction and maximum-capacity gate admission",
+      "depends_on": [
+        "LT-115",
+        "LT-125"
+      ],
+      "status": "VERIFYING",
+      "evidence": [
+        "Actual isolated static-only L0 PASS240 warm+360/360 at2 RPS for180.001s, raw5852afc2..., independent9.5 scope, no qualifying sustainable full app or recommendation."
+      ],
+      "reviewer": null,
+      "score": null
+    }
+  ],
+  "prior_directive_sha256": "c59db98c42c1a656f8bdf43f1948498e56a41a955bd24e138d7fc3fb37b37ef9"
+}

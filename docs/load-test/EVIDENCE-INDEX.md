@@ -1,0 +1,3 @@
+# Private evidence archive
+Vaghty-Maximum-Capacity-Evidence.zip, SHA-256 1b4ab30e0e3806a1b3a7041cddcdf99d8935b5ae88b7f270d99647f991bcc5b0, 540826 bytes, 103 entries, individual SHA/size manifest verified. Delivered to owner via private Library. Contains all curated raw stage logs and independent scenario/storage/frontend/notification inventories, reproducible local-only static harness, source references and reports. No real credentials, production data or vendor calls. Keep bulky raw evidence out of Git.
+Independent reconciliation: L0 static smoke 9.5/10 scoped, L1 partial evidence integrity 9.3/10, final max-report methodology 9.5/10 scoped. Whole capacity NOT_ESTABLISHED, release BLOCKED_NO_GO; 126 tasks/14 gates not closed by local test.

@@ -1,0 +1,261 @@
+[
+  {
+    "run_id": "static-L0-durable-retry",
+    "phase": "L0",
+    "scope": "static-only actual Go router, no auth/API/DB/worker",
+    "raw_journal": "evidence/static-L0-durable-retry/results.jsonl",
+    "journal_sha256": "5852afc2187cd9b4b5bc30fa0424fc2018a7c31a848703391ef5cdc156ba848a",
+    "status": "COMPLETE",
+    "result_sha256": "0a80c485d424104e0b8d986a3860e527896ff7187dc46069371abaee4fe4f1f9",
+    "stages": {
+      "warmup": {
+        "kind": "warmup",
+        "count": 240,
+        "valid": 240,
+        "errors": 0,
+        "p50_ms": 0.9935909999967407,
+        "p95_ms": 2.3957550000091032,
+        "p99_ms": 4.108841000004304,
+        "response_bytes": 6533680,
+        "resource_samples": 24,
+        "peak_host_cpu_percent": 33.3,
+        "min_disk_free_fraction": 0.20916,
+        "min_memory_available_mib": 9029.73,
+        "peak_server_rss_mib": 26.965,
+        "per_route": {
+          "/": {
+            "n": 40,
+            "p95_ms": 2.646115999993981,
+            "p99_ms": 4.476167999996505
+          },
+          "/_next/static/chunks/1060-341a0176ebc059a9.js": {
+            "n": 40,
+            "p95_ms": 2.733966999983295,
+            "p99_ms": 3.1085300000199823
+          },
+          "/account/": {
+            "n": 40,
+            "p95_ms": 1.4650830000277892,
+            "p99_ms": 2.509263999968425
+          },
+          "/booking/": {
+            "n": 40,
+            "p95_ms": 1.8515200000024379,
+            "p99_ms": 2.5441600000135622
+          },
+          "/discover/": {
+            "n": 40,
+            "p95_ms": 1.9108370000253672,
+            "p99_ms": 6.917195000028187
+          },
+          "/provider/": {
+            "n": 40,
+            "p95_ms": 2.3671270000136246,
+            "p99_ms": 4.108841000004304
+          }
+        },
+        "terminal": {
+          "stage": "warmup",
+          "kind": "terminal",
+          "utc_epoch": 1798192907.0742068,
+          "abort": null,
+          "planned": 240,
+          "started": 240,
+          "completed": 240,
+          "dropped": 0
+        }
+      },
+      "measurement": {
+        "kind": "measurement",
+        "count": 360,
+        "valid": 360,
+        "errors": 0,
+        "p50_ms": 0.9397700000022269,
+        "p95_ms": 2.193993999981103,
+        "p99_ms": 3.7950839999894015,
+        "response_bytes": 9800520,
+        "resource_samples": 36,
+        "peak_host_cpu_percent": 5.7,
+        "min_disk_free_fraction": 0.20911,
+        "min_memory_available_mib": 9067.88,
+        "peak_server_rss_mib": 27.234,
+        "per_route": {
+          "/": {
+            "n": 60,
+            "p95_ms": 1.9518330000209971,
+            "p99_ms": 3.839943000002677
+          },
+          "/_next/static/chunks/1060-341a0176ebc059a9.js": {
+            "n": 60,
+            "p95_ms": 2.4689280000416147,
+            "p99_ms": 5.226688999982798
+          },
+          "/account/": {
+            "n": 60,
+            "p95_ms": 2.362419000007776,
+            "p99_ms": 3.7950839999894015
+          },
+          "/booking/": {
+            "n": 60,
+            "p95_ms": 2.351303000068583,
+            "p99_ms": 4.195721000030517
+          },
+          "/discover/": {
+            "n": 60,
+            "p95_ms": 1.8449789999976929,
+            "p99_ms": 2.0868809999683435
+          },
+          "/provider/": {
+            "n": 60,
+            "p95_ms": 1.657639000029576,
+            "p99_ms": 3.0116070000758555
+          }
+        },
+        "terminal": {
+          "stage": "measurement",
+          "kind": "terminal",
+          "utc_epoch": 1798193087.0845306,
+          "abort": null,
+          "planned": 360,
+          "started": 360,
+          "completed": 360,
+          "dropped": 0
+        }
+      }
+    },
+    "offered_rps": 2,
+    "achieved_valid_rps": 1.999988888950617,
+    "arrival_seconds": 180.001,
+    "total_seconds": 180.004,
+    "warmup_seconds": 120.001,
+    "planned": 360,
+    "started": 360,
+    "completed": 360,
+    "drops": 0,
+    "validity": 1.0,
+    "peak_inflight": 1,
+    "start_lag_p95_ms": 6.506,
+    "raw_artifact_post_count": 1063
+  },
+  {
+    "run_id": "static-L1-5rps",
+    "phase": "L1",
+    "scope": "static-only actual Go router, no auth/API/DB/worker",
+    "raw_journal": "evidence/static-L1-5rps/results.jsonl",
+    "journal_sha256": "448ac40117a513a246abac3831270191e06fc8f7fe48ebf21ba64fe31bd2980b",
+    "status": "INCOMPLETE",
+    "result_sha256": null,
+    "stages": {
+      "warmup": {
+        "kind": "warmup",
+        "count": 600,
+        "valid": 600,
+        "errors": 0,
+        "p50_ms": 0.973138999938783,
+        "p95_ms": 2.3652040000570196,
+        "p99_ms": 4.395689000034508,
+        "response_bytes": 16334200,
+        "resource_samples": 24,
+        "peak_host_cpu_percent": 1.7,
+        "min_disk_free_fraction": 0.20887,
+        "min_memory_available_mib": 9003.66,
+        "peak_server_rss_mib": 26.832,
+        "per_route": {
+          "/": {
+            "n": 100,
+            "p95_ms": 2.826471000048514,
+            "p99_ms": 6.15976699998555
+          },
+          "/_next/static/chunks/1060-341a0176ebc059a9.js": {
+            "n": 100,
+            "p95_ms": 2.11791499998526,
+            "p99_ms": 3.0053469999984372
+          },
+          "/account/": {
+            "n": 100,
+            "p95_ms": 2.530440000100498,
+            "p99_ms": 3.066457999921113
+          },
+          "/booking/": {
+            "n": 100,
+            "p95_ms": 2.187594000019999,
+            "p99_ms": 3.293917999940277
+          },
+          "/discover/": {
+            "n": 100,
+            "p95_ms": 2.0760930000278677,
+            "p99_ms": 4.395689000034508
+          },
+          "/provider/": {
+            "n": 100,
+            "p95_ms": 2.0749080000541653,
+            "p99_ms": 3.6412099999552083
+          }
+        },
+        "terminal": {
+          "stage": "warmup",
+          "kind": "terminal",
+          "utc_epoch": 1798193348.2812693,
+          "abort": null,
+          "planned": 600,
+          "started": 600,
+          "completed": 600,
+          "dropped": 0
+        }
+      },
+      "measurement": {
+        "kind": "measurement",
+        "count": 1309,
+        "valid": 1309,
+        "errors": 0,
+        "p50_ms": 0.878548000059709,
+        "p95_ms": 2.120955000009417,
+        "p99_ms": 3.336771000022054,
+        "response_bytes": 35682902,
+        "resource_samples": 53,
+        "peak_host_cpu_percent": 11.1,
+        "min_disk_free_fraction": 0.20885,
+        "min_memory_available_mib": 8967.24,
+        "peak_server_rss_mib": 27.07,
+        "per_route": {
+          "/": {
+            "n": 219,
+            "p95_ms": 2.5330940000003466,
+            "p99_ms": 3.117858999985401
+          },
+          "/_next/static/chunks/1060-341a0176ebc059a9.js": {
+            "n": 218,
+            "p95_ms": 2.2023009998974885,
+            "p99_ms": 3.177805000063927
+          },
+          "/account/": {
+            "n": 218,
+            "p95_ms": 1.9463400001313858,
+            "p99_ms": 4.4491329999800655
+          },
+          "/booking/": {
+            "n": 218,
+            "p95_ms": 2.5415560000965343,
+            "p99_ms": 3.688194000005751
+          },
+          "/discover/": {
+            "n": 218,
+            "p95_ms": 1.6554720000385714,
+            "p99_ms": 2.443515000095431
+          },
+          "/provider/": {
+            "n": 218,
+            "p95_ms": 2.495937999810849,
+            "p99_ms": 4.011286000036307
+          }
+        },
+        "terminal": null
+      }
+    },
+    "offered_rps": 5,
+    "achieved_valid_rps": null,
+    "arrival_seconds": null,
+    "validity": null,
+    "peak_inflight": null
+  }
+]

@@ -1,0 +1,15 @@
+axis,unit,status,reason,baseline,peak_observed,verified_sustainable,recommended_low,recommended_high,upper_bound,upper_bound_status,bottleneck,confidence,replicates,evidence_reference
+total_api,valid RPS,BLOCKED,Ordinary constrained app role not proven; 045 FORCE RLS and prior 42501. Owner-role diagnostic not compliant.,,,,,,,unmeasured,,,,
+active_users,exercised authenticated journeys,BLOCKED,No qualifying measured user journey workload under legitimate app-role fixture.,,,,,,,unmeasured,,,,
+sessions,active session families/devices,NOT_MEASURED,30 stored synthetic sessions in prior fixture not concurrent measured sessions.,,,,,,,unmeasured,,,,
+realtime,stable WS/SSE connections,NOT_MEASURED,"Actual approved role, transport and replica workload not established; configured limits are not measurements.",,,,,,,unmeasured,,,,
+scheduling,successful mutations/s,BLOCKED,No compliant core app role or controlled measured concurrent mutation stage.,,,,,,,unmeasured,,,,
+provider_admin,actions/s,BLOCKED,Core and separate admin roles not approved for load.,,,,,,,unmeasured,,,,
+notifications,durable events and simulated completions/s,NOT_MEASURED,No benchmark with workers enabled; prior functional evidence only.,,,,,,,unmeasured,,,,
+sms,simulated reconciled recipients/s,NOT_MEASURED,No measured simulated worker rate; real carrier quota unverified.,,,,,,,unmeasured,,,,
+postgres,committed transactions/s,BLOCKED,No compliant general app role; DB-only TPS not inferred.,,,,,,,unmeasured,,,,
+redis,ops/s,NOT_MEASURED,Redis8 fixture not prod7 parity; no standalone measured cache benchmark.,,,,,,,unmeasured,,,,
+media,uploads/downloads/s and MB/s,NOT_MEASURED,No approved scoped media fixture measurement.,,,,,,,unmeasured,,,,
+frontend_browser,browser journeys/s,BLOCKED,"Static browser guard stopped on API request, no valid measured sample; approved app role/browser scope needed.",,,,,,,unmeasured,,,,
+mixed_full_stack,simultaneous valid workload vector,BLOCKED,No qualifying full-stack stage due role/worker/device constraints.,,,,,,,unmeasured,,,,
+static_shell,valid static asset/HTML RPS,PASS_SMOKE_ONLY_L1_INTERRUPTED,"Completed L0 2RPS smoke only. L1 5 RPS offer partial 1309 valid journal rows, no terminal; qualifying achieved rate, sustainable, recommendation and upper bound NOT_ESTABLISHED.",,1.999989,,,,,unmeasured,approved smoke load plus infrastructure interruption during L1; no saturation measured,provisional single passing isolated smoke,1,evidence/static-L0-durable-retry/results.json SHA0a80c485d424104e0b8d986a3860e527896ff7187dc46069371abaee4fe4f1f9; evidence/static-L1-5rps/results.jsonl SHA448ac40117a513a246abac3831270191e06fc8f7fe48ebf21ba64fe31bd2980b

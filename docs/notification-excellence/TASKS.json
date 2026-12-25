@@ -112,7 +112,7 @@
       "N11-06"
     ]
   ],
-  "decision": "IN_PROGRESS",
+  "decision": "IN_PROGRESS_GLOBAL_BLOCKED_NO_GO",
   "tasks": [
     {
       "id": "N00-01",
@@ -289,16 +289,18 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+      ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -324,14 +326,15 @@
         "api/internal/push/store_test.go"
       ],
       "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
         "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
-        "Private generation+lease store actual red→green wait test; 083 migration; retry/worker integration underway."
+        "Private generation+lease store actual red→green wait test; 083 migration; retry/worker integration underway.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -349,14 +352,16 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
       "implementation_commit": null,
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
@@ -380,13 +385,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private 081,082,083 additive tests; actual constrained role and restore unknown."
+        "Private 081,082,083 additive tests; actual constrained role and restore unknown.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -409,13 +415,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "FCM adapter route allowlist generic safe fallback, independent 9.3 scope; opaque full authenticated resolver not implemented."
+        "FCM adapter route allowlist generic safe fallback, independent 9.3 scope; opaque full authenticated resolver not implemented.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -437,13 +444,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private 081 current session metadata/indices, actual synthetic PG; independent final review pending."
+        "Private 081 current session metadata/indices, actual synthetic PG; independent final review pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -465,13 +473,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Both-realm active session API private, 197 contract ops generated; integrated route check pending."
+        "Both-realm active session API private, 197 contract ops generated; integrated route check pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -493,13 +502,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private rename+If-Match; user UI and exact integration pending."
+        "Private rename+If-Match; user UI and exact integration pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -522,13 +532,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private remote scoped session revoke; actual synthetic race; independent final review pending."
+        "Private remote scoped session revoke; actual synthetic race; independent final review pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -550,13 +561,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private recent OTP+durable idempotency correction actual red→green; exact final rerun/review pending."
+        "Private recent OTP+durable idempotency correction actual red→green; exact final rerun/review pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -579,13 +591,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private refresh/revoke ordered barriers actual; device generation integrated QA pending."
+        "Private refresh/revoke ordered barriers actual; device generation integrated QA pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -634,13 +647,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private single-owner registration+generation; actual collision tests, independent final review pending."
+        "Private single-owner registration+generation; actual collision tests, independent final review pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -658,14 +672,16 @@
       ],
       "owner": "notify_identity",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
       "implementation_commit": null,
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
@@ -687,14 +703,17 @@
       ],
       "owner": "notify_identity",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
       "implementation_commit": null,
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
+        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
@@ -713,16 +732,18 @@
       ],
       "owner": "notify_fcm",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+      ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -745,13 +766,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private FCM adapter transport independent 9.3 scoped after Unicode-key bug correction; no real delivery."
+        "Private FCM adapter transport independent 9.3 scoped after Unicode-key bug correction; no real delivery.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -777,14 +799,16 @@
         "api/internal/push/store_test.go"
       ],
       "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
         "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
-        "Private generation+lease admission actual PG tests; 100 cap/paging and worker integration open."
+        "Private generation+lease admission actual PG tests; 100 cap/paging and worker integration open.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
+        "Corrected bounded paging private real order barrier independent9.3; not in published source yet."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -802,16 +826,18 @@
       ],
       "owner": "notify_fcm",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+      ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -834,13 +860,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private generation-specific stale invalid token ABA test; actual positive registration+integrated tests open."
+        "Private generation-specific stale invalid token ABA test; actual positive registration+integrated tests open.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -867,14 +894,15 @@
         "api/internal/push/store_test.go"
       ],
       "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
         "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
-        "Private lease expiry during blocked authorization actual red→green, typed queue scope active; whole recovery unverified."
+        "Private lease expiry during blocked authorization actual red→green, typed queue scope active; whole recovery unverified.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -892,14 +920,16 @@
       ],
       "owner": "notify_fcm",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
       "implementation_commit": null,
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
@@ -1151,14 +1181,15 @@
         "api/internal/push/store_test.go"
       ],
       "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
         "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
-        "Existing subscription-only policy audited; private 082 deny new remote legacy kinds scoped 9.3; old queued jobs guarded by held generation candidate."
+        "Existing subscription-only policy audited; private 082 deny new remote legacy kinds scoped 9.3; old queued jobs guarded by held generation candidate.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1288,13 +1319,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Existing 062 review producer source verified; adapter route fallback and auth resolver gap."
+        "Existing 062 review producer source verified; adapter route fallback and auth resolver gap.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1311,16 +1343,18 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+      ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1365,14 +1399,16 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
       "implementation_commit": null,
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
@@ -1453,13 +1489,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private generation ACK exact current receipt, no read mutation, stale/legacy cannot suppress current; UI genuine visibility ACK pending."
+        "Private generation ACK exact current receipt, no read mutation, stale/legacy cannot suppress current; UI genuine visibility ACK pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1535,13 +1572,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Web both-realm registration/disable scope candidate, v1/v2 exact tests, independent final review pending."
+        "Web both-realm registration/disable scope candidate, v1/v2 exact tests, independent final review pending.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1564,13 +1602,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Single worker generic envelope/route parity with reviewed FCM (108 cases), v2 exact build and independent browser checks."
+        "Single worker generic envelope/route parity with reviewed FCM (108 cases), v2 exact build and independent browser checks.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1593,13 +1632,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private permission/remote flag scope UI, actual local tests. No device pilot."
+        "Private permission/remote flag scope UI, actual local tests. No device pilot.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1676,13 +1716,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private stale rendered handler regression actual source red→green, full browser/device lifecycle open."
+        "Private stale rendered handler regression actual source red→green, full browser/device lifecycle open.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1754,14 +1795,16 @@
       ],
       "owner": "notify_web",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
       "implementation_commit": null,
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
@@ -1789,7 +1832,9 @@
       "initial_failure": null,
       "implementation_commit": null,
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
@@ -1813,13 +1858,15 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Private updated web v2 165 FE units, 29 route budgets, 19 local browser cases; integrated new contract build unverified."
+        "Private updated web v2 165 FE units, 29 route budgets, 19 local browser cases; integrated new contract build unverified.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
+        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1842,13 +1889,14 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
       "evidence": [
-        "Threat model, independent review surfaced and corrected defects. Actual DB role and external transport tests not verified."
+        "Threat model, independent review surfaced and corrected defects. Actual DB role and external transport tests not verified.",
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
       ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1864,16 +1912,18 @@
       ],
       "owner": "root",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+      ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -1973,16 +2023,18 @@
       ],
       "owner": "notify_release_ops",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+      ],
       "score": null,
-      "review": null,
+      "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     },
@@ -2252,5 +2304,6 @@
       "rollback_impact": null,
       "next_step": "Complete dependent evidence and independent review."
     }
-  ]
+  ],
+  "latest_published_source": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff"
 }

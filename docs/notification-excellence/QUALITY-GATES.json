@@ -1,6 +1,6 @@
 {
   "global": "BLOCKED_NO_GO",
-  "notification": "IN_PROGRESS",
+  "notification": "IN_PROGRESS_GLOBAL_BLOCKED_NO_GO",
   "gates": [
     {
       "id": "NG0",
@@ -16,7 +16,9 @@
       "mandatory": "Every applicable event catalog row has correct producer, recipient, channel policy, dedupe, safe destination and positive/negative tests.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG2",
@@ -24,7 +26,9 @@
       "mandatory": "Both realms, independently revocable sessions, rotation/replay/race tests, ownership, cross-device integrity and private-state boundaries.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG3",
@@ -32,7 +36,9 @@
       "mandatory": "Real adapter, bounded batching/concurrency, retry/cooldown, invalid tokens, safe generic payload, realm-correct client and authorized device evidence.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG4",
@@ -40,7 +46,9 @@
       "mandatory": "Approved OTP/transactionals, purpose restrictions, safe batches and unknown inquiry, cost/segment control, authorized handset evidence.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG5",
@@ -48,7 +56,9 @@
       "mandatory": "Correct authorized WS/SSE, cross-replica hint/recovery, ack/read separation, revocation latency and load.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG6",
@@ -56,7 +66,9 @@
       "mandatory": "Atomic durable events, dedupe, scheduler freshness, least-privilege RLS, additive migrations and paired recovery.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG7",
@@ -64,7 +76,10 @@
       "mandatory": "Zero confirmed critical/high unresolved issues, no cross-account/tenant sends or reads, safe secret/route/log handling, abuse controls.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME).",
+        "Fresh official Go vuln DB inaccessible, redacted gitleaks new synthetic match, CI/actual image/role/pilot unavailable; no clean scan/whole pass."
+      ]
     },
     {
       "id": "NG8",
@@ -72,7 +87,9 @@
       "mandatory": "Premium accessible Persian both-realm notification center, device controls/preferences, safe actions and moderated/device evidence.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG9",
@@ -80,7 +97,9 @@
       "mandatory": "Existing budgets unchanged, representative staging load and queue latency/capacity goals met; no unbounded resources.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG10",
@@ -88,7 +107,9 @@
       "mandatory": "Fault injection, retry/circuit/lease recovery, no lost durable events, 24h soak, documented external at-least-once semantics.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG11",
@@ -96,7 +117,9 @@
       "mandatory": "Trusted exact-candidate CI, artifact/image scans, signed release, safe secret config, tested alerts and runbooks, compatible recovery.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Fresh official Go vuln DB inaccessible, redacted gitleaks new synthetic match, CI/actual image/role/pilot unavailable; no clean scan/whole pass."
+      ]
     },
     {
       "id": "NG12",
@@ -104,7 +127,9 @@
       "mandatory": "Full applicable test matrix independently verified at exact candidate; no regression waiver or scoped-pass inflation.",
       "status": "NOT_PASSED",
       "score": null,
-      "evidence": []
+      "evidence": [
+        "Wave C exact local component integration evidence 541 primary/1961 inclusive API, 165 FE units, 555 browser IDs, 29 unchanged static budgets; scoped9.4. Whole gate not passed (see BLOCKERS and RESUME)."
+      ]
     },
     {
       "id": "NG13",

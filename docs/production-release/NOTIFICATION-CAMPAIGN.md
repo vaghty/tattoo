@@ -1,2 +1,3 @@
 # Notification campaign supplements prior production release
 The new owner directive adds 76 tasks and 14 gates. The isolated candidate's prior global BLOCKED_NO_GO remains. Previous test evidence is pinned to each prior source/export, not inherited by current source. See docs/notification-excellence/README.md and RESUME.md; no main/dev/tag or deployment, actual vendor delivery not enabled.
+Latest notification source 9b6cd9ae8af23e9a6fea99012f21692adf5adfff; previous production acceptance evidence not silently transferred. Local corrected source 541 API primary/1961 inclusive, browser555 distinct including originals and extra. All actual production gates unchanged; no main/dev/tag/live send or deployment.

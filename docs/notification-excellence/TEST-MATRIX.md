@@ -16,3 +16,6 @@ Actual initial red: 552 primary pass +1 fail, 2014 inclusive pass+1 fail (old pr
 
 ### Wave E exact bounded optional policy
 Full local isolation 561 primary / 2098 inclusive passed, 21 packages passed +2 no-test, no actual skips/failures/race warning. Raw 9521 JSON lines SHA ac8f854952083a20b6cbb5ccfdfd2699a544f7a7896e0dd387fda2321b064419, counts SHA39979a71ccfe3360b50a39ea582f0ff4fd5b15016cf75d68a995c32dd16ffb3d. All 491 API files posthash verified; Go vet and module verify passed. Independent exact prior roster plus 83 added IDs, synthetic hosted vendors never contacted; 8960 independent timezone comparison and 4249 deferrals passed. Local scope 9.5/10. No new browser/runtime, live vendor, hosted CI or staging claim.
+
+### Wave G exact provider expiry
+Actual upgrade from prior migrations, no backfill, genuine ordinary due worker, legacy payment reoffer and new provider remote deny tested. Independent fresh PostgreSQL17.12 loopback scoped4 primary/7 inclusive, all pass. Full composed source563 primary/2103 inclusive all pass, 21 packages+2 no-test; no actual skips/failures/race. Raw9541 JSON rows SHA5e410b05318cbade5c42afab2af47df50e9760ba41b6d3c5d74222c07a58b993, all494 frozen source hashes. Independent merged roster all2098 prior plus5 new, wrapper/vet/module successful. Scope9.5. No real vendor, hosted CI or staging certification.

@@ -263,18 +263,20 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave G source6a387398... exact genuine ordinary provider expiry inbox-only, prior customer/payment/dedupe retained, 563/2103 local pass and scoped independent9.5. Other required lifecycle/channel coverage remains unverified."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete other mandated event/recipient coverage, local and operational proof; no overall acceptance."
     },
     {
       "id": "N01-03",
@@ -294,15 +296,16 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
+      "implementation_commit": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1",
       "tests": [],
       "evidence": [
-        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
+        "Wave G source6a387398... exact genuine ordinary provider expiry inbox-only, prior customer/payment/dedupe retained, 563/2103 local pass and scoped independent9.5. Other required lifecycle/channel coverage remains unverified."
       ],
       "score": null,
       "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete other mandated event/recipient coverage, local and operational proof; no overall acceptance."
     },
     {
       "id": "N01-04",
@@ -1211,18 +1214,20 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave G source6a387398... exact genuine ordinary provider expiry inbox-only, prior customer/payment/dedupe retained, 563/2103 local pass and scoped independent9.5. Other required lifecycle/channel coverage remains unverified."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete other mandated event/recipient coverage, local and operational proof; no overall acceptance."
     },
     {
       "id": "N05-02",
@@ -1265,18 +1270,20 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave G source6a387398... exact genuine ordinary provider expiry inbox-only, prior customer/payment/dedupe retained, 563/2103 local pass and scoped independent9.5. Other required lifecycle/channel coverage remains unverified."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete other mandated event/recipient coverage, local and operational proof; no overall acceptance."
     },
     {
       "id": "N05-04",
@@ -1292,18 +1299,20 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave G source6a387398... exact genuine ordinary provider expiry inbox-only, prior customer/payment/dedupe retained, 563/2103 local pass and scoped independent9.5. Other required lifecycle/channel coverage remains unverified."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete other mandated event/recipient coverage, local and operational proof; no overall acceptance."
     },
     {
       "id": "N05-05",
@@ -2314,5 +2323,5 @@
       "next_step": "Complete dependent evidence and independent review."
     }
   ],
-  "latest_published_source": "1f51506275b8679761ceac138e41dc92970f463b"
+  "latest_published_source": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1"
 }

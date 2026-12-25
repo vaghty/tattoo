@@ -13,3 +13,6 @@ Latest source Wave D cdbd28cc1e0526195829374af581f3b57f672799 tree ac7ac820d2b37
 
 ### Wave E locally verified source
 Published exact 1f51506275b8679761ceac138e41dc92970f463b tree4e0f37b3a7caf4f37d26f9f49d9463dd96965fd8, 10/10 blobs read back. Main/dev unchanged. Full actual 561/2098 API pass, independent9.5, 491 exact hash check; raw ac8f8549... and review936c6199... . Bounded optional push policy only. User requested continue without CI. Do not retry/read hosted CI or claim CI passed. Foreground UI, session focus v3 and account preference UI are private pending exact combined export/full regression; earlier held focus and budget red preserved. Reconcile latest refs and verified manifests before next batch. No activation, main merge, credentials, vendor calls or deployment.
+
+### Wave G locally verified source
+Published 6a387398b6bae02d2567fab6b3ccfadaac2b65f1 treeb3ba3c59604ca75d727a7572cf9362377dfe141b exact6, main/dev unchanged. Actual local563/2103 and independent9.5, 494 exact hashes. Wave F exact composed corrected UI still in browser matrix; page-state repair separate private scoped candidate after actual red, not yet published. Read latest exact source receipts, user's continue-without-CI directive: no hosted CI reliance or claim, production/main/deploy untouched.

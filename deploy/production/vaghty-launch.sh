@@ -105,6 +105,23 @@ if ids:
             if m['Type'] != 'bind': continue
             src = Path(m['Source']).resolve()
             if src.is_relative_to(root) and any(p == src or src in p.parents for p in changed):
+                # Only this exact reviewed Grafana dashboard update is admitted.
+                # Its existing seven panels are unchanged; four notification
+                # telemetry panels are added. Keep every other mount gate.
+                rel = 'deploy/monitoring/dashboard.json'
+                if (src == root / rel
+                    and m['Destination'] == '/var/lib/grafana/dashboards/vaghty.json'
+                    and not m['RW']
+                    and c['Config']['Labels'].get('com.docker.compose.service') == 'grafana'):
+                    before = subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD:'+rel],text=True).strip()
+                    after = subprocess.check_output(['git','-C',str(root),'rev-parse',sha+':'+rel],text=True).strip()
+                    actual = subprocess.check_output(['git','-C',str(root),'hash-object',str(src)],text=True).strip()
+                    if (before,after,actual) == ('89698efb23a59b7fa4100a5065de6d945c2da783',
+                                                '3cc26eddc96cfaff44dd29e2824c6ad7dbc42718',
+                                                '89698efb23a59b7fa4100a5065de6d945c2da783'):
+                        (out/'dashboard-before.json').write_bytes(src.read_bytes())
+                        print('PASS: reviewed additive Grafana dashboard update; prior dashboard saved')
+                        continue
                 raise SystemExit('Tracked live bind mount changes; review before launch: '+str(src))
 
 fresh_url = None

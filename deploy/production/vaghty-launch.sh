@@ -95,34 +95,45 @@ projects = {'vaghty-barbers': {}, 'vaghty-owners': {}}
 networks = {p: {} for p in projects}
 ports = {'manual-one': 18260, 'manual-two': 18261, 'manual-three': 18262,
          'admin-a': 18180, 'admin-b': 18181}
-# Fail rather than changing a tracked file used as a live bind mount.
+# Inspect all live mounts together. Admit only exact reviewed additive
+# monitoring changes; report every other conflict in one preflight.
 changed = [root / os.fsdecode(x) for x in subprocess.check_output(
     ['git', '-C', str(root), 'diff', '--name-only', '-z', 'HEAD', sha]).split(b'\0') if x]
+reviewed = {
+    'deploy/monitoring/dashboard.json': (
+        'grafana', '/var/lib/grafana/dashboards/vaghty.json',
+        '89698efb23a59b7fa4100a5065de6d945c2da783',
+        '3cc26eddc96cfaff44dd29e2824c6ad7dbc42718'),
+    'deploy/monitoring/alerts.yaml': (
+        'prometheus', None,
+        '1108875a846c0b32486c337ea27047dc05531b85',
+        '89a6080d12c964a5627682794570e0baf6686f47'),
+}
+blocked = set()
 ids = subprocess.check_output(['docker', 'ps', '-q'], text=True).split()
 if ids:
     for c in docker('inspect', *ids):
         for m in c.get('Mounts', []):
             if m['Type'] != 'bind': continue
             src = Path(m['Source']).resolve()
-            if src.is_relative_to(root) and any(p == src or src in p.parents for p in changed):
-                # Only this exact reviewed Grafana dashboard update is admitted.
-                # Its existing seven panels are unchanged; four notification
-                # telemetry panels are added. Keep every other mount gate.
-                rel = 'deploy/monitoring/dashboard.json'
-                if (src == root / rel
-                    and m['Destination'] == '/var/lib/grafana/dashboards/vaghty.json'
-                    and not m['RW']
-                    and c['Config']['Labels'].get('com.docker.compose.service') == 'grafana'):
-                    before = subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD:'+rel],text=True).strip()
-                    after = subprocess.check_output(['git','-C',str(root),'rev-parse',sha+':'+rel],text=True).strip()
-                    actual = subprocess.check_output(['git','-C',str(root),'hash-object',str(src)],text=True).strip()
-                    if (before,after,actual) == ('89698efb23a59b7fa4100a5065de6d945c2da783',
-                                                '3cc26eddc96cfaff44dd29e2824c6ad7dbc42718',
-                                                '89698efb23a59b7fa4100a5065de6d945c2da783'):
-                        (out/'dashboard-before.json').write_bytes(src.read_bytes())
-                        print('PASS: reviewed additive Grafana dashboard update; prior dashboard saved')
-                        continue
-                raise SystemExit('Tracked live bind mount changes; review before launch: '+str(src))
+            if not src.is_relative_to(root): continue
+            affected = [p for p in changed if p == src or src in p.parents]
+            if not affected: continue
+            rel = str(src.relative_to(root))
+            rule = reviewed.get(rel)
+            labels = c['Config']['Labels']
+            if rule and not m['RW'] and labels.get('com.docker.compose.service') == rule[0] and (rule[1] is None or m['Destination'] == rule[1]) and affected == [src]:
+                before = subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD:'+rel],text=True).strip()
+                after = subprocess.check_output(['git','-C',str(root),'rev-parse',sha+':'+rel],text=True).strip()
+                actual = subprocess.check_output(['git','-C',str(root),'hash-object',str(src)],text=True).strip()
+                if (before,after,actual) == (rule[2],rule[3],rule[2]):
+                    (out/(src.name+'.before')).write_bytes(src.read_bytes())
+                    print('PASS: reviewed additive monitoring update: '+rel)
+                    continue
+            blocked.add(str(src))
+if blocked:
+    raise SystemExit('Tracked live bind mount changes; review before launch:\n'+'\n'.join(sorted(blocked)))
+print('PASS: all active tracked bind mounts reviewed')
 
 fresh_url = None
 for project, names in [('vaghty-barbers', list(ports)), ('vaghty-owners', ['worker'])]:

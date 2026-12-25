@@ -1,0 +1,2141 @@
+{
+  "catalog_version": 1,
+  "status": "DRAFT_SOURCE_AUDIT_NOT_ACTIVE_POLICY",
+  "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+  "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+  "scope": "all master §4 rows plus other source producers; current fields source evidence, target rows proposals, never infer runtime/safety/authorization; review with product and policy implementation",
+  "source_integrity_sha256": "82977c018708f150a601c7dab93af85eccbd39c6607bc03b9425ecadd97638cc",
+  "master_sha256": "2d670281549917de87abd83e8382e9452617fc6cae6c7497b85c3a9837982c20",
+  "entries": [
+    {
+      "id": "auth.otp_requested",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "Kavenegar Verify Lookup"
+        ],
+        "source_producers": [
+          "api/internal/sms/sender.go:15-16,62-83",
+          "api/internal/identity/service.go",
+          "api/auth_config.go:57-86"
+        ],
+        "recipient": "verified request contact",
+        "in_app": "NONE",
+        "push": "NONE",
+        "sms": "SOURCE_IMPLEMENTED_OTP_ONLY",
+        "event_key": "challenge ID + identity challenge consumption",
+        "href": "none",
+        "existing_tests": [
+          "api/internal/sms/sender_test.go",
+          "api/internal/identity/service_test.go"
+        ],
+        "notes": "Separate from transactionals; no inbox or automatically repeated unknown send."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "otp_challenge",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "none",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P0",
+        "in_app": "none",
+        "push_default_policy": "none",
+        "sms_policy": "required approved OTP only",
+        "approval_and_semantic_rules": "P0 security; do not persist OTP in inbox; no resend loop",
+        "category": "otp_challenge",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "none",
+        "persian_title_proposed": null,
+        "privacy_class": "OTP_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "approved Lookup; cooldown; ambiguous response no resend; no OTP persistence in inbox"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "security.new_session",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "No existing security inbox producer found; session realm work and evidence-backed risk policy must precede. No inferred suspicious activity."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "auth_session",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "owning account",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P0",
+        "in_app": "owning account",
+        "push_default_policy": "existing other eligible sessions",
+        "sms_policy": "optional risk policy",
+        "approval_and_semantic_rules": "P0; generic device info, no raw IP; never send login OTP in push",
+        "category": "auth_session",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own security/settings (not present)",
+        "persian_title_proposed": "نشست جدیدی در حساب شما ایجاد شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "same-phone separate realms; revoke one vs other; lost-response replay; security privacy and binding generation"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "security.session_revoked",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "No existing security inbox producer found; session realm work and evidence-backed risk policy must precede. No inferred suspicious activity."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "auth_session",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "owning account",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P0",
+        "in_app": "owning account",
+        "push_default_policy": "remaining eligible sessions if meaningful",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P0; never push private content to revoked session",
+        "category": "auth_session",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own security/settings (not present)",
+        "persian_title_proposed": "یک نشست حساب شما پایان یافت",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "same-phone separate realms; revoke one vs other; lost-response replay; security privacy and binding generation"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "security.revoke_others",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "No existing security inbox producer found; session realm work and evidence-backed risk policy must precede. No inferred suspicious activity."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "auth_session",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "owning account",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P0",
+        "in_app": "owning account",
+        "push_default_policy": "current session if useful",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P0; one summary, not N notices",
+        "category": "auth_session",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own security/settings (not present)",
+        "persian_title_proposed": "نشست‌های دیگر حساب پایان یافتند",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "same-phone separate realms; revoke one vs other; lost-response replay; security privacy and binding generation"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "security.suspicious_activity",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "No existing security inbox producer found; session realm work and evidence-backed risk policy must precede. No inferred suspicious activity."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "auth_session",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "owning account",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P0",
+        "in_app": "owning account",
+        "push_default_policy": "eligible",
+        "sms_policy": "approved high-risk policy only",
+        "approval_and_semantic_rules": "P0; evidence-backed risk, no speculative alarming claims",
+        "category": "auth_session",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own security/settings (not present)",
+        "persian_title_proposed": "رویداد امنیتی حساب نیاز به بررسی دارد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "same-phone separate realms; revoke one vs other; lost-response replay; security privacy and binding generation"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.confirmed",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "appointment.confirmed",
+          "confirmed"
+        ],
+        "source_producers": [
+          "api/migrations/042_notification_delivery.sql:49-77,80-107",
+          "api/migrations/009_notifications.sql:25-44",
+          "api/migrations/025_sms_platform.sql:126-154",
+          "api/internal/notify/store.go:131-300,305-429"
+        ],
+        "recipient": "business owner + customer_id if linked; SMS provider+customer contact (manual client fallback)",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_SOURCE_IMPLEMENTED_20S_FCM_FLAG_OFF_DEFAULT",
+        "sms": "SOURCE_IMPLEMENTED_BOOKING_ONLY_OR_FULL",
+        "event_key": "appointment:id:version:kind (both inboxes separately; SMS version fact unique)",
+        "href": "/booking/?realm={realm}&id={appointment}",
+        "existing_tests": [
+          "api/internal/shop/notifications_test.go",
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go",
+          "api/internal/notify/store_test.go",
+          "api/internal/shop/tattoo_manual_test.go"
+        ],
+        "notes": "Shared trigger across manual/direct/negotiated path; no separate manual producer. Actual pre-send freshness limited; source does not prove approved app-role RLS."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C where C exists",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P+C where C exists",
+        "push_default_policy": "P+C",
+        "sms_policy": "both, approved transactional",
+        "approval_and_semantic_rules": "P1; one event per committed version; manual customer without login SMS only if authorized contact",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "نوبت ثبت شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.cancelled",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "appointment.cancelled",
+          "cancelled"
+        ],
+        "source_producers": [
+          "api/migrations/042_notification_delivery.sql:49-77,80-107",
+          "api/migrations/009_notifications.sql:25-44",
+          "api/migrations/025_sms_platform.sql:126-154",
+          "api/internal/notify/store.go:131-300,305-429"
+        ],
+        "recipient": "business owner + customer_id if linked; SMS provider+customer contact (manual client fallback)",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_SOURCE_IMPLEMENTED_20S_FCM_FLAG_OFF_DEFAULT",
+        "sms": "SOURCE_IMPLEMENTED_FULL_MODE_ONLY",
+        "event_key": "appointment:id:version:kind (both inboxes separately; SMS version fact unique)",
+        "href": "/booking/?realm={realm}&id={appointment}",
+        "existing_tests": [
+          "api/internal/shop/notifications_test.go",
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go",
+          "api/internal/notify/store_test.go",
+          "api/internal/shop/tattoo_manual_test.go"
+        ],
+        "notes": "Shared trigger across manual/direct/negotiated path; no separate manual producer. Actual pre-send freshness limited; source does not prove approved app-role RLS."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P+C",
+        "push_default_policy": "P+C",
+        "sms_policy": "both",
+        "approval_and_semantic_rules": "P1; current state, cancellation actor; do not imply refund",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "نوبت لغو شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.rescheduled",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "appointment.rescheduled",
+          "rescheduled"
+        ],
+        "source_producers": [
+          "api/migrations/042_notification_delivery.sql:49-77,80-107",
+          "api/migrations/009_notifications.sql:25-44",
+          "api/migrations/025_sms_platform.sql:126-154",
+          "api/internal/notify/store.go:131-300,305-429"
+        ],
+        "recipient": "business owner + customer_id if linked; SMS provider+customer contact (manual client fallback)",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_SOURCE_IMPLEMENTED_20S_FCM_FLAG_OFF_DEFAULT",
+        "sms": "SOURCE_IMPLEMENTED_FULL_MODE_ONLY",
+        "event_key": "appointment:id:version:kind (both inboxes separately; SMS version fact unique)",
+        "href": "/booking/?realm={realm}&id={appointment}",
+        "existing_tests": [
+          "api/internal/shop/notifications_test.go",
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go",
+          "api/internal/notify/store_test.go",
+          "api/internal/shop/tattoo_manual_test.go"
+        ],
+        "notes": "Shared trigger across manual/direct/negotiated path; no separate manual producer. Actual pre-send freshness limited; source does not prove approved app-role RLS."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P+C",
+        "push_default_policy": "P+C",
+        "sms_policy": "both",
+        "approval_and_semantic_rules": "P1; invalidate old schedules, preserve previous/new times in authorized inbox",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "زمان نوبت تغییر کرد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.reminder.24h",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "reminder"
+        ],
+        "source_producers": [
+          "api/internal/notify/store.go:150-161,223-238,373-377,440-468",
+          "api/migrations/078_reminder_windows.sql:2-12"
+        ],
+        "recipient": "customer contact only; manual contact eligibility requires review",
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "SOURCE_IMPLEMENTED_BOOKING_ONLY_OR_FULL",
+        "event_key": "confirmed/rescheduled-event-key:reminder:24",
+        "href": "/booking/?realm=customer&id={appointment}",
+        "existing_tests": [
+          "api/internal/notify/store_test.go:333-357"
+        ],
+        "notes": "Future window only; 30-minute grace; version check; schedule by SMS expansion not domain txn."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "C",
+        "push_default_policy": "C",
+        "sms_policy": "C per existing approved policy",
+        "approval_and_semantic_rules": "P2; only future valid confirmed appointment",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "یادآوری نوبت",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied",
+          "late/expired windows, cancel/reschedule twice/current version and Tehran date boundaries"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.reminder.2h",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "reminder"
+        ],
+        "source_producers": [
+          "api/internal/notify/store.go:150-161,223-238,373-377,440-468",
+          "api/migrations/078_reminder_windows.sql:2-12"
+        ],
+        "recipient": "customer contact only; manual contact eligibility requires review",
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "SOURCE_IMPLEMENTED_BOOKING_ONLY_OR_FULL",
+        "event_key": "confirmed/rescheduled-event-key:reminder:2",
+        "href": "/booking/?realm=customer&id={appointment}",
+        "existing_tests": [
+          "api/internal/notify/store_test.go:333-357"
+        ],
+        "notes": "Future window only; 30-minute grace; version check; schedule by SMS expansion not domain txn."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1/P2",
+        "in_app": "P+C",
+        "push_default_policy": "P+C",
+        "sms_policy": "C per configured policy",
+        "approval_and_semantic_rules": "P1/P2; configurable; avoid duplicate stale escalation",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "یادآوری نوبت",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied",
+          "late/expired windows, cancel/reschedule twice/current version and Tehran date boundaries"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.reminder.15m",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Optional or scoped new feature; keep disabled, requires legitimate current domain state and user/owner policy."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C optional",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "P+C optional",
+        "push_default_policy": "P+C optional",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P2; optional opt-in, skip stale, no last-minute spam",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "یادآوری نوبت",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied",
+          "late/expired windows, cancel/reschedule twice/current version and Tehran date boundaries"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.in_progress",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "appointment.in_progress",
+          "in_progress"
+        ],
+        "source_producers": [
+          "api/migrations/042_notification_delivery.sql:49-77,80-107",
+          "api/migrations/009_notifications.sql:25-44",
+          "api/migrations/025_sms_platform.sql:126-154",
+          "api/internal/notify/store.go:131-300,305-429"
+        ],
+        "recipient": "business owner + customer_id if linked; SMS provider+customer contact (manual client fallback)",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_SOURCE_IMPLEMENTED_20S_FCM_FLAG_OFF_DEFAULT",
+        "sms": "SOURCE_IMPLEMENTED_FULL_MODE_ONLY",
+        "event_key": "appointment:id:version:kind (both inboxes separately; SMS version fact unique)",
+        "href": "/booking/?realm={realm}&id={appointment}",
+        "existing_tests": [
+          "api/internal/shop/notifications_test.go",
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go",
+          "api/internal/notify/store_test.go",
+          "api/internal/shop/tattoo_manual_test.go"
+        ],
+        "notes": "Shared trigger across manual/direct/negotiated path; no separate manual producer. Actual pre-send freshness limited; source does not prove approved app-role RLS."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "P+C",
+        "push_default_policy": "optional C/P",
+        "sms_policy": "off proposed; preserve existing full mode until policy decision",
+        "approval_and_semantic_rules": "P2; no repeat on unchanged state",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "انجام خدمت آغاز شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.completed",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "appointment.completed",
+          "completed"
+        ],
+        "source_producers": [
+          "api/migrations/042_notification_delivery.sql:49-77,80-107",
+          "api/migrations/009_notifications.sql:25-44",
+          "api/migrations/025_sms_platform.sql:126-154",
+          "api/internal/notify/store.go:131-300,305-429"
+        ],
+        "recipient": "business owner + customer_id if linked; SMS provider+customer contact (manual client fallback)",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_SOURCE_IMPLEMENTED_20S_FCM_FLAG_OFF_DEFAULT",
+        "sms": "SOURCE_IMPLEMENTED_FULL_MODE_ONLY",
+        "event_key": "appointment:id:version:kind (both inboxes separately; SMS version fact unique)",
+        "href": "/booking/?realm={realm}&id={appointment}",
+        "existing_tests": [
+          "api/internal/shop/notifications_test.go",
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go",
+          "api/internal/notify/store_test.go",
+          "api/internal/shop/tattoo_manual_test.go"
+        ],
+        "notes": "Shared trigger across manual/direct/negotiated path; no separate manual producer. Actual pre-send freshness limited; source does not prove approved app-role RLS."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "P+C",
+        "push_default_policy": "optional C",
+        "sms_policy": "off proposed; preserve existing full mode until policy decision",
+        "approval_and_semantic_rules": "P2; no new payment collection copy",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "نوبت انجام شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "appointment.no_show",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Transition absent in current appointment/booking_request state constraints and command action switch. N/A requires recorded product approval; not marked N/A_APPROVED."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "appointment",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C as policy allows",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P+C as policy allows",
+        "push_default_policy": "P+C",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P1; only committed supported state, no invented penalty",
+        "category": "appointment",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized booking detail",
+        "persian_title_proposed": "وضعیت نوبت ثبت شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "manual/direct/negotiated both kinds; rollback/no-op; conflict; same appointment/version exactly once; stale/cancelled send denied"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.requested",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "booking_request.requested",
+          "custom_booking_request.requested"
+        ],
+        "source_producers": [
+          "api/migrations/056_booking_requests.sql:38-67",
+          "api/migrations/062_realtime_review_notifications.sql:56-78",
+          "api/internal/shop/booking_requests.go:123-136,465-579,636-651",
+          "api/internal/shop/custom_booking_requests.go:182-191"
+        ],
+        "recipient": "P",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "request:id:version",
+        "href": "P=/provider/calendar/?request={request}; C=/booking/?request={request}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "State/history version trigger; custom kind prefix labels (not separate producer)."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "urgent fallback off pending approval",
+        "approval_and_semantic_rules": "P1; provider action, don't claim slot reserved",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "درخواست نوبت تازه",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "tattoo.requested",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "custom_booking_request.requested"
+        ],
+        "source_producers": [
+          "api/internal/shop/custom_booking_requests.go:113-128,175-191",
+          "api/migrations/056_booking_requests.sql:54-58",
+          "api/migrations/062_realtime_review_notifications.sql:58-78"
+        ],
+        "recipient": "same P as custom salon; underlying kind custom",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "request:id:version; alias same as booking_request.requested",
+        "href": "/provider/calendar/?request={request}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "No separate tattoo-specific notification event key; no extra parallel row; encrypted private answers/attachments not copied."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "urgent fallback off pending approval",
+        "approval_and_semantic_rules": "P1; no image/answers in push or SMS",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "درخواست مشاوره تاتو تازه",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "consultation.clarification_requested",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Studio questionnaire/answers are captured as encrypted initial intake; no dynamic provider clarification/customer answer action exists in current RespondBookingRequest actions. Do not invent a producer before legitimate private domain flow is approved."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "C",
+        "push_default_policy": "C",
+        "sms_policy": "fallback off pending approval",
+        "approval_and_semantic_rules": "P1; direct safe request link",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "درخواست شما نیاز به توضیح دارد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "consultation.answer_received",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Studio questionnaire/answers are captured as encrypted initial intake; no dynamic provider clarification/customer answer action exists in current RespondBookingRequest actions. Do not invent a producer before legitimate private domain flow is approved."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P1; group rapid replies, preserve inbox facts",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "پاسخ تازه برای درخواست دریافت شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.offered",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "booking_request.offered",
+          "custom_booking_request.offered"
+        ],
+        "source_producers": [
+          "api/migrations/056_booking_requests.sql:38-67",
+          "api/migrations/062_realtime_review_notifications.sql:56-78",
+          "api/internal/shop/booking_requests.go:123-136,465-579,636-651"
+        ],
+        "recipient": "C",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "request:id:version",
+        "href": "P=/provider/calendar/?request={request}; C=/booking/?request={request}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "State/history version trigger; custom kind prefix labels (not separate producer)."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "C",
+        "push_default_policy": "C",
+        "sms_policy": "fallback off pending approval",
+        "approval_and_semantic_rules": "P1; proposal revision, not booking confirmed",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "پیشنهاد نوبت آماده است",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.offer_revised",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "booking_request.offered",
+          "custom_booking_request.offered"
+        ],
+        "source_producers": [
+          "api/internal/shop/booking_requests.go:580-589,636-651",
+          "api/migrations/056_booking_requests.sql:41-45,60-63"
+        ],
+        "recipient": "C",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED_AS_EXISTING_OFFERED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "request:id:version; revision separately tracked in history",
+        "href": "/booking/?request={request}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "Current kind unchanged for revision; version changes; stale push queued remains unfiltered."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "C",
+        "push_default_policy": "C",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P1; replace obsolete attention hint; history retained",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "پیشنهاد نوبت تغییر کرد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept",
+          "revision changes without duplicate logical key, latest action only"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.offer_accepted",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "booking.request_accepted (shop audit event)",
+          "appointment.confirmed (inbox outcome)"
+        ],
+        "source_producers": [
+          "api/internal/shop/booking_requests.go:691-741",
+          "api/internal/shop/scheduling.go:54-70",
+          "api/migrations/056_booking_requests.sql:69-85",
+          "api/migrations/042_notification_delivery.sql:49-77"
+        ],
+        "recipient": "P+C from committed appointment; no separate acceptance notification row",
+        "in_app": "ALIASED_COMMITTED_CONFIRMATION",
+        "push": "ALIASED_COMMITTED_CONFIRMATION",
+        "sms": "ONE_CONFIRMATION_POLICY",
+        "event_key": "appointment:id:version:confirmed",
+        "href": "/booking/?realm={realm}&id={appointment}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go",
+          "api/internal/shop/notifications_test.go",
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go",
+          "api/internal/notify/store_test.go",
+          "api/internal/shop/tattoo_manual_test.go"
+        ],
+        "notes": "Existing acceptance/proposal history and shop audit facts not new attention; do not emit a duplicate notice."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P+C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P+C",
+        "push_default_policy": "P+C",
+        "sms_policy": "one booking confirmation where actual appointment commits",
+        "approval_and_semantic_rules": "P1; dedupe against appointment.confirmed",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "نوبت تأیید شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept",
+          "one durable confirmation per intended participant; no extra attention event"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.declined",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "booking_request.declined",
+          "custom_booking_request.declined"
+        ],
+        "source_producers": [
+          "api/migrations/056_booking_requests.sql:38-67",
+          "api/migrations/062_realtime_review_notifications.sql:56-78",
+          "api/internal/shop/booking_requests.go:123-136,465-579,636-651"
+        ],
+        "recipient": "P when who=customer; C when who=provider",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "request:id:version",
+        "href": "P=/provider/calendar/?request={request}; C=/booking/?request={request}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "State/history version trigger; custom kind prefix labels (not separate producer)."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "R",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "R",
+        "push_default_policy": "R",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P2; distinguish provider declines request vs customer declines offer",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "درخواست یا پیشنهاد رد شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.cancelled",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "booking_request.cancelled",
+          "custom_booking_request.cancelled"
+        ],
+        "source_producers": [
+          "api/migrations/056_booking_requests.sql:38-67",
+          "api/migrations/062_realtime_review_notifications.sql:56-78",
+          "api/internal/shop/booking_requests.go:123-136,465-579,636-651"
+        ],
+        "recipient": "P when who=customer; platform/provider appointment cancellation not separately notified",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "request:id:version",
+        "href": "P=/provider/calendar/?request={request}; C=/booking/?request={request}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "State/history version trigger; custom kind prefix labels (not separate producer)."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "R",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1/P2",
+        "in_app": "R",
+        "push_default_policy": "R",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P1/P2; no notification to unrelated user",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "درخواست لغو شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.offer_expiring",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Optional or scoped new feature; keep disabled, requires legitimate current domain state and user/owner policy."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "C",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "C",
+        "push_default_policy": "C optional",
+        "sms_policy": "off by default",
+        "approval_and_semantic_rules": "P2; one reminder per current offer version",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "مهلت پیشنهاد رو به پایان است",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.expired",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "booking_request.expired",
+          "custom_booking_request.expired"
+        ],
+        "source_producers": [
+          "api/migrations/056_booking_requests.sql:38-67",
+          "api/migrations/062_realtime_review_notifications.sql:56-78",
+          "api/internal/shop/booking_requests.go:123-136,465-579,636-651"
+        ],
+        "recipient": "C only",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "request:id:version",
+        "href": "P=/provider/calendar/?request={request}; C=/booking/?request={request}",
+        "existing_tests": [
+          "api/internal/shop/booking_requests_test.go",
+          "api/internal/shop/custom_booking_requests_test.go",
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "State/history version trigger; custom kind prefix labels (not separate producer)."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "R",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "R",
+        "push_default_policy": "R",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P2; no stale action on expired offer",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "مهلت درخواست تمام شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "booking_request.reopened",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Transition absent in current appointment/booking_request state constraints and command action switch. N/A requires recorded product approval; not marked N/A_APPROVED."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "booking_request",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "R if supported",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "R if supported",
+        "push_default_policy": "R optional",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P2; only if actual domain transition exists",
+        "category": "booking_request",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized own request detail",
+        "persian_title_proposed": "درخواست دوباره باز شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "private intake; actor and revision; old offer suppression; acceptance one confirmation; no reserved slot before accept"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "review.comment",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "review.comment"
+        ],
+        "source_producers": [
+          "api/migrations/062_realtime_review_notifications.sql:3-16"
+        ],
+        "recipient": "business owner only, active comments",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "review:comment:{comment_id}",
+        "href": "/provider/profile/?review={comment_id}",
+        "existing_tests": [
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/reviews/threads_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "Generic content; publication/deletion after insertion not rechecked by push worker."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "review",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P2; no self/hidden/deleted content leakage",
+        "category": "review",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized current root discussion",
+        "persian_title_proposed": "کامنت تازه برای کسب‌وکار",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "active root/parent distinct recipients; exclude self; hidden/deleted and tenant scope at admission"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "review.reply",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "review.reply"
+        ],
+        "source_producers": [
+          "api/migrations/062_realtime_review_notifications.sql:18-54"
+        ],
+        "recipient": "P if customer authored; C distinct active root/parent participants excluding author",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED",
+        "push": "ENQUEUED_BUT_BASELINE_FCM_ROUTE_REJECTED",
+        "sms": "OFF",
+        "event_key": "review:reply:{reply_id} (P); review:reply:{reply_id}:{recipient} (C)",
+        "href": "P=/provider/profile/?review={root}; C=/business/@{username}?review={root} or /account/",
+        "existing_tests": [
+          "api/migrations/realtime_review_notifications_test.go",
+          "api/internal/reviews/threads_test.go",
+          "api/internal/httpapi/notification_domain_stream_test.go"
+        ],
+        "notes": "Active parent/root checks on creation, no current push relevance recheck."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "review",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "R",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "R",
+        "push_default_policy": "R",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P2; dedupe root/parent participants, exclude actor",
+        "category": "review",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized current root discussion",
+        "persian_title_proposed": "پاسخ تازه در گفت‌وگو",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "active root/parent distinct recipients; exclude self; hidden/deleted and tenant scope at admission"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "review.reminder",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Optional or scoped new feature; keep disabled, requires legitimate current domain state and user/owner policy."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "review",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "C optional",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P3",
+        "in_app": "C optional",
+        "push_default_policy": "C optional",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P3; opt-in/approved, once per eligible completed visit",
+        "category": "review",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized current root discussion",
+        "persian_title_proposed": "می‌توانید نظر خود را ثبت کنید",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "active root/parent distinct recipients; exclude self; hidden/deleted and tenant scope at admission"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "subscription.activated",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Subscription grants/orders/captures/payment state exist, no current account notification producer/schedule. Bind to committed term/capture/server outcome, not callback or arbitrary timer."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "subscription_term",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "optional approved",
+        "approval_and_semantic_rules": "P1; verified server entitlement only",
+        "category": "subscription_term",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own provider subscription",
+        "persian_title_proposed": "اشتراک فعال شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "verified current term/capture; failed server outcome; renewal/expiry race; no callback claims or appointment changes"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "subscription.renewed",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Subscription grants/orders/captures/payment state exist, no current account notification producer/schedule. Bind to committed term/capture/server outcome, not callback or arbitrary timer."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "subscription_term",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "optional approved",
+        "approval_and_semantic_rules": "P1; verified renewal not callback URL",
+        "category": "subscription_term",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own provider subscription",
+        "persian_title_proposed": "اشتراک تمدید شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "verified current term/capture; failed server outcome; renewal/expiry race; no callback claims or appointment changes"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "subscription.expiring.7d",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Subscription grants/orders/captures/payment state exist, no current account notification producer/schedule. Bind to committed term/capture/server outcome, not callback or arbitrary timer."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "subscription_term",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P2",
+        "in_app": "P",
+        "push_default_policy": "P optional",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P2; one per term, recompute on change",
+        "category": "subscription_term",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own provider subscription",
+        "persian_title_proposed": "مهلت اشتراک رو به پایان است",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "verified current term/capture; failed server outcome; renewal/expiry race; no callback claims or appointment changes"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "subscription.expiring.24h",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Subscription grants/orders/captures/payment state exist, no current account notification producer/schedule. Bind to committed term/capture/server outcome, not callback or arbitrary timer."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "subscription_term",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "P only approved",
+        "approval_and_semantic_rules": "P1; no new debit; avoid duplicate notices",
+        "category": "subscription_term",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own provider subscription",
+        "persian_title_proposed": "مهلت اشتراک رو به پایان است",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "verified current term/capture; failed server outcome; renewal/expiry race; no callback claims or appointment changes"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "subscription.expired",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Subscription grants/orders/captures/payment state exist, no current account notification producer/schedule. Bind to committed term/capture/server outcome, not callback or arbitrary timer."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "subscription_term",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "P only approved",
+        "approval_and_semantic_rules": "P1; no implication confirmed appointments cancelled",
+        "category": "subscription_term",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own provider subscription",
+        "persian_title_proposed": "مهلت اشتراک تمام شد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "verified current term/capture; failed server outcome; renewal/expiry race; no callback claims or appointment changes"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "subscription.payment_failed",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Subscription grants/orders/captures/payment state exist, no current account notification producer/schedule. Bind to committed term/capture/server outcome, not callback or arbitrary timer."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "subscription_term",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "P",
+        "push_default_policy": "P",
+        "sms_policy": "off by default",
+        "approval_and_semantic_rules": "P1; verified failed subscription attempt, safe retry link",
+        "category": "subscription_term",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own provider subscription",
+        "persian_title_proposed": "پرداخت اشتراک تکمیل نشد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "verified current term/capture; failed server outcome; renewal/expiry race; no callback claims or appointment changes"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "provider.daily_agenda",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Optional or scoped new feature; keep disabled, requires legitimate current domain state and user/owner policy."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "account",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P optional",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P3",
+        "in_app": "P optional",
+        "push_default_policy": "optional",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P3; once per local day; no empty digest unless opted in",
+        "category": "account",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own appropriate account view",
+        "persian_title_proposed": "برنامه امروز",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "opt-in/scoped incident; local-day dedupe, quiet hours; no broad broadcast"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "provider.pending_requests_digest",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Optional or scoped new feature; keep disabled, requires legitimate current domain state and user/owner policy."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "account",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "P optional",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P3",
+        "in_app": "P optional",
+        "push_default_policy": "optional",
+        "sms_policy": "off",
+        "approval_and_semantic_rules": "P3; summarize unresolved only; suppress after action",
+        "category": "account",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own appropriate account view",
+        "persian_title_proposed": "درخواست‌های در انتظار بررسی",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "opt-in/scoped incident; local-day dedupe, quiet hours; no broad broadcast"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "system.service_disruption",
+      "catalog_version": 1,
+      "evidence_class": "UNKNOWN_IMPLEMENTATION_NOT_ESTABLISHED",
+      "current": {
+        "aliases": [],
+        "source_producers": [],
+        "recipient": null,
+        "in_app": "NOT_IMPLEMENTED",
+        "push": "NOT_IMPLEMENTED",
+        "sms": "NOT_IMPLEMENTED",
+        "event_key": null,
+        "href": null,
+        "existing_tests": [],
+        "notes": "Optional or scoped new feature; keep disabled, requires legitimate current domain state and user/owner policy."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "account",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "affected R",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "P1",
+        "in_app": "affected R",
+        "push_default_policy": "optional",
+        "sms_policy": "critical approved only",
+        "approval_and_semantic_rules": "P1; scoped verified incident, expiry, no routine broadcasts",
+        "category": "account",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "own appropriate account view",
+        "persian_title_proposed": "وضعیت خدمات نیاز به بررسی دارد",
+        "privacy_class": "GENERIC_EXTERNAL_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "opt-in/scoped incident; local-day dedupe, quiet hours; no broad broadcast"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "legacy.receipt_payment_refund",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "appointment.payment",
+          "appointment.settlement_requested",
+          "booking_request.payment_failed_retryable",
+          "custom_booking_request.payment_failed_retryable",
+          "payment (SMS event fact)"
+        ],
+        "source_producers": [
+          "api/migrations/042_notification_delivery.sql:58-74,101-104",
+          "api/migrations/056_booking_requests.sql:46-50,60-63",
+          "api/migrations/062_realtime_review_notifications.sql:70",
+          "api/internal/notify/store.go:147-149,353-355",
+          "api/auth_config.go:196-199",
+          "api/internal/money/store.go:113-129"
+        ],
+        "recipient": "authorized historical owner/customer",
+        "in_app": "HISTORICAL_COMPATIBILITY_INBOX",
+        "push": "UNCONDITIONALLY_ENQUEUED_BASELINE_LEGACY_GAP",
+        "sms": "NEW_PAYMENT_SMS_SUPPRESSED_TRANSACTIONAL",
+        "event_key": "existing appointment/version/paid or request/version; retain legacy durable rows",
+        "href": "existing authenticated booking/request detail",
+        "existing_tests": [
+          "api/internal/money/settlement_wallet_completion_test.go:178-233",
+          "api/internal/money/subscription_boundary_test.go",
+          "api/internal/money/subscription_command_policy_test.go"
+        ],
+        "notes": "Current subscription-only commands block new settlement/funding, but legacy direct-store test requires historical authorized notices. Do not delete/modify history. Stop external enqueue and pre-send old queued legacy hints separately."
+      },
+      "target": {
+        "producer": "same existing mapped producer where available; otherwise legitimate domain transition only",
+        "entity": "historical_receipt",
+        "actor": "committed domain mutation or bounded scheduler, role-specific; never infer phone identity",
+        "recipient": "authorized historical view",
+        "dedupe": "principal+realm+stable aggregate ID/version+event_kind; map aliases, no duplicate producer",
+        "priority": "historical_only",
+        "in_app": "authorized historical view",
+        "push_default_policy": "off by default",
+        "sms_policy": "no new appointment-money SMS",
+        "approval_and_semantic_rules": "Keep historical records; no new payment solicitation",
+        "category": "historical_receipt",
+        "expiry": "event relevance/shorter deadline; exact per-event TTL policy pending; baseline FCM max age 24h not general proof",
+        "schedule": "committed immediate except explicit due windows; no catch-up on enable; optional disabled by default",
+        "revalidate": "current owner/realm/domain state+version, binding and permission, preferences, flags, expiry, consent/contact and budget as applicable",
+        "route_resolver": "authorized historical view only",
+        "persian_title_proposed": null,
+        "privacy_class": "AUTHORIZED_HISTORY_ONLY",
+        "collapse_key": "one per immutable notification event; no distinct-action collapse",
+        "cooldown": "P0 immediate eligible; P1 5–20s acknowledgement window; P2 20s + grouping only if approved; P3 daily opt-in; pending policy and load review",
+        "escalation": "no automatic billable SMS fallback; approved policy only",
+        "required_tests": [
+          "historical rows unmodified; no new solicitation or external notification; existing exact receipt and reconciliation tests unchanged"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "system.test",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "system.test"
+        ],
+        "source_producers": [
+          "api/internal/shop/notifications.go:154-183"
+        ],
+        "recipient": "explicit provider mock fixture only",
+        "in_app": "ATOMIC_SOURCE_IMPLEMENTED_EXPLICIT_MOCK",
+        "push": "UNCONDITIONALLY_ENQUEUED_BASELINE_GAP",
+        "sms": "NONE",
+        "event_key": "idempotent mock command key -> unique notice ID",
+        "href": "/",
+        "existing_tests": [
+          "api/internal/shop/notifications_test.go:115-164"
+        ],
+        "notes": "Mock enabled only nonproduction. Preserve in-app/mock tests; must not enqueue live remote."
+      },
+      "target": {
+        "policy": "preserve existing independently scoped capability; no broadened external sending",
+        "category": "mock_or_legacy_offer",
+        "required_tests": [
+          "preserve existing assertions; no remote job or new marketing send"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "legacy.offer.available",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "offer_notifications.available"
+        ],
+        "source_producers": [
+          "api/internal/offers/store.go:360",
+          "api/migrations/035_offers.sql:125-146"
+        ],
+        "recipient": "eligible consenting assigned contact, daily cap 3",
+        "in_app": "SEPARATE_OFFER_INBOX",
+        "push": "NONE",
+        "sms": "NONE_FROM_THIS_PRODUCER",
+        "event_key": "assignment_id+kind unique",
+        "href": "customer offers area",
+        "existing_tests": [
+          "api/internal/shop/offers_campaign_test.go"
+        ],
+        "notes": "Separate historical optional offers interface, not operational notification catalog; no merge or promotion."
+      },
+      "target": {
+        "policy": "preserve existing independently scoped capability; no broadened external sending",
+        "category": "mock_or_legacy_offer",
+        "required_tests": [
+          "preserve existing assertions; no remote job or new marketing send"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    },
+    {
+      "id": "legacy.offer.expiring",
+      "catalog_version": 1,
+      "evidence_class": "SOURCE_VERIFIED",
+      "current": {
+        "aliases": [
+          "offer_notifications.expiring"
+        ],
+        "source_producers": [
+          "api/internal/offers/jobs.go:89-100",
+          "api/migrations/035_offers.sql:125-146"
+        ],
+        "recipient": "eligible assignment contact, preferences, daily cap",
+        "in_app": "SEPARATE_OFFER_INBOX",
+        "push": "NONE",
+        "sms": "NONE_FROM_THIS_PRODUCER",
+        "event_key": "assignment_id+kind unique",
+        "href": "customer offers area",
+        "existing_tests": [
+          "api/internal/shop/offers_campaign_test.go"
+        ],
+        "notes": "Do not change marketing consent or activate any new external sends."
+      },
+      "target": {
+        "policy": "preserve existing independently scoped capability; no broadened external sending",
+        "category": "mock_or_legacy_offer",
+        "required_tests": [
+          "preserve existing assertions; no remote job or new marketing send"
+        ]
+      },
+      "staging_verified": false,
+      "live_verified": false,
+      "quality_gate": "NOT_PASSED",
+      "score": "UNRATED"
+    }
+  ]
+}

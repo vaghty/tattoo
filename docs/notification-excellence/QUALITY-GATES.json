@@ -1,0 +1,118 @@
+{
+  "global": "BLOCKED_NO_GO",
+  "notification": "IN_PROGRESS",
+  "gates": [
+    {
+      "id": "NG0",
+      "name": "Baseline",
+      "mandatory": "Complete inventory, current refs, task traceability and reviewed policy/ADR, no ignored existing source.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG1",
+      "name": "Domain coverage",
+      "mandatory": "Every applicable event catalog row has correct producer, recipient, channel policy, dedupe, safe destination and positive/negative tests.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG2",
+      "name": "Session identity",
+      "mandatory": "Both realms, independently revocable sessions, rotation/replay/race tests, ownership, cross-device integrity and private-state boundaries.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG3",
+      "name": "Push",
+      "mandatory": "Real adapter, bounded batching/concurrency, retry/cooldown, invalid tokens, safe generic payload, realm-correct client and authorized device evidence.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG4",
+      "name": "SMS",
+      "mandatory": "Approved OTP/transactionals, purpose restrictions, safe batches and unknown inquiry, cost/segment control, authorized handset evidence.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG5",
+      "name": "Realtime",
+      "mandatory": "Correct authorized WS/SSE, cross-replica hint/recovery, ack/read separation, revocation latency and load.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG6",
+      "name": "Data",
+      "mandatory": "Atomic durable events, dedupe, scheduler freshness, least-privilege RLS, additive migrations and paired recovery.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG7",
+      "name": "Security/privacy",
+      "mandatory": "Zero confirmed critical/high unresolved issues, no cross-account/tenant sends or reads, safe secret/route/log handling, abuse controls.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG8",
+      "name": "Product UX",
+      "mandatory": "Premium accessible Persian both-realm notification center, device controls/preferences, safe actions and moderated/device evidence.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG9",
+      "name": "Performance",
+      "mandatory": "Existing budgets unchanged, representative staging load and queue latency/capacity goals met; no unbounded resources.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG10",
+      "name": "Reliability",
+      "mandatory": "Fault injection, retry/circuit/lease recovery, no lost durable events, 24h soak, documented external at-least-once semantics.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG11",
+      "name": "Operations",
+      "mandatory": "Trusted exact-candidate CI, artifact/image scans, signed release, safe secret config, tested alerts and runbooks, compatible recovery.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG12",
+      "name": "Integrated QA",
+      "mandatory": "Full applicable test matrix independently verified at exact candidate; no regression waiver or scoped-pass inflation.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    },
+    {
+      "id": "NG13",
+      "name": "Notification acceptance",
+      "mandatory": "Every applicable preceding gate passed, every required dimension >=9/10, no release blocker concealed; global gates still authoritative.",
+      "status": "NOT_PASSED",
+      "score": null,
+      "evidence": []
+    }
+  ]
+}

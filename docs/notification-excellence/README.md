@@ -1,0 +1,2 @@
+# Notification excellence — staged engineering campaign
+Owner directive applies on the isolated release candidate only. No live sending, deployment, main/dev/tag change, production migration or credential collection. Current decision IN_PROGRESS (global BLOCKED_NO_GO). See BASELINE.md, TASKS.json and QUALITY-GATES.json. The draft event catalog is source mapping, not accepted executable policy. Candidate patches and test evidence are revision-pinned and separately reviewed; a scoped pass is not a whole gate or production readiness. See EXECUTION-LEDGER.md and RESUME.md.

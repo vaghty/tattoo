@@ -1,0 +1,4 @@
+# API contract (candidate, not release accepted)
+Canonical generated contract lives in api/openapi.json and web/lib/api/contract.ts. Both realms:
+GET /auth/sessions, PATCH and DELETE /auth/sessions/{id}, POST /auth/sessions/revoke-others.
+Current session cookie, strict ownership, mutations require exact Origin and CSRF, PATCH If-Match/ETag, POST explicit JSON {}, Idempotency-Key and recent OTP on fresh high-risk command. Collection uses bounded 30 results and opaque before cursor; missing and foreign target uniform 404; current target delete 409 use logout. Both-realm notification-devices expose generation metadata without raw token; conflict 409. ACK optional binding_generation (legacy null/omitted receipt not eligible to suppress verified current push); zero count includes stale or duplicate. Keep current read and device registration contracts compatible. No generated contract claim until exact integrated route test.

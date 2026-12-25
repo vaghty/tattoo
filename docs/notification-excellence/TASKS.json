@@ -1,0 +1,2256 @@
+{
+  "directive_sha256": "2d670281549917de87abd83e8382e9452617fc6cae6c7497b85c3a9837982c20",
+  "task_count": 76,
+  "dependency_count": 151,
+  "waves": [
+    [
+      "N00-01",
+      "N00-04"
+    ],
+    [
+      "N00-02",
+      "N03-01"
+    ],
+    [
+      "N00-03",
+      "N01-01",
+      "N01-03",
+      "N04-01",
+      "N06-01",
+      "N09-02"
+    ],
+    [
+      "N01-06",
+      "N01-07",
+      "N02-01",
+      "N04-02"
+    ],
+    [
+      "N01-02",
+      "N01-04",
+      "N01-05",
+      "N02-02",
+      "N02-08",
+      "N03-02",
+      "N04-03",
+      "N04-08",
+      "N09-04"
+    ],
+    [
+      "N02-03",
+      "N02-04",
+      "N03-03",
+      "N03-05",
+      "N04-04",
+      "N05-01",
+      "N05-03",
+      "N05-05",
+      "N05-06",
+      "N06-02",
+      "N07-01",
+      "N07-02"
+    ],
+    [
+      "N02-05",
+      "N02-06",
+      "N02-07",
+      "N02-09",
+      "N03-04",
+      "N04-05",
+      "N05-02",
+      "N05-04",
+      "N06-03",
+      "N06-04",
+      "N07-03",
+      "N10-01"
+    ],
+    [
+      "N02-10",
+      "N03-06",
+      "N03-07",
+      "N04-06",
+      "N05-07",
+      "N05-08",
+      "N06-05",
+      "N08-01",
+      "N09-01"
+    ],
+    [
+      "N03-08",
+      "N04-07",
+      "N07-06",
+      "N08-02",
+      "N08-03",
+      "N09-03",
+      "N10-02"
+    ],
+    [
+      "N07-04",
+      "N07-05",
+      "N08-04",
+      "N10-03",
+      "N10-04"
+    ],
+    [
+      "N08-05"
+    ],
+    [
+      "N11-01"
+    ],
+    [
+      "N11-02",
+      "N11-04"
+    ],
+    [
+      "N10-05",
+      "N11-03"
+    ],
+    [
+      "N11-05"
+    ],
+    [
+      "N11-06"
+    ]
+  ],
+  "decision": "IN_PROGRESS",
+  "tasks": [
+    {
+      "id": "N00-01",
+      "priority": "P0",
+      "exit_condition": "Re-fetch refs, inventory complete relevant source, config, migrations, tests and docs; hash baseline and record source/unknown/live evidence.",
+      "dependencies": [],
+      "gates": [
+        "NG0"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Source preimage 1,652 exact paths (source coverage; previous docs overlays separately), refs exact; Wave A audits completed."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N00-02",
+      "priority": "P0",
+      "exit_condition": "Trace all notification producers, channels, workers, flags, event keys, route contracts and policy gaps; prove no omitted path or duplicate producer.",
+      "dependencies": [
+        "N00-01"
+      ],
+      "gates": [
+        "NG0"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "42 catalog entries incl 39 directive rows+3 discovered, 22 source-mapped/20 missing/not established; complete policy and all producers unaccepted."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N00-03",
+      "priority": "P0",
+      "exit_condition": "Create dependency DAG, threat model, ADRs, task ledger, baseline load and UI evidence, release branch strategy.",
+      "dependencies": [
+        "N00-01",
+        "N00-02",
+        "N00-04"
+      ],
+      "gates": [
+        "NG0"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "76 IDs/151 edges/16 waves, threat model/ADR and prior release gate receipt; load/operational review remains."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N00-04",
+      "priority": "P0",
+      "exit_condition": "Verify capability/skill availability, sandbox, CI and external authorization; preserve global release blockers.",
+      "dependencies": [],
+      "gates": [
+        "NG0"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Approved OS 536/90 verified, actual Astra override failure and six inherited specialist workstreams. Staging and live authority explicitly absent."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N01-01",
+      "priority": "P0",
+      "exit_condition": "Versioned event catalog, stable schema, typed identifiers, generated docs and source-to-test mapping.",
+      "dependencies": [
+        "N00-02"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Versioned draft catalog + source mapping; not executable policy or whole event coverage."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N01-02",
+      "priority": "P0",
+      "exit_condition": "Atomic domain outbox/inbox creation and semantic dedupe; test rollback, retries, concurrent producer race.",
+      "dependencies": [
+        "N01-01",
+        "N01-03",
+        "N01-06"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N01-03",
+      "priority": "P0",
+      "exit_condition": "Realm/principal/tenant recipient resolution; exclude self where policy requires; preserve legacy history; prove no foreign records.",
+      "dependencies": [
+        "N00-02"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N01-04",
+      "priority": "P0",
+      "exit_condition": "Durable intent and delivery state, retry/unknown/expiry reasons, leases, fencing, conditional finalization.",
+      "dependencies": [
+        "N01-01",
+        "N01-06"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [
+        "api/internal/push/store.go",
+        "api/internal/push/store_test.go"
+      ],
+      "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
+        "Private generation+lease store actual red→green wait test; 083 migration; retry/worker integration underway."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N01-05",
+      "priority": "P1",
+      "exit_condition": "Versioned preferences, channel/priority/cooldown policy, quiet hours, safe escalation, account/device distinctions.",
+      "dependencies": [
+        "N01-01",
+        "N01-06"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N01-06",
+      "priority": "P0",
+      "exit_condition": "Additive schema, actual constrained-role RLS, indexes, migration compatibility, retention, paired recovery rehearsal.",
+      "dependencies": [
+        "N00-03"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private 081,082,083 additive tests; actual constrained role and restore unknown."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N01-07",
+      "priority": "P1",
+      "exit_condition": "Typed route resolver for all approved entity kinds; backward compatibility and safe unavailable states.",
+      "dependencies": [
+        "N01-01",
+        "N01-03"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "FCM adapter route allowlist generic safe fallback, independent 9.3 scope; opaque full authenticated resolver not implemented."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-01",
+      "priority": "P0",
+      "exit_condition": "Session and installation metadata, ownership indexes, coarse privacy-preserving activity, bounded writes.",
+      "dependencies": [
+        "N00-03"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private 081 current session metadata/indices, actual synthetic PG; independent final review pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-02",
+      "priority": "P0",
+      "exit_condition": "Both-realm active session list API, sanitized DTO and current indicator, paging and foreign ID denial.",
+      "dependencies": [
+        "N02-01"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Both-realm active session API private, 197 contract ops generated; integrated route check pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-03",
+      "priority": "P1",
+      "exit_condition": "Owned device/session rename, version/length validation and accessible feedback.",
+      "dependencies": [
+        "N02-02"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private rename+If-Match; user UI and exact integration pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-04",
+      "priority": "P0",
+      "exit_condition": "Individual remote revoke, exact session family invalidation, idempotency, CSRF, audit event.",
+      "dependencies": [
+        "N02-01",
+        "N02-02"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private remote scoped session revoke; actual synthetic race; independent final review pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-05",
+      "priority": "P0",
+      "exit_condition": "Revoke other sessions only, explicit scope, step-up policy if required, preserve current and opposite realm.",
+      "dependencies": [
+        "N02-04"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private recent OTP+durable idempotency correction actual red→green; exact final rerun/review pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-06",
+      "priority": "P0",
+      "exit_condition": "Refresh/revoke/registration races, session expiry, logout and rotation, token replay denial.",
+      "dependencies": [
+        "N02-04",
+        "N02-08"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private refresh/revoke ordered barriers actual; device generation integrated QA pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-07",
+      "priority": "P0",
+      "exit_condition": "Cross-replica stream revocation and pending push suppression; offline private-state clearing upon detection.",
+      "dependencies": [
+        "N02-04",
+        "N02-08"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-08",
+      "priority": "P0",
+      "exit_condition": "Shared installation/token ownership ADR and implementation, binding generation, account switch isolation.",
+      "dependencies": [
+        "N02-01"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private single-owner registration+generation; actual collision tests, independent final review pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-09",
+      "priority": "P1",
+      "exit_condition": "Session cap, coarse security history, new-login notice and risk policy; no hidden tracking.",
+      "dependencies": [
+        "N02-01",
+        "N02-04"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N02-10",
+      "priority": "P1",
+      "exit_condition": "Both-realm device/session settings and control UI with remote-revoke confirmation and safe unknown-result recovery.",
+      "dependencies": [
+        "N02-02",
+        "N02-03",
+        "N02-05",
+        "N02-08"
+      ],
+      "gates": [
+        "NG2",
+        "NG7"
+      ],
+      "owner": "notify_identity",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-01",
+      "priority": "P0",
+      "exit_condition": "Secure credential mount/preflight and non-root access; no secret exposure, no unauthorized activation.",
+      "dependencies": [
+        "N00-04"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-02",
+      "priority": "P0",
+      "exit_condition": "FCM HTTP v1 adapter: all safe catalog destinations, auth token caching, typed errors, timeout/connection policy.",
+      "dependencies": [
+        "N00-02",
+        "N01-07"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private FCM adapter transport independent 9.3 scoped after Unicode-key bug correction; no real delivery."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-03",
+      "priority": "P0",
+      "exit_condition": "Paged expansion and per-device jobs with dedupe, generation checks, bounded claim and concurrency.",
+      "dependencies": [
+        "N01-04",
+        "N02-08"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [
+        "api/internal/push/store.go",
+        "api/internal/push/store_test.go"
+      ],
+      "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
+        "Private generation+lease admission actual PG tests; 100 cap/paging and worker integration open."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-04",
+      "priority": "P0",
+      "exit_condition": "Per-project/global admission, priority and fairness, distributed cooldown, Retry-After, jitter and circuit breaker.",
+      "dependencies": [
+        "N03-02",
+        "N03-03"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-05",
+      "priority": "P0",
+      "exit_condition": "Invalid/unregistered token cleanup conditional on generation; token rotation, malformed payload vs token errors.",
+      "dependencies": [
+        "N03-02",
+        "N02-08"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private generation-specific stale invalid token ABA test; actual positive registration+integrated tests open."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-06",
+      "priority": "P0",
+      "exit_condition": "Crash/timeout ambiguity, TTL, bounded retries, DLQ/replay authorization; no fake exactly-once.",
+      "dependencies": [
+        "N03-03",
+        "N03-04",
+        "N03-05"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [
+        "api/internal/push/store.go",
+        "api/internal/push/store_test.go"
+      ],
+      "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
+        "Private lease expiry during blocked authorization actual red→green, typed queue scope active; whole recovery unverified."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-07",
+      "priority": "P1",
+      "exit_condition": "Foreground ack suppression per current installation, no background fetch acknowledgment, stable OS display tag.",
+      "dependencies": [
+        "N02-08",
+        "N06-03"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N03-08",
+      "priority": "P1",
+      "exit_condition": "Fake FCM transport contract tests and authorized real-device staging pilot across supported foreground/background/closed states.",
+      "dependencies": [
+        "N03-01",
+        "N03-02",
+        "N03-06",
+        "N03-07"
+      ],
+      "gates": [
+        "NG3",
+        "NG10"
+      ],
+      "owner": "notify_fcm",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-01",
+      "priority": "P0",
+      "exit_condition": "Verify OTP Lookup independence, approved template, cooldown, security limits, reserved vendor capacity.",
+      "dependencies": [
+        "N00-02"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Actual baseline OTP source audit and synthetic transport tests; no handset pilot."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-02",
+      "priority": "P0",
+      "exit_condition": "Preserve transactional modes, event-specific policy, historical inquiry and subscription-only restrictions.",
+      "dependencies": [
+        "N01-01"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Existing transaction mode / subscription-only source audited; no commercial policy changes."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-03",
+      "priority": "P0",
+      "exit_condition": "Encrypted SMS intents, correct role/phone/contact version, approved minimal templates, same-event shared-phone dedupe.",
+      "dependencies": [
+        "N04-02",
+        "N01-03"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-04",
+      "priority": "P0",
+      "exit_condition": "Bounded Send/SendArray batches, exact per-recipient local IDs, partial/reordered response reconciliation.",
+      "dependencies": [
+        "N04-03"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": "b1b62bfb8f74c067fef6acda033e8e275ee5e710",
+      "tests": [],
+      "evidence": [
+        "SMS response correlation scoped independent 9.3, actual 80 top/131 inclusive PG package suite; actual SendArray batching still absent.",
+        "Actual integrated test 489 primary/1817 inclusive, no test fails/skips, vet0; exact remote 9 blobs."
+      ],
+      "score": null,
+      "review": "Scoped independent review 9.3/10; combined integration evidence 9.4/10. Whole task still VERIFYING.",
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-05",
+      "priority": "P0",
+      "exit_condition": "Unknown send inquiry instead of blind retry; retries only for safe definitive pre-submit failure.",
+      "dependencies": [
+        "N04-04"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": "b1b62bfb8f74c067fef6acda033e8e275ee5e710",
+      "tests": [],
+      "evidence": [
+        "SMS ambiguity response correlation scoped independent 9.3 after actual reviewer red→green; durable admission/contact/cost worker open.",
+        "Actual integrated test 489 primary/1817 inclusive, no test fails/skips, vet0; exact remote 9 blobs."
+      ],
+      "score": null,
+      "review": "Scoped independent review 9.3/10; combined integration evidence 9.4/10. Whole task still VERIFYING.",
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-06",
+      "priority": "P0",
+      "exit_condition": "Global and per-account rate/cooldown, atomic segment and cost budgets, OTP priority, circuit breaker.",
+      "dependencies": [
+        "N04-01",
+        "N04-04",
+        "N04-05"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-07",
+      "priority": "P1",
+      "exit_condition": "Authorized handset receipt pilot, vendor status/cost evidence and sanitized admin diagnostics.",
+      "dependencies": [
+        "N04-06",
+        "N03-01"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N04-08",
+      "priority": "P0",
+      "exit_condition": "Legacy financial notifications suppressed for new customer money, no new campaigns, no unauthorized credit sales.",
+      "dependencies": [
+        "N04-02"
+      ],
+      "gates": [
+        "NG4",
+        "NG10"
+      ],
+      "owner": "notify_sms",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [
+        "api/internal/push/store.go",
+        "api/internal/push/store_test.go"
+      ],
+      "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
+        "Existing subscription-only policy audited; private 082 deny new remote legacy kinds scoped 9.3; old queued jobs guarded by held generation candidate."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-01",
+      "priority": "P0",
+      "exit_condition": "Confirm/cancel/reschedule/start/complete event coverage for both types and manual/direct/negotiated paths.",
+      "dependencies": [
+        "N01-02"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-02",
+      "priority": "P0",
+      "exit_condition": "Customer reminder scheduling 24h/2h, current version/expiry suppression, configurable optional 15m.",
+      "dependencies": [
+        "N05-01",
+        "N01-04"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-03",
+      "priority": "P1",
+      "exit_condition": "Tattoo and custom salon request, clarification, answers, proposals/revisions/rejection/cancellation/expiry coverage.",
+      "dependencies": [
+        "N01-02",
+        "N01-07"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-04",
+      "priority": "P0",
+      "exit_condition": "Offer accepted vs appointment confirmed dedupe, no premature slot/payment claim.",
+      "dependencies": [
+        "N05-01",
+        "N05-03"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-05",
+      "priority": "P1",
+      "exit_condition": "Review/comment/reply routing and actor exclusion; no hidden/deleted content leakage.",
+      "dependencies": [
+        "N01-02",
+        "N01-07"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Existing 062 review producer source verified; adapter route fallback and auth resolver gap."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-06",
+      "priority": "P1",
+      "exit_condition": "Provider subscription activation/renewal/expiry/failed attempt based on actual entitlement and verified server state.",
+      "dependencies": [
+        "N01-02"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-07",
+      "priority": "P2",
+      "exit_condition": "Optional digests/review reminders, grouping and quiet hours; opt-in and safe defaults.",
+      "dependencies": [
+        "N01-05",
+        "N05-02"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N05-08",
+      "priority": "P1",
+      "exit_condition": "Safe security and incident notifications scoped to affected account, optional policies documented.",
+      "dependencies": [
+        "N02-09",
+        "N01-02"
+      ],
+      "gates": [
+        "NG1",
+        "NG6"
+      ],
+      "owner": "notify_domain",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N06-01",
+      "priority": "P0",
+      "exit_condition": "WS/SSE authorized stream lifecycle, bounded queues, reconnect jitter, fallback and resource budgets.",
+      "dependencies": [
+        "N00-02"
+      ],
+      "gates": [
+        "NG5",
+        "NG7"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": "b1b62bfb8f74c067fef6acda033e8e275ee5e710",
+      "tests": [],
+      "evidence": [
+        "Realtime stream 27 inclusive actual PG race and independent 9.3 scope. Cross-replica/SLO not proven.",
+        "Actual integrated test 489 primary/1817 inclusive, no test fails/skips, vet0; exact remote 9 blobs."
+      ],
+      "score": null,
+      "review": "Scoped independent review 9.3/10; combined integration evidence 9.4/10. Whole task still VERIFYING.",
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N06-02",
+      "priority": "P0",
+      "exit_condition": "Multi-replica revision/hint fanout and loss/gap recovery with authorized snapshot.",
+      "dependencies": [
+        "N06-01",
+        "N01-04"
+      ],
+      "gates": [
+        "NG5",
+        "NG7"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N06-03",
+      "priority": "P0",
+      "exit_condition": "Cross-device account-wide read sync, per-installation receipts, cross-role and late response fences.",
+      "dependencies": [
+        "N06-02",
+        "N02-08"
+      ],
+      "gates": [
+        "NG5",
+        "NG7"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private generation ACK exact current receipt, no read mutation, stale/legacy cannot suppress current; UI genuine visibility ACK pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N06-04",
+      "priority": "P1",
+      "exit_condition": "Domain cache invalidation for calendar, Today, consultation, review and subscription; minimal refetch, no stale optimistic claim.",
+      "dependencies": [
+        "N06-02",
+        "N05-03"
+      ],
+      "gates": [
+        "NG5",
+        "NG7"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N06-05",
+      "priority": "P0",
+      "exit_condition": "BFCache, offline and reconnect correctness, session expiry/remote revoke, no private public-worker cache.",
+      "dependencies": [
+        "N02-06",
+        "N06-01"
+      ],
+      "gates": [
+        "NG5",
+        "NG7"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N07-01",
+      "priority": "P0",
+      "exit_condition": "Remove provider-only registration hardcoding, both-realm token lifecycle, server remote capability reporting.",
+      "dependencies": [
+        "N02-08"
+      ],
+      "gates": [
+        "NG3",
+        "NG8"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Web both-realm registration/disable scope candidate, v1/v2 exact tests, independent final review pending."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N07-02",
+      "priority": "P0",
+      "exit_condition": "Single service worker, safe generic payload, dedupe, validated notification routing and auth on click.",
+      "dependencies": [
+        "N01-07",
+        "N03-02"
+      ],
+      "gates": [
+        "NG3",
+        "NG8"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Single worker generic envelope/route parity with reviewed FCM (108 cases), v2 exact build and independent browser checks."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N07-03",
+      "priority": "P1",
+      "exit_condition": "Permission opt-in, unsupported/denied/disabled UI, token renewal, independent disable, tenant origin policy.",
+      "dependencies": [
+        "N07-01",
+        "N07-02"
+      ],
+      "gates": [
+        "NG3",
+        "NG8"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private permission/remote flag scope UI, actual local tests. No device pilot."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N07-04",
+      "priority": "P1",
+      "exit_condition": "Native Android integration if existing app supported; Android PWA and real permission/channel behavior verified.",
+      "dependencies": [
+        "N07-03",
+        "N03-08"
+      ],
+      "gates": [
+        "NG3",
+        "NG8"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N07-05",
+      "priority": "P1",
+      "exit_condition": "iOS installed PWA on supported device; native iOS only if actual app/APNs authorization exists; capability matrix.",
+      "dependencies": [
+        "N07-03",
+        "N03-08"
+      ],
+      "gates": [
+        "NG3",
+        "NG8"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N07-06",
+      "priority": "P1",
+      "exit_condition": "Worker upgrade, token collision, dual realm/account switch, offline and browser lifecycle regression suite.",
+      "dependencies": [
+        "N07-03",
+        "N06-05"
+      ],
+      "gates": [
+        "NG3",
+        "NG8"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private stale rendered handler regression actual source red→green, full browser/device lifecycle open."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N08-01",
+      "priority": "P1",
+      "exit_condition": "Customer/provider notification center, unread badge, pagination, filters, read/all, empty/error/recovery.",
+      "dependencies": [
+        "N01-07",
+        "N06-03"
+      ],
+      "gates": [
+        "NG8",
+        "NG9"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N08-02",
+      "priority": "P1",
+      "exit_condition": "Contextual non-blocking toasts and safe action navigation; no duplicate foreground/OS attention where preventable.",
+      "dependencies": [
+        "N08-01",
+        "N03-07"
+      ],
+      "gates": [
+        "NG8",
+        "NG9"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N08-03",
+      "priority": "P1",
+      "exit_condition": "Account preferences + per-device controls, server conflict recovery, quiet hours and essential event explanation.",
+      "dependencies": [
+        "N01-05",
+        "N02-10"
+      ],
+      "gates": [
+        "NG8",
+        "NG9"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N08-04",
+      "priority": "P1",
+      "exit_condition": "Premium Persian RTL, mixed script, Jalali date/time, accessibility, VoiceOver/TalkBack and usability.",
+      "dependencies": [
+        "N08-01",
+        "N08-02",
+        "N08-03"
+      ],
+      "gates": [
+        "NG8",
+        "NG9"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N08-05",
+      "priority": "P1",
+      "exit_condition": "Lazy imports, responsive layout, strict existing route budgets and measured new UI performance.",
+      "dependencies": [
+        "N08-04"
+      ],
+      "gates": [
+        "NG8",
+        "NG9"
+      ],
+      "owner": "notify_web",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Private updated web v2 165 FE units, 29 route budgets, 19 local browser cases; integrated new contract build unverified."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N09-01",
+      "priority": "P0",
+      "exit_condition": "Threat model/negative auth and privacy matrix, real constrained role, no critical/high unresolved findings.",
+      "dependencies": [
+        "N00-03",
+        "N02-06",
+        "N01-06"
+      ],
+      "gates": [
+        "NG7"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Threat model, independent review surfaced and corrected defects. Actual DB role and external transport tests not verified."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N09-02",
+      "priority": "P0",
+      "exit_condition": "Secret scan, dependency and exact image scan, sanitized logs/metrics, controlled vendor endpoints.",
+      "dependencies": [
+        "N03-01"
+      ],
+      "gates": [
+        "NG7"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N09-03",
+      "priority": "P0",
+      "exit_condition": "Abuse limits, queue poison/flood, malformed deep links, replay, stale tokens, unauthorized callbacks.",
+      "dependencies": [
+        "N03-06",
+        "N04-06",
+        "N07-02"
+      ],
+      "gates": [
+        "NG7"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N09-04",
+      "priority": "P1",
+      "exit_condition": "Retention and deletion policy, protected financial/audit records, safe data-minimization review.",
+      "dependencies": [
+        "N01-06"
+      ],
+      "gates": [
+        "NG7"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N10-01",
+      "priority": "P1",
+      "exit_condition": "SQL indexes/query profiling, batching, bounded concurrency, memory/CPU/DB pool load baseline and optimization.",
+      "dependencies": [
+        "N01-04",
+        "N03-03"
+      ],
+      "gates": [
+        "NG9",
+        "NG10"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Source capacity estimate, no measured staging load."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N10-02",
+      "priority": "P0",
+      "exit_condition": "Worker crash/lease recovery, Redis/DB outage, network failure, circuit breaker, graceful drain, duplicate prevention.",
+      "dependencies": [
+        "N03-06",
+        "N04-05",
+        "N06-02"
+      ],
+      "gates": [
+        "NG9",
+        "NG10"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N10-03",
+      "priority": "P1",
+      "exit_condition": "Load ladder, fairness, p95/p99 latency, saturation and headroom, no provider quota violations.",
+      "dependencies": [
+        "N10-01",
+        "N10-02",
+        "N06-02"
+      ],
+      "gates": [
+        "NG9",
+        "NG10"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N10-04",
+      "priority": "P1",
+      "exit_condition": "Dashboard, queue/acceptance/read metrics, alert test, cost reconciliation, operational freeze/replay runbook.",
+      "dependencies": [
+        "N03-04",
+        "N04-06",
+        "N10-02"
+      ],
+      "gates": [
+        "NG9",
+        "NG10"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N10-05",
+      "priority": "P0",
+      "exit_condition": "24h isolated staging soak and fault injection with exact candidate, accepted capacity targets, no unexplained loss/cost.",
+      "dependencies": [
+        "N10-03",
+        "N10-04",
+        "N11-02"
+      ],
+      "gates": [
+        "NG9",
+        "NG10"
+      ],
+      "owner": "notify_release_ops",
+      "reviewer": null,
+      "status": "BLOCKED_EXTERNAL",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Require authorized trusted CI/staging/approved immutable runtime and finance-safe recovery evidence. Preserve local independent work; global NO-GO."
+    },
+    {
+      "id": "N11-01",
+      "priority": "P0",
+      "exit_condition": "Exact-candidate CI with trusted runner and complete logs; no skipped mandatory checks, no weakening.",
+      "dependencies": [
+        "N09-01",
+        "N08-05",
+        "N07-06",
+        "N10-02"
+      ],
+      "gates": [
+        "NG11",
+        "NG12",
+        "NG13"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "BLOCKED_EXTERNAL",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Require authorized trusted CI/staging/approved immutable runtime and finance-safe recovery evidence. Preserve local independent work; global NO-GO."
+    },
+    {
+      "id": "N11-02",
+      "priority": "P0",
+      "exit_condition": "Approved immutable artifact, SBOM, provenance, image scan, signed/admitted release, secret mounts.",
+      "dependencies": [
+        "N11-01",
+        "N09-02"
+      ],
+      "gates": [
+        "NG11",
+        "NG12",
+        "NG13"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "BLOCKED_EXTERNAL",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Require authorized trusted CI/staging/approved immutable runtime and finance-safe recovery evidence. Preserve local independent work; global NO-GO."
+    },
+    {
+      "id": "N11-03",
+      "priority": "P0",
+      "exit_condition": "Paired DB/media backup restore, migration upgrade and compatible rollback/approved forward recovery, receipt integrity.",
+      "dependencies": [
+        "N01-06",
+        "N11-02"
+      ],
+      "gates": [
+        "NG11",
+        "NG12",
+        "NG13"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "BLOCKED_EXTERNAL",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Require authorized trusted CI/staging/approved immutable runtime and finance-safe recovery evidence. Preserve local independent work; global NO-GO."
+    },
+    {
+      "id": "N11-04",
+      "priority": "P0",
+      "exit_condition": "Full integrated browser/backend/device matrix; actual three concurrent sessions minimum and both realms.",
+      "dependencies": [
+        "N11-01",
+        "N07-04",
+        "N07-05",
+        "N08-04"
+      ],
+      "gates": [
+        "NG11",
+        "NG12",
+        "NG13"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "NOT_STARTED",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N11-05",
+      "priority": "P0",
+      "exit_condition": "Independent review/scorecard, all evidence pinned, global release gates reconciled; no unauthorized main/tag/cutover.",
+      "dependencies": [
+        "N10-05",
+        "N11-03",
+        "N11-04",
+        "N04-07",
+        "N09-03",
+        "N09-04",
+        "N05-04",
+        "N05-06",
+        "N05-08"
+      ],
+      "gates": [
+        "NG11",
+        "NG12",
+        "NG13"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Whole gate blocked, actual per-slice review ongoing."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    },
+    {
+      "id": "N11-06",
+      "priority": "P1",
+      "exit_condition": "Final Persian report, operational handoff, release notes, checkpoint and precise external blockers if any.",
+      "dependencies": [
+        "N11-05"
+      ],
+      "gates": [
+        "NG11",
+        "NG12",
+        "NG13"
+      ],
+      "owner": "root",
+      "reviewer": null,
+      "status": "VERIFYING",
+      "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
+      "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
+      "files": [],
+      "initial_failure": null,
+      "implementation_commit": null,
+      "tests": [],
+      "evidence": [
+        "Durable local campaign and Persian milestone report; final report after all bounded work."
+      ],
+      "score": null,
+      "review": null,
+      "rollback_impact": null,
+      "next_step": "Complete dependent evidence and independent review."
+    }
+  ]
+}

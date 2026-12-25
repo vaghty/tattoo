@@ -714,16 +714,17 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
         "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
-        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver."
+        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N03-01",
@@ -933,15 +934,16 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
-        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N03-08",
@@ -1505,16 +1507,17 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
         "Private generation ACK exact current receipt, no read mutation, stale/legacy cannot suppress current; UI genuine visibility ACK pending.",
-        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N06-04",
@@ -1648,16 +1651,17 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
         "Private permission/remote flag scope UI, actual local tests. No device pilot.",
-        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N07-04",
@@ -1732,16 +1736,17 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
         "Private stale rendered handler regression actual source red→green, full browser/device lifecycle open.",
-        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N08-01",
@@ -1784,18 +1789,20 @@
       ],
       "owner": "notify_web",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N08-03",
@@ -1816,17 +1823,18 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "1f51506275b8679761ceac138e41dc92970f463b",
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
         "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
         "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted.",
-        "Wave E exact source 1f515062... bounded optional four-kind policy, fresh 561/2098 local race pass and independent9.5; remaining policy/domain/UI/vendor and operational gates held."
+        "Wave E exact source 1f515062... bounded optional four-kind policy, fresh 561/2098 local race pass and independent9.5; remaining policy/domain/UI/vendor and operational gates held.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete remaining dependent event/channel coverage, exact UI integration and independent operational evidence; no overall acceptance."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N08-04",
@@ -1843,20 +1851,21 @@
       ],
       "owner": "notify_web",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
-        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver."
+        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N08-05",
@@ -1876,17 +1885,18 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
+      "implementation_commit": "67eaa24bd44647dbf5c0b3350cc404f891acf1df",
       "tests": [],
       "evidence": [
         "Private updated web v2 165 FE units, 29 route budgets, 19 local browser cases; integrated new contract build unverified.",
         "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
-        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver."
+        "Held session panel exact 5 browser/168 unit but 3 strict budget failures and reviewer malformed timestamp; no release waiver.",
+        "Wave F source67eaa24b... exact 580 distinct local Chromium +184 unit/201 contracts/TS/build/29 budgets, scoped independent9.4; actual device/AT/operational completeness remains unverified."
       ],
       "score": null,
       "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent cross-device/device/AT/operational acceptance; no whole readiness."
     },
     {
       "id": "N09-01",
@@ -2323,5 +2333,5 @@
       "next_step": "Complete dependent evidence and independent review."
     }
   ],
-  "latest_published_source": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1"
+  "latest_published_source": "67eaa24bd44647dbf5c0b3350cc404f891acf1df"
 }

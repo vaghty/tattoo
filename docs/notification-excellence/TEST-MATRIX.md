@@ -19,3 +19,6 @@ Full local isolation 561 primary / 2098 inclusive passed, 21 packages passed +2 
 
 ### Wave G exact provider expiry
 Actual upgrade from prior migrations, no backfill, genuine ordinary due worker, legacy payment reoffer and new provider remote deny tested. Independent fresh PostgreSQL17.12 loopback scoped4 primary/7 inclusive, all pass. Full composed source563 primary/2103 inclusive all pass, 21 packages+2 no-test; no actual skips/failures/race. Raw9541 JSON rows SHA5e410b05318cbade5c42afab2af47df50e9760ba41b6d3c5d74222c07a58b993, all494 frozen source hashes. Independent merged roster all2098 prior plus5 new, wrapper/vet/module successful. Scope9.5. No real vendor, hosted CI or staging certification.
+
+### Wave F exact frontend integration local
+184/184 local unit,201 API contracts, TypeScript, actual physical-dependency webpack export and all29 unchanged budgets. Frozen1063 output hashes verified pre/post and after separate dev replay. Actual static shards147/162/121/142 =572; exact stable roster all553 original static +19 additions, then seven independent session/device tests and original dev-only test =580 distinct; all expected once, no unexpected, skips, failures, retries or flaky. Independent source and roster reconciliation scoped9.4. No engine/device/staging/load-equivalence claim.

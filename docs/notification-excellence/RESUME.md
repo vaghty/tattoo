@@ -16,3 +16,6 @@ Published exact 1f51506275b8679761ceac138e41dc92970f463b tree4e0f37b3a7caf4f37d2
 
 ### Wave G locally verified source
 Published 6a387398b6bae02d2567fab6b3ccfadaac2b65f1 treeb3ba3c59604ca75d727a7572cf9362377dfe141b exact6, main/dev unchanged. Actual local563/2103 and independent9.5, 494 exact hashes. Wave F exact composed corrected UI still in browser matrix; page-state repair separate private scoped candidate after actual red, not yet published. Read latest exact source receipts, user's continue-without-CI directive: no hosted CI reliance or claim, production/main/deploy untouched.
+
+### Wave F locally verified source
+Published 67eaa24bd44647dbf5c0b3350cc404f891acf1df treea1532e909f18ed054de0ffd1d8883c635b39b5c9 exact29 remote blobs; 580 actual distinct browser,184 unit,201 contract,TS,29 strict budgets,1063 frozen assets, independent9.4. Untracked framework-generated dev note excluded. Page read consistency pending separate full H composed validation. User explicitly asked isolated load test; perform bounded synthetic local workload separate from browser/DB regression, report actual latency/error/throughput and environment limitations. No production traffic, CI or deployment.

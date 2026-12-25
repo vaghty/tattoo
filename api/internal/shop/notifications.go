@@ -2,7 +2,10 @@ package shop
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"github.com/jackc/pgx/v5"
 	"strconv"
 	"strings"
@@ -113,43 +116,97 @@ func (s Store) RegisterNotificationDevice(ctx context.Context, session identity.
 	if in.Transport == "mock" && !s.NotificationMock {
 		return ErrMissing
 	}
-	if !validInstallation(in.InstallationID) || in.Permission != "granted" || (in.Transport != "mock" && in.Transport != "fcm") || (in.Transport == "fcm" && len(in.Token) < 8) || len(in.Token) > 4096 || strings.TrimSpace(in.Token) != in.Token {
+	if !validInstallation(in.InstallationID) || in.Permission != "granted" || (in.Transport != "mock" && in.Transport != "fcm") ||
+		(in.Transport == "fcm" && len(in.Token) < 8) || len(in.Token) > 4096 || strings.TrimSpace(in.Token) != in.Token || strings.ContainsRune(in.Token, '\x00') {
 		return ErrInvalid
 	}
 	return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
-		_, e := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "notification-device:"+session.ID)
-		if e != nil {
-			return e
+		// Lock the authoritative family before any registration mutation. Logout,
+		// refresh replay and remote revoke lock this same row.
+		if err := identity.LockActiveSession(ctx, tx, session); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "notification-installation:"+in.InstallationID); err != nil {
+			return err
+		}
+		fingerprint := sha256.Sum256([]byte(in.Token))
+		if in.Transport == "fcm" {
+			// Cross-realm lock; do not put the raw registration token in a lock key.
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "notification-token:"+hex.EncodeToString(fingerprint[:])); err != nil {
+				return err
+			}
+		}
+		if err := identity.CheckLockedSession(ctx, tx, session); err != nil {
+			return err
+		}
+		// An installation UUID or token string alone does not authorize transfer
+		// from another active session. Detect legacy and new bindings; no owner
+		// details leave the store.
+		var conflict bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM notification_devices d JOIN auth_sessions a ON a.id=d.session_id
+    WHERE ((d.installation_id=$1 AND d.realm=$2) OR ($3='fcm' AND d.transport='fcm' AND
+      (d.installation_id=$1 OR d.token_fingerprint=$4))) AND d.session_id<>$5
+    AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp())`, in.InstallationID, session.Realm, in.Transport, fingerprint[:], session.ID).Scan(&conflict); err != nil {
+			return err
+		}
+		if conflict {
+			return identity.ErrBindingConflict
+		}
+		// Only release an inactive previous binding or consolidate a duplicate
+		// token in this exact family. An active foreign row is never deleted.
+		if _, err := tx.Exec(ctx, `DELETE FROM notification_devices d USING auth_sessions a WHERE a.id=d.session_id AND
+    ((d.installation_id=$1 AND d.realm=$2) OR ($3='fcm' AND d.transport='fcm' AND
+      (d.installation_id=$1 OR d.token_fingerprint=$4))) AND
+    ((a.revoked_at IS NOT NULL OR a.expires_at<=clock_timestamp()) OR
+      (d.session_id=$5 AND d.realm=$2 AND d.installation_id<>$1 AND $3='fcm' AND d.transport='fcm' AND d.token_fingerprint=$4))`,
+			in.InstallationID, session.Realm, in.Transport, fingerprint[:], session.ID); err != nil {
+			return err
 		}
 		var count int
-		e = tx.QueryRow(ctx, `SELECT count(*) FROM notification_devices WHERE session_id=$1 AND installation_id<>$2`, session.ID, in.InstallationID).Scan(&count)
-		if e != nil {
-			return e
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM notification_devices WHERE realm=$1 AND session_id=$2 AND installation_id<>$3`, session.Realm, session.ID, in.InstallationID).Scan(&count); err != nil {
+			return err
 		}
 		if count >= 10 {
 			return identity.ErrRate
 		}
-		if in.Transport == "fcm" {
-			if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "notification-token:"+session.Realm+":"+in.Token); e != nil {
-				return e
-			}
-			if _, e = tx.Exec(ctx, `DELETE FROM notification_devices WHERE transport='fcm' AND token=$1 AND installation_id<>$2 AND realm=$3`, in.Token, in.InstallationID, session.Realm); e != nil {
-				return e
-			}
+		if err := identity.CheckLockedSession(ctx, tx, session); err != nil {
+			return err
 		}
-		result, e := tx.Exec(ctx, `INSERT INTO notification_devices(installation_id,session_id,transport,token,realm) SELECT $1,id,$3,$4,$5 FROM auth_sessions WHERE id=$2 AND realm=$5 AND (($5='provider' AND provider_id=$6) OR ($5='customer' AND customer_id=$6)) AND revoked_at IS NULL AND expires_at>clock_timestamp() ON CONFLICT(installation_id,realm) DO UPDATE SET session_id=EXCLUDED.session_id,transport=EXCLUDED.transport,token=EXCLUDED.token,updated_at=clock_timestamp()`, in.InstallationID, session.ID, in.Transport, in.Token, session.Realm, session.Principal)
-		if e == nil && result.RowsAffected() != 1 {
-			return identity.ErrSession
+		result, err := tx.Exec(ctx, `INSERT INTO notification_devices(installation_id,realm,session_id,transport,token,binding_verified)
+      VALUES($1,$2,$3,$4,$5,true)
+      ON CONFLICT(installation_id,realm) DO UPDATE SET
+       transport=EXCLUDED.transport,token=EXCLUDED.token,updated_at=clock_timestamp(),binding_verified=true,
+       generation=CASE WHEN notification_devices.binding_verified AND notification_devices.transport=EXCLUDED.transport AND notification_devices.token=EXCLUDED.token
+                  THEN notification_devices.generation ELSE EXCLUDED.generation END
+      WHERE notification_devices.session_id=EXCLUDED.session_id`, in.InstallationID, session.Realm, session.ID, in.Transport, in.Token)
+		if err != nil {
+			// A concurrent legacy writer or digest collision can only deny registration.
+			var pgErr interface{ SQLState() string }
+			if errors.As(err, &pgErr) && pgErr.SQLState() == "23505" {
+				return identity.ErrBindingConflict
+			}
+			return err
 		}
-		return e
+		if result.RowsAffected() != 1 {
+			return identity.ErrBindingConflict
+		}
+		return identity.CheckLockedSession(ctx, tx, session)
 	})
 }
 func (s Store) DeleteNotificationDevice(ctx context.Context, session identity.Session, id string) error {
 	if !validInstallation(id) {
 		return ErrInvalid
 	}
-	_, e := s.DB.Exec(ctx, `DELETE FROM notification_devices WHERE installation_id=$1 AND session_id=$2`, id, session.ID)
-	return e
+	return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := identity.LockActiveSession(ctx, tx, session); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM notification_devices WHERE installation_id=$1 AND session_id=$2 AND realm=$3`, id, session.ID, session.Realm)
+		if err != nil {
+			return err
+		}
+		return identity.CheckLockedSession(ctx, tx, session)
+	})
 }
 func (s Store) MockNotification(ctx context.Context, actor int64, key string) (postgres.Result, error) {
 	if !s.NotificationMock {
@@ -173,7 +230,7 @@ func (s Store) MockNotification(ctx context.Context, actor int64, key string) (p
 		if e != nil {
 			return postgres.Result{}, e
 		}
-		result, e := tx.Exec(ctx, `INSERT INTO notification_mock_deliveries(notification_id,installation_id) SELECT $1,d.installation_id FROM notification_devices d JOIN auth_sessions a ON a.id=d.session_id WHERE a.realm='provider' AND a.provider_id=$2 AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp()`, n.ID, actor)
+		result, e := tx.Exec(ctx, `INSERT INTO notification_mock_deliveries(notification_id,installation_id) SELECT $1,d.installation_id FROM notification_devices d JOIN auth_sessions a ON a.id=d.session_id WHERE d.realm='provider' AND d.transport='mock' AND a.realm='provider' AND a.provider_id=$2 AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp()`, n.ID, actor)
 		if e != nil {
 			return postgres.Result{}, e
 		}
@@ -182,19 +239,40 @@ func (s Store) MockNotification(ctx context.Context, actor int64, key string) (p
 	})
 }
 
-func (s Store) NotificationDevices(ctx context.Context, session identity.Session) ([]map[string]string, error) {
-	out := []map[string]string{}
-	rows, e := s.DB.Query(ctx, `SELECT installation_id,transport FROM notification_devices WHERE session_id=$1 ORDER BY updated_at DESC`, session.ID)
-	if e != nil {
-		return out, e
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id, transport string
-		if e = rows.Scan(&id, &transport); e != nil {
-			return out, e
+type NotificationDeviceState struct {
+	InstallationID    string `json:"installation_id"`
+	Transport         string `json:"transport"`
+	Permission        string `json:"permission"`
+	BindingGeneration int64  `json:"binding_generation"`
+}
+
+func (s Store) NotificationDevices(ctx context.Context, session identity.Session) ([]NotificationDeviceState, error) {
+	out := []NotificationDeviceState{}
+	err := postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := identity.LockActiveSession(ctx, tx, session); err != nil {
+			return err
 		}
-		out = append(out, map[string]string{"installation_id": id, "transport": transport, "permission": "granted"})
+		rows, err := tx.Query(ctx, `SELECT installation_id,transport,generation FROM notification_devices WHERE realm=$1 AND session_id=$2 AND binding_verified ORDER BY updated_at DESC`, session.Realm, session.ID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var device NotificationDeviceState
+			if err = rows.Scan(&device.InstallationID, &device.Transport, &device.BindingGeneration); err != nil {
+				return err
+			}
+			device.Permission = "granted"
+			out = append(out, device)
+		}
+		if err = rows.Err(); err != nil {
+			return err
+		}
+		rows.Close()
+		return identity.CheckLockedSession(ctx, tx, session)
+	})
+	if err != nil {
+		return nil, err
 	}
-	return out, rows.Err()
+	return out, nil
 }

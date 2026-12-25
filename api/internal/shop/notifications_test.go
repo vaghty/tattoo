@@ -180,6 +180,12 @@ func TestDeviceRegistrationRebindsAndDeduplicates(t *testing.T) {
 	if e := s.RegisterNotificationDevice(ctx, one, device); e != nil {
 		t.Fatal(e)
 	}
+	if e := s.RegisterNotificationDevice(ctx, two, device); !errors.Is(e, identity.ErrBindingConflict) {
+		t.Fatal("active foreign installation transferred", e)
+	}
+	if e := s.DeleteNotificationDevice(ctx, one, device.InstallationID); e != nil {
+		t.Fatal(e)
+	}
 	if e := s.RegisterNotificationDevice(ctx, two, device); e != nil {
 		t.Fatal(e)
 	}
@@ -201,6 +207,12 @@ func TestDeviceRegistrationRebindsAndDeduplicates(t *testing.T) {
 		t.Fatal(e)
 	}
 	device.InstallationID = "fcm-installation-two"
+	if e = s.RegisterNotificationDevice(ctx, two, device); !errors.Is(e, identity.ErrBindingConflict) {
+		t.Fatal("active foreign token transferred", e)
+	}
+	if e = s.DeleteNotificationDevice(ctx, one, "fcm-installation-one"); e != nil {
+		t.Fatal(e)
+	}
 	if e = s.RegisterNotificationDevice(ctx, two, device); e != nil {
 		t.Fatal(e)
 	}

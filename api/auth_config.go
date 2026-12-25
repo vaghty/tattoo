@@ -25,6 +25,28 @@ import (
 	"vaghty.com/barbers/internal/sms"
 )
 
+const fcmCutoffFormat = "2006-01-02T15:04:05Z"
+
+// New dispatch requires a fixed, explicit UTC admission cutoff. Do not infer
+// it from process startup time (which would also discard legitimate queued
+// work after a restart). A disabled lane has no usable dispatch cutoff and
+// must not attempt to open a service-account file.
+func parseFCMDispatch(flag, rawCutoff string) (bool, time.Time, error) {
+	switch flag {
+	case "", "0":
+		return false, time.Time{}, nil
+	case "1":
+	default:
+		return false, time.Time{}, errors.New("FCM_PUSH_ENABLED must be 0 or 1")
+	}
+	cutoff, err := time.Parse(fcmCutoffFormat, rawCutoff)
+	if err != nil || cutoff.Format(fcmCutoffFormat) != rawCutoff ||
+		!cutoff.After(time.Unix(0, 0).UTC()) {
+		return false, time.Time{}, errors.New("enabled push requires FCM_PUSH_NOT_BEFORE_UTC in YYYY-MM-DDTHH:MM:SSZ format")
+	}
+	return true, cutoff.UTC(), nil
+}
+
 func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 	environment := env("APP_ENV", "production")
 	if environment != "production" && environment != "development" && environment != "test" {
@@ -209,9 +231,11 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		return nil, errors.New("transactional SMS requires real SMS and a Kavenegar API key")
 	}
 	auth.Notices = &notify.Store{Money: finance, Identity: service, Enabled: allNotices || bookingOnly, BookingOnly: bookingOnly, Transport: sms.Transport{Key: os.Getenv("KAVENEGAR_API_KEY"), Line: os.Getenv("KAVENEGAR_TRANSACTIONAL_SENDER"), Purpose: "transactional", Control: smsControl, AccountAlias: smsAccount}}
-	if value := os.Getenv("FCM_PUSH_ENABLED"); value != "" && value != "0" && value != "1" {
-		return nil, errors.New("FCM_PUSH_ENABLED must be 0 or 1")
-	} else if value == "1" {
+	pushEnabled, pushCutoff, err := parseFCMDispatch(os.Getenv("FCM_PUSH_ENABLED"), os.Getenv("FCM_PUSH_NOT_BEFORE_UTC"))
+	if err != nil {
+		return nil, err
+	}
+	if pushEnabled {
 		raw, e := os.ReadFile(os.Getenv("FCM_SERVICE_ACCOUNT_FILE"))
 		if e != nil {
 			return nil, errors.New("FCM service account file is required")
@@ -220,7 +244,7 @@ func authConfig(db *pgxpool.Pool) (*httpapi.Auth, error) {
 		if e != nil {
 			return nil, errors.New("FCM service account configuration is invalid")
 		}
-		auth.Push = &push.Store{DB: db, Sender: sender}
+		auth.Push = &push.Store{DB: db, Sender: sender, NotBefore: pushCutoff}
 	}
 	auth.SMSCallbacks = os.Getenv("SMS_CALLBACK_ENABLED") == "1"
 	auth.Money = finance

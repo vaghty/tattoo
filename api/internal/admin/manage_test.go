@@ -268,6 +268,24 @@ func TestProductionSourceRLSWithRestrictedRole(t *testing.T) {
 	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM subscription_grants WHERE business_id=$1 AND policy_version='admin-pro-grant-v1' AND source_order_id IS NULL AND recorded_by=$2`, businessID, p.ID).Scan(&n); err != nil || n != 1 {
 		t.Fatal("expected one complimentary grant on replay", n, err)
 	}
+	// Complimentary access is an audited entitlement, not a financial sale.
+	// The unchanged constrained admin role must produce exactly one generic,
+	// owner-only inbox notice and no external push job on replay.
+	var ownerNoticeCount, allSubscriptionNotices, pushJobs, customerNotices int
+	if err := s.DB.QueryRow(ctx, `SELECT
+ (SELECT count(*) FROM provider_notifications n JOIN businesses b ON b.owner_id=n.provider_id
+  JOIN subscription_grants g ON g.business_id=b.id WHERE b.id=$1 AND g.policy_version='admin-pro-grant-v1'
+  AND n.kind='subscription.activated' AND n.event_key='subscription:grant:'||g.id||':subscription.activated'
+  AND n.title='دسترسی اشتراک ثبت شد' AND n.body='برای دیدن وضعیت و مدت دسترسی، بخش اشتراک را باز کنید.'
+  AND n.href='/provider/subscription/'),
+ (SELECT count(*) FROM provider_notifications WHERE kind LIKE 'subscription.%'),
+ (SELECT count(*) FROM jobs j JOIN provider_notifications n ON j.dedupe_key='notification:push:provider:'||n.id WHERE n.kind LIKE 'subscription.%'),
+ (SELECT count(*) FROM customer_notifications WHERE kind LIKE 'subscription.%')`, businessID).Scan(&ownerNoticeCount, &allSubscriptionNotices, &pushJobs, &customerNotices); err != nil || ownerNoticeCount != 1 || allSubscriptionNotices != 1 || pushJobs != 0 || customerNotices != 0 {
+		t.Fatal("complimentary entitlement inbox scope", ownerNoticeCount, allSubscriptionNotices, pushJobs, customerNotices, err)
+	}
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM audit_entries WHERE realm='admin' AND actor_id=$1 AND action='business.pro.grant' AND resource_id=$2`, p.ID, businessID).Scan(&n); err != nil || n != 1 {
+		t.Fatal("complimentary entitlement audit/replay", n, err)
+	}
 	history, err := restricted.GrantHistory(ctx, p, businessID, "", "history-test")
 	if err != nil || len(history.Items) != 1 || history.Total != 1 || history.Next != "" {
 		t.Fatal("restricted-role grant history", history, err)

@@ -3,6 +3,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -56,6 +57,18 @@ func RunWorker(claims, attempts context.Context, pool *pgxpool.Pool, handlers ma
 		if attempts.Err() != nil {
 			return
 		} // Lease expiry safely recovers interrupted work.
+		if job.Kind == "notification.push.device" {
+			// A committed push disposition includes the fenced job state change.
+			// If the result could not be persisted after I/O, do not shorten its
+			// recovery lease with the generic retry schedule.
+			if errors.Is(err, postgres.ErrPushHandled) {
+				continue
+			}
+			if errors.Is(err, postgres.ErrPushOutcomeUnpersisted) {
+				slog.Warn("push outcome could not be persisted", "job_id", job.ID)
+				continue
+			}
+		}
 		code := ""
 		if err != nil {
 			code = "job.delivery_failed"

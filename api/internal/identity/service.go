@@ -192,6 +192,15 @@ func (s *Service) Verify(ctx context.Context, realm, id, rawCode string) (sessio
 		if e != nil {
 			return e
 		}
+		// The lock-taking SELECT may have projected clock_timestamp() before
+		// waiting on the row. Read decision facts again while holding the lock.
+		e = tx.QueryRow(ctx, `SELECT code_hash,phone_key,phone_cipher,attempts,ready AND NOT consumed AND expires_at>clock_timestamp() FROM otp_challenges WHERE id=$1 AND realm=$2`, id, realm).Scan(&hash, &pk, &encrypted, &attempts, &usable)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return ErrCode
+		}
+		if e != nil {
+			return e
+		}
 		if !usable || attempts >= 5 {
 			return ErrCode
 		}
@@ -254,6 +263,15 @@ func (s *Service) Refresh(ctx context.Context, realm, refresh, csrf string) (ses
 		if e != nil {
 			return e
 		}
+		// Re-evaluate family expiry and replay age after obtaining BOTH locks.
+		// Time passing during an uncontended row version must not admit expiry.
+		e = tx.QueryRow(ctx, `SELECT s.id,COALESCE(s.customer_id,s.provider_id),s.expires_at,t.used_at,s.revoked_at IS NULL AND s.expires_at>clock_timestamp(),COALESCE(t.used_at>clock_timestamp()-interval '10 seconds',false) FROM auth_refresh_tokens t JOIN auth_sessions s ON s.id=t.session_id WHERE t.token_hash=$1 AND s.realm=$2`, digest(refresh), realm).Scan(&session.ID, &session.Principal, &session.ExpiresAt, &used, &usable, &recent)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return ErrSession
+		}
+		if e != nil {
+			return e
+		}
 		if !usable {
 			return ErrSession
 		}
@@ -264,9 +282,12 @@ func (s *Service) Refresh(ctx context.Context, realm, refresh, csrf string) (ses
 			if recent {
 				return ErrRotation
 			}
-			_, e = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id=$1`, session.ID)
+			_, e = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp(),revoked_reason='refresh_replay' WHERE id=$1`, session.ID)
 			rejection = ErrSession
-			return e
+			if e != nil {
+				return e
+			}
+			return revokeBinding(ctx, tx, realm, session.ID)
 		}
 		session.Realm = realm
 		session.Access = token()
@@ -275,7 +296,7 @@ func (s *Service) Refresh(ctx context.Context, realm, refresh, csrf string) (ses
 		if _, e = tx.Exec(ctx, `UPDATE auth_refresh_tokens SET used_at=clock_timestamp() WHERE token_hash=$1`, digest(refresh)); e != nil {
 			return e
 		}
-		if _, e = tx.Exec(ctx, `UPDATE auth_sessions SET access_hash=$2,access_expires_at=LEAST(expires_at,clock_timestamp()+interval '15 minutes') WHERE id=$1`, session.ID, digest(session.Access)); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE auth_sessions SET access_hash=$2,access_expires_at=LEAST(expires_at,clock_timestamp()+interval '15 minutes'),last_authenticated_at=clock_timestamp() WHERE id=$1`, session.ID, digest(session.Access)); e != nil {
 			return e
 		}
 		_, e = tx.Exec(ctx, `INSERT INTO auth_refresh_tokens(token_hash,session_id) VALUES($1,$2)`, digest(session.Refresh), session.ID)
@@ -290,19 +311,23 @@ func (s *Service) Logout(ctx context.Context, realm, refresh, csrf string) error
 	if len(refresh) != 64 {
 		return nil
 	}
-	var id string
-	err := s.db.QueryRow(ctx, `SELECT s.id FROM auth_refresh_tokens t JOIN auth_sessions s ON s.id=t.session_id WHERE t.token_hash=$1 AND s.realm=$2 AND s.revoked_at IS NULL`, digest(refresh), realm).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if !hmac.Equal([]byte(csrf), []byte(s.csrf(id))) {
-		return ErrCSRF
-	}
-	_, err = s.db.Exec(ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id=$1`, id)
-	return err
+	return postgres.InTx(ctx, s.db, func(tx pgx.Tx) error {
+		var id string
+		err := tx.QueryRow(ctx, `SELECT s.id FROM auth_refresh_tokens t JOIN auth_sessions s ON s.id=t.session_id WHERE t.token_hash=$1 AND s.realm=$2 AND s.revoked_at IS NULL FOR UPDATE OF s`, digest(refresh), realm).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !hmac.Equal([]byte(csrf), []byte(s.csrf(id))) {
+			return ErrCSRF
+		}
+		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp(),revoked_reason='logout' WHERE id=$1 AND realm=$2 AND revoked_at IS NULL`, id, realm); err != nil {
+			return err
+		}
+		return revokeBinding(ctx, tx, realm, id)
+	})
 }
 func (s *Service) Profile(ctx context.Context, session Session) (p Profile, err error) {
 	table, _, err := realmTable(session.Realm)

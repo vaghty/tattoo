@@ -13,6 +13,7 @@ import (
 	"vaghty.com/barbers/internal/media"
 	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/notify"
+	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/push"
 	"vaghty.com/barbers/internal/readcache"
@@ -60,6 +61,7 @@ func (a Auth) Register(mux routeRegistrar) {
 	a.RegisterReviewThreads(mux)
 	a.RegisterOffers(mux)
 	a.RegisterNotifications(mux)
+	a.RegisterSessions(mux)
 	a.RegisterMedia(mux)
 	for _, realm := range []string{"customer", "provider"} {
 		prefix := "/v1/" + realm
@@ -237,6 +239,24 @@ func (a Auth) fail(w http.ResponseWriter, r *http.Request, err error) {
 		status, code, msg = 412, err.Error(), "اطلاعات حساب تغییر کرده است. نسخهٔ تازه را بررسی کنید."
 	case errors.Is(err, identity.ErrName):
 		status, code, msg = 400, err.Error(), "نام باید حداکثر ۱۰۰ نویسه و بدون نویسهٔ کنترلی باشد."
+	case errors.Is(err, postgres.ErrInvalidKey), errors.Is(err, postgres.ErrKeyReused):
+		status, code, msg = 400, "command.invalid_key", "شناسهٔ درخواست معتبر نیست."
+	case errors.Is(err, postgres.ErrInFlight):
+		status, code, msg = 409, "command.in_flight", "درخواست در حال انجام است. وضعیت را دوباره بررسی کنید."
+	case errors.Is(err, identity.ErrSessionMissing):
+		status, code, msg = 404, err.Error(), "این نشست در دسترس نیست."
+	case errors.Is(err, identity.ErrSessionInput):
+		status, code, msg = 400, err.Error(), "شناسه یا اطلاعات نشست معتبر نیست."
+	case errors.Is(err, identity.ErrSessionName):
+		status, code, msg = 400, err.Error(), "نام دستگاه باید بین ۱ تا ۶۴ نویسهٔ معتبر باشد."
+	case errors.Is(err, identity.ErrSessionVersion):
+		status, code, msg = 412, err.Error(), "نشست تغییر کرده است. وضعیت تازه را بررسی کنید."
+	case errors.Is(err, identity.ErrReauthenticate):
+		status, code, msg = 409, err.Error(), "برای خروج از نشست‌های دیگر، ابتدا دوباره وارد حساب شوید."
+	case errors.Is(err, identity.ErrCurrentSession):
+		status, code, msg = 409, err.Error(), "برای خروج از این دستگاه، از گزینهٔ خروج استفاده کنید."
+	case errors.Is(err, identity.ErrBindingConflict):
+		status, code, msg = 409, err.Error(), "این دستگاه در نشست دیگری ثبت شده است. ابتدا اعلان آن نشست را غیرفعال کنید."
 	case errors.Is(err, identity.ErrRotation):
 		status, code, msg = 409, err.Error(), "ورود در برگهٔ دیگری تازه شده است. صفحه را دوباره باز کنید."
 		w.Header().Set("Retry-After", "2")

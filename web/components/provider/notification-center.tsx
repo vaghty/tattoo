@@ -19,9 +19,9 @@ const noticeIcon = { booking: CalendarDays, discussion: MessageCircle, general: 
 const PushSettingsModule = dynamic(() => import('@/components/provider/push-settings').then(module => module.PushSettings), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌سازی تنظیمات دستگاه…" size="sm" minHeight={80}/> });
 
 // The push/Firebase config module loads only after the user asks for this device.
-function PushSettings({ api }: { api: SessionAPI }) {
+function PushSettings({ api, realm }: { api: SessionAPI; realm: Realm }) {
   const [activated, setActivated] = useState(false);
-  return activated ? <PushSettingsModule api={api}/> : <section className="push-settings" aria-labelledby="push-settings-title">
+  return activated ? <PushSettingsModule api={api} realm={realm}/> : <section className="push-settings" aria-labelledby="push-settings-title">
     <div className="push-settings-heading"><Smartphone size={18}/><h3 id="push-settings-title">اعلان این دستگاه</h3></div>
     <p>برای بررسی و ثبت این دستگاه، تنظیمات اعلان را باز کن.</p>
     <div className="push-settings-actions"><button type="button" onClick={() => setActivated(true)}>افزودن دستگاه</button></div>
@@ -139,7 +139,7 @@ export function NotificationCenter({ api, realm = 'provider' }: { api: SessionAP
             <Bell size={17} aria-hidden="true"/> نمایش اعلان فوری در برنامه: {current.toastEnabled ? 'روشن' : 'خاموش'}
           </button></div>
         </section> : null}
-        {realm === 'provider' ? <PushSettings api={api}/> : null}
+        <PushSettings api={api} realm={realm}/>
       </div>
     </DialogContent>
   </Dialog>;

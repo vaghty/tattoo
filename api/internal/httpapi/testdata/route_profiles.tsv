@@ -1,9 +1,11 @@
 operation	profiles
+DELETE /v1/customer/auth/sessions/{id}	full,scheduling,subscriptions
 DELETE /v1/customer/bookings/{id}/rating	full,scheduling,subscriptions
 DELETE /v1/customer/businesses/{username}/comments/{id}	full,scheduling,subscriptions
 DELETE /v1/customer/businesses/{username}/comments/{id}/replies/{reply}	full,scheduling,subscriptions
 DELETE /v1/customer/businesses/{username}/review	full,scheduling,subscriptions
 DELETE /v1/customer/notification-devices	full,scheduling,subscriptions
+DELETE /v1/provider/auth/sessions/{id}	full,scheduling,subscriptions
 DELETE /v1/provider/clients/{id}	full,scheduling,subscriptions
 DELETE /v1/provider/comments/{id}/replies/{reply}	full,scheduling,subscriptions
 DELETE /v1/provider/content/{id}	full,scheduling,subscriptions
@@ -40,6 +42,7 @@ GET /v1/admin/session	admin
 GET /v1/admin/staff	admin
 GET /v1/admin/system	admin
 GET /v1/admin/transactions	admin
+GET /v1/customer/auth/sessions	full,scheduling,subscriptions
 GET /v1/customer/booking-requests	full,scheduling,subscriptions
 GET /v1/customer/booking-requests/{id}	full,scheduling,subscriptions
 GET /v1/customer/booking-requests/{id}/attachments/{file}	full,scheduling,subscriptions
@@ -65,6 +68,7 @@ GET /v1/customer/wallet	full
 GET /v1/payments/return	full,subscriptions
 GET /v1/provider/appointments	full,scheduling,subscriptions
 GET /v1/provider/appointments/{id}/sms	full
+GET /v1/provider/auth/sessions	full,scheduling,subscriptions
 GET /v1/provider/booking-requests	full,scheduling,subscriptions
 GET /v1/provider/booking-requests/{id}	full,scheduling,subscriptions
 GET /v1/provider/booking-requests/{id}/attachments/{file}	full,scheduling,subscriptions
@@ -125,11 +129,13 @@ GET /v1/public/media/{id}	full,scheduling,subscriptions
 GET /v1/public/plans	full,scheduling,subscriptions
 GET /v1/public/plans/referral	full,scheduling,subscriptions
 PATCH /v1/admin/businesses/{id}/profile	admin
+PATCH /v1/customer/auth/sessions/{id}	full,scheduling,subscriptions
 PATCH /v1/customer/businesses/{username}/comments/{id}	full,scheduling,subscriptions
 PATCH /v1/customer/businesses/{username}/comments/{id}/replies/{reply}	full,scheduling,subscriptions
 PATCH /v1/customer/profile	full,scheduling,subscriptions
 PATCH /v1/provider/appointments/{id}	full,scheduling,subscriptions
 PATCH /v1/provider/appointments/{id}/time	full,scheduling,subscriptions
+PATCH /v1/provider/auth/sessions/{id}	full,scheduling,subscriptions
 PATCH /v1/provider/clients/{id}/contact	full,scheduling,subscriptions
 PATCH /v1/provider/clients/{id}/note	full,scheduling,subscriptions
 PATCH /v1/provider/comments/{id}/replies/{reply}	full,scheduling,subscriptions
@@ -163,6 +169,7 @@ POST /v1/customer/auth/logout	full,scheduling,subscriptions
 POST /v1/customer/auth/otp/request	full,scheduling,subscriptions
 POST /v1/customer/auth/otp/verify	full,scheduling,subscriptions
 POST /v1/customer/auth/refresh	full,scheduling,subscriptions
+POST /v1/customer/auth/sessions/revoke-others	full,scheduling,subscriptions
 POST /v1/customer/booking-requests	full,scheduling,subscriptions
 POST /v1/customer/booking-requests/custom	full,scheduling,subscriptions
 POST /v1/customer/booking-requests/{id}/respond	full,scheduling,subscriptions
@@ -191,6 +198,7 @@ POST /v1/provider/auth/logout	full,scheduling,subscriptions
 POST /v1/provider/auth/otp/request	full,scheduling,subscriptions
 POST /v1/provider/auth/otp/verify	full,scheduling,subscriptions
 POST /v1/provider/auth/refresh	full,scheduling,subscriptions
+POST /v1/provider/auth/sessions/revoke-others	full,scheduling,subscriptions
 POST /v1/provider/avatar	full,scheduling,subscriptions
 POST /v1/provider/booking-requests/{id}/respond	full,scheduling,subscriptions
 POST /v1/provider/campaigns	full

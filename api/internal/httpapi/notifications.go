@@ -20,7 +20,7 @@ func (a Auth) RegisterNotifications(mux routeRegistrar) {
 	connections := map[string]int{}
 	for _, realm := range []string{"provider", "customer"} {
 	failure := func(w http.ResponseWriter, r *http.Request, e error) {
-		if errors.Is(e, identity.ErrRate) || errors.Is(e, identity.ErrSession) {
+		if errors.Is(e, identity.ErrRate) || errors.Is(e, identity.ErrSession) || errors.Is(e, identity.ErrBindingConflict) {
 			a.fail(w, r, e)
 		} else {
 			shopFail(w, r, e)
@@ -79,9 +79,9 @@ func (a Auth) RegisterNotifications(mux routeRegistrar) {
 		JSON(w, 200, map[string]int{"unread_count": count})
 	})
 	mount("POST", "notifications/ack", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
- var in struct { IDs []string `json:"ids"`; Installation string `json:"installation_id"` }
+ var in struct { IDs []string `json:"ids"`; Installation string `json:"installation_id"`; BindingGeneration *int64 `json:"binding_generation"` }
  if !Decode(w,r,&in) {return}
- count,e:=s.AcknowledgeNotifications(r.Context(),session,in.Installation,in.IDs)
+ count,e:=s.AcknowledgeBindingNotifications(r.Context(),session,in.Installation,in.IDs,in.BindingGeneration)
  if e!=nil {failure(w,r,e);return}
  JSON(w,200,map[string]int64{"acknowledged":count})
  })

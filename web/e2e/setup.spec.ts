@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { resolve, extname } from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import type { Workspace } from '../lib/api/contract';
 import { dateLabel } from '../lib/format';
 
@@ -15,9 +15,10 @@ test.beforeEach(async ({ page }) => {
     try { await route.fulfill({ body: await readFile(file), contentType: types[extname(file)] || 'application/octet-stream' }); } catch { await route.fulfill({ status: 404, body: '' }); }
   });
 });
-async function fixture(page: Page, full = false) {
+async function fixture(page: Page, full = false, customRequests = false) {
   let workspace: Workspace = { id: '', username: '', version: 1, published: false, document: { name: '', owner_name: '', address: '', neighborhood: '', bio: '', services: [], week: [], exceptions: [] } };
   if (full) workspace = { ...workspace, id: 'shop1', username: 'shop_arad', document: { ...workspace.document, name: 'آراد', owner_name: 'آراد', address: 'خیابان اول', neighborhood: 'تهران', services: [{ id: 'service1', name: 'کوتاهی مو', price_rial: '3000000', duration_minutes: 30, deposit_percent: 25, archived: false }], week: [{ day: 6, intervals: [{ start: '09:00', end: '18:00' }] }] } };
+  if(customRequests)workspace.document.custom_requests_enabled=false;
   const writes: { path: string; body: any; key: string }[] = [];
   await page.route('**/v1/**', async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
@@ -283,4 +284,89 @@ test('draft resumes at the first missing stage and keeps the Pro checkout return
   await expect(page.locator('.setup-section-label')).toContainText('مرحلهٔ ۲ از ۳');
   await expect(page.getByRole('link',{name:'ادامهٔ خرید پرو'})).toHaveAttribute('href','/provider/subscription/?ref=partner-ard');
   expect(f.writes.some(write=>write.body.published)).toBe(false);
+});
+
+
+test('lazy service editor preserves keyboard trap, dirty discard and opener focus',async({page})=>{
+ const f=await fixture(page,true);
+ await page.setViewportSize({width:320,height:680});
+ await page.goto('/provider/services/');
+ const opener=page.getByRole('button',{name:'ویرایش کوتاهی مو'});
+ await opener.focus();await page.keyboard.press('Enter');
+ const dialog=page.getByRole('dialog',{name:'ویرایش خدمت',exact:true});
+ await expect(dialog).toBeVisible();
+ for(let i=0;i<20;i++){
+  await page.keyboard.press(i%2?'Tab':'Shift+Tab');
+  expect(await dialog.evaluate(el=>el.contains(document.activeElement))).toBe(true);
+ }
+ const input=dialog.getByLabel('نام خدمت ضروری',{exact:true});
+ await input.fill('پیش‌نویس خدمت');
+ page.once('dialog',event=>event.dismiss());
+ await page.keyboard.press('Escape');
+ await expect(dialog).toBeVisible();await expect(input).toHaveValue('پیش‌نویس خدمت');
+ expect(f.writes).toHaveLength(0);
+ page.once('dialog',event=>event.accept());
+ await page.keyboard.press('Escape');
+ await expect(dialog).toHaveCount(0);await expect(opener).toBeFocused();
+ expect(f.writes).toHaveLength(0);
+ await page.keyboard.press('Enter');
+ await expect(input).toHaveValue('کوتاهی مو');
+ await page.keyboard.press('Escape');
+ await expect(dialog).toHaveCount(0);await expect(opener).toBeFocused();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('cold service editor blocks page saves, allows keyboard cancel and restores opener',async({page})=>{
+ test.skip(process.env.PLAYWRIGHT_EXPORT!=='1','Requires exact production export chunk');
+ const f=await fixture(page,true,true);
+ const dir=resolve(process.env.PLAYWRIGHT_EXPORT_DIR??'out','_next/static/chunks');
+ const names=(await readdir(dir)).filter(name=>name.endsWith('.js'));
+ const marker='قیمت و زمان را روشن کن';
+ const matches=(await Promise.all(names.map(async name=>(await readFile(resolve(dir,name),'utf8')).includes(marker)?name:null))).filter(Boolean);
+ expect(matches).toHaveLength(1);
+ let release!:()=>void,requested!:()=>void;
+ const gate=new Promise<void>(r=>{release=r}),asked=new Promise<void>(r=>{requested=r});
+ await page.route('**/'+matches[0],async route=>{requested();await gate;return route.fallback()});
+ try{
+  await page.setViewportSize({width:320,height:680});await page.goto('/provider/services/');
+  await page.getByLabel('پذیرش درخواست اختصاصی').check();
+  const save=page.locator('.save-bar button').filter({hasText:'ذخیره تغییرات'});
+  await expect(save).toBeEnabled();
+  const opener=page.getByRole('button',{name:'ویرایش کوتاهی مو'});await opener.click();await asked;
+  const loading=page.getByRole('dialog',{name:'آماده‌سازی ویرایش خدمت'});
+  await expect(loading.getByRole('status')).toContainText('در حال آماده‌کردن فرم خدمت');
+  await expect(save).toBeDisabled();
+  const cancel=loading.getByRole('button',{name:'انصراف'});
+  await expect(cancel).toBeFocused();await page.keyboard.press('Tab');await expect(cancel).toBeFocused();
+  expect(f.writes).toHaveLength(0);
+  await page.keyboard.press('Escape');await expect(loading).toHaveCount(0);await expect(opener).toBeFocused();
+  await expect(save).toBeEnabled();expect(f.writes).toHaveLength(0);
+  await page.keyboard.press('Enter');await expect(loading).toBeVisible();
+  // Observe both intentionally distinct dialog identities across the actual
+  // delayed module/portal handoff, at animation frames and keyboard events.
+  await page.evaluate(()=>{
+   const probe={frames:0,keys:0,misses:[] as string[],raf:0,stop:false,key:()=>{}};
+   const sample=(kind:string)=>{
+    const dialogs=[...document.querySelectorAll('[role=dialog]:not([aria-hidden=true])')];
+    if(!dialogs.some(el=>el.contains(document.activeElement)))probe.misses.push(kind+':'+document.activeElement?.tagName);
+   };
+   const frame=()=>{if(probe.stop)return;probe.frames++;sample('frame');probe.raf=requestAnimationFrame(frame)};
+   probe.key=()=>{probe.keys++;sample('key')};document.addEventListener('keydown',probe.key,true);
+   (window as Window&{serviceHandoffProbe?:typeof probe}).serviceHandoffProbe=probe;probe.raf=requestAnimationFrame(frame);
+  });
+  await page.keyboard.press('Tab');release();await page.keyboard.press('Shift+Tab');
+  const editor=page.getByRole('dialog',{name:'ویرایش خدمت',exact:true});await expect(editor).toBeVisible();
+  await expect(loading).toHaveCount(0);await page.keyboard.press('Tab');
+  expect(await editor.evaluate(el=>el.contains(document.activeElement))).toBe(true);
+  const continuity=await page.evaluate(()=>{
+   const probe=(window as Window&{serviceHandoffProbe?:{frames:number;keys:number;misses:string[];raf:number;stop:boolean;key:()=>void}}).serviceHandoffProbe!;
+   probe.stop=true;cancelAnimationFrame(probe.raf);document.removeEventListener('keydown',probe.key,true);
+   return {frames:probe.frames,keys:probe.keys,misses:probe.misses};
+  });
+  expect(continuity.frames).toBeGreaterThan(0);expect(continuity.keys).toBeGreaterThanOrEqual(3);expect(continuity.misses).toEqual([]);
+  await expect(editor.getByLabel('نام خدمت ضروری')).toHaveValue('کوتاهی مو');await expect(save).toBeDisabled();
+  await page.keyboard.press('Escape');await expect(editor).toHaveCount(0);await expect(opener).toBeFocused();
+  await expect(save).toBeEnabled();expect(f.writes).toHaveLength(0);
+ }finally{release()}
 });

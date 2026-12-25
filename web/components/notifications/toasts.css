@@ -15,7 +15,8 @@
   color: var(--card-foreground, var(--foreground));
   border: 1px solid var(--border);
   border-radius: 17px;
-  box-shadow: 0 10px 24px #0002, 0 3px 6px #0001;
+  /* Keep the shadow within the card spacing for occlusion-aware visibility. */
+  box-shadow: 0 7px 12px #0002, 0 2px 4px #0001;
   pointer-events: auto;
   animation: in-app-notification-in 170ms ease-out;
 }

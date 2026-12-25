@@ -16,12 +16,19 @@ import './notifications.css';
 
 const notificationTime = new Intl.DateTimeFormat('fa-IR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
 const noticeIcon = { booking: CalendarDays, discussion: MessageCircle, general: Info, payment: Wallet };
-const PushSettingsModule = dynamic(() => import('@/components/provider/push-settings').then(module => module.PushSettings), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌سازی تنظیمات دستگاه…" size="sm" minHeight={80}/> });
+const SettingsModule = dynamic(() => import('./notification-settings').then(module => module.NotificationSettings), { ssr: false, loading: () => <LoadingPanel label="در حال آماده‌سازی تنظیمات اعلان…" size="sm" minHeight={80}/> });
+function AccountPreferences({api,realm}:{api:SessionAPI;realm:Realm}) {
+  const [activated,setActivated]=useState(false);
+  return activated?<SettingsModule api={api} realm={realm} kind="account"/>:<section className="push-settings" aria-labelledby="preference-settings-title">
+    <h3 id="preference-settings-title">ترجیحات اعلان حساب</h3><p>ترجیحات اختیاری حساب، جدا از اجازهٔ اعلان این دستگاه.</p>
+    <div className="push-settings-actions"><button type="button" onClick={()=>setActivated(true)}>تنظیم ترجیحات حساب</button></div>
+  </section>;
+}
 
 // The push/Firebase config module loads only after the user asks for this device.
 function PushSettings({ api, realm }: { api: SessionAPI; realm: Realm }) {
   const [activated, setActivated] = useState(false);
-  return activated ? <PushSettingsModule api={api} realm={realm}/> : <section className="push-settings" aria-labelledby="push-settings-title">
+  return activated ? <SettingsModule api={api} realm={realm} kind="device"/> : <section className="push-settings" aria-labelledby="push-settings-title">
     <div className="push-settings-heading"><Smartphone size={18}/><h3 id="push-settings-title">اعلان این دستگاه</h3></div>
     <p>برای بررسی و ثبت این دستگاه، تنظیمات اعلان را باز کن.</p>
     <div className="push-settings-actions"><button type="button" onClick={() => setActivated(true)}>افزودن دستگاه</button></div>
@@ -139,6 +146,7 @@ export function NotificationCenter({ api, realm = 'provider' }: { api: SessionAP
             <Bell size={17} aria-hidden="true"/> نمایش اعلان فوری در برنامه: {current.toastEnabled ? 'روشن' : 'خاموش'}
           </button></div>
         </section> : null}
+        <AccountPreferences api={api} realm={realm}/>
         <PushSettings api={api} realm={realm}/>
       </div>
     </DialogContent>

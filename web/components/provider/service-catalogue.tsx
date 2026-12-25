@@ -20,8 +20,8 @@ const countLabel = new Intl.NumberFormat('fa-IR');
 export function ServiceCatalogue({ standalone, services, onAdd, onEdit }: {
   standalone: boolean;
   services: ShopService[];
-  onAdd: (name?: string) => void;
-  onEdit: (item: ShopService, index: number) => void;
+  onAdd: (name: string, trigger: HTMLElement) => void;
+  onEdit: (item: ShopService, index: number, trigger: HTMLElement) => void;
 }) {
   const CatalogueHeading = standalone ? 'h1' : 'h2';
   const ItemHeading = standalone ? 'h2' : 'h3';
@@ -34,9 +34,9 @@ export function ServiceCatalogue({ standalone, services, onAdd, onEdit }: {
     .filter(({ item }) => filter === 'all' || item.archived === (filter === 'archived'));
   const atLimit = services.length >= serviceLimit;
 
-  function startAdd(name?: string) {
+  function startAdd(name: string, trigger: HTMLElement) {
     if (filter === 'archived') setFilter('all');
-    onAdd(name);
+    onAdd(name, trigger);
   }
 
   return <section className="service-catalogue" aria-labelledby="service-catalogue-title">
@@ -45,7 +45,7 @@ export function ServiceCatalogue({ standalone, services, onAdd, onEdit }: {
         <CatalogueHeading id="service-catalogue-title">{standalone ? 'خدمات و قیمت‌ها' : 'کاتالوگ خدمات'}</CatalogueHeading>
         <p>قیمت، زمان و شرایط رزرو هر خدمت را مدیریت کن.</p>
       </div>
-      <Button type="button" className="service-catalogue-add" disabled={atLimit} onClick={() => startAdd()}>
+      <Button type="button" className="service-catalogue-add" disabled={atLimit} onClick={event => startAdd('', event.currentTarget)}>
         <Plus size={19} aria-hidden="true"/>افزودن خدمت
       </Button>
     </div>
@@ -74,7 +74,7 @@ export function ServiceCatalogue({ standalone, services, onAdd, onEdit }: {
                 <span><Clock3 size={15} aria-hidden="true"/>{countLabel.format(item.duration_minutes)} دقیقه</span>
                 {item.approval_required && <span>رزرو تأییددار</span>}
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => onEdit(item, index)}>
+              <Button type="button" variant="outline" size="sm" onClick={event => onEdit(item, index, event.currentTarget)}>
                 <Pencil size={15} aria-hidden="true"/>ویرایش<span className="sr-only"> {item.name}</span>
               </Button>
             </div>
@@ -90,7 +90,7 @@ export function ServiceCatalogue({ standalone, services, onAdd, onEdit }: {
       <ItemHeading>اولین خدمتت را اضافه کن</ItemHeading>
       <p>می‌توانی از یک نام پیشنهادی شروع کنی و قیمت و مدت را خودت تعیین کنی.</p>
       <div className="service-catalogue-presets">
-        {starterNames.map(name => <Button key={name} type="button" variant="outline" onClick={() => startAdd(name)}>{name}</Button>)}
+        {starterNames.map(name => <Button key={name} type="button" variant="outline" onClick={event => startAdd(name, event.currentTarget)}>{name}</Button>)}
       </div>
     </div>}
   </section>;

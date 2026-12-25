@@ -121,10 +121,12 @@ export function createSessionCore(realm: Realm) {
       const ownEpoch = epoch;
       const inbox = '/v1/' + realm + '/notifications';
       const marking = options.method === 'POST' && path === inbox + '/read';
-      const invalidate = () => marking ? cache.invalidateList(inbox) : cache.clear();
+      // A foreground delivery receipt is not a read or a domain mutation.
+      const receipt = options.method === 'POST' && path === inbox + '/ack';
+      const invalidate = () => { if (!receipt) marking ? cache.invalidateList(inbox) : cache.clear(); };
       if (mutation) {
         invalidate();
-        if (!marking) views.changed();
+        if (!marking && !receipt) views.changed();
       }
       try {
         const load = async (): Promise<T> => {

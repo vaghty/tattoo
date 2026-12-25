@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: [
     'offers.spec.ts', 'money.spec.ts', 'marketing.spec.ts', 'profile-submit.spec.ts', 'studio-form.spec.ts',
-    'offline-read.spec.ts', 'viewport-recovery.spec.ts', 'in-app-notifications.spec.ts',
+    'offline-read.spec.ts', 'viewport-recovery.spec.ts', 'in-app-notifications.spec.ts', 'notification-preferences.spec.ts',
     'provider-*-redesign.spec.ts', 'provider-navigation.spec.ts', 'provider-enrollment.spec.ts',
     'public-experience.spec.ts', 'public-*-redesign.spec.ts',
     'premium.spec.ts', 'profile-editor.spec.ts', 'appointment-history.spec.ts',

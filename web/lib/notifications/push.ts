@@ -2,6 +2,8 @@ import type { SessionAPI } from '@/components/auth/session-provider';
 import type { NotificationDevice, NotificationDeviceList } from '@/lib/api/contract';
 import {commandKey,RequestError,type Realm} from '../api/client';
 import {csrf} from '../api/session-cookie';
+import {installationKey,storedInstallationID} from './installation';
+export {storedInstallationID} from './installation';
 
 export type PushAPI = Pick<SessionAPI, 'call'|'commandScope'>;
 export type Device = NotificationDevice;
@@ -53,12 +55,6 @@ const config = {
   messagingSenderId:process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   appId:process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
-const installationKey='barbers-notification-installation';
-const validInstallation=(value:unknown):value is string=>typeof value==='string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
-export function storedInstallationID() {
-  const value=localStorage.getItem(installationKey);
-  return validInstallation(value)?value:null;
-}
 export function installationID() {
   const old=storedInstallationID();
   if(old)return old;

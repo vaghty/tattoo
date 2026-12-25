@@ -8,8 +8,10 @@ import { RequestError, type Realm } from '@/lib/api/client';
 import { reachabilityEvent, siteOnline } from '@/lib/browser-request';
 import { getPublicSite } from '@/lib/site-context';
 import { openNotificationStream } from '@/lib/provider-notification-stream';
-import { createInboxTracker, emptyNoticePage, foregroundRealm, toastMax, type NoticePage } from '@/lib/notifications/in-app';
+import { createInboxTracker, emptyNoticePage, foregroundRealm, toastMax, type NoticePage, type Notice } from '@/lib/notifications/in-app';
 import { initialNotificationSnapshot as initial, publishNotifications, type InAppSnapshot } from './context';
+import { createForegroundReceipts } from '@/lib/notifications/foreground-receipts';
+import { storedInstallationID } from '@/lib/notifications/installation';
 
 const Toasts = dynamic(() => import('./toasts').then(mod => mod.InAppToasts), { ssr: false });
 const toastChoiceKey = (realm: Realm) => 'vaghty-in-app-toasts-' + realm;
@@ -42,6 +44,7 @@ export function InAppNotificationController() {
   const principal = status === 'authenticated' ? selected?.profile?.id : null;
   const scope = realm && principal && !selected?.suspended ? realm + ':' + principal : '';
   const continuity = useRef<ReturnType<typeof createInboxTracker> | null>(null);
+  const receipts = useRef<ReturnType<typeof createForegroundReceipts> | null>(null);
   const [snapshot, setSnapshot] = useState<InAppSnapshot>(initial);
   const refresh = useRef(idle);
   const [unconfirmed, setUnconfirmed] = useState('');
@@ -94,6 +97,15 @@ export function InAppNotificationController() {
       const current = scopedSession.getSnapshot();
       return current.status === 'authenticated' && !current.suspended && current.profile?.id === principal;
     };
+    const currentOwner = () => {
+      if (!allowed()) return null;
+      const scope = scopedSession.api.commandScope(), cookie = csrf(scopedRealm);
+      return scope && cookie ? { scope, csrf: cookie } : null;
+    };
+    const foregroundReceipts = createForegroundReceipts(scopedSession.api, scopedRealm, currentOwner, () => {
+      try { return storedInstallationID(); } catch { return null; }
+    });
+    receipts.current = foregroundReceipts;
     const patch = (fn: (value: InAppSnapshot) => InAppSnapshot) => {
       if (!lifespan.signal.aborted) setSnapshot(previous => previous.scope === scope ? fn(previous) : previous);
     };
@@ -117,9 +129,11 @@ export function InAppNotificationController() {
       reading = controller;
       if (!hasPage) patch(value => ({ ...value, loading: true, error: null }));
       try {
+        const ownerAtRead = currentOwner();
         const page = await readInbox(scopedSession.api, scopedRealm, controller.signal);
         if (!allowed() || controller.signal.aborted) return;
         const fresh = tracker.reconcile(page.items);
+        foregroundReceipts.offer(fresh, ownerAtRead);
         hasPage = true;
         const seen = new Set(page.items.filter(item => item.read_at).map(item => item.id));
         setUnconfirmed(id => seen.has(id) || !page.unread_count ? '' : id);
@@ -146,6 +160,7 @@ export function InAppNotificationController() {
     }
 
     function disconnect() {
+      foregroundReceipts.cancel();
       stream?.(); stream = undefined;
       clearTimeout(timer); timer = undefined;
       reading?.abort(); queued = false;
@@ -201,6 +216,8 @@ export function InAppNotificationController() {
     navigator.serviceWorker?.addEventListener('message', workerMessage);
     return () => {
       lifespan.abort();
+      foregroundReceipts.close();
+      if (receipts.current === foregroundReceipts) receipts.current = null;
       disconnect();
       refresh.current = idle;
       clearInterval(interval);
@@ -248,6 +265,7 @@ export function InAppNotificationController() {
     try { localStorage.setItem(toastChoiceKey(realm), on ? 'on' : 'off'); } catch { /* private browsing can disable storage */ }
   }, [realm, scope]);
 
+  const surface = useCallback((notice: Notice) => receipts.current?.surface(notice), []);
   const refreshCurrent = useCallback(() => refresh.current(), []);
   useLayoutEffect(() => {
     publishNotifications({ ...state, refresh: refreshCurrent, dismiss, mark, toggleToasts });
@@ -256,6 +274,6 @@ export function InAppNotificationController() {
   return <>
     <Suspense fallback={null}><ForegroundRoute select={setRealm}/></Suspense>
     {state.realm && state.toastEnabled && (state.toasts.length || unconfirmed) ?
-      <Toasts realm={state.realm} notices={state.toasts} dismiss={dismiss} onOpen={openNotice} uncertain={!!unconfirmed} acknowledge={() => setUnconfirmed('')}/> : null}
+      <Toasts realm={state.realm} notices={state.toasts} dismiss={dismiss} onOpen={openNotice} onSurface={surface} uncertain={!!unconfirmed} acknowledge={() => setUnconfirmed('')}/> : null}
   </>;
 }

@@ -1,6 +1,7 @@
 "use client";
 import {readDraft,writeDraft} from '@/lib/setup/draft';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,27 @@ import { ChoiceSelect } from '@/components/ui/time-picker';
 import type { ShopService } from '@/lib/api/contract';
 import { durationLabel, serviceError, tomanPreview } from '@/lib/setup/fields';
 
-export function ServiceFields({ draftKey, initial, editing, onSave, onDirtyChange, busy=false }: { draftKey:string; initial: ShopService; editing: boolean; onSave: (service: ShopService, close?: boolean) => Promise<boolean>; busy?: boolean; onDirtyChange?: (dirty: boolean) => void }) {
+type FieldsProps={draftKey:string; initial: ShopService; editing: boolean; onSave: (service: ShopService, close?: boolean) => Promise<boolean>; busy?: boolean; onDirtyChange?: (dirty: boolean) => void};
+
+// Keep the closed editor's shell and its controls in one lazy module. An
+// explicit opener survives loading the chunk and a changed catalogue on save.
+export function ServiceEditor({onClose,restoreFocus,setReady,beforeFields,children,...fields}:FieldsProps&{onClose:()=>void;restoreFocus:()=>void;setReady:(ready:boolean)=>void;beforeFields:ReactNode;children:ReactNode}){
+  const panel=useRef<HTMLDivElement|null>(null);
+  const claimFocus=useCallback((node:HTMLDivElement|null)=>{
+    panel.current=node;
+    if(!node)return;
+    // Transfer focus while the loader still owns it; remove the loader only
+    // after the mounted focus scope itself contains the active element.
+    if(!node.contains(document.activeElement))node.focus({preventScroll:true});
+    if(node.contains(document.activeElement))setReady(true);
+  },[setReady]);
+  return <Dialog open onOpenChange={open=>{if(!open)onClose()}}><DialogContent ref={claimFocus} className="workspace-dialog" onOpenAutoFocus={event=>{if(panel.current){event.preventDefault();claimFocus(panel.current)}}} onCloseAutoFocus={event=>{event.preventDefault();requestAnimationFrame(restoreFocus)}}>
+    <DialogTitle className="dialog-title">{fields.editing?'ویرایش خدمت':'خدمت تازه'}</DialogTitle>
+    <DialogDescription>قیمت و زمان را روشن کن؛ مشتری با خیال راحت انتخاب می‌کند.</DialogDescription>
+    {beforeFields}<ServiceFields {...fields}/>{children}
+  </DialogContent></Dialog>;
+}
+function ServiceFields({ draftKey, initial, editing, onSave, onDirtyChange, busy=false }: FieldsProps) {
   const [service, setService] = useState(()=>readDraft(draftKey,initial)), [submitted, setSubmitted] = useState(false);
   useEffect(()=>{onDirtyChange?.(JSON.stringify(service)!==JSON.stringify(initial))},[service,initial,onDirtyChange]);
   const formRef=useRef<HTMLFormElement>(null),lastField=useRef<HTMLElement|null>(null);

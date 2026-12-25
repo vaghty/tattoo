@@ -6,6 +6,8 @@ import vm from 'node:vm';
 import ts from 'typescript';
 const source=await readFile(new URL('../lib/notifications/push.ts',import.meta.url),'utf8');
 const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const installSource=await readFile(new URL('../lib/notifications/installation.ts',import.meta.url),'utf8');
+const installCode=ts.transpileModule(installSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 const clientSource=await readFile(new URL('../lib/api/client.ts',import.meta.url),'utf8');
 const clientCode=ts.transpileModule(clientSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 const mockState={devices:[],mock_enabled:true,remote_enabled:false};
@@ -19,8 +21,9 @@ function adapter(env={},overrides={}){
  const registration={showNotification:async()=>{}};
  const sdk={isSupported:async()=>true,getMessaging:()=>({}),getToken:async()=>{tokenReads++;return overrides.token?await overrides.token(): 'synthetic-fake-token'},deleteToken:async()=>{deletes++}};
  const firebaseApp={getApps:()=>[],initializeApp:()=>({})};
- const modules=n=>n==='firebase/app'?(sdkLoads++,firebaseApp):n==='firebase/messaging'?(sdkLoads++,sdk):n.includes('session-cookie')?{csrf:()=>sessionCSRF}:clientContext.exports;
- const context={exports:{},require:modules,process:{env},localStorage:{getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)},crypto:{randomUUID},window:{Notification:{},PushManager:{},isSecureContext:true},document:{get hidden(){return !visible}},navigator:{serviceWorker:{register:async()=>{workerCalls++;return registration},ready:Promise.resolve(registration)}},Notification:permission,DOMException,setTimeout,clearTimeout};vm.runInNewContext(code,context);
+ const storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)}, installationContext={exports:{},localStorage:storage};vm.runInNewContext(installCode,installationContext);
+ const modules=n=>n==='./installation'?installationContext.exports:n==='firebase/app'?(sdkLoads++,firebaseApp):n==='firebase/messaging'?(sdkLoads++,sdk):n.includes('session-cookie')?{csrf:()=>sessionCSRF}:clientContext.exports;
+ const context={exports:{},require:modules,process:{env},localStorage:storage,crypto:{randomUUID},window:{Notification:{},PushManager:{},isSecureContext:true},document:{get hidden(){return !visible}},navigator:{serviceWorker:{register:async()=>{workerCalls++;return registration},ready:Promise.resolve(registration)}},Notification:permission,DOMException,setTimeout,clearTimeout};vm.runInNewContext(code,context);
  const bound=(call,realm='provider',signal=new AbortController().signal)=>{const api={call,commandScope:()=>scope};return context.exports.deviceContext(api,realm,signal,context.exports.deviceOwner(api,realm))};
  return {api:context.exports,client:clientContext.exports,values,prompts:()=>prompts,sdkLoads:()=>sdkLoads,tokenReads:()=>tokenReads,deletes:()=>deletes,workerCalls:()=>workerCalls,bound,setScope:s=>{scope=s},setCSRF:s=>{sessionCSRF=s},hide:()=>{visible=false},permission};
 }

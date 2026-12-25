@@ -4,6 +4,7 @@ import "@/components/ui/setup-controls.css";
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChevronLeft, CircleUserRound, ShieldCheck } from 'lucide-react';
 import '@/components/provider/management-experience.css';
+import './session-center.css';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -11,6 +12,8 @@ import { SessionLoading } from '@/components/ui/loading';
 const ProviderGate = dynamic(() => import('@/components/provider/shell').then(m => m.ProviderGate), { ssr: false, loading: () => <SessionLoading/> });
 const CustomerAuth = dynamic(() => import('@/components/booking/customer-auth').then(m => m.CustomerAuth), { ssr: false, loading: () => <Skeleton variant="form" label="در حال آماده‌سازی ورود…"/> });
 const CustomerInbox = dynamic(() => import('@/components/provider/notification-center').then(m => m.NotificationCenter), { ssr: false });
+// Account is already lazy-loaded by account.tsx. Keep this feature in that private lazy chunk instead of adding a second runtime chunk mapping.
+import {SessionCenter} from './session-center';
 const SavedBusinesses = dynamic(() => import('@/components/customer/saved-businesses').then(m => m.SavedBusinesses), { ssr: false, loading: () => <Skeleton label="در حال باز کردن ذخیره‌شده‌ها…"/> });
 import { useLeaveGuard } from '@/components/provider/use-leave-guard';
 import { CustomerShell } from '@/components/customer-shell';
@@ -47,6 +50,14 @@ function SavedBusinessDisclosure({ session, owner }: { session: Session; owner: 
  return <details onToggle={event => setOpen(event.currentTarget.open)}>
   <summary className="min-h-11 cursor-pointer py-2">کسب‌وکارهای ذخیره‌شده</summary>
   {open ? <SavedBusinesses session={session} owner={owner}/> : null}
+ </details>;
+}
+
+function SessionCenterDisclosure({api,realm}:{api:SessionAPI;realm:Realm}) {
+ const [opened,setOpened]=useState(false);
+ return <details className="session-center-disclosure" onToggle={event=>{if(event.currentTarget.open)setOpened(true)}}>
+  <summary className="min-h-11 cursor-pointer py-2 font-bold">دستگاه‌ها و نشست‌های فعال</summary>
+  {opened?<SessionCenter api={api} realm={realm}/>:null}
  </details>;
 }
 
@@ -137,7 +148,8 @@ export default function Account({realm}:{realm:Realm}) {
    {isProvider?<><section className="provider-account-identity" aria-label="اطلاعات خصوصی حساب">
     <h2><CircleUserRound size={20} aria-hidden="true"/>اطلاعات حساب</h2>{identityFields}
    </section><AccountPlan key={profile.id} api={session.api}/></>:identityFields}
-   {!isProvider?<SavedBusinessDisclosure key={profile.id} session={session} owner={profile.id}/>:null}
+   <SessionCenterDisclosure key={"sessions:"+profile.id} api={session.api} realm={realm}/>
+   {!isProvider?<SavedBusinessDisclosure key={"saved:"+profile.id} session={session} owner={profile.id}/>:null}
    {!isProvider?<Link href="/booking/?request=list">درخواست‌های نوبت من</Link>:null}
    {!isProvider?<Button type="button" variant="outline" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>:null}
   </>:null}

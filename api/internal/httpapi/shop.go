@@ -96,7 +96,7 @@ func (a Auth) RegisterShop(mux routeRegistrar) {
 		workspaceCommand(w, r, out, e)
 	})
 	mount("GET", "workspace", func(w http.ResponseWriter, r *http.Request, session identity.Session) {
-		out, e := s.Get(r.Context(), session.Principal)
+		out, e := s.GetAuthenticatedWorkspace(r.Context(), session)
 		if e == nil {
 			a.exposeWorkspaceURL(r, &out)
 		}

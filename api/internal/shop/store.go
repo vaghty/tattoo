@@ -49,6 +49,33 @@ func read(ctx context.Context, q query, actor int64, lock bool) (Workspace, erro
 func (s Store) Get(ctx context.Context, actor int64) (Workspace, error) {
 	return read(ctx, s.DB, actor, false)
 }
+
+// GetAuthenticatedWorkspace reads the ordinary provider's own workspace after
+// transport authentication. The Session must come from the trusted provider
+// adapter (not request data). Existing owner RLS and the query predicate both
+// apply; the scope ends with this single read-only transaction. This is not a
+// replacement for the separate authentication or entitlement checks.
+func (s Store) GetAuthenticatedWorkspace(ctx context.Context, session identity.Session) (Workspace, error) {
+	if session.Realm != "provider" || session.ID == "" || session.Principal < 1 {
+		return Workspace{}, identity.ErrSession
+	}
+	tx, err := s.DB.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return Workspace{}, err
+	}
+	defer tx.Rollback(context.Background())
+	if err = setProviderSchedulingContext(ctx, tx, session.Principal); err != nil {
+		return Workspace{}, err
+	}
+	out, err := read(ctx, tx, session.Principal, false)
+	if err != nil {
+		return Workspace{}, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return Workspace{}, err
+	}
+	return out, nil
+}
 func (s Store) command(ctx context.Context, actor int64, key, op string, input any, fn func(pgx.Tx) (any, error)) (postgres.Result, error) {
 	return s.authorizedCommand(ctx, actor, key, op, input, nil, fn)
 }

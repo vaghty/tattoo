@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -73,8 +74,11 @@ func TestCampaignCancelWinsBeforeSingleSubmissionClaim(t *testing.T) {
 			if !strings.HasSuffix(r.URL.Path, "/send.json") {
 				return nil, errors.New("unexpected local fixture adapter method")
 			}
+			if err := r.ParseForm(); err != nil {
+				t.Fatal(err)
+			}
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(
-				`{"return":{"status":200},"entries":[{"messageid":9876543,"status":10}]}`))}, nil
+				`{"return":{"status":200},"entries":[{"messageid":9876543,"status":10,"receptor":` + strconv.Quote(r.Form.Get("receptor")) + `}]}`))}, nil
 		}),
 	}}
 

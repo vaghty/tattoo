@@ -155,10 +155,10 @@ func TestSingleUnknownStatusDefersWithOriginalLocalID(t *testing.T) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/send.json"):
 			sends++
-			return campaignTestResult(t, map[string]any{"messageid": ids[0] + 9000000, "status": 100}), nil
+			return campaignTestResult(t, map[string]any{"messageid": ids[0] + 9000000, "status": 100, "receptor": r.Form.Get("receptor")}), nil
 		case strings.HasSuffix(r.URL.Path, "/statuslocalmessageid.json"):
 			inquiries++
-			return campaignTestResult(t, map[string]any{"messageid": ids[0] + 9000000, "status": 10}), nil
+			return campaignTestResult(t, map[string]any{"messageid": ids[0] + 9000000, "status": 10, "localid": local}), nil
 		default:
 			t.Fatal("unexpected method on fake transport")
 			return nil, errors.New("unexpected fixture method")

@@ -24,6 +24,14 @@ func startNotificationSocket(parent context.Context, conn *websocket.Conn, pongW
 	conn.SetPongHandler(func(string) error {
 		return conn.SetReadDeadline(time.Now().Add(pongWait))
 	})
+	// A stalled watch/write must not keep the transport alive after request
+	// cancellation. Closing is safe concurrently with reads/writes; the same
+	// cleanup barrier joins both the reader and any cancellation callback.
+	closeDone := make(chan struct{})
+	stopClose := context.AfterFunc(ctx, func() {
+		_ = conn.Close()
+		close(closeDone)
+	})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -33,9 +41,13 @@ func startNotificationSocket(parent context.Context, conn *websocket.Conn, pongW
 		_, _, _ = conn.ReadMessage()
 	}()
 	return ctx, func() {
+		stopped := stopClose()
 		cancel()
 		_ = conn.Close()
 		<-done
+		if !stopped {
+			<-closeDone
+		}
 	}
 }
 

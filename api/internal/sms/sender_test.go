@@ -20,7 +20,7 @@ func TestKavenegarAcceptanceAndFailures(t *testing.T) {
 		body    string
 		network bool
 		ok      bool
-	}{{200, `{"return":{"status":200},"entries":[{"messageid":123,"status":5}]}`, false, true}, {200, `{"return":{"status":424}}`, false, false}, {503, `{}`, false, false}, {200, `not json`, false, false}, {200, `{"return":{"status":200},"entries":[]}`, false, false}, {200, `{"return":{"status":200},"entries":[{"messageid":123,"status":13}]}`, false, false}, {200, `{"return":{"status":200},"entries":[{"messageid":123,"status":6}]}`, false, false}, {0, "", true, false}} {
+	}{{200, `{"return":{"status":200},"entries":[{"messageid":123,"status":5,"receptor":"09123456789"}]}`, false, true}, {200, `{"return":{"status":424}}`, false, false}, {503, `{}`, false, false}, {200, `not json`, false, false}, {200, `{"return":{"status":200},"entries":[]}`, false, false}, {200, `{"return":{"status":200},"entries":[{"messageid":123,"status":13}]}`, false, false}, {200, `{"return":{"status":200},"entries":[{"messageid":123,"status":6}]}`, false, false}, {0, "", true, false}} {
 		s := Kavenegar{Key: "test-private-key", Template: "vaghtyotp", Client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
 			if r.Method != "POST" || r.URL.Host != "api.kavenegar.com" || !strings.HasSuffix(r.URL.Path, "/verify/lookup.json") {
 				t.Fatal("vendor contract")
@@ -80,7 +80,7 @@ func TestDomainBoundLookup(t *testing.T) {
 				if r.PostForm.Get("template") != template || r.PostForm.Get("token2") != tc.domain || r.PostForm.Has("token2") != (tc.domain != "") || r.PostForm.Get("token") != "012345" {
 					t.Fatal("lookup did not preserve the expected template, domain and six-digit code")
 				}
-				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":123,"status":5}]}`)), Header: make(http.Header)}, nil
+				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":123,"status":5,"receptor":"09123456789"}]}`)), Header: make(http.Header)}, nil
 			})}}
 			if err := sender.SendForOrigin(context.Background(), "+989123456789", "012345", tc.origin); err != nil || calls != 1 {
 				t.Fatalf("expected exactly one accepted lookup: %v, calls=%d", err, calls)

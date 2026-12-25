@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -12,21 +13,41 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"vaghty.com/barbers/internal/identity"
-	"vaghty.com/barbers/internal/publicsite"
 )
+
+// A stream's cookies still need exact-origin confinement. Browser SSE may omit
+// Origin on a same-origin GET; keep that legacy path, but never accept an
+// explicitly foreign or ambiguous Origin or cross-origin fetch metadata.
+func notificationStreamOriginAllowed(r *http.Request, expected string, websocket bool) bool {
+	if expected == "" {
+		return false
+	}
+	origins := r.Header.Values("Origin")
+	if len(origins) == 0 {
+		if websocket {
+			return false
+		}
+	} else if len(origins) != 1 || origins[0] != expected {
+		return false
+	}
+	sites := r.Header.Values("Sec-Fetch-Site")
+	return len(sites) == 0 || (len(sites) == 1 && (sites[0] == "same-origin" || sites[0] == "none"))
+}
 
 // Both transports carry hints only. Inbox contents are fetched separately under
 // the current session. The caller owns per-principal and global stream limits.
 func (a Auth) notificationStream(w http.ResponseWriter, r *http.Request, realm string, session identity.Session) {
-	if websocket.IsWebSocketUpgrade(r) {
-		expected := a.Origin
-		if site := publicsite.From(r.Context()); site.RequestOrigin != "" {
-			expected = site.RequestOrigin
-		}
+	expected := effectiveOrigin(r, a.Origin)
+	isWebSocket := websocket.IsWebSocketUpgrade(r)
+	if !notificationStreamOriginAllowed(r, expected, isWebSocket) {
+		Fail(w, r, http.StatusForbidden, "request.origin", "این درخواست از نشانی مجاز ارسال نشده است.")
+		return
+	}
+	if isWebSocket {
 		upgrade := websocket.Upgrader{
 			HandshakeTimeout: 5 * time.Second,
 			CheckOrigin: func(r *http.Request) bool {
-				return expected != "" && r.Header.Get("Origin") == expected
+				return notificationStreamOriginAllowed(r, expected, true)
 			},
 		}
 		conn, err := upgrade.Upgrade(w, r, nil)
@@ -38,7 +59,7 @@ func (a Auth) notificationStream(w http.ResponseWriter, r *http.Request, realm s
 			return
 		}
 		defer stop()
-		a.watchNotifications(ctx, "ws", realm, cookie(r, realm+"_session"), session.Principal, func(event, revision string) bool {
+		a.watchNotifications(ctx, "ws", realm, cookie(r, realm+"_session"), session, func(event, revision string) bool {
 			return writeNotificationSocket(conn, event, revision, 5*time.Second)
 		})
 		return
@@ -59,7 +80,7 @@ func (a Auth) notificationStream(w http.ResponseWriter, r *http.Request, realm s
 	if !write("retry: 5000\n\n") {
 		return
 	}
-	a.watchNotifications(r.Context(), "sse", realm, cookie(r, realm+"_session"), session.Principal, func(event, revision string) bool {
+	a.watchNotifications(r.Context(), "sse", realm, cookie(r, realm+"_session"), session, func(event, revision string) bool {
 		switch event {
 		case "heartbeat":
 			return write(": heartbeat\n\n")
@@ -80,7 +101,11 @@ var (
 	streamClosed, _ = streamMeter.Int64Counter("vaghty.stream.closed")
 )
 
-func (a Auth) watchNotifications(ctx context.Context, transport, realm, token string, principal int64, send func(string, string) bool) {
+// Include connection acquisition, auth, policy and revision in one bounded
+// budget. PostgreSQL statement_timeout alone does not bound pool acquisition.
+const notificationCheckTimeout = time.Second
+
+func (a Auth) watchNotifications(ctx context.Context, transport, realm, token string, session identity.Session, send func(string, string) bool) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	poll := time.NewTicker(3 * time.Second)
@@ -93,28 +118,30 @@ func (a Auth) watchNotifications(ctx context.Context, transport, realm, token st
 	option := metric.WithAttributeSet(labels)
 	streamActive.Add(ctx, 1, option)
 	defer streamActive.Add(context.WithoutCancel(ctx), -1, option)
+	lastCheckedRevision := ""
 	reason := runNotificationLoop(ctx, poll.C, heartbeat.C, func() (string, string) {
 		streamChecks.Add(ctx, 1, option)
-		current, err := a.Service.Authenticate(ctx, realm, token)
-		if err != nil && err != identity.ErrSession {
-			return "", "auth_error"
+		check, cancelCheck := context.WithTimeout(ctx, notificationCheckTimeout)
+		defer cancelCheck()
+		if reason := a.authorizeNotificationStream(check, realm, token, session); reason != "" {
+			return "", reason
 		}
-		if err != nil || current.Principal != principal {
-			return "", "session-expired"
-		}
-		if realm == "provider" && a.Money != nil && a.Money.SubscriptionOnly() {
-			state, e := a.accessState(ctx, principal)
-			if e != nil {
-				return "", "policy_error"
-			}
-			if state != "allowed" {
-				return "", "denied"
-			}
-		}
-		revision, err := a.Shop.RealmNotificationRevision(ctx, realm, principal)
+		revision, err := a.Shop.RealmNotificationRevision(check, realm, session.Principal)
 		if err != nil {
 			return "", "revision_error"
 		}
+		// If auth succeeded and a concurrent revocation committed during the
+		// revision query, do not disclose the changed revision. Recheck only
+		// on actual invalidations, not every unchanged poll.
+		if revision != lastCheckedRevision {
+			if reason := a.authorizeNotificationStream(check, realm, token, session); reason != "" {
+				return "", reason
+			}
+		}
+		if check.Err() != nil {
+			return "", "revision_error"
+		}
+		lastCheckedRevision = revision
 		return revision, ""
 	}, func(event, revision string) bool {
 		ok := send(event, revision)
@@ -124,6 +151,29 @@ func (a Auth) watchNotifications(ctx context.Context, transport, realm, token st
 		return ok
 	})
 	streamClosed.Add(context.WithoutCancel(ctx), 1, option, metric.WithAttributes(attribute.String("reason", reason)))
+}
+
+// Reauthorize the exact initial session, not merely an account with the
+// same principal. An admitted write can still race a subsequent revocation;
+// the stream carries only scoped hints and REST requires fresh authorization.
+func (a Auth) authorizeNotificationStream(ctx context.Context, realm, token string, session identity.Session) string {
+	current, err := a.Service.Authenticate(ctx, realm, token)
+	if err != nil && !errors.Is(err, identity.ErrSession) {
+		return "auth_error"
+	}
+	if err != nil || current.Realm != realm || current.Realm != session.Realm || current.ID != session.ID || current.Principal != session.Principal {
+		return "session-expired"
+	}
+	if realm == "provider" && a.Money != nil && a.Money.SubscriptionOnly() {
+		state, err := a.accessState(ctx, session.Principal)
+		if err != nil {
+			return "policy_error"
+		}
+		if state != "allowed" {
+			return "denied"
+		}
+	}
+	return ""
 }
 
 // Heartbeats only keep the connection live. Do not start a second database

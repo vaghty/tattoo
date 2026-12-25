@@ -89,7 +89,7 @@ func TestSendOmitsUnsetSenderAndPreservesLocalIdentity(t *testing.T) {
 				if r.Form.Get("localid") != "17" || r.Form.Get("receptor") != "09123456001" || r.Form.Get("message") != "نوبت شما ثبت شد" {
 					t.Fatal("message identity lost")
 				}
-				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":123,"status":1,"cost":300}]}`))}, nil
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"return":{"status":200},"entries":[{"messageid":123,"status":1,"cost":300,"receptor":"09123456001"}]}`))}, nil
 			})}
 			got, e := (Transport{Key: "synthetic", Line: line, HTTP: client}).Send(context.Background(), 17, "09123456001", "نوبت شما ثبت شد")
 			if e != nil || got.ID != 123 || got.State != "accepted" {

@@ -81,6 +81,16 @@ func remoteKindAllowed(kind string) bool {
 	}
 }
 
+// New provider request-expiry notices are private inbox-only (088). This
+// recipient-specific restriction also fences historical queued parent/device
+// work, without changing current customer expiry or every other kind policy.
+func remoteRecipientAllowed(realm, kind string) bool {
+	if realm == "provider" && (kind == "booking_request.expired" || kind == "custom_booking_request.expired") {
+		return false
+	}
+	return remoteKindAllowed(kind)
+}
+
 // A page uses current active bindings under a finite, persisted generation
 // cap. Generation allocation in authorized registrations is serialized with
 // initial capture; no later registration can commit a same-owner generation
@@ -132,7 +142,7 @@ func (s *Store) eligibleParent(ctx context.Context, tx pgx.Tx, w work) (bool, er
 	if err != nil {
 		return false, err
 	}
-	return remoteKindAllowed(kind), nil
+	return remoteRecipientAllowed(w.Realm, kind), nil
 }
 func saveParent(ctx context.Context, tx pgx.Tx, job *postgres.Job, w work) error {
 	raw, err := json.Marshal(w)
@@ -324,7 +334,7 @@ func (s *Store) Deliver(ctx context.Context, job *postgres.Job) error {
 		if state != "pending" {
 			return nil
 		}
-		if !remoteKindAllowed(kind) {
+		if !remoteRecipientAllowed(w.Realm, kind) {
 			return markTx(ctx, tx, w, "suppressed", "policy.disabled")
 		}
 		if !permitted || received {

@@ -151,6 +151,15 @@ func TestBookingApprovalRevisionsCapacityAndPrivacy(t *testing.T) {
 	if e = s.DB.QueryRow(ctx, `SELECT (SELECT count(*) FROM booking_request_proposals WHERE request_id=$1),(SELECT count(*) FROM customer_notifications WHERE event_key LIKE $1||':%')`, created.ID).Scan(&proposals, &notes); e != nil || proposals != 2 || notes != 2 {
 		t.Fatal(proposals, notes, e)
 	}
+	// N05-04: an actual accepted booking emits one committed appointment
+	// confirmation per affected inbox, not a second request-confirmed hint.
+	var providerConfirmation, customerConfirmation, providerRequestNotes int
+	if e = s.DB.QueryRow(ctx, `SELECT
+ (SELECT count(*) FROM provider_notifications WHERE provider_id=$1 AND kind='appointment.confirmed' AND split_part(event_key,':',1)=$3),
+ (SELECT count(*) FROM customer_notifications WHERE customer_id=$2 AND kind='appointment.confirmed' AND split_part(event_key,':',1)=$3),
+ (SELECT count(*) FROM provider_notifications WHERE provider_id=$1 AND split_part(event_key,':',1)=$4)`, owner, customer, final.BookingID, created.ID).Scan(&providerConfirmation, &customerConfirmation, &providerRequestNotes); e != nil || providerConfirmation != 1 || customerConfirmation != 1 || providerRequestNotes != 1 {
+		t.Fatal("negotiated acceptance duplicate or missing", providerConfirmation, customerConfirmation, providerRequestNotes, e)
+	}
 }
 
 func TestBookingApprovalConcurrentAcceptAndManualCalendar(t *testing.T) {
@@ -243,6 +252,17 @@ func TestBookingApprovalExpiryDenialAndFailedPaymentReoffer(t *testing.T) {
 	exp := requireRequest(t, s, "provider", owner, expiry.ID, "expired")
 	if len(exp.Timeline) != 3 || exp.Timeline[2].Actor != "platform" {
 		t.Fatal(exp.Timeline)
+	}
+	// The real expiry job reaches the current business owner once, without
+	// new remote provider work or changing the existing customer expiry.
+	var providerNotice, customerNotice, providerQueue, customerQueue int
+	key := fmt.Sprintf("%s:%d", expiry.ID, newer.Version+1)
+	if e := s.DB.QueryRow(ctx, `SELECT
+ (SELECT count(*) FROM provider_notifications WHERE provider_id=$1 AND event_key=$3 AND kind='booking_request.expired' AND href=$4),
+ (SELECT count(*) FROM customer_notifications WHERE customer_id=$2 AND event_key=$3 AND kind='booking_request.expired'),
+ (SELECT count(*) FROM provider_notifications n JOIN jobs j ON j.dedupe_key='notification:push:provider:'||n.id WHERE n.event_key=$3),
+ (SELECT count(*) FROM customer_notifications n JOIN jobs j ON j.dedupe_key='notification:push:customer:'||n.id WHERE n.event_key=$3)`, owner, customer, key, "/provider/calendar/?request="+expiry.ID).Scan(&providerNotice, &customerNotice, &providerQueue, &customerQueue); e != nil || providerNotice != 1 || customerNotice != 1 || providerQueue != 0 || customerQueue != 1 {
+		t.Fatal("ordinary expiry notice/queue scope", providerNotice, customerNotice, providerQueue, customerQueue, e)
 	}
 	paid := submitApproval(t, s, customer, w, "14:00", "")
 	offered = respondApproval(t, s, "provider", owner, paid.ID, "offer", paid.Version, 0)

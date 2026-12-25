@@ -23,6 +23,7 @@ ENV GOPROXY=$GOPROXY
 COPY api/go.mod api/go.sum ./
 RUN go mod download
 COPY api/ ./
+COPY admin/docs/openapi.json /admin/docs/openapi.json
 RUN go test ./... && go vet ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server .
 
 FROM ${REGISTRY_PREFIX}alpine:3.23@sha256:85fe1e81d6758c208f3e1eed4338a1997e19d4be002d4dd32d3100c9a8c010a0

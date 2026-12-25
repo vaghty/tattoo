@@ -162,7 +162,7 @@ type PushCompletion struct {
 
 func pushRetryMode(code string) (retry, deferred bool, minimum time.Duration, err error) {
 	switch code {
-	case "push.cooldown":
+	case "push.cooldown", "push.quiet_hours", "push.preference_busy":
 		return true, true, time.Second, nil
 	case "push.rate_limited":
 		return true, false, time.Minute, nil

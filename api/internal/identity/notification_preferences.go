@@ -39,8 +39,9 @@ type NotificationQuietHours struct {
 	Timezone string `json:"timezone"`
 }
 
-// DispatchEnforced is deliberately false: saving these preferences does not
-// change any existing queue, delivery, SMS, essential inbox or security path.
+// DispatchEnforced remains false until the entire supported preference
+// contract is enforced. Only a bounded set of existing optional push kinds
+// is evaluated in delivery; no essential inbox, security or SMS change.
 type NotificationPreferences struct {
 	SchemaVersion    int                         `json:"schema_version"`
 	Version          int64                       `json:"version"`
@@ -211,7 +212,7 @@ func (q NotificationQuietHours) minutes() (int, int, error) {
 }
 
 // Contains defines the persisted setting's intended semantics [start,end),
-// including overnight windows. It is not called by current dispatchers.
+// including overnight windows. The bounded optional push evaluator uses it.
 func (q NotificationQuietHours) Contains(at time.Time) (bool, error) {
 	start, end, err := q.minutes()
 	if err != nil {
@@ -275,6 +276,11 @@ func (p NotificationPreferencesPatch) apply(current NotificationPreferences, rea
 	return current, nil
 }
 
+// Shared serialization key used by authenticated writes and delivery reads.
+func notificationPreferenceLockKey(session Session) string {
+	return fmt.Sprintf("notification-preferences:%s:%d", session.Realm, session.Principal)
+}
+
 // Context is transaction-local and only ever derived from the freshly
 // reauthorized trusted Session. Dedicated GUC names avoid broadening existing
 // RLS policies or coupling this to business, device or staff privileges.
@@ -299,6 +305,38 @@ func readNotificationPreferences(ctx context.Context, tx pgx.Tx, session Session
 		return NotificationPreferences{}, false, err
 	}
 	out.QuietHours.Start, out.QuietHours.End = notificationClockString(start), notificationClockString(end)
+	return out, true, nil
+}
+
+// TryNotificationPreferencesForDelivery must be called only after the actual
+// delivery, device, session and notification owner have been matched and the
+// active family row locked. It uses the same account key and transaction-local
+// RLS context as authenticated preferences. Do not wait on the account lock:
+// PATCH takes it before locking a session and may be waiting on this family's
+// row. A failed try is explicitly busy, never a virtual-default read. The
+// successful shared transaction lock prevents concurrent PATCH (including an
+// absent-row first write) until the admitted attempt transaction commits.
+// This helper needs READ COMMITTED to read a fresh post-lock snapshot.
+func TryNotificationPreferencesForDelivery(ctx context.Context, tx pgx.Tx, session Session) (NotificationPreferences, bool, error) {
+	// Reentrant family lock in the delivery transaction; also protects this
+	// internal helper against accidental use without a held active family.
+	if err := LockActiveSession(ctx, tx, session); err != nil {
+		return NotificationPreferences{}, false, err
+	}
+	var locked bool
+	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock_shared(hashtextextended($1,0))`, notificationPreferenceLockKey(session)).Scan(&locked); err != nil || !locked {
+		return NotificationPreferences{}, false, err
+	}
+	if err := preferenceContext(ctx, tx, session); err != nil {
+		return NotificationPreferences{}, false, err
+	}
+	out, _, err := readNotificationPreferences(ctx, tx, session, false)
+	if err != nil {
+		return NotificationPreferences{}, false, err
+	}
+	if err = CheckLockedSession(ctx, tx, session); err != nil {
+		return NotificationPreferences{}, false, err
+	}
 	return out, true, nil
 }
 
@@ -334,7 +372,7 @@ func (s *Service) PatchNotificationPreferences(ctx context.Context, session Sess
 		// Serialize the absent-row/default case as well as existing records across
 		// devices. Lock this account key before the one active session row; no other
 		// identity path takes this preference lock or any second session row here.
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, fmt.Sprintf("notification-preferences:%s:%d", session.Realm, session.Principal)); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, notificationPreferenceLockKey(session)); err != nil {
 			return err
 		}
 		if err := LockActiveSession(ctx, tx, session); err != nil {

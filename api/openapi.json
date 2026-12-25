@@ -12692,7 +12692,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Versioned account-wide stored preferences (not dispatch enforcement)",
+            "description": "Versioned account-wide preferences (not full dispatch enforcement)",
             "headers": {
               "ETag": {
                 "description": "Quoted decimal version",
@@ -12786,7 +12786,7 @@
         },
         "responses": {
           "200": {
-            "description": "Versioned account-wide stored preferences (not dispatch enforcement)",
+            "description": "Versioned account-wide preferences (not full dispatch enforcement)",
             "headers": {
               "ETag": {
                 "description": "Quoted decimal version",
@@ -12896,7 +12896,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Versioned account-wide stored preferences (not dispatch enforcement)",
+            "description": "Versioned account-wide preferences (not full dispatch enforcement)",
             "headers": {
               "ETag": {
                 "description": "Quoted decimal version",
@@ -13010,7 +13010,7 @@
         },
         "responses": {
           "200": {
-            "description": "Versioned account-wide stored preferences (not dispatch enforcement)",
+            "description": "Versioned account-wide preferences (not full dispatch enforcement)",
             "headers": {
               "ETag": {
                 "description": "Quoted decimal version",
@@ -19722,7 +19722,7 @@
             "enum": [
               false
             ],
-            "description": "Stored preference only; existing policy still controls delivery."
+            "description": "False until all supported options are enforced. The bounded optional push evaluator covers appointment.in_progress, customer appointment.completed, provider review.comment, and review.reply, subject to existing delivery policy. Other preferences are stored only."
           }
         },
         "required": [

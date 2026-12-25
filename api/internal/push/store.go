@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
 )
 
@@ -289,7 +290,7 @@ func (s *Store) Deliver(ctx context.Context, job *postgres.Job) error {
 	// Admission and attempt counter must be fenced atomically. Release the DB
 	// transaction before any transport call; already admitted network I/O cannot
 	// be recalled after later revocation or lease expiry.
-	e = postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+	e = pushAdmissionTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if err := lockLease(ctx, tx, job, "notification.push.device"); err != nil {
 			return err
 		}
@@ -341,6 +342,55 @@ func (s *Store) Deliver(ctx context.Context, job *postgres.Job) error {
 			handled = true
 			return markPushCompletion(ctx, tx, w, result)
 		}
+		// Preferences are account-wide, but only the exact independently
+		// classified optional inbox hints read them. Ownership is already
+		// established by the joined, locked session+device+delivery query.
+		optional := identity.OptionalPushPreferenceCategory(kind) != ""
+		var preferences identity.NotificationPreferences
+		preferenceExpiry := expires
+		if optional {
+			if err := lockLease(ctx, tx, job, "notification.push.device"); err != nil {
+				return err
+			}
+			if !optionalPushRecipient(kind, w.Realm) {
+				return markTx(ctx, tx, w, "suppressed", "policy.optional_recipient")
+			}
+			var ready bool
+			session := identity.Session{ID: w.Session, Realm: w.Realm, Principal: w.Actor}
+			preferences, ready, err = identity.TryNotificationPreferencesForDelivery(ctx, tx, session)
+			// Fresh lease after any DB read/lock, including session expiry.
+			if leaseErr := lockLease(ctx, tx, job, "notification.push.device"); leaseErr != nil {
+				return leaseErr
+			}
+			if errors.Is(err, identity.ErrSession) {
+				return markTx(ctx, tx, w, "suppressed", "session.changed")
+			}
+			if err != nil {
+				return err
+			}
+			if sessionExpiry.Before(preferenceExpiry) {
+				preferenceExpiry = sessionExpiry
+			}
+			var now time.Time
+			if err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+				return err
+			}
+			if !preferenceExpiry.After(now) {
+				if err := lockLease(ctx, tx, job, "notification.push.device"); err != nil {
+					return err
+				}
+				return markTx(ctx, tx, w, "suppressed", "foreground.or.expired")
+			}
+			if !ready {
+				handled, err = deferOptionalPush(ctx, tx, job, w, "push.preference_busy", now.Add(15*time.Second), preferenceExpiry)
+				return err
+			}
+			stop, done, err := checkOptionalPushPreference(ctx, tx, job, w, preferences, kind, now, preferenceExpiry)
+			if stop || err != nil {
+				handled = done
+				return err
+			}
+		}
 		// The shared circuit is consulted only after current realm, owner,
 		// generation, receipt, cutoff and preference checks. No external I/O
 		// occurs while the row is locked.
@@ -358,6 +408,16 @@ func (s *Store) Deliver(ctx context.Context, job *postgres.Job) error {
 		}
 		if !expires.After(now) || !sessionExpiry.After(now) {
 			return markTx(ctx, tx, w, "suppressed", "foreground.or.expired")
+		}
+		// The lane can be contended across a quiet-hour boundary. The shared
+		// account lock still protects the same preference snapshot; evaluate
+		// it again at this fresh database clock before any attempt/probe.
+		if optional {
+			stop, done, err := checkOptionalPushPreference(ctx, tx, job, w, preferences, kind, now, preferenceExpiry)
+			if stop || err != nil {
+				handled = done
+				return err
+			}
 		}
 		if until := lane.deferUntil(now); !until.IsZero() {
 			result, e := postgres.FinishPushTx(ctx, tx, job, postgres.PushOutcome{Code: "push.cooldown", RetryAt: until, ExpiresAt: expires})

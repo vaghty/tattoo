@@ -178,8 +178,16 @@ func TestNotificationPreferenceRestrictedRoleRLSAndLocalContext(t *testing.T) {
 		if e := LockActiveSession(ctx, tx, a); e != nil {
 			return e
 		}
-		if e := preferenceContext(ctx, tx, a); e != nil {
-			return e
+		// Use the very same existing restricted fixture role/grants to
+		// challenge the delivery read. No new role or policy is introduced.
+		got, ready, e := TryNotificationPreferencesForDelivery(ctx, tx, a)
+		if e != nil || !ready || got.Version != 3 || got.Push.Appointments || !got.Push.Subscriptions || got.DispatchEnforced {
+			return fmt.Errorf("restricted delivery preference read: %+v %t %v", got, ready, e)
+		}
+		forged := a
+		forged.Realm, forged.Principal = c.Realm, c.Principal
+		if got, ready, e = TryNotificationPreferencesForDelivery(ctx, tx, forged); !errors.Is(e, ErrSession) || ready || got != (NotificationPreferences{}) {
+			return fmt.Errorf("wrong realm/session delivery read admitted: %+v %t %v", got, ready, e)
 		}
 		var realm string
 		var owner int64

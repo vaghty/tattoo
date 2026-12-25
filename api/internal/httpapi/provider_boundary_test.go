@@ -36,6 +36,8 @@ func TestProviderBoundaryRejectsUnpaidOperations(t *testing.T) {
 	}
 	check("POST", "provider/workspace", 403)
 	check("PATCH", "provider/profile", 403)
+	check("GET", "provider/notification-preferences", 403)
+	check("PATCH", "provider/notification-preferences", 403)
 	check("GET", "provider/subscription", 204)
 	check("GET", "provider/payments/id", 204)
 	check("POST", "provider/subscription/purchase", 204)
@@ -57,7 +59,7 @@ func TestProviderBoundaryRejectsUnpaidOperations(t *testing.T) {
 			protected++
 		}
 	}
-	if protected != 97 || forwarded != 8 {
+	if protected != 99 || forwarded != 8 {
 		t.Fatalf("review provider boundary: %d protected, %d forwarded", protected, forwarded)
 	}
 	check("HEAD", "provider/media/secret", 403)

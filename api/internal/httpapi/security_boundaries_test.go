@@ -76,7 +76,7 @@ func securityPrivateRoutes(t *testing.T) []securityRoute {
 	})
 	// Independently scoped comments, discussions and appointment rating operations supplement general ratings.
 	// The live-session tables exercise every route in the inventory.
-	if len(routes) != 158 || mutations != 88 {
+	if len(routes) != 162 || mutations != 90 {
 		t.Fatalf("review security matrix and target counts after a contract change: %d private routes, %d mutations", len(routes), mutations)
 	}
 	return routes
@@ -144,6 +144,10 @@ func TestSecurityBoundaryBookingAndNotificationRouteCoverage(t *testing.T) {
 		{securityRoute{"GET", "/v1/customer/booking-requests/{id}/slots", "customer"}, "listCustomerCustomBookingRequestSlots"},
 		{securityRoute{"GET", "/v1/customer/booking-requests/{id}/attachments/{file}", "customer"}, "getCustomerBookingRequestAttachment"},
 		{securityRoute{"GET", "/v1/provider/booking-requests/{id}/attachments/{file}", "provider"}, "getProviderBookingRequestAttachment"},
+		{securityRoute{"GET", "/v1/customer/notification-preferences", "customer"}, "getCustomerNotificationPreferences"},
+		{securityRoute{"PATCH", "/v1/customer/notification-preferences", "customer"}, "patchCustomerNotificationPreferences"},
+		{securityRoute{"GET", "/v1/provider/notification-preferences", "provider"}, "getProviderNotificationPreferences"},
+		{securityRoute{"PATCH", "/v1/provider/notification-preferences", "provider"}, "patchProviderNotificationPreferences"},
 		{securityRoute{"GET", "/v1/customer/notifications", "customer"}, "listCustomerNotifications"},
 		{securityRoute{"GET", "/v1/customer/notifications/stream", "customer"}, "streamCustomerNotifications"},
 		{securityRoute{"POST", "/v1/customer/notifications/read", "customer"}, "readCustomerNotifications"},

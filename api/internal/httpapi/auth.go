@@ -62,6 +62,7 @@ func (a Auth) Register(mux routeRegistrar) {
 	a.RegisterOffers(mux)
 	a.RegisterNotifications(mux)
 	a.RegisterSessions(mux)
+	a.RegisterNotificationPreferences(mux)
 	a.RegisterMedia(mux)
 	for _, realm := range []string{"customer", "provider"} {
 		prefix := "/v1/" + realm

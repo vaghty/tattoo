@@ -59,6 +59,7 @@ GET /v1/customer/businesses/{username}/review	full,scheduling,subscriptions
 GET /v1/customer/favorites	full,scheduling,subscriptions
 GET /v1/customer/favorites/{businessID}	full,scheduling,subscriptions
 GET /v1/customer/notification-devices	full,scheduling,subscriptions
+GET /v1/customer/notification-preferences	full,scheduling,subscriptions
 GET /v1/customer/notifications	full,scheduling,subscriptions
 GET /v1/customer/notifications/stream	full,scheduling,subscriptions
 GET /v1/customer/offers	full,scheduling,subscriptions
@@ -91,6 +92,7 @@ GET /v1/provider/content	full,scheduling,subscriptions
 GET /v1/provider/home	full,scheduling,subscriptions
 GET /v1/provider/media/{id}	full,scheduling,subscriptions
 GET /v1/provider/notification-devices	full,scheduling,subscriptions
+GET /v1/provider/notification-preferences	full,scheduling,subscriptions
 GET /v1/provider/notifications	full,scheduling,subscriptions
 GET /v1/provider/notifications/stream	full,scheduling,subscriptions
 GET /v1/provider/offer-audience	full,scheduling,subscriptions
@@ -132,6 +134,7 @@ PATCH /v1/admin/businesses/{id}/profile	admin
 PATCH /v1/customer/auth/sessions/{id}	full,scheduling,subscriptions
 PATCH /v1/customer/businesses/{username}/comments/{id}	full,scheduling,subscriptions
 PATCH /v1/customer/businesses/{username}/comments/{id}/replies/{reply}	full,scheduling,subscriptions
+PATCH /v1/customer/notification-preferences	full,scheduling,subscriptions
 PATCH /v1/customer/profile	full,scheduling,subscriptions
 PATCH /v1/provider/appointments/{id}	full,scheduling,subscriptions
 PATCH /v1/provider/appointments/{id}/time	full,scheduling,subscriptions
@@ -140,6 +143,7 @@ PATCH /v1/provider/clients/{id}/contact	full,scheduling,subscriptions
 PATCH /v1/provider/clients/{id}/note	full,scheduling,subscriptions
 PATCH /v1/provider/comments/{id}/replies/{reply}	full,scheduling,subscriptions
 PATCH /v1/provider/content/{id}	full,scheduling,subscriptions
+PATCH /v1/provider/notification-preferences	full,scheduling,subscriptions
 PATCH /v1/provider/profile	full,scheduling,subscriptions
 PATCH /v1/provider/service-portfolios/{id}	full,scheduling,subscriptions
 PATCH /v1/provider/workspace/subdomain	full,scheduling,subscriptions

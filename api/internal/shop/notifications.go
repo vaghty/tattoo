@@ -126,6 +126,15 @@ func (s Store) RegisterNotificationDevice(ctx context.Context, session identity.
 		if err := identity.LockActiveSession(ctx, tx, session); err != nil {
 			return err
 		}
+		// Session -> owner -> installation -> token. Holding this until
+		// commit makes same-owner generation allocation commit-ordered
+		// relative to the initial fanout high-water capture.
+		if err := postgres.LockNotificationOwnerGeneration(ctx, tx, session.Realm, session.Principal); err != nil {
+			return err
+		}
+		if err := identity.CheckLockedSession(ctx, tx, session); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "notification-installation:"+in.InstallationID); err != nil {
 			return err
 		}

@@ -228,11 +228,19 @@ func (s *Service) Verify(ctx context.Context, realm, id, rawCode string) (sessio
 		if e = tx.QueryRow(ctx, `INSERT INTO auth_sessions(id,realm,customer_id,provider_id,access_hash) VALUES($1,$2,$3,$4,$5) RETURNING expires_at`, session.ID, realm, customer, provider, digest(session.Access)).Scan(&session.ExpiresAt); e != nil {
 			return e
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO auth_refresh_tokens(token_hash,session_id) VALUES($1,$2)`, digest(session.Refresh), session.ID)
-		return e
+		if _, e = tx.Exec(ctx, `INSERT INTO auth_refresh_tokens(token_hash,session_id) VALUES($1,$2)`, digest(session.Refresh), session.ID); e != nil {
+			return e
+		}
+		// The committed OTP family and its ordinary private inbox notice are one
+		// transaction. No vendor call, raw credential or inference of risky login.
+		return recordNewSessionNotice(ctx, tx, session)
 	})
 	if err == nil && rejected {
 		err = ErrCode
+	}
+	// A rollback or commit error must not return unused opaque credentials.
+	if err != nil {
+		session = Session{}
 	}
 	return
 }

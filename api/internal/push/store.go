@@ -21,13 +21,17 @@ type Store struct {
 	NotBefore time.Time
 }
 type work struct {
-	Realm         string `json:"realm"`
-	ID            int64  `json:"notification_id"`
-	Actor         int64  `json:"actor_id"`
-	Installation  string `json:"installation_id,omitempty"`
-	Session       string `json:"session_id,omitempty"`
-	Generation    int64  `json:"binding_generation,omitempty"`
-	SchemaVersion int    `json:"schema_version,omitempty"`
+	Realm              string `json:"realm"`
+	ID                 int64  `json:"notification_id"`
+	Actor              int64  `json:"actor_id"`
+	Installation       string `json:"installation_id,omitempty"`
+	Session            string `json:"session_id,omitempty"`
+	Generation         int64  `json:"binding_generation,omitempty"`
+	SchemaVersion      int    `json:"schema_version,omitempty"`
+	FanoutHighWater    *int64 `json:"fanout_high_water,omitempty"`
+	CursorGeneration   int64  `json:"fanout_cursor_generation,omitempty"`
+	CursorInstallation string `json:"fanout_cursor_installation,omitempty"`
+	FanoutDone         bool   `json:"fanout_done,omitempty"`
 }
 
 func table(realm string) (string, string, error) {
@@ -62,77 +66,209 @@ func lockLease(ctx context.Context, tx pgx.Tx, job *postgres.Job, expectedKind s
 	return e
 }
 
-// Historical financial inquiry and local mock messages are never remote push.
+// Historical financial inquiry, local mock and new-session inbox notices are never remote push.
 func remoteKindAllowed(kind string) bool {
 	// Subscription notices are approved for authenticated inbox only in 085.
 	if strings.HasPrefix(kind, "subscription.") {
 		return false
 	}
 	switch kind {
-	case "appointment.payment", "appointment.settlement_requested", "booking_request.payment_failed_retryable", "custom_booking_request.payment_failed_retryable", "system.test":
+	case "appointment.payment", "appointment.settlement_requested", "booking_request.payment_failed_retryable", "custom_booking_request.payment_failed_retryable", "system.test", "security.new_session":
 		return false
 	default:
 		return true
 	}
 }
-func (s *Store) Expand(ctx context.Context, job *postgres.Job) error {
-	w, e := decodeWork(job)
-	if e != nil {
-		return e
+
+// A page uses current active bindings under a finite, persisted generation
+// cap. Generation allocation in authorized registrations is serialized with
+// initial capture; no later registration can commit a same-owner generation
+// below that bound. Existing generations may disappear or rotate, so delivery
+// still reauthorizes each exact binding.
+const fanoutEligible = ` FROM notification_devices d JOIN auth_sessions a ON a.id=d.session_id
+ WHERE d.realm=$1 AND a.realm=$1 AND d.transport='fcm' AND d.binding_verified AND d.generation>0
+ AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp()
+ AND (($1='provider' AND a.provider_id=$2) OR ($1='customer' AND a.customer_id=$2))`
+
+func lockedParent(ctx context.Context, tx pgx.Tx, job *postgres.Job) (work, error) {
+	if err := lockLease(ctx, tx, job, "notification.push"); err != nil {
+		return work{}, err
+	}
+	var raw json.RawMessage
+	if err := tx.QueryRow(ctx, `SELECT payload FROM jobs WHERE id=$1`, job.ID).Scan(&raw); err != nil {
+		return work{}, err
+	}
+	durableJob := *job
+	durableJob.Payload = raw
+	w, err := decodeWork(&durableJob)
+	if err != nil {
+		return w, err
+	}
+	if w.SchemaVersion != 2 {
+		return w, nil
+	}
+	if w.Installation != "" || w.Session != "" || w.Generation != 0 {
+		return w, ErrUnavailable
+	}
+	if w.FanoutHighWater == nil && (w.CursorGeneration != 0 || w.CursorInstallation != "") {
+		return w, ErrUnavailable
+	}
+	if w.FanoutHighWater != nil && (*w.FanoutHighWater < 0 || w.CursorGeneration < 0 || w.CursorGeneration > *w.FanoutHighWater || (w.CursorGeneration == 0) != (w.CursorInstallation == "")) {
+		return w, ErrUnavailable
+	}
+	return w, nil
+}
+func (s *Store) eligibleParent(ctx context.Context, tx pgx.Tx, w work) (bool, error) {
+	if w.SchemaVersion != 2 || s.NotBefore.IsZero() || w.FanoutDone {
+		return false, nil
 	}
 	t, owner, _ := table(w.Realm)
+	var kind string
+	err := tx.QueryRow(ctx, "SELECT kind FROM "+t+" WHERE id=$1 AND "+owner+"=$2 AND created_at>clock_timestamp()-interval '24 hours' AND created_at >= $3", w.ID, w.Actor, s.NotBefore).Scan(&kind)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return remoteKindAllowed(kind), nil
+}
+func saveParent(ctx context.Context, tx pgx.Tx, job *postgres.Job, w work) error {
+	raw, err := json.Marshal(w)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE jobs SET payload=$2 WHERE id=$1`, job.ID, raw); err != nil {
+		return err
+	}
+	// Revalidate the durable lease after every potentially blocking operation.
+	return lockLease(ctx, tx, job, "notification.push")
+}
+
+// captureFanoutHighWater is deliberately its own transaction. If a
+// registration holds its session row and waits on the owner lock, inserting
+// deliveries while holding that owner lock could deadlock on the implicit
+// FK key-share session lock. Only nonlocking reads and the already locked
+// job payload update happen here; release owner before any delivery insert.
+// READ COMMITTED ensures the post-owner-lock generation read sees committed
+// registrations even when they committed while our first row lock waited.
+func (s *Store) captureFanoutHighWater(ctx context.Context, job *postgres.Job) error {
+	tx, err := s.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(context.Background())
+	w, err := lockedParent(ctx, tx, job)
+	if err != nil {
+		return err
+	}
+	if w.SchemaVersion != 2 || s.NotBefore.IsZero() || w.FanoutDone || w.FanoutHighWater != nil {
+		return tx.Commit(ctx)
+	}
+	if err = postgres.LockNotificationOwnerGeneration(ctx, tx, w.Realm, w.Actor); err != nil {
+		return err
+	}
+	if err = lockLease(ctx, tx, job, "notification.push"); err != nil {
+		return err
+	}
+	allowed, err := s.eligibleParent(ctx, tx, w)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return tx.Commit(ctx)
+	}
+	var highWater int64
+	if err = tx.QueryRow(ctx, `SELECT COALESCE(max(d.generation),0)`+fanoutEligible, w.Realm, w.Actor).Scan(&highWater); err != nil {
+		return err
+	}
+	// Persist even a zero high-water. A crash or lost acknowledgment between
+	// this transaction and the first page cannot enlarge the original bound.
+	w.FanoutHighWater = &highWater
+	if err = saveParent(ctx, tx, job, w); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Store) Expand(ctx context.Context, job *postgres.Job) error {
+	incoming, err := decodeWork(job)
+	if err != nil {
+		return err
+	}
+	if incoming.SchemaVersion == 2 && !s.NotBefore.IsZero() && !incoming.FanoutDone && incoming.FanoutHighWater == nil {
+		if err = s.captureFanoutHighWater(ctx, job); err != nil {
+			return err
+		}
+	}
 	return postgres.InTx(ctx, s.DB, func(tx pgx.Tx) error {
-		if e := lockLease(ctx, tx, job, "notification.push"); e != nil {
-			return e
+		// Fresh durable payload: stale in-memory job replay is not authoritative.
+		w, err := lockedParent(ctx, tx, job)
+		if err != nil {
+			return err
 		}
-		if w.SchemaVersion != 2 || s.NotBefore.IsZero() {
-			return nil
-		} // Never drain legacy/pre-activation backlog.
-		var kind string
-		e := tx.QueryRow(ctx, "SELECT kind FROM "+t+" WHERE id=$1 AND "+owner+"=$2 AND created_at>clock_timestamp()-interval '24 hours' AND created_at >= $3", w.ID, w.Actor, s.NotBefore).Scan(&kind)
-		if errors.Is(e, pgx.ErrNoRows) {
-			return nil
+		allowed, err := s.eligibleParent(ctx, tx, w)
+		if err != nil {
+			return err
 		}
-		if e != nil {
-			return e
-		}
-		if !remoteKindAllowed(kind) {
+		if !allowed {
 			return nil
 		}
-		rows, e := tx.Query(ctx, `SELECT d.installation_id,d.session_id,d.generation FROM notification_devices d JOIN auth_sessions a ON a.id=d.session_id WHERE d.realm=$1 AND a.realm=$1 AND d.transport='fcm' AND d.binding_verified AND a.revoked_at IS NULL AND a.expires_at>clock_timestamp() AND (($1='provider' AND a.provider_id=$2) OR ($1='customer' AND a.customer_id=$2)) ORDER BY d.installation_id LIMIT 101`, w.Realm, w.Actor)
-		if e != nil {
-			return e
+		if w.FanoutHighWater == nil {
+			return ErrUnavailable
+		} // never expand without the committed snapshot
+		const pageSize = 50
+		rows, err := tx.Query(ctx, `SELECT d.installation_id,d.session_id,d.generation`+fanoutEligible+`
+ AND d.generation<=$3 AND (d.generation>$4 OR (d.generation=$4 AND d.installation_id>$5))
+ ORDER BY d.generation,d.installation_id LIMIT 51`, w.Realm, w.Actor, *w.FanoutHighWater, w.CursorGeneration, w.CursorInstallation)
+		if err != nil {
+			return err
 		}
-		items := []work{}
+		items := make([]work, 0, pageSize+1)
 		for rows.Next() {
-			item := w
-			if e = rows.Scan(&item.Installation, &item.Session, &item.Generation); e != nil {
+			item := work{Realm: w.Realm, ID: w.ID, Actor: w.Actor, SchemaVersion: w.SchemaVersion}
+			if err = rows.Scan(&item.Installation, &item.Session, &item.Generation); err != nil {
 				rows.Close()
-				return e
+				return err
 			}
 			items = append(items, item)
 		}
 		rows.Close()
-		if e = rows.Err(); e != nil {
-			return e
+		if err = rows.Err(); err != nil {
+			return err
 		}
-		if len(items) > 100 {
-			return ErrUnavailable
-		}
-		for _, item := range items {
-			tag, e := tx.Exec(ctx, `INSERT INTO notification_push_deliveries(realm,notification_id,installation_id,session_id,binding_generation) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, item.Realm, item.ID, item.Installation, item.Session, item.Generation)
+		limit := min(pageSize, len(items))
+		for _, item := range items[:limit] {
+			tag, e := tx.Exec(ctx, `INSERT INTO notification_push_deliveries(realm,notification_id,installation_id,session_id,binding_generation)
+ VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, item.Realm, item.ID, item.Installation, item.Session, item.Generation)
 			if e != nil {
 				return e
 			}
 			if tag.RowsAffected() != 1 {
 				continue
-			} // Existing logical per-installation work remains historical.
+			}
 			payload, _ := json.Marshal(item)
 			if e = postgres.Enqueue(ctx, tx, "notification.push.device", fmt.Sprintf("notification:push:device:%s:%d:%s", item.Realm, item.ID, item.Installation), payload, time.Now()); e != nil {
 				return e
 			}
 		}
-		return lockLease(ctx, tx, job, "notification.push") // row locks/expansion may have consumed the lease
+		if len(items) > pageSize {
+			// One deterministic continuation per page; cursor strictly advances.
+			last := items[pageSize-1]
+			next := w
+			next.CursorGeneration = last.Generation
+			next.CursorInstallation = last.Installation
+			payload, _ := json.Marshal(next)
+			key := fmt.Sprintf("notification:push:page:%s:%d:%d:%d:%s", w.Realm, w.ID, *w.FanoutHighWater, next.CursorGeneration, next.CursorInstallation)
+			if err = postgres.Enqueue(ctx, tx, "notification.push", key, payload, time.Now()); err != nil {
+				return err
+			}
+		}
+		// Page completion, intents and continuation commit atomically. A replay
+		// of an already committed page is no-op even if binding membership
+		// changed before acknowledgment, preventing a second continuation fork.
+		w.FanoutDone = true
+		return saveParent(ctx, tx, job, w)
 	})
 }
 

@@ -19,8 +19,14 @@ func TestNotificationLifecycleIsolationAndPagination(t *testing.T) {
 	result, e := s.Book(ctx, actor, identity.NewID("key"), Book{ClientID: c.ID, ServiceID: w.Document.Services[0].ID, Date: time.Now().In(Tehran).AddDate(0, 0, 1).Format("2006-01-02"), Start: "10:00"})
 	a := decode[Appointment](t, result, e)
 	page, e := s.Notifications(ctx, actor, 0, false)
-	if e != nil || len(page.Items) != 1 || page.UnreadCount != 1 {
+	if e != nil || len(page.Items) != 2 || page.UnreadCount != 2 {
 		t.Fatalf("page %#v %v", page, e)
+	}
+	// The genuine OTP family contributes one ordinary security inbox fact.
+	// Preserve exact booking counts by explicitly asserting that extra row.
+	security := page.Items[1]
+	if security.Kind != "security.new_session" || security.Href != "/provider/account/" || security.ReadAt != nil {
+		t.Fatal("own security baseline missing")
 	}
 	n := page.Items[0]
 	if n.Kind != "appointment.confirmed" || n.Href != "/booking/?realm=provider&id="+a.ID {
@@ -37,11 +43,15 @@ func TestNotificationLifecycleIsolationAndPagination(t *testing.T) {
 		t.Fatal("manual provider booking became a customer receipt", e)
 	}
 	revision, _ := s.NotificationRevision(ctx, actor)
-	if count, e := s.ReadNotifications(ctx, other, []string{n.ID}, false); e != nil || count != 0 {
+	if count, e := s.ReadNotifications(ctx, other, []string{n.ID}, false); e != nil || count != 1 {
 		t.Fatal(count, e)
 	}
+	otherPage, e := s.Notifications(ctx, other, 0, true)
+	if e != nil || len(otherPage.Items) != 1 || otherPage.UnreadCount != 1 || otherPage.Items[0].Kind != "security.new_session" || otherPage.Items[0].ID == security.ID || otherPage.Items[0].ReadAt != nil {
+		t.Fatal("foreign read changed unrelated security inbox", e)
+	}
 	page, _ = s.Notifications(ctx, actor, 0, true)
-	if page.UnreadCount != 1 {
+	if page.UnreadCount != 2 || len(page.Items) != 2 || page.Items[0].ID != n.ID || page.Items[1].ID != security.ID {
 		t.Fatal("other actor changed read state")
 	}
 	if _, e = s.ReadNotifications(ctx, actor, []string{n.ID}, false); e != nil {
@@ -67,7 +77,7 @@ func TestNotificationLifecycleIsolationAndPagination(t *testing.T) {
 		t.Fatal(e)
 	}
 	page, _ = s.Notifications(ctx, actor, 0, false)
-	if len(page.Items) != 3 || page.Items[0].Kind != "appointment.cancelled" || page.Items[1].Kind != "appointment.rescheduled" {
+	if len(page.Items) != 4 || page.Items[0].Kind != "appointment.cancelled" || page.Items[1].Kind != "appointment.rescheduled" || page.Items[2].ID != n.ID || page.Items[3].ID != security.ID {
 		t.Fatal(page)
 	}
 	_, e = s.DB.Exec(ctx, `INSERT INTO provider_notifications(provider_id,kind,title,body,href,event_key) SELECT $1,'system.test','test','test','/', $2||g FROM generate_series(1,35) g`, actor, identity.NewID("page"))
@@ -100,16 +110,17 @@ func TestNotificationHoldsArePrivateUntilConfirmed(t *testing.T) {
 	r, e := s.CreateBooking(ctx, customer, identity.NewID("key"), checkoutInput(t, w.Username, in, q))
 	booking := decode[CustomerBooking](t, r, e)
 	page, _ := s.Notifications(ctx, actor, 0, false)
-	if len(page.Items) != 0 {
-		t.Fatal("hold leaked into inbox")
+	if len(page.Items) != 1 || page.Items[0].Kind != "security.new_session" || page.Items[0].Href != "/provider/account/" {
+		t.Fatal("hold leaked into inbox beyond own security notice")
 	}
+	securityID := page.Items[0].ID
 	_, e = s.DB.Exec(ctx, `UPDATE appointments SET status='cancelled',version=version+1 WHERE id=$1`, booking.ID)
 	if e != nil {
 		t.Fatal(e)
 	}
 	page, _ = s.Notifications(ctx, actor, 0, false)
-	if len(page.Items) != 0 {
-		t.Fatal("expired unconfirmed hold notified")
+	if len(page.Items) != 1 || page.Items[0].ID != securityID || page.Items[0].Kind != "security.new_session" {
+		t.Fatal("expired unconfirmed hold notified beyond unchanged security notice")
 	}
 }
 func TestMockNotificationFanoutAndRevocation(t *testing.T) {

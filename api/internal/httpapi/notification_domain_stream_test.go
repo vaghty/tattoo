@@ -146,12 +146,15 @@ func TestNotificationDomainEventReachesAuthenticatedWebSocket(t *testing.T) {
 	var ownerInbox, unrelatedInbox shop.NotificationPage
 	httpRequest("GET", "/v1/provider/notifications?unread=0", "", owner, &ownerInbox)
 	httpRequest("GET", "/v1/provider/notifications?unread=0", "", unrelated, &unrelatedInbox)
-	if len(ownerInbox.Items) != 1 || ownerInbox.Items[0].Kind != "review.comment" ||
+	if len(ownerInbox.Items) != 2 || ownerInbox.Items[0].Kind != "review.comment" ||
 		ownerInbox.Items[0].Href != "/provider/profile/?review="+created.ID ||
-		strings.Contains(ownerInbox.Items[0].Body, private) || len(unrelatedInbox.Items) != 0 {
+		strings.Contains(ownerInbox.Items[0].Body, private) || ownerInbox.Items[1].Kind != "security.new_session" ||
+		ownerInbox.Items[1].Href != "/provider/account/" || len(unrelatedInbox.Items) != 1 ||
+		unrelatedInbox.Items[0].Kind != "security.new_session" || unrelatedInbox.Items[0].Href != "/provider/account/" ||
+		unrelatedInbox.Items[0].ID == ownerInbox.Items[1].ID {
 		t.Fatal("inbox scope, route, or presentation is incorrect")
 	}
-	t.Logf("EVIDENCE: synthetic customer comment HTTP 200; provider A actual WS %q with changed revision in %s; provider A has exactly 1 matching inbox row, unrelated provider B has 0; frame contains event + revision only.", after.Event, commentHintAfter)
+	t.Logf("EVIDENCE: synthetic customer comment HTTP 200; provider A actual WS %q with changed revision in %s; provider A has exactly 1 matching review row plus own security notice, unrelated provider B has 0 matching review rows and only its own security notice; frame contains event + revision only.", after.Event, commentHintAfter)
 
 	customerSocket := socket(customer)
 	defer customerSocket.Close()
@@ -166,9 +169,10 @@ func TestNotificationDomainEventReachesAuthenticatedWebSocket(t *testing.T) {
 	}
 	var customerInbox shop.NotificationPage
 	httpRequest("GET", "/v1/customer/notifications?unread=0", "", customer, &customerInbox)
-	if len(customerInbox.Items) != 1 || customerInbox.Items[0].Kind != "review.reply" ||
-		customerInbox.Items[0].Href != "/business/@"+handle+"?review="+created.ID {
+	if len(customerInbox.Items) != 2 || customerInbox.Items[0].Kind != "review.reply" ||
+		customerInbox.Items[0].Href != "/business/@"+handle+"?review="+created.ID ||
+		customerInbox.Items[1].Kind != "security.new_session" || customerInbox.Items[1].Href != "/account/" {
 		t.Fatal("customer reply route is incorrect")
 	}
-	t.Logf("EVIDENCE: provider reply HTTP 200; customer actual WS %q with changed revision in %s; authenticated inbox contains exactly 1 reply with the matching business thread link.", customerAfter.Event, replyHintAfter)
+	t.Logf("EVIDENCE: provider reply HTTP 200; customer actual WS %q with changed revision in %s; authenticated inbox contains exactly 1 reply with matching business thread link and 1 own security notice.", customerAfter.Event, replyHintAfter)
 }

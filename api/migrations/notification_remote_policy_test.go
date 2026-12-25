@@ -139,11 +139,11 @@ FROM customers WHERE public_id='fixture-customer';
 
 	// Test every currently suppressed kind, both realms; all inbox rows remain.
 	denied := []string{"appointment.payment", "appointment.settlement_requested",
-		"booking_request.payment_failed_retryable", "custom_booking_request.payment_failed_retryable", "system.test"}
+		"booking_request.payment_failed_retryable", "custom_booking_request.payment_failed_retryable", "system.test", "security.new_session"}
 	allowed := []string{"appointment.confirmed", "appointment.cancelled", "appointment.rescheduled",
 		"appointment.in_progress", "appointment.completed", "booking_request.requested", "booking_request.offered",
 		"custom_booking_request.offered", "booking_request.declined", "booking_request.cancelled", "booking_request.expired",
-		"review.comment", "review.reply", "fixture.extension"} // preserve nonfinancial extension compatibility; later catalog admits explicitly
+		"review.comment", "review.reply", "security.session_revoked", "security.revoke_others", "fixture.extension"} // preserve nonfinancial extension compatibility; later catalog admits explicitly
 	for _, realm := range []string{"provider", "customer"} {
 		table, owner, principal := "provider_notifications", "provider_id", "fixture-owner"
 		if realm == "customer" {

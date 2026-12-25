@@ -89,7 +89,7 @@ func TestPushLeaseAndPolicyAdmission(t *testing.T) {
 			}
 			calls := 0
 			st := &Store{DB: db, NotBefore: time.Now().Add(-time.Hour), Sender: fakeSender(func(context.Context, Message) error { calls++; return nil })}
-			for _, kind := range []string{"appointment.payment", "appointment.settlement_requested", "booking_request.payment_failed_retryable", "custom_booking_request.payment_failed_retryable", "system.test", "subscription.activated", "subscription.renewed", "subscription.payment_failed", "subscription.future"} {
+			for _, kind := range []string{"appointment.payment", "appointment.settlement_requested", "booking_request.payment_failed_retryable", "custom_booking_request.payment_failed_retryable", "system.test", "subscription.activated", "subscription.renewed", "subscription.payment_failed", "subscription.future", "security.new_session"} {
 				id := insert(kind)
 				// Explicit historical queued fixture remains meaningful after additive
 				// trigger policy suppresses new disabled jobs.

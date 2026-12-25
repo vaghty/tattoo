@@ -357,10 +357,11 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "cdbd28cc1e0526195829374af581f3b57f672799",
       "tests": [],
       "evidence": [
-        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
+        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted."
       ],
       "score": null,
       "review": null,
@@ -677,10 +678,11 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "cdbd28cc1e0526195829374af581f3b57f672799",
       "tests": [],
       "evidence": [
-        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
+        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted."
       ],
       "score": null,
       "review": null,
@@ -799,13 +801,14 @@
         "api/internal/push/store_test.go"
       ],
       "initial_failure": "Original push store dispatches legacy/mock events and accepts stale lease admission.",
-      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
+      "implementation_commit": "cdbd28cc1e0526195829374af581f3b57f672799",
       "tests": [],
       "evidence": [
         "Private push store scoped red/green actual PG+race; manifest 674ba7b423fb2f21010265341cd60ba9e706bd67315c371eeafb93ff63aa8d2b; independent review pending. Whole task still open.",
         "Private generation+lease admission actual PG tests; 100 cap/paging and worker integration open.",
         "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
-        "Corrected bounded paging private real order barrier independent9.3; not in published source yet."
+        "Corrected bounded paging private real order barrier independent9.3; not in published source yet.",
+        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted."
       ],
       "score": null,
       "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
@@ -1800,10 +1803,11 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "cdbd28cc1e0526195829374af581f3b57f672799",
       "tests": [],
       "evidence": [
-        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages."
+        "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
+        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted."
       ],
       "score": null,
       "review": null,
@@ -2305,5 +2309,5 @@
       "next_step": "Complete dependent evidence and independent review."
     }
   ],
-  "latest_published_source": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff"
+  "latest_published_source": "cdbd28cc1e0526195829374af581f3b57f672799"
 }

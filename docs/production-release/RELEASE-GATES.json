@@ -17,7 +17,10 @@
         "Final exact 153/153 units, 29 route budgets, 147 serial Chromium, 4 manual challenges, 50+12 independent scope; full 47 original FE criteria, cross-engine/device/AT/real service open",
         "104 additional exact fixture Chromium cases +1 separate dev replay pass; total 252 of 554 original IDs, 302 remaining; 29 unchanged budget pass; locked Firefox/WebKit HTTP403, no tests; real device/AT/API open",
         "161 additional exact static Chromium (82 finance +79 CRM), actual 413/554 original IDs incl dev-only, 141 remain; 29 unchanged budgets; independent 9.4 scoped",
-        "Real updated local fixture enrollment and provider simulator: original realtime notification journey passed; original mobile final calendar viewport red 14:00 ratio0. 1/2 actual, scoped 8.0 HOLD; no source fixture publication"
+        "Real updated local fixture enrollment and provider simulator: original realtime notification journey passed; original mobile final calendar viewport red 14:00 ratio0. 1/2 actual, scoped 8.0 HOLD; no source fixture publication",
+        "Full exact original inventory 554/554 distinct passing evidence (553 pinned static Chromium +1 separate dev), all 29 budgets pinned, independent 9.4 scoped; cross-engine/device/AT/real mobile open",
+        "Fresh exact symlink dependency build strict budget red (six routes); same-source same-dependency direct physical layout build, contract, TS, all 29 budgets PASS; new export not bit-identical",
+        "Controlled physically local eager calendar CSS trial budget PASS, Held for actual viewport proof/new source validation"
       ],
       "mandatory_condition": "All frontend tasks and current regression/route/browser/device criteria."
     },
@@ -92,7 +95,9 @@
         "104 additional exact fixture Chromium cases +1 separate dev replay pass; total 252 of 554 original IDs, 302 remaining; 29 unchanged budget pass; locked Firefox/WebKit HTTP403, no tests; real device/AT/API open",
         "161 additional exact static Chromium (82 finance +79 CRM), actual 413/554 original IDs incl dev-only, 141 remain; 29 unchanged budgets; independent 9.4 scoped",
         "Actual real two local API/browser tests initially red 403 business_required after OTP due to old pre-enrollment fixture; correct fixture only, no guard relaxation.",
-        "Real updated local fixture enrollment and provider simulator: original realtime notification journey passed; original mobile final calendar viewport red 14:00 ratio0. 1/2 actual, scoped 8.0 HOLD; no source fixture publication"
+        "Real updated local fixture enrollment and provider simulator: original realtime notification journey passed; original mobile final calendar viewport red 14:00 ratio0. 1/2 actual, scoped 8.0 HOLD; no source fixture publication",
+        "Full exact original inventory 554/554 distinct passing evidence (553 pinned static Chromium +1 separate dev), all 29 budgets pinned, independent 9.4 scoped; cross-engine/device/AT/real mobile open",
+        "Private guarded real test runner 1 WS+5 negative+1 edited offline pass, TS, independent 9.2 narrow; CI caller missing new guard contract, not published, actual mobile HOLD"
       ],
       "mandatory_condition": "Independent full integrated candidate validation and current evidence."
     },

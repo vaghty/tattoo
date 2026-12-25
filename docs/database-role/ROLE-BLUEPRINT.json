@@ -1,0 +1,224 @@
+{
+  "scope": "Owner-approved local least-privilege app-role architecture design; exact Wave G backend and Wave F frontend, not a production migration or release authorization.",
+  "source": {
+    "wave_g_commit": "6a387398b6bae02d2567fab6b3ccfadaac2b65f1",
+    "wave_g_tree": "b3ba3c59604ca75d727a7572cf9362377dfe141b",
+    "api_exact_verified": 494,
+    "api_preimage_list_sha256": "f0c7f9677232a2053b73e6f23feda1cdd60dd53fbd93b83ed385bcca0ee772e3",
+    "source_anchors": {
+      "api/main.go": "90884ac53bad10d49c21996f08bcab8f575cdf822f7e0bcbf38208e911a41822",
+      "api/auth_config.go": "48226e57205ebaba52f7ace4ee7ae35f6a3c4632b88c61e4f9380ce3633713fc",
+      "api/admin_config.go": "cc9bc05283d7185abbb5051b794b8fecda81c1b9fb92b84f88fe958b2414e39a",
+      "api/internal/postgres/command.go": "49cb226cde356f1e8ece9b538ab7dea68e425e7f3c715d8ad9f94452ffd58897",
+      "api/internal/identity/service.go": "ca8f455f4e8296286142e598a25dbe3ff33d2693c5a89204738709e9d9473410",
+      "api/internal/identity/sessions.go": "18ecde730c24fb28ead34a447958c90e246c079ded62956bdc598af35b27a958",
+      "api/internal/shop/store.go": "86298a1d7ee86e2985ef3d6d1bee0f43174db98130c248e2bffb29fd48b3fa6c",
+      "api/internal/shop/booking.go": "d2d9485fbcb68e68909ac10111a2a8f47320a40adfa47f34c280159009380c35",
+      "api/internal/shop/booking_requests.go": "20abc672f0167b8b9f5e1061c1cbb2cd858126b71180ef23a978e9a30de4df69",
+      "api/internal/shop/tattoo_manual.go": "bb3e029fab945d1491e2311d828cf1dd7c6439d3c327b5945879cac0d5ac2053",
+      "api/internal/shop/scheduling.go": "fbe431252ba68e0dc3f9350251c904583857a90a20b31b036e5492c57becd0d2",
+      "api/internal/shop/discover.go": "c8d0202838ebe9e8d0579b57f1cb52f211a2239178119fe5b9adfcc9ddc097f6",
+      "api/internal/shop/enrollment.go": "4af856f50d87b4aa1f142adf14db301b86fe9a9b656051e690dd0c2717f990f8",
+      "api/internal/subscription/capabilities.go": "4a1f5f8960c92ab9303f76633f09139f49e3fd38e3b77e43905bdbfcded2a4de",
+      "api/internal/subscription/store.go": "4c1aeddbd1434c6b1148bd8c9a826a51ac6eeb141c263923441dedc3a0f48cd1",
+      "api/internal/money/subscriptions.go": "c3f391fe46daeb7bbc0dd81c99948ef86339dd1aee8db5bd30e7b772345082b8",
+      "api/internal/httpapi/shop.go": "490091c747d92e7cfa50b6761d0ffa7c2547465329b9224ec2f6c99f71fdcbed",
+      "api/internal/httpapi/provider_boundary.go": "20364c2dae13a468372db60343f197bd817b7c29e88b739b31fc88bd266f6aab",
+      "api/internal/httpapi/auth.go": "b5b8b9973910d4f05c7031eb494245c0a2dcbaaaa559dc7dc8d5f6a6da1b43cf",
+      "api/migrations/002_identity.sql": "feec8ec3d68f4fe21d36a76373555846417bef1199374d61966449b7e5742222",
+      "api/migrations/003_provider_workspace.sql": "4bb058f782cb553c77a9b2c9a560ae9ebbd812c695f2a9d668ae4aaf5b4d849c",
+      "api/migrations/008_customer_booking.sql": "2a1fc16e5ac7cc55a55e8073024960d4faea5c02f1c96925d9d1f5cef8fc9949",
+      "api/migrations/012_money.sql": "a6492a5a8d1b233013358a8f85cb8fac4d5ec7399eb93be94841272b29281172",
+      "api/migrations/025_sms_platform.sql": "5943c382953f6525b6960b84214c736a841261d11444990029d83abb93c205bf",
+      "api/migrations/042_notification_delivery.sql": "1b508d31759f786c0219333b1ed72c29cacd2c04cae01af643c18d049265409c",
+      "api/migrations/044_subscription_foundation.sql": "a1edcf5cd5491cc18916803c78e5c945564a4bb328131347bba71e3791e47308",
+      "api/migrations/045_admin_activation.sql": "df6c3bd59ed70cb116c5756b9c19469e2b6766830faa63533a1c3f39552513a9",
+      "api/migrations/055_pro_site_entitlement.sql": "32bdd93f930b8a929194c7f033a968fdb75c8500193b8e78d086dd8999e400f4",
+      "api/migrations/063_business_subdomains.sql": "ae3a47e26a56d58ce18248c11f1a45addb4ab39cd26f0374b5a799cc7e6a653b",
+      "api/migrations/066_geo_candidate_scope.sql": "f00d93e8be6b90a195d0ff2239f53c0861b6f7a2f9e0df25b465022580d40850",
+      "api/migrations/078_reminder_windows.sql": "70dab55c3360413b407a455c502725a8435324b705fac1d65a394776a838e556",
+      "api/migrations/080_tattoo_manual_appointment.sql": "566521649268c48c8fedb24e9cad921e621a12225972f8bd16114be461e07e82",
+      "api/migrations/081_auth_session_devices.sql": "73cada1065e904872fee5ce6f71b78b15f425680ee40180b577f4abef6a64079",
+      "api/migrations/086_notification_preferences.sql": "33ab3cbe30e3a69539bb0713f9c77714cc5bf91ad20c3b0f6d3ba486f1a52d4b",
+      "api/migrations/088_provider_request_expiry_inbox.sql": "c5a511e84ecc12d436207111d11dd6c58ddb38cf742e0c902c0f140520d0ef70",
+      "api/internal/admin/testdata/production-grants.sql": "1cdaa135c64da888efd10dd995538e11260556e1733fb1b69124a501c42040f3",
+      "deploy/production/compose.yaml": "6a1f05383bb575853e7856d6d2dd0343f5cd06ba1087358054a94cb019513517"
+    },
+    "wave_f_web_manifest_sha256": "920aeff1167c727cbf15d797f334d39278b12ba36d4e780ba9621d64db38fe6b",
+    "web_anchors": {
+      "web/lib/api/client.ts": "110cbceb7f59799b3d50ca3e8ebfa9068f80327ce22f55df52c777c618c76c80",
+      "web/components/auth/session-provider.tsx": "b3f9475a8d5126cce47fda5a038d197fcd74154487ac03d7f2bc1007e0ab9c6d",
+      "web/components/auth/account-panel.tsx": "fd944523ad91bc995d0e9d32815537957dde0dd24f30fc8c6da632f670614d3d",
+      "web/components/provider/shell.tsx": "754bd96657e2ebe19e469fcad271ebb2b48dba55e1f698f0306a47864d4de928",
+      "web/components/provider/setup.tsx": "0982bba85fffc1f08d59087cd7f100a2f518b239e6b944afdd74ec5cb12ad69d",
+      "web/components/provider/notification-center.tsx": "66ccf25ead0eed3905d4e1f4a228cb1255b3df0be1e761953bb7d4e8516c5db4",
+      "web/e2e/session-center.spec.ts": "7d1c959a6568119a433ef0f40c1ed628ef2aaa70d8b3974647c72f36d1f9fe77"
+    },
+    "approved_product_rules": {
+      "PRODUCT.md": "bac998bf6bdbd9c27ffe616b545fdf46817d05dd6a1d6a910d2713ec5b57e086",
+      "BUSINESS_RULES.md": "921b58f2e7bba3cbd00415f20a0cf2e7683d4aebfa360fd2bef95a5e70795ea0",
+      "ARCHITECTURE.md": "d8d26f33486df5395ba4cc8dbe812b515402c72adbfc51911cb44fd933edde8d",
+      "QUALITY_GATES.md": "4f15bfdc18b8dbfae7c855a2ef556f717d44c9a296b9261027a0d7e51112552b"
+    }
+  },
+  "role_contract": {
+    "schema_owner": {
+      "login": false,
+      "superuser": false,
+      "bypassrls": false,
+      "inherit": false,
+      "createdb": false,
+      "createrole": false,
+      "ownership": "schema objects and migrations only; no runtime usage"
+    },
+    "migration_login": {
+      "login": true,
+      "superuser": false,
+      "bypassrls": false,
+      "inherit": false,
+      "membership": "only controlled migration-owner authority; never in runtime process; existing FORCE RLS DML requires explicit audited migration plan"
+    },
+    "core_runtime": {
+      "login": true,
+      "superuser": false,
+      "bypassrls": false,
+      "inherit": false,
+      "createdb": false,
+      "createrole": false,
+      "protected_table_owner": false,
+      "elevated_membership": false,
+      "schema_create": false,
+      "no_role_switch": true,
+      "grants": "explicit per tested route/slice; no blanket grant, no current_user policy"
+    },
+    "identity_bootstrap": "separate audited narrow auth/login trust boundary; verified OTP/session before domain actor established; no scheduling/finance or private media access",
+    "public": "approved published projection / separate occupancy-only and eligibility Boolean paths; no full private identity/appointment data",
+    "worker": "separately authenticated app component, immutable lease/job-derived operation/resource; no generic system elevation or admin role",
+    "billing": "only subscription new charge, legitimate historical recovery separated; no new customer money or outgoing",
+    "admin": "existing isolated staff role and 045 policies unchanged, not reusable core role",
+    "app_trust_boundary": "existing GUC policy scopes are application-authenticated transaction-local context, not proof against arbitrary SQL by compromised app DB credentials. No caller-supplied scope; no global session settings; preserve app authorization, local context and same tx. Positive/negative normal owner/realm APIs; no exploitation methods."
+  },
+  "grant_matrix_approved_proposal": {
+    "RD0_provider_workspace_read_only": {
+      "policy": "existing 045 provider_workspace_read",
+      "role": "separate synthetic core reader LOGIN, not schema owner",
+      "schema": [
+        "USAGE only"
+      ],
+      "table_columns": {
+        "businesses": {
+          "SELECT": [
+            "id",
+            "owner_id",
+            "version",
+            "published",
+            "document",
+            "username",
+            "business_type",
+            "custom_requests_enabled"
+          ]
+        }
+      },
+      "DML": false,
+      "other_table_privilege": false,
+      "sequence_privilege": false,
+      "admin_membership": false,
+      "proof": "Sibling exact local provider workspace get authenticated read path, restricted role fixture; verified scopes only, upstream auth/boundary full-runtime proof not claimed"
+    },
+    "RD1_customer_own_profile_read_only_proposed": {
+      "policy": "additive local SELECT-only, explicitly role-targeted; require trusted realm customer and owner ID equal canonical authenticated LOCAL customer context. Retain all 045 admin restrictions. No global current_user or broad permit.",
+      "schema": [
+        "USAGE only"
+      ],
+      "table_columns": {
+        "customers": {
+          "SELECT": [
+            "id",
+            "public_id",
+            "name",
+            "phone_cipher",
+            "version"
+          ]
+        }
+      },
+      "phone_key_grant": false,
+      "DML": false,
+      "auth_session_token_grant": false,
+      "other_table_privilege": false,
+      "proof_required": "actual nonowner login, trusted validated synthetic customer principal; own profile, foreign customer and same numeric different realm deny, no scope pool clean across commit/rollback, no writes; auth/bootstrap and revocation boundary remain separate"
+    },
+    "broader": "No approved grants for unrestricted provider/customer tables, public occupancy, appointment mutations, shop_event, SMS, money, identity bootstrap or worker until specific phases and independent proofs."
+  },
+  "existing_forced_tables": {
+    "businesses": {
+      "phase": "RD0/RD1/RD2",
+      "existing": "045 provider own SELECT/UPDATE, 055/063/066 special published site/hostname/geodir",
+      "desired": "owner SELECT/typed enrollment/update fields only, approved published projection; no generic insert fallback or DELETE"
+    },
+    "providers": {
+      "phase": "RD1",
+      "existing": "045 provider identity SELECT",
+      "desired": "own profile exact private fields only, verified bootstrap separate, own name/version update; no cross-provider contacts for event convenience"
+    },
+    "customers": {
+      "phase": "RD1",
+      "existing": "045 admin only",
+      "desired": "own customer projection/explicit profile command via additive role-targeted policy; bootstrap separate; provider contact projection via owned booking"
+    },
+    "appointments": {
+      "phase": "RD2/RD3",
+      "existing": "045 admin-only, 008/080 business constraints",
+      "desired": "provider owned business, customer own record; public occupancy-only data, typed validated mutations and no DELETE; worker scoped due transition; no broad column DML"
+    },
+    "shop_events": {
+      "phase": "RD3",
+      "existing": "045 admin only; actor XOR in 008",
+      "desired": "append-only validated event derived from same accepted domain resource; provider own business read; customer linked own booking only; no core UPDATE/DELETE"
+    },
+    "sms_notification_events": {
+      "phase": "RD3/RD4",
+      "existing": "045 admin read only; 042 trigger inserts, 078 suppression update",
+      "desired": "atomic typed outbox/effect with exact event/recipient, scoped worker, no arbitrary contact ciphertext or event insert grants"
+    },
+    "sms_notices": {
+      "phase": "RD4",
+      "existing": "045 admin read only",
+      "desired": "dedicated due/leased worker minimal fields, exact correlation and no blind retry; no core ciphertext access"
+    },
+    "money_payments": {
+      "phase": "RD4/RD5",
+      "existing": "045 provider own SELECT and admin source",
+      "desired": "provider-only subscription purpose and verified matching order, historical own read only where product permits; no new customer charge or generic payment writes"
+    },
+    "money_outgoing": {
+      "phase": "RD4/RD5",
+      "existing": "045 admin source read only",
+      "desired": "no core new outgoing writes; preserve authorized historical recovery via dedicated scoped role, owner approval"
+    }
+  },
+  "critical_dependencies": [
+    "postgres.Execute currently sets barbers.actor late after cached-receipt lookup; introduce scoped core wrapper before authorize/replay without changing staff context",
+    "identity.Service.Profile and public/shop reads use shared pool; scope via same explicit tx after trusted transport principal; no connection-global context",
+    "Calendar/Home can expire holds before reads; cannot treat them as pure read-only; separate authoritative command or controlled scope",
+    "PaidForScheduling temporary provider scope uses savepoint after published business read; design bounded admission boolean, no arbitrary provider-account reads",
+    "042 appointment triggers read business/contact and insert both-realm inbox/SMS events; 078 updates SMS reminders; 012 money_booking_transition preserves/reconciles history; do not broaden private contacts, disable triggers or grant general worker role",
+    "command_results/auth_sessions/token tables, notifications/private media/shop_clients and other unforced tables need separate scoped audit; nine FORCE RLS tables do not establish global isolation"
+  ],
+  "phase_status": {
+    "RD0": "SCOPED_PROOF_PASS_9_2; upstream auth/entitlement role not certified",
+    "RD1": "private customer own-profile proposal in progress, no broad grant",
+    "RD2": "HOLD public projection/occupancy and Boolean eligibility design",
+    "RD3": "HOLD actual constrained scheduling writes failed 42501; triggers need narrow scoped effect refactor",
+    "RD4": "HOLD isolated worker/identity/media/billing capability matrix and exact history preservation",
+    "RD5": "BLOCKED_EXTERNAL actual all-route constrained runtime topology, migration/backup/compatible recovery/staging/CI"
+  },
+  "actual_proof_refs": {
+    "core_feasibility_sha256": "8d179c0b6693d0da94e1eab46157d0b4a0c9a026e2b28e14a33f001e18a3c92b",
+    "core_manifest_sha256": "faf65f18679d16ba59dc9b3b606d4ecdc8686717a44b839deca4de0db181c57c",
+    "core_receipt_sha256": "ea4d304bcb03072a549e2baa29a2db9dfb34870e3eabf1aa7df271eb2adf1352",
+    "independent_acceptance_sha256": "ba5b9dbe08ed6681b7bb126b8141adc8f675301916a3ba54b23b5ae6bd1b895e",
+    "independent_review_sha256": "f952b5ae2f19986a502af151e272dbb8e489316e1185e4640cb233dd2a5e309b",
+    "historical_restricted_appointment_red_sha256": "604d1e0cf7cebb6b43be6912af707c807262f75e98c3d980eaddbb57da4c44e4"
+  },
+  "safety": "No executable blanket DDL, no actual role creation by architecture agent, no production grants/data, no external traffic/CI/deploy. No capacity admission for broader role."
+}

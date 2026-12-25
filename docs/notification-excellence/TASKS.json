@@ -357,16 +357,17 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "cdbd28cc1e0526195829374af581f3b57f672799",
+      "implementation_commit": "1f51506275b8679761ceac138e41dc92970f463b",
       "tests": [],
       "evidence": [
         "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
-        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted."
+        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted.",
+        "Wave E exact source 1f515062... bounded optional four-kind policy, fresh 561/2098 local race pass and independent9.5; remaining policy/domain/UI/vendor and operational gates held."
       ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent event/channel coverage, exact UI integration and independent operational evidence; no overall acceptance."
     },
     {
       "id": "N01-06",
@@ -834,15 +835,16 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "9b6cd9ae8af23e9a6fea99012f21692adf5adfff",
+      "implementation_commit": "1f51506275b8679761ceac138e41dc92970f463b",
       "tests": [],
       "evidence": [
-        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified."
+        "Wave C exact integrated local 541/1961 API, 165 FE, 555 browser distinct, 29 static budgets; scoped independent9.4. Relevant implementation only; full task mandatory conditions remain unverified.",
+        "Wave E exact source 1f515062... bounded optional four-kind policy, fresh 561/2098 local race pass and independent9.5; remaining policy/domain/UI/vendor and operational gates held."
       ],
       "score": null,
       "review": "Scoped component evidence and local integration PASS; whole task acceptance still open.",
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent event/channel coverage, exact UI integration and independent operational evidence; no overall acceptance."
     },
     {
       "id": "N03-05",
@@ -1375,18 +1377,20 @@
       ],
       "owner": "notify_domain",
       "reviewer": null,
-      "status": "NOT_STARTED",
+      "status": "VERIFYING",
       "source_commit": "ade23b21d20e3c42a417db8ed5a75a3fa4dd4e39",
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": null,
+      "implementation_commit": "1f51506275b8679761ceac138e41dc92970f463b",
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "Wave E exact source 1f515062... bounded optional four-kind policy, fresh 561/2098 local race pass and independent9.5; remaining policy/domain/UI/vendor and operational gates held."
+      ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent event/channel coverage, exact UI integration and independent operational evidence; no overall acceptance."
     },
     {
       "id": "N05-08",
@@ -1803,16 +1807,17 @@
       "source_tree": "45f890ca1ee673fb7606ef2cce3cc2078582a905",
       "files": [],
       "initial_failure": null,
-      "implementation_commit": "cdbd28cc1e0526195829374af581f3b57f672799",
+      "implementation_commit": "1f51506275b8679761ceac138e41dc92970f463b",
       "tests": [],
       "evidence": [
         "Private next wave implementation exists; no publication/whole acceptance. Check latest independently reviewed receipt and source preimages.",
-        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted."
+        "Wave D backend exact 24 changed paths, 553/2015 local PASS, scoped independent9.5; preferences storage-only, actual dispatch/pilot/whole gate not accepted.",
+        "Wave E exact source 1f515062... bounded optional four-kind policy, fresh 561/2098 local race pass and independent9.5; remaining policy/domain/UI/vendor and operational gates held."
       ],
       "score": null,
       "review": null,
       "rollback_impact": null,
-      "next_step": "Complete dependent evidence and independent review."
+      "next_step": "Complete remaining dependent event/channel coverage, exact UI integration and independent operational evidence; no overall acceptance."
     },
     {
       "id": "N08-04",
@@ -2309,5 +2314,5 @@
       "next_step": "Complete dependent evidence and independent review."
     }
   ],
-  "latest_published_source": "cdbd28cc1e0526195829374af581f3b57f672799"
+  "latest_published_source": "1f51506275b8679761ceac138e41dc92970f463b"
 }

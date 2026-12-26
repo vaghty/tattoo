@@ -80,17 +80,18 @@ func TestSubscriptionRouteBoundary(t *testing.T) {
 	mux := http.NewServeMux()
 	Auth{Service: &identity.Service{}, Shop: &shop.Store{}, Money: m}.Register(mux)
 	for operation, allowed := range map[string]bool{
-		"POST /v1/customer/payments":              false,
-		"POST /v1/customer/bookings/{id}/fund":    false,
-		"GET /v1/customer/wallet":                 false,
-		"GET /v1/provider/wallet":                 false,
-		"POST /v1/provider/subscription/purchase": true,
-		"GET /v1/provider/subscription/offers":    true,
-		"GET /v1/customer/bookings":               true,
-		"POST /v1/customer/bookings/{id}/cancel":  true,
-		"GET /v1/customer/notifications/stream":   true,
-		"GET /v1/provider/notifications/stream":   true,
-		"GET /v1/admin/system":                    false,
+		"POST /v1/customer/payments":                      false,
+		"POST /v1/customer/bookings/{id}/fund":            false,
+		"GET /v1/customer/wallet":                         false,
+		"GET /v1/provider/wallet":                         false,
+		"POST /v1/provider/subscription/purchase":         true,
+		"POST /v1/provider/subscription/purchase-receipt": true,
+		"GET /v1/provider/subscription/offers":            true,
+		"GET /v1/customer/bookings":                       true,
+		"POST /v1/customer/bookings/{id}/cancel":          true,
+		"GET /v1/customer/notifications/stream":           true,
+		"GET /v1/provider/notifications/stream":           true,
+		"GET /v1/admin/system":                            false,
 	} {
 		method, path, _ := strings.Cut(operation, " ")
 		_, got := mux.Handler(httptest.NewRequest(method, path, nil))

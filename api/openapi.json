@@ -13179,10 +13179,119 @@
           }
         ]
       }
+    },
+    "/v1/provider/subscription/purchase-receipt": {
+      "post": {
+        "operationId": "readProviderPurchaseReceipt",
+        "summary": "Read-only exact own committed purchase receipt; missing is not purchase permission",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProPurchaseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Observed own original command outcome; committed is not payment confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPurchaseReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid key or body"
+          },
+          "401": {
+            "description": "Provider session required"
+          },
+          "403": {
+            "description": "CSRF denied"
+          },
+          "503": {
+            "description": "Dedicated receipt capability unavailable or inconsistent evidence, no fallback"
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ProviderPurchaseReceipt": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "state",
+              "order_id",
+              "payment_id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "committed"
+                ]
+              },
+              "order_id": {
+                "type": "string"
+              },
+              "payment_id": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "state"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "missing",
+                  "key_reused",
+                  "in_flight"
+                ]
+              }
+            }
+          }
+        ]
+      },
       "BookingRequestInput": {
         "type": "object",
         "required": [

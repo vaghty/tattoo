@@ -28,7 +28,8 @@ type Store struct {
 	CommercialPublicCatalogueReader subscription.CommercialProjectionQuerier
 	// Independently scoped provider preview reader; never use the public or
 	// ordinary finance pool as a substitute. No runtime provisioning implied.
-	CommercialProviderQuoteReader subscription.CommercialProjectionQuerier
+	CommercialProviderQuoteReader   subscription.CommercialProjectionQuerier
+	CommercialProviderReceiptReader subscription.CommercialProjectionQuerier
 
 	subscriptionOnly  bool
 	DB                *pgxpool.Pool

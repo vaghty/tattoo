@@ -188,6 +188,24 @@ func run() error {
 		}
 	}
 
+	var providerReceipt *providerReceiptRuntime
+	closeProviderReceipt := true
+	defer func() {
+		if closeProviderReceipt && providerReceipt != nil {
+			providerReceipt.pool.Close()
+		}
+	}()
+	if role != "worker" && auth.Money != nil {
+		providerReceipt, err = providerReceiptConfig(ctx, db)
+		if err != nil {
+			return err
+		}
+		if providerReceipt != nil {
+			auth.Money.CommercialProviderReceiptReader = providerReceipt
+			ready.providerReceipt = providerReceipt.check
+		}
+	}
+
 	workers := newWorkerRuntime(ctx)
 	defer workers.stopClaims()
 	defer workers.cancelAttempts()
@@ -226,7 +244,7 @@ func run() error {
 	// serveRuntime exclusively owns cleanup after work starts. On a drain or
 	// cleanup deadline it returns an error; main exits instead of waiting again
 	// in an unbounded deferred pool.Close while a callback still owns a session.
-	closeDatabase, closeCache, closePublicCatalogue, closeAdminDatabase, closeProviderQuote = false, false, false, false, false
+	closeDatabase, closeCache, closePublicCatalogue, closeAdminDatabase, closeProviderQuote, closeProviderReceipt = false, false, false, false, false, false
 	return serveRuntime(ctx, server, workers, func() {
 		_ = cache.Close()
 		if publicCatalogue != nil {
@@ -234,6 +252,9 @@ func run() error {
 		}
 		if providerQuote != nil {
 			providerQuote.pool.Close()
+		}
+		if providerReceipt != nil {
+			providerReceipt.pool.Close()
 		}
 		if auth.Admin != nil && auth.Admin.Service.DB != db {
 			auth.Admin.Service.DB.Close()
@@ -270,23 +291,25 @@ func routes(ready func(context.Context) error, directory string, auth ...*httpap
 }
 
 type readinessChecks struct {
-	database      func(context.Context) error
-	schema        func(context.Context) error
-	cache         func(context.Context) error
-	catalogue     func(context.Context) error
-	providerQuote func(context.Context) error
-	workers       func() map[string]string
-	draining      func() bool
+	database        func(context.Context) error
+	schema          func(context.Context) error
+	cache           func(context.Context) error
+	catalogue       func(context.Context) error
+	providerQuote   func(context.Context) error
+	providerReceipt func(context.Context) error
+	workers         func() map[string]string
+	draining        func() bool
 }
 
 type readinessStatus struct {
-	Status        string            `json:"status"`
-	Database      string            `json:"database,omitempty"`
-	Schema        string            `json:"schema,omitempty"`
-	Cache         string            `json:"cache,omitempty"`
-	Catalogue     string            `json:"catalogue,omitempty"`
-	ProviderQuote string            `json:"provider_quote,omitempty"`
-	Workers       map[string]string `json:"workers,omitempty"`
+	Status          string            `json:"status"`
+	Database        string            `json:"database,omitempty"`
+	Schema          string            `json:"schema,omitempty"`
+	Cache           string            `json:"cache,omitempty"`
+	Catalogue       string            `json:"catalogue,omitempty"`
+	ProviderQuote   string            `json:"provider_quote,omitempty"`
+	ProviderReceipt string            `json:"provider_receipt,omitempty"`
+	Workers         map[string]string `json:"workers,omitempty"`
 }
 
 func (c readinessChecks) check(ctx context.Context) readinessStatus {
@@ -322,6 +345,16 @@ func (c readinessChecks) check(ctx context.Context) readinessStatus {
 			status.ProviderQuote = "ready"
 		}
 		cancelQuote()
+	}
+
+	if c.providerReceipt != nil {
+		receiptCtx, cancelReceipt := context.WithTimeout(ctx, 2*time.Second)
+		if c.providerReceipt(receiptCtx) != nil {
+			status.Status, status.ProviderReceipt = "unavailable", "unavailable"
+		} else {
+			status.ProviderReceipt = "ready"
+		}
+		cancelReceipt()
 	}
 
 	if c.workers != nil {

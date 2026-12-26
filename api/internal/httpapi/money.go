@@ -65,6 +65,9 @@ func (a Auth) RegisterMoney(mux routeRegistrar) {
 	}
 	authenticated := func(realm, method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
 		mux.Handle(method+" /v1/"+realm+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if realm == "provider" && path == "/subscription/purchase-receipt" {
+				w.Header().Set("Cache-Control", "no-store")
+			}
 			session, e := a.Service.Authenticate(r.Context(), realm, cookie(r, realm+"_session"))
 			if e != nil {
 				a.fail(w, r, e)
@@ -82,7 +85,7 @@ func (a Auth) RegisterMoney(mux routeRegistrar) {
 	mount := func(realm, method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
 		if s.SubscriptionOnly() {
 			switch method + " " + realm + path {
-			case "GET provider/subscription/offers", "POST provider/subscription/purchase",
+			case "GET provider/subscription/offers", "POST provider/subscription/purchase", "POST provider/subscription/purchase-receipt",
 				"GET provider/payments/{id}", "POST provider/payments/{id}/simulate",
 				"GET customer/bookings", "POST customer/bookings/{id}/cancel":
 			default:
@@ -104,6 +107,26 @@ func (a Auth) RegisterMoney(mux routeRegistrar) {
 		out, e := s.CheckoutSubscription(r.Context(), p.Principal, r.Header.Get("Idempotency-Key"), in)
 		command(w, r, out, e)
 	})
+	// Read-only POST keeps original referral/body and key out of URLs. This is
+	// not an idempotent command invocation and never authorizes fresh purchase.
+	mount("provider", "POST", "/subscription/purchase-receipt", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+		keys := r.Header.Values("Idempotency-Key")
+		if len(keys) != 1 || !subscription.ValidProviderReceiptKey(keys[0]) || r.URL.RawQuery != "" {
+			Fail(w, r, http.StatusBadRequest, "subscription.invalid_receipt", "شناسهٔ رسید معتبر نیست.")
+			return
+		}
+		var in money.SubscriptionCheckout
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := s.ReadOwnSubscriptionReceipt(r.Context(), p.ID, cookie(r, "provider_session"), keys[0], in)
+		if e != nil {
+			Fail(w, r, http.StatusServiceUnavailable, "subscription.receipt_unavailable", "رسید سفارش موقتاً قابل بررسی نیست.")
+			return
+		}
+		JSON(w, http.StatusOK, out)
+	})
+
 	mount("provider", "POST", "/referral", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
 		var in struct {
 			Code string `json:"code"`

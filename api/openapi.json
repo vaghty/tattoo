@@ -13129,6 +13129,56 @@
           }
         }
       }
+    },
+    "/v1/provider/subscription/quote": {
+      "get": {
+        "operationId": "getCommercialProviderPreview",
+        "summary": "Authenticated own-account current commercial quote preview, no reservation or payment admission",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current own-account quote or explicit closed/unavailable catalogue state; never certifies sale availability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialProviderPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid stable offer ID"
+          },
+          "401": {
+            "description": "Provider session required"
+          },
+          "503": {
+            "description": "Dedicated quote capability unavailable, no legacy fallback",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "providerSession": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -19945,6 +19995,113 @@
           "catalogue_version",
           "sales_enabled",
           "terms"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialProviderPreviewTerm": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "offer_revision": {
+            "type": "string"
+          },
+          "catalogue_version": {
+            "type": "string",
+            "enum": [
+              "dynamic-pro-v1"
+            ]
+          },
+          "base_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "pro"
+            ]
+          },
+          "paid_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "base_price_rial": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "price_rial": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "promotion_label": {
+            "type": "string"
+          },
+          "promotion_ends_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "offer_revision",
+          "catalogue_version",
+          "base_revision",
+          "plan",
+          "paid_months",
+          "base_price_rial",
+          "price_rial",
+          "display_name",
+          "description",
+          "recommended"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialProviderPreview": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "unavailable",
+              "quoted"
+            ]
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommercialProviderPreviewTerm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sales_available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "as_of",
+          "offer",
+          "sales_available"
         ],
         "additionalProperties": false
       }

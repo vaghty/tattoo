@@ -26,6 +26,9 @@ type Store struct {
 	// reader. Never infer it from the ordinary finance DB pool. Nil preserves
 	// existing legacy display; configured reader errors fail closed.
 	CommercialPublicCatalogueReader subscription.CommercialProjectionQuerier
+	// Independently scoped provider preview reader; never use the public or
+	// ordinary finance pool as a substitute. No runtime provisioning implied.
+	CommercialProviderQuoteReader subscription.CommercialProjectionQuerier
 
 	subscriptionOnly  bool
 	DB                *pgxpool.Pool

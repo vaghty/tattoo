@@ -2263,6 +2263,50 @@
           "net_collected_rial"
         ],
         "additionalProperties": false
+      },
+      "CommercialCommandStatusInput": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "promotion"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[!-~]{8,128}$"
+          }
+        },
+        "required": [
+          "operation",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialCommandStatus": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "committed",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "as_of",
+          "state"
+        ],
+        "additionalProperties": false
       }
     }
   },
@@ -7274,6 +7318,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CommercialCatalogueMetrics"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/subscriptions/command-status": {
+      "post": {
+        "operationId": "adminCommercialCommandReceipt",
+        "description": "Read-only, same-origin CSRF-protected inquiry for own actor+named commerce operation+opaque key. Verified committed success or unknown; missing/in-flight never permits replacement. No command body, financial data, or response is returned.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommercialCommandStatusInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Receipt state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialCommandStatus"
                 }
               }
             }

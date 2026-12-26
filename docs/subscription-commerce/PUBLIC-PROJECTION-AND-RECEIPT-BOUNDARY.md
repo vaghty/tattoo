@@ -1,0 +1,19 @@
+# Staged public catalogue and administration receipt recovery
+
+This is a non-production candidate and is not an activation runbook. No change to existing sales switches, vendor credentials, historical records, subscription entitlements or payment admission is made. Do not execute role provisioning or cutover against production from this document.
+
+## Public display boundary
+
+Migration 092 creates a separate disabled-by-default presentation marker and a fixed, bounded catalogue function. The function is SECURITY INVOKER by default, PUBLIC execution is revoked, its search path is pinned at installation, and no new role or runtime grant is installed. It can return only current published active offer terms and unrestricted public promotions, capped at 101 candidates (the Go adapter fails closed above 100). The marker and terms are from one statement snapshot. Dynamic terms advertise sales disabled; they have no account-specific eligibility or verified gateway readiness.
+
+A local synthetic test provisions a NOLOGIN, non-owner, NOSUPERUSER/NOBYPASSRLS capability with exact read columns, acyclic current-publication-only RLS policies and ownership of only the fixed function. A distinct actual restricted reader is granted only execution and schema usage, and has no capability membership, raw table access, or schema CREATE. The local fixture is disposable, not a production grant script. Its evidence is separate from the HTTP transport mock.
+
+The existing API preserves legacy behavior **only when the optional dedicated reader has not been configured or when its explicit marker is false**. When configured, a missing marker, inaccessible function, malformed/overflow projection, missing Basic or invalid price is HTTP 503/no-store; dynamic pricing never silently falls back. No controller derives the dedicated reader from the ordinary finance DB pool. Production reader configuration and login/ACL/role-identity verification, actual integrated HTTP-to-role evidence, startup/readiness wiring and activation procedure remain required. Do not turn the marker on before those are established. Do not activate dynamic payment admission or existing sale controls as a workaround for catalogue visibility.
+
+## Admin recovery boundary
+
+A staff command is idempotent and optimistic-versioned as before. In a tab, the UI keeps an exact in-memory pending command during SPA navigation; it also writes a minimal receipt locator (staff actor, allowed operation, random logical key) to sessionStorage before sending a mutation. It never writes request body, audit reason, auth credentials, OTP, CSRF, prices or private responses into storage. Failed storage or an unresolved different locator prevents a new mutation.
+
+After reload the UI can inquire using the existing authenticated realm. The dedicated inquiry requires catalogue read permission and CSRF, matches only the caller's own admin operation/key in the command ledger, and returns **committed** for a verified completed 2xx result, **unknown** otherwise. It cannot return the stored request, response, hash, resource identifier, other staff member's receipt, or financial data. Unknown is not proof of failure; no fresh logical command should be sent automatically. Once committed, the UI clears the opaque locator and rereads the current catalogue and metrics. Another staff identity cannot recover it.
+
+A permanently unknown locator can require operator investigation using the existing authorized audit process; do not delete the locator or replay with a new key merely to unblock UI. The release still needs a reviewed operator reconciliation procedure, genuine constrained application/command-ledger role, cross-tab/device handling where appropriate, and integrated backend/browser testing. This scoped UI evidence uses intercepted synthetic endpoints, not production payments or data.

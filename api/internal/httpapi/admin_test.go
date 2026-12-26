@@ -258,6 +258,13 @@ func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
 	if w = request("GET", "/subscriptions/metrics", nil, cookies, nil); w.Code != 200 || !strings.Contains(w.Body.String(), `"gross_captured_rial":null`) {
 		t.Fatal("unproved revenue", w.Code, w.Body.String())
 	}
+	receipt := staff.CommercialCommandStatusInput{Operation: "promotion", Key: headers["Idempotency-Key"]}
+	if w = request("POST", "/subscriptions/command-status", receipt, cookies, nil); w.Code != 403 {
+		t.Fatal("receipt missing CSRF", w.Code)
+	}
+	if w = request("POST", "/subscriptions/command-status", receipt, cookies, map[string]string{"X-CSRF-Token": p.CSRF}); w.Code != 200 || !strings.Contains(w.Body.String(), `"state":"committed"`) || strings.Contains(w.Body.String(), promo.ID) {
+		t.Fatal("receipt status", w.Code, w.Body.String())
+	}
 	// The transport projection intentionally omits SessionID. Age the one
 	// synthetic staff session using its public staff ID and assert one row.
 	if tag, err := f.db.Exec(f.ctx, `UPDATE admin_sessions SET fresh_at=clock_timestamp()-interval '2 minutes' WHERE staff_id=$1 AND revoked_at IS NULL`, p.ID); err != nil || tag.RowsAffected() != 1 {

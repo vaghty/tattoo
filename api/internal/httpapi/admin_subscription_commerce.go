@@ -103,6 +103,19 @@ func (a *Admin) registerSubscriptionCommerce(mount func(string, string, string, 
 		JSON(w, 200, out)
 	})
 
+	mount("POST", "/subscriptions/command-status", staff.PermissionSubscriptionCatalogueRead, func(w http.ResponseWriter, r *http.Request) {
+		var in staff.CommercialCommandStatusInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := a.Service.CommercialCommandReceipt(r.Context(), adminPrincipal(r), in, RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+
 }
 
 // Separate retryable in-flight from definitive version/key conflicts so clients

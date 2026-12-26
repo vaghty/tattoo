@@ -134,6 +134,7 @@ const groups = [
     name: "راهبری",
     items: [
       { href: "/reviews/", name: "مدیریت نظرها", icon: ShieldCheck, right: "reviews.manage" },
+      { href: "/subscriptions/", name: "مدیریت اشتراک‌ها", icon: Tags, right: "subscription.catalogue.read" },
       {
         href: "/offers/",
         name: "پیشنهادها و تخفیف‌ها",

@@ -15,6 +15,17 @@ func RegisterPlans(mux routeRegistrar, finance ...*money.Store) {
 		store = finance[0]
 	}
 	mux.HandleFunc("GET /v1/public/plans", func(w http.ResponseWriter, r *http.Request) {
+		if store != nil && store.CommercialPublicCatalogueReader != nil {
+			visible, catalogue, e := subscription.ReadCommercialPublicProjection(r.Context(), store.CommercialPublicCatalogueReader, subscription.Rial(store.MinimumPaymentRial()))
+			if e != nil {
+				Fail(w, r, http.StatusServiceUnavailable, "subscription.catalogue_unavailable", "فهرست اشتراک موقتاً در دسترس نیست.")
+				return
+			}
+			if visible {
+				JSON(w, http.StatusOK, catalogue)
+				return
+			}
+		}
 		type term struct {
 			ID         string            `json:"id"`
 			Plan       subscription.Plan `json:"plan"`

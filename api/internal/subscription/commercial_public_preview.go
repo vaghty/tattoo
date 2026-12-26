@@ -3,6 +3,7 @@ package subscription
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -48,7 +49,6 @@ type commercialPreviewQuerier interface {
 // the caller supplies the authorized connection; 089 has no public runtime grants.
 // This is an isolated read adapter proof, not a production route registration.
 func ReadCommercialPublicPreview(ctx context.Context, q commercialPreviewQuerier, floor Rial) (CommercialPublicCatalogue, error) {
-	out := CommercialPublicCatalogue{CatalogueVersion: DynamicCatalogueVersion, Terms: []CommercialPublicTerm{}}
 	if !validCommercialFloor(floor) {
 		return CommercialPublicCatalogue{}, ErrCommercialTerms
 	}
@@ -74,9 +74,7 @@ func ReadCommercialPublicPreview(ctx context.Context, q commercialPreviewQuerier
 		return CommercialPublicCatalogue{}, err
 	}
 	defer rows.Close()
-	seen := map[string]bool{}
-	basic := 0
-	var monthly Rial
+	var inputs []commercialPublicInput
 	for rows.Next() {
 		var t CommercialPublicTerm
 		var revision int64
@@ -85,6 +83,32 @@ func ReadCommercialPublicPreview(ctx context.Context, q commercialPreviewQuerier
 			return CommercialPublicCatalogue{}, err
 		}
 		t.BasePriceRial, t.PriceRial = Rial(base), Rial(payable)
+		inputs = append(inputs, commercialPublicInput{term: t, revision: revision})
+		if len(inputs) > 100 {
+			return CommercialPublicCatalogue{}, ErrCommercialTerms
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return CommercialPublicCatalogue{}, err
+	}
+	return validateCommercialPublicInputs(inputs, floor)
+}
+
+type commercialPublicInput struct {
+	term     CommercialPublicTerm
+	revision int64
+}
+
+func validateCommercialPublicInputs(inputs []commercialPublicInput, floor Rial) (CommercialPublicCatalogue, error) {
+	out := CommercialPublicCatalogue{CatalogueVersion: DynamicCatalogueVersion, Terms: []CommercialPublicTerm{}}
+	if !validCommercialFloor(floor) || len(inputs) > 100 {
+		return CommercialPublicCatalogue{}, ErrCommercialTerms
+	}
+	seen := map[string]bool{}
+	basic := 0
+	var monthly Rial
+	for _, input := range inputs {
+		t, revision := input.term, input.revision
 		if seen[t.ID] || t.OfferRevision == "" || t.DisplayName == "" || t.PriceRial > t.BasePriceRial {
 			return CommercialPublicCatalogue{}, ErrCommercialTerms
 		}
@@ -94,13 +118,19 @@ func ReadCommercialPublicPreview(ctx context.Context, q commercialPreviewQuerier
 			t.PromotionEndsAt = &stamp
 		}
 		if t.Plan == Basic {
-			if t.ID != "basic-free" || t.PaidMonths != 0 || t.PriceRial != 0 || t.BasePriceRial != 0 || t.PromotionLabel != "" || t.PromotionEndsAt != nil {
+			if t.ID != "basic-free" || revision != 1 || t.OfferRevision != "basic-free-r1" || t.Recommended || t.PaidMonths != 0 || t.PriceRial != 0 || t.BasePriceRial != 0 || t.PromotionLabel != "" || t.PromotionEndsAt != nil {
 				return CommercialPublicCatalogue{}, ErrCommercialTerms
 			}
 			basic++
 		} else {
 			r := CommercialOfferRevision{ID: t.ID, Revision: revision, CatalogueVersion: DynamicCatalogueVersion, Plan: t.Plan, Months: t.PaidMonths, BasePrice: t.BasePriceRial}
 			if r.Validate(floor) != nil || !validCommercialPrice(t.PriceRial, floor) || (t.PromotionLabel == "") != (t.PromotionEndsAt == nil) {
+				return CommercialPublicCatalogue{}, ErrCommercialTerms
+			}
+			if t.PromotionLabel == "" && (t.OfferRevision != fmt.Sprintf("%s-r%d", t.ID, revision) || t.PriceRial != t.BasePriceRial) {
+				return CommercialPublicCatalogue{}, ErrCommercialTerms
+			}
+			if t.PromotionLabel != "" && (!strings.HasPrefix(t.OfferRevision, "promo-") || t.PriceRial >= t.BasePriceRial) {
 				return CommercialPublicCatalogue{}, ErrCommercialTerms
 			}
 			t.MonthlyEquivalentRial = Rial((int64(t.PriceRial/10)+int64(t.PaidMonths/2))/int64(t.PaidMonths)) * 10
@@ -111,9 +141,6 @@ func ReadCommercialPublicPreview(ctx context.Context, q commercialPreviewQuerier
 		t.ComparisonKind = "regular"
 		t.ComparisonPriceRial = t.BasePriceRial
 		out.Terms = append(out.Terms, t)
-	}
-	if err = rows.Err(); err != nil {
-		return CommercialPublicCatalogue{}, err
 	}
 	if basic != 1 {
 		return CommercialPublicCatalogue{}, fmt.Errorf("%w: current Basic publication unavailable", ErrCommercialTerms)

@@ -15,12 +15,18 @@ import (
 	"time"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/subscription"
 )
 
 const MaxAmount int64 = 10000000000
 const SMSPrice int64 = 10000
 
 type Store struct {
+	// Optional, explicitly provisioned dedicated execute-only public catalogue
+	// reader. Never infer it from the ordinary finance DB pool. Nil preserves
+	// existing legacy display; configured reader errors fail closed.
+	CommercialPublicCatalogueReader subscription.CommercialProjectionQuerier
+
 	subscriptionOnly  bool
 	DB                *pgxpool.Pool
 	Gateway           Gateway

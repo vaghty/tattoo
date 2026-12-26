@@ -48,6 +48,8 @@ type Offer = {
   version: number;
   current_revision: number | null;
   current: Revision | null;
+  scheduled_revision?: number | null;
+  scheduled?: Revision | null;
   latest: Revision | null;
 };
 type Overview = {
@@ -348,7 +350,11 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
     setHistory(null);
   }
   function offerAction(o: Offer, action: string, title: string) {
-    const r = action === "publish" ? o.latest : o.current;
+    const r = action === "publish" ? o.latest : action === "cancel_schedule" ? o.scheduled : o.current;
+    const scheduleNote = action==="cancel_schedule" && o.scheduled ? "لغو فقط پیش از زمان شروع امکان‌پذیر است؛ نسخهٔ فعلی باقی می‌ماند." :
+      action==="deactivate"&&o.scheduled ? "زمان‌بندی حفظ می‌شود، اما پیشنهاد غیرفعال می‌ماند." :
+      action==="archive"&&o.scheduled ? "بایگانی، جایگزینی آینده را نیز لغو می‌کند." :
+      action==="publish"&&o.state==="active"&&r&&Date.parse(r.starts_at)>Date.parse(offers.data!.as_of) ? "قیمت فعلی تا "+date(r.starts_at)+" حفظ می‌شود." : "";
     setChange({
       path: offerPath,
       title,
@@ -364,8 +370,8 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
         draft: null,
       },
       preview: r
-        ? `${r.name}، نسخه ${number(r.revision)}، ${money(r.base_price_rial)}؛ ${number(r.paid_months)} ماه`
-        : undefined,
+        ? `${r.name}، نسخه ${number(r.revision)}، ${money(r.base_price_rial)}؛ ${number(r.paid_months)} ماه. ${scheduleNote}`
+        : scheduleNote || undefined,
     });
   }
   function promoAction(p: Promotion, action: string, revision: number) {
@@ -532,7 +538,7 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
                     {items.map((o) => (
                       <tr role="row" key={o.id}>
                         <td role="cell" data-label="پیشنهاد">
-                          <b>{o.latest?.name ?? o.id}</b>
+                          <b>{o.current?.name ?? o.latest?.name ?? o.id}</b>
                           <p className="muted">
                             <bdi>{o.id}</bdi>
                           </p>
@@ -549,6 +555,7 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
                           {o.latest
                             ? `${number(o.latest.revision)} / ${money(o.latest.base_price_rial)}`
                             : "—"}
+                          {o.scheduled && <p className="muted">جایگزین زمان‌بندی‌شده: نسخه {number(o.scheduled.revision)}، {money(o.scheduled.base_price_rial)} از {date(o.scheduled.starts_at)}. قیمت فعلی تا زمان جایگزینی حفظ می‌شود.</p>}
                           {o.latest && (
                             <p className="muted">
                               از {date(o.latest.starts_at)} تا{" "}
@@ -606,18 +613,20 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
                               o.latest &&
                               o.state !== "archived" &&
                               canPublish &&
+                              !o.scheduled_revision &&
                               o.current_revision !== o.latest.revision &&
                               (!o.latest.ends_at ||
                                 Date.parse(o.latest.ends_at) >
                                   Date.parse(offers.data!.as_of)) && (
                                 <Button
                                   onClick={() =>
-                                    offerAction(o, "publish", "انتشار نسخه")
+                                    offerAction(o, "publish", o.state==="active"&&Date.parse(o.latest!.starts_at)>Date.parse(offers.data!.as_of) ? "انتشار زمان‌بندی‌شدهٔ نسخه" : "انتشار نسخه")
                                   }
                                 >
                                   انتشار
                                 </Button>
                               )}
+                            {o.plan === "pro" && o.scheduled && canPublish && <Button variant="outline" onClick={()=>offerAction(o,"cancel_schedule","لغو جایگزینی زمان‌بندی‌شده")}>لغو زمان‌بندی</Button>}
                             {o.plan === "pro" &&
                               o.state === "inactive" &&
                               o.current &&

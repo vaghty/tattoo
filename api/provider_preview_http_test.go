@@ -219,6 +219,25 @@ func TestCommercialProviderPreviewRestrictedHTTP(t *testing.T) {
 	if w = request(provider.Access); w.Code != 200 {
 		t.Fatal("restored marker", w.Code)
 	}
+	exec(`UPDATE subscription_commercial_promotion_publications SET state='terminated' WHERE promotion_id='runtime-promo';
+ INSERT INTO subscription_commercial_revisions(offer_id,revision,plan,paid_months,base_price_rial,name,starts_at,ends_at) VALUES('pro-annual',2,'pro',12,65000000,'نسخه آینده',statement_timestamp()+interval '3 seconds',statement_timestamp()+interval '5 seconds');
+ INSERT INTO subscription_offers(catalogue_version,offer_id,plan,paid_months,price_rial,potential_first_purchase_bonus_months) VALUES('dynamic-pro-v1','pro-annual-r2','pro',12,65000000,0);
+ INSERT INTO subscription_commercial_publications(offer_id,revision,plan,paid_months,base_price_rial,variant_id) VALUES('pro-annual',2,'pro',12,65000000,'pro-annual-r2');
+ UPDATE subscription_commercial_offers SET scheduled_revision=2,scheduled_starts_at=(SELECT starts_at FROM subscription_commercial_revisions WHERE offer_id='pro-annual' AND revision=2) WHERE id='pro-annual'`)
+	w = request(provider.Access)
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || out.Offer == nil || out.Offer.PriceRial != 60000000 || out.Offer.OfferRevision != "pro-annual-r1" {
+		t.Fatal("future private quote leaked", w.Code, out, e)
+	}
+	exec(`SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT scheduled_starts_at FROM subscription_commercial_offers WHERE id='pro-annual')-clock_timestamp())+0.03))`)
+	w = request(provider.Access)
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || out.Offer == nil || out.Offer.PriceRial != 65000000 || out.Offer.OfferRevision != "pro-annual-r2" || out.SalesAvailable {
+		t.Fatal("provider successor not effective", w.Code, out, e)
+	}
+	exec(`SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT ends_at FROM subscription_commercial_revisions WHERE offer_id='pro-annual' AND revision=2)-clock_timestamp())+0.03))`)
+	w = request(provider.Access)
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || out.State != "unavailable" || out.Offer != nil {
+		t.Fatal("provider predecessor resurrected", w.Code, out, e)
+	}
 
 	exec(`UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id=$1`, provider.ID)
 	if w = request(provider.Access); w.Code != 401 {

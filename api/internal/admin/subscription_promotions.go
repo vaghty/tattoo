@@ -80,8 +80,9 @@ func (s *Service) ChangeCommercialPromotion(ctx context.Context, p Principal, ke
 	right := PermissionSubscriptionPromotionsManage
 	out, e := postgres.Execute(ctx, s.DB, postgres.Command{Realm: "admin", ActorID: p.ID, Operation: "subscription.promotion.change", Key: key, Body: body, Authorize: func(tx pgx.Tx) error { return s.management(ctx, tx, p, right) }}, func(tx pgx.Tx) (postgres.Result, error) {
 		var basePlan, state string
-		var current *int64
-		e := tx.QueryRow(ctx, `SELECT plan,state,current_revision FROM subscription_commercial_offers WHERE id=$1 FOR UPDATE`, in.OfferID).Scan(&basePlan, &state, &current)
+		var current, scheduled *int64
+		var scheduledStart *time.Time
+		e := tx.QueryRow(ctx, `SELECT plan,state,current_revision,scheduled_revision,scheduled_starts_at FROM subscription_commercial_offers WHERE id=$1 FOR UPDATE`, in.OfferID).Scan(&basePlan, &state, &current, &scheduled, &scheduledStart)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return empty, ErrMissing
 		}
@@ -94,6 +95,15 @@ func (s *Service) ChangeCommercialPromotion(ctx context.Context, p Principal, ke
 		if e = s.management(ctx, tx, p, right); e != nil {
 			return empty, e
 		}
+		var now time.Time
+		if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
+			return empty, e
+		}
+		if scheduled != nil && scheduledStart != nil && !now.Before(*scheduledStart) {
+			current = scheduled
+			scheduledStart = nil
+		}
+
 		var associated string
 		e = tx.QueryRow(ctx, `SELECT offer_id FROM subscription_commercial_promotions WHERE id=$1`, in.ID).Scan(&associated)
 		created := errors.Is(e, pgx.ErrNoRows)
@@ -155,7 +165,7 @@ func (s *Service) ChangeCommercialPromotion(ctx context.Context, p Principal, ke
 				target = latest + 1
 				promo := subscription.CommercialPromotion{ID: in.ID, Revision: target, OfferID: in.OfferID, OfferRevision: in.OfferRevision, Published: true, StartsAt: d.StartsAt.UTC(), EndsAt: d.EndsAt.UTC(), Kind: d.Kind, AmountRial: d.AmountRial, BasisPoints: d.BasisPoints, Audience: d.Audience, TotalLimit: d.TotalLimit, AccountLimit: d.AccountLimit}
 				quote, e := subscription.ResolveCommercialQuote(b, []subscription.CommercialPromotion{promo}, promo.StartsAt, subscription.CommercialEligibility{Known: true, Existing: promo.Audience == subscription.CommercialExisting}, 10)
-				if e != nil || quote.PromotionID != in.ID || promo.StartsAt.Before(baseStart) || (baseEnd != nil && promo.EndsAt.After(*baseEnd)) {
+				if e != nil || quote.PromotionID != in.ID || promo.StartsAt.Before(baseStart) || (baseEnd != nil && promo.EndsAt.After(*baseEnd)) || (scheduledStart != nil && promo.EndsAt.After(*scheduledStart)) {
 					return empty, ErrInvalid
 				}
 				value := int64(d.AmountRial)
@@ -179,7 +189,7 @@ func (s *Service) ChangeCommercialPromotion(ctx context.Context, p Principal, ke
 				if e != nil {
 					return empty, e
 				}
-				if offerRev != *current || months != b.Months || price != basePrice || variant != baseVariant || !ends.After(now) || starts.Before(baseStart) || (baseEnd != nil && ends.After(*baseEnd)) {
+				if offerRev != *current || months != b.Months || price != basePrice || variant != baseVariant || !ends.After(now) || starts.Before(baseStart) || (baseEnd != nil && ends.After(*baseEnd)) || (scheduledStart != nil && ends.After(*scheduledStart)) {
 					return empty, ErrConflict
 				}
 				if s.Finance == nil || payable < s.Finance.MinimumPaymentRial() {

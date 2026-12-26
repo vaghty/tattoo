@@ -69,7 +69,7 @@ func TestCommercialPublicProjectionRestrictedLogin(t *testing.T) {
 	exec("GRANT USAGE ON SCHEMA " + ns + " TO " + cap + "," + reader)
 	grants := []string{
 		"GRANT SELECT(singleton,visible) ON subscription_dynamic_public_catalogue TO " + cap,
-		"GRANT SELECT(id,current_revision,state) ON subscription_commercial_offers TO " + cap,
+		"GRANT SELECT(id,current_revision,state,scheduled_revision,scheduled_starts_at) ON subscription_commercial_offers TO " + cap,
 		"GRANT SELECT(offer_id,revision,variant_id) ON subscription_commercial_publications TO " + cap,
 		"GRANT SELECT(offer_id,revision,plan,paid_months,base_price_rial,name,description,recommended,display_priority,starts_at,ends_at) ON subscription_commercial_revisions TO " + cap,
 		"GRANT SELECT(promotion_id,revision,offer_id,offer_revision,state,variant_id,payable_rial,starts_at,ends_at) ON subscription_commercial_promotion_publications TO " + cap,
@@ -81,9 +81,9 @@ func TestCommercialPublicProjectionRestrictedLogin(t *testing.T) {
 	predicates := []string{
 		"singleton",
 		"state='active'",
-		"EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_publications.offer_id AND o.current_revision=subscription_commercial_publications.revision AND o.state='active')",
+		"EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_publications.offer_id AND (CASE WHEN o.scheduled_starts_at<=statement_timestamp() THEN o.scheduled_revision ELSE o.current_revision END)=subscription_commercial_publications.revision AND o.state='active')",
 		"starts_at<=statement_timestamp() AND (ends_at IS NULL OR statement_timestamp()<ends_at) AND EXISTS(SELECT 1 FROM subscription_commercial_publications p WHERE p.offer_id=subscription_commercial_revisions.offer_id AND p.revision=subscription_commercial_revisions.revision)",
-		"state='published' AND starts_at<=statement_timestamp() AND statement_timestamp()<ends_at AND EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_promotion_publications.offer_id AND o.current_revision=subscription_commercial_promotion_publications.offer_revision AND o.state='active')",
+		"state='published' AND starts_at<=statement_timestamp() AND statement_timestamp()<ends_at AND EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_promotion_publications.offer_id AND (CASE WHEN o.scheduled_starts_at<=statement_timestamp() THEN o.scheduled_revision ELSE o.current_revision END)=subscription_commercial_promotion_publications.offer_revision AND o.state='active')",
 		"eligibility='all' AND total_limit IS NULL AND per_account_limit IS NULL AND starts_at<=statement_timestamp() AND statement_timestamp()<ends_at AND EXISTS(SELECT 1 FROM subscription_commercial_promotion_publications p WHERE p.promotion_id=subscription_commercial_promotion_revisions.promotion_id AND p.revision=subscription_commercial_promotion_revisions.revision)",
 	}
 	for i, table := range tables {

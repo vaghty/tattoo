@@ -123,7 +123,7 @@ func TestCommercialPublicCatalogueConfiguredRestrictedHTTP(t *testing.T) {
 	exec("GRANT USAGE ON SCHEMA " + ns + " TO " + cap + "," + reader)
 	grants := []string{
 		"GRANT SELECT(singleton,visible) ON subscription_dynamic_public_catalogue TO " + cap,
-		"GRANT SELECT(id,current_revision,state) ON subscription_commercial_offers TO " + cap,
+		"GRANT SELECT(id,current_revision,state,scheduled_revision,scheduled_starts_at) ON subscription_commercial_offers TO " + cap,
 		"GRANT SELECT(offer_id,revision,variant_id) ON subscription_commercial_publications TO " + cap,
 		"GRANT SELECT(offer_id,revision,plan,paid_months,base_price_rial,name,description,recommended,display_priority,starts_at,ends_at) ON subscription_commercial_revisions TO " + cap,
 		"GRANT SELECT(promotion_id,revision,offer_id,offer_revision,state,variant_id,payable_rial,starts_at,ends_at) ON subscription_commercial_promotion_publications TO " + cap,
@@ -135,9 +135,9 @@ func TestCommercialPublicCatalogueConfiguredRestrictedHTTP(t *testing.T) {
 	predicates := []string{
 		"singleton",
 		"state='active'",
-		"EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_publications.offer_id AND o.current_revision=subscription_commercial_publications.revision AND o.state='active')",
+		"EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_publications.offer_id AND (CASE WHEN o.scheduled_starts_at<=statement_timestamp() THEN o.scheduled_revision ELSE o.current_revision END)=subscription_commercial_publications.revision AND o.state='active')",
 		"starts_at<=statement_timestamp() AND (ends_at IS NULL OR statement_timestamp()<ends_at) AND EXISTS(SELECT 1 FROM subscription_commercial_publications p WHERE p.offer_id=subscription_commercial_revisions.offer_id AND p.revision=subscription_commercial_revisions.revision)",
-		"state='published' AND starts_at<=statement_timestamp() AND statement_timestamp()<ends_at AND EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_promotion_publications.offer_id AND o.current_revision=subscription_commercial_promotion_publications.offer_revision AND o.state='active')",
+		"state='published' AND starts_at<=statement_timestamp() AND statement_timestamp()<ends_at AND EXISTS(SELECT 1 FROM subscription_commercial_offers o WHERE o.id=subscription_commercial_promotion_publications.offer_id AND (CASE WHEN o.scheduled_starts_at<=statement_timestamp() THEN o.scheduled_revision ELSE o.current_revision END)=subscription_commercial_promotion_publications.offer_revision AND o.state='active')",
 		"eligibility='all' AND total_limit IS NULL AND per_account_limit IS NULL AND starts_at<=statement_timestamp() AND statement_timestamp()<ends_at AND EXISTS(SELECT 1 FROM subscription_commercial_promotion_publications p WHERE p.promotion_id=subscription_commercial_promotion_revisions.promotion_id AND p.revision=subscription_commercial_promotion_revisions.revision)",
 	}
 	for i, table := range tables {
@@ -262,6 +262,35 @@ func TestCommercialPublicCatalogueConfiguredRestrictedHTTP(t *testing.T) {
 	if w = request(); w.Code != 200 {
 		t.Fatal("recovery", w.Code)
 	}
+	// Workerless successor: exact restricted HTTP result before and after the
+	// DB boundary, and no predecessor resurrected after the successor expires.
+	exec(`UPDATE subscription_commercial_promotion_publications SET state='terminated' WHERE promotion_id='runtime-promo';
+ INSERT INTO subscription_commercial_revisions(offer_id,revision,plan,paid_months,base_price_rial,name,starts_at,ends_at) VALUES('pro-annual',2,'pro',12,65000000,'نسخه آینده',statement_timestamp()+interval '3 seconds',statement_timestamp()+interval '5 seconds');
+ INSERT INTO subscription_offers(catalogue_version,offer_id,plan,paid_months,price_rial,potential_first_purchase_bonus_months) VALUES('dynamic-pro-v1','pro-annual-r2','pro',12,65000000,0);
+ INSERT INTO subscription_commercial_publications(offer_id,revision,plan,paid_months,base_price_rial,variant_id) VALUES('pro-annual',2,'pro',12,65000000,'pro-annual-r2');
+ UPDATE subscription_commercial_offers SET scheduled_revision=2,scheduled_starts_at=(SELECT starts_at FROM subscription_commercial_revisions WHERE offer_id='pro-annual' AND revision=2) WHERE id='pro-annual'`)
+	var before bool
+	if e = core.QueryRow(ctx, `SELECT statement_timestamp()<scheduled_starts_at FROM subscription_commercial_offers WHERE id='pro-annual'`).Scan(&before); e != nil || !before {
+		t.Fatal("synthetic schedule fixture missed before window")
+	}
+	w = request()
+	out = subscription.CommercialPublicCatalogue{}
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || len(out.Terms) != 3 || !hasScheduledPrice(out, "pro-annual", "pro-annual-r1", 60000000) || strings.Contains(w.Body.String(), "نسخه آینده") {
+		t.Fatal("future publication leaked", w.Code, out, e)
+	}
+	exec(`SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT scheduled_starts_at FROM subscription_commercial_offers WHERE id='pro-annual')-clock_timestamp())+0.03))`)
+	w = request()
+	out = subscription.CommercialPublicCatalogue{}
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || len(out.Terms) != 3 || !hasScheduledPrice(out, "pro-annual", "pro-annual-r2", 65000000) {
+		t.Fatal("successor not effective", w.Code, out, e)
+	}
+	exec(`SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT ends_at FROM subscription_commercial_revisions WHERE offer_id='pro-annual' AND revision=2)-clock_timestamp())+0.03))`)
+	w = request()
+	out = subscription.CommercialPublicCatalogue{}
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || len(out.Terms) != 2 || strings.Contains(w.Body.String(), "pro-annual") {
+		t.Fatal("expired successor resurrected predecessor", w.Code, out, e)
+	}
+
 	exec(`DELETE FROM subscription_dynamic_public_catalogue`)
 	assertReady("unavailable")
 	if w = request(); w.Code != 503 {
@@ -278,4 +307,13 @@ func TestCommercialPublicCatalogueConfiguredRestrictedHTTP(t *testing.T) {
 	if got, e := publicCatalogueConfig(ctx, core, 10); !errors.Is(e, subscription.ErrCommercialPublicCapability) || got != nil {
 		t.Fatal("same core owner accepted", e)
 	}
+}
+
+func hasScheduledPrice(out subscription.CommercialPublicCatalogue, id, variant string, price subscription.Rial) bool {
+	for _, term := range out.Terms {
+		if term.ID == id {
+			return term.PriceRial == price && term.OfferRevision == variant && term.PromotionLabel == ""
+		}
+	}
+	return false
 }

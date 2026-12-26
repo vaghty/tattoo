@@ -56,15 +56,14 @@ func ReadCommercialPublicPreview(ctx context.Context, q commercialPreviewQuerier
  SELECT logical.id,revision.revision,COALESCE(promo.variant_id,published.variant_id),revision.plan,revision.paid_months,
         revision.base_price_rial,COALESCE(promo.payable_rial,revision.base_price_rial),revision.name,revision.description,revision.recommended,
         COALESCE(promo.label,''),promo.ends_at
- FROM subscription_commercial_offers logical
- JOIN subscription_commercial_publications published ON published.offer_id=logical.id AND published.revision=logical.current_revision
+ FROM subscription_commercial_offers logical CROSS JOIN instant
+ JOIN subscription_commercial_publications published ON published.offer_id=logical.id AND published.revision=(CASE WHEN logical.scheduled_starts_at<=instant.n THEN logical.scheduled_revision ELSE logical.current_revision END)
  JOIN subscription_commercial_revisions revision ON revision.offer_id=published.offer_id AND revision.revision=published.revision
- CROSS JOIN instant
  LEFT JOIN LATERAL (
    SELECT pp.variant_id,pp.payable_rial,pr.label,pr.ends_at
    FROM subscription_commercial_promotion_publications pp
    JOIN subscription_commercial_promotion_revisions pr ON pr.promotion_id=pp.promotion_id AND pr.revision=pp.revision
-   WHERE pp.offer_id=logical.id AND pp.offer_revision=logical.current_revision AND pp.state='published'
+   WHERE pp.offer_id=logical.id AND pp.offer_revision=(CASE WHEN logical.scheduled_starts_at<=instant.n THEN logical.scheduled_revision ELSE logical.current_revision END) AND pp.state='published'
      AND pr.starts_at<=instant.n AND pr.ends_at>instant.n AND pr.eligibility='all'
      AND pr.total_limit IS NULL AND pr.per_account_limit IS NULL
  ) promo ON true

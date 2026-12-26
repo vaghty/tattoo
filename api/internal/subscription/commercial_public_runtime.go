@@ -7,9 +7,9 @@ import (
 	"errors"
 )
 
-// The exact immutable migration-092 function source, not a mutable function
+// The exact immutable migration-097 function source, not a mutable function
 // name alone, is part of the reader capability contract.
-const commercialPublicProjectionBodySHA = "7c1b92cd39d45fb71b9d53e482a47d9747c2b1cdff0660288b5caedb673a0a6f"
+const commercialPublicProjectionBodySHA = "36ecc2f38d546881120f3bddd6bc227563fe5ebf36ed1dcde4e5ac96ad7cc542"
 
 var ErrCommercialPublicCapability = errors.New("commercial public catalogue reader capability is unavailable")
 
@@ -28,7 +28,7 @@ func VerifyCommercialPublicReader(ctx context.Context, q CommercialProjectionQue
  rel AS (SELECT c.* FROM pg_catalog.pg_class c JOIN ns n ON c.relnamespace=n.oid WHERE c.relkind IN ('r','p','v','m','f','S')),
  allowed(relname,cols) AS (VALUES
  ('subscription_dynamic_public_catalogue',ARRAY['singleton','visible']::text[]),
- ('subscription_commercial_offers',ARRAY['id','current_revision','state']),
+ ('subscription_commercial_offers',ARRAY['id','current_revision','state','scheduled_revision','scheduled_starts_at']),
  ('subscription_commercial_publications',ARRAY['offer_id','revision','variant_id']),
  ('subscription_commercial_revisions',ARRAY['offer_id','revision','plan','paid_months','base_price_rial','name','description','recommended','display_priority','starts_at','ends_at']),
  ('subscription_commercial_promotion_publications',ARRAY['promotion_id','revision','offer_id','offer_revision','state','variant_id','payable_rial','starts_at','ends_at']),
@@ -36,9 +36,9 @@ func VerifyCommercialPublicReader(ctx context.Context, q CommercialProjectionQue
  ), expected_policy(relname,qual) AS (VALUES
  ('subscription_dynamic_public_catalogue','singleton'),
  ('subscription_commercial_offers',$policy$(state = 'active'::text)$policy$),
- ('subscription_commercial_publications',$policy$(EXISTS ( SELECT 1 FROM subscription_commercial_offers o WHERE ((o.id = subscription_commercial_publications.offer_id) AND (o.current_revision = subscription_commercial_publications.revision) AND (o.state = 'active'::text))))$policy$),
+ ('subscription_commercial_publications',$policy$(EXISTS ( SELECT 1 FROM subscription_commercial_offers o WHERE ((o.id = subscription_commercial_publications.offer_id) AND ( CASE WHEN (o.scheduled_starts_at <= statement_timestamp()) THEN o.scheduled_revision ELSE o.current_revision END = subscription_commercial_publications.revision) AND (o.state = 'active'::text))))$policy$),
  ('subscription_commercial_revisions',$policy$((starts_at <= statement_timestamp()) AND ((ends_at IS NULL) OR (statement_timestamp() < ends_at)) AND (EXISTS ( SELECT 1 FROM subscription_commercial_publications p WHERE ((p.offer_id = subscription_commercial_revisions.offer_id) AND (p.revision = subscription_commercial_revisions.revision)))))$policy$),
- ('subscription_commercial_promotion_publications',$policy$((state = 'published'::text) AND (starts_at <= statement_timestamp()) AND (statement_timestamp() < ends_at) AND (EXISTS ( SELECT 1 FROM subscription_commercial_offers o WHERE ((o.id = subscription_commercial_promotion_publications.offer_id) AND (o.current_revision = subscription_commercial_promotion_publications.offer_revision) AND (o.state = 'active'::text)))))$policy$),
+ ('subscription_commercial_promotion_publications',$policy$((state = 'published'::text) AND (starts_at <= statement_timestamp()) AND (statement_timestamp() < ends_at) AND (EXISTS ( SELECT 1 FROM subscription_commercial_offers o WHERE ((o.id = subscription_commercial_promotion_publications.offer_id) AND ( CASE WHEN (o.scheduled_starts_at <= statement_timestamp()) THEN o.scheduled_revision ELSE o.current_revision END = subscription_commercial_promotion_publications.offer_revision) AND (o.state = 'active'::text)))))$policy$),
  ('subscription_commercial_promotion_revisions',$policy$((eligibility = 'all'::text) AND (total_limit IS NULL) AND (per_account_limit IS NULL) AND (starts_at <= statement_timestamp()) AND (statement_timestamp() < ends_at) AND (EXISTS ( SELECT 1 FROM subscription_commercial_promotion_publications p WHERE ((p.promotion_id = subscription_commercial_promotion_revisions.promotion_id) AND (p.revision = subscription_commercial_promotion_revisions.revision)))))$policy$)
  )
  SELECT f.prosrc,

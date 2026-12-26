@@ -127,3 +127,149 @@ func TestCommercialCatalogueDraftPublishLifecycle(t *testing.T) {
 		t.Fatal("receipt bypass fresh gate", e)
 	}
 }
+
+func TestCommercialScheduledAdminLifecycle(t *testing.T) {
+	s, sms := fixture(t)
+	s.Finance = &money.Store{DB: s.DB}
+	ctx := t.Context()
+	boss, _, _ := staffLogin(t, s, sms, "super_admin")
+	id := "pro-" + strings.ToLower(identity.NewID("schedule"))
+	reason := "Verified scheduled replacement fixture"
+	call := func(in CommercialOfferInput) postgres.Result {
+		t.Helper()
+		r, e := s.ChangeCommercialOffer(ctx, boss, identity.NewID("cmd"), "schedule", in)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return r
+	}
+	input := CommercialOfferInput{ID: id, Action: "draft", Reason: reason, Draft: &CommercialDraftInput{PaidMonths: 1, PriceRial: 9900000, Name: "نسخه قبلی", StartsAt: time.Now().Add(-time.Hour)}}
+	call(input)
+	call(CommercialOfferInput{ID: id, Action: "publish", Version: 1, Revision: 1, Confirmed: true, Reason: reason})
+	input.Version = 2
+	input.Draft.PriceRial = 12000000
+	input.Draft.Name = "نسخه آینده"
+	input.Draft.StartsAt = time.Now().Add(4 * time.Second)
+	call(input)
+	schedule := CommercialOfferInput{ID: id, Action: "publish", Version: 3, Revision: 2, Confirmed: true, Reason: reason}
+	first := call(schedule)
+	var state struct {
+		Current   int64  `json:"current_revision"`
+		Scheduled *int64 `json:"scheduled_revision"`
+		Version   int64  `json:"version"`
+	}
+	if e := json.Unmarshal(first.Body, &state); e != nil || state.Current != 1 || state.Scheduled == nil || *state.Scheduled != 2 || state.Version != 4 {
+		t.Fatal(state, e)
+	}
+	if _, e := s.ChangeCommercialOffer(ctx, boss, identity.NewID("cmd"), "stale", schedule); !errors.Is(e, ErrConflict) {
+		t.Fatal("stale schedule", e)
+	}
+	call(CommercialOfferInput{ID: id, Action: "cancel_schedule", Version: 4, Confirmed: true, Reason: reason})
+	schedule.Version = 5
+	call(schedule)
+	// At the exact scheduled instant and after, use successor before validity check.
+	if _, e := s.DB.Exec(ctx, `SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT scheduled_starts_at FROM subscription_commercial_offers WHERE id=$1)-clock_timestamp())+0.03))`, id); e != nil {
+		t.Fatal(e)
+	}
+	view, e := s.CommercialCatalogueOverview(ctx, boss, "", "schedule-overview")
+	if e != nil {
+		t.Fatal(e)
+	}
+	found := false
+	for _, raw := range view.Offers {
+		var x struct {
+			ID        string `json:"id"`
+			Current   int64  `json:"current_revision"`
+			Scheduled *int64 `json:"scheduled_revision"`
+		}
+		if json.Unmarshal(raw, &x) == nil && x.ID == id {
+			found = true
+			if x.Current != 2 || x.Scheduled != nil {
+				t.Fatal("wrong effective pointer", x)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("scheduled offer missing")
+	}
+	// Due cancellation is not allowed, and a later normal mutation materializes pointer.
+	if _, e = s.ChangeCommercialOffer(ctx, boss, identity.NewID("cmd"), "late-cancel", CommercialOfferInput{ID: id, Action: "cancel_schedule", Version: 6, Confirmed: true, Reason: reason}); !errors.Is(e, ErrConflict) {
+		t.Fatal("late cancel", e)
+	}
+	call(CommercialOfferInput{ID: id, Action: "deactivate", Version: 6, Confirmed: true, Reason: reason})
+	var current int64
+	var pending *int64
+	if e = s.DB.QueryRow(ctx, `SELECT current_revision,scheduled_revision FROM subscription_commercial_offers WHERE id=$1`, id).Scan(&current, &pending); e != nil || current != 2 || pending != nil {
+		t.Fatal("materialization", current, pending, e)
+	}
+}
+
+func TestCommercialScheduledRejectCoverageGap(t *testing.T) {
+	s, sms := fixture(t)
+	s.Finance = &money.Store{DB: s.DB}
+	ctx := t.Context()
+	boss, _, _ := staffLogin(t, s, sms, "super_admin")
+	id := "pro-" + strings.ToLower(identity.NewID("gap"))
+	reason := "Verified scheduled replacement gap"
+	end := time.Now().Add(time.Minute)
+	input := CommercialOfferInput{ID: id, Action: "draft", Reason: reason, Draft: &CommercialDraftInput{PaidMonths: 1, PriceRial: 9900000, Name: "نسخه محدود", StartsAt: time.Now().Add(-time.Hour), EndsAt: &end}}
+	execute := func(in CommercialOfferInput) {
+		t.Helper()
+		if _, e := s.ChangeCommercialOffer(ctx, boss, identity.NewID("cmd"), "gap", in); e != nil {
+			t.Fatal(e)
+		}
+	}
+	execute(input)
+	execute(CommercialOfferInput{ID: id, Action: "publish", Version: 1, Revision: 1, Confirmed: true, Reason: reason})
+	input.Version = 2
+	input.Draft.StartsAt = time.Now().Add(time.Hour)
+	input.Draft.EndsAt = nil
+	input.Draft.PriceRial = 12000000
+	execute(input)
+	if _, e := s.ChangeCommercialOffer(ctx, boss, identity.NewID("cmd"), "gap-fail", CommercialOfferInput{ID: id, Action: "publish", Version: 3, Revision: 2, Confirmed: true, Reason: reason}); !errors.Is(e, ErrConflict) {
+		t.Fatal("coverage gap accepted", e)
+	}
+	var current, version int64
+	var scheduled *int64
+	if e := s.DB.QueryRow(ctx, `SELECT current_revision,scheduled_revision,version FROM subscription_commercial_offers WHERE id=$1`, id).Scan(&current, &scheduled, &version); e != nil || current != 1 || scheduled != nil || version != 3 {
+		t.Fatal(current, scheduled, version, e)
+	}
+}
+
+func TestCommercialScheduledInactiveDueActivation(t *testing.T) {
+	s, sms := fixture(t)
+	s.Finance = &money.Store{DB: s.DB}
+	ctx := t.Context()
+	boss, _, _ := staffLogin(t, s, sms, "super_admin")
+	id := "pro-" + strings.ToLower(identity.NewID("paused"))
+	reason := "Verified scheduled replacement inactive"
+	execute := func(in CommercialOfferInput) {
+		t.Helper()
+		if _, e := s.ChangeCommercialOffer(ctx, boss, identity.NewID("cmd"), "pause", in); e != nil {
+			t.Fatal(e)
+		}
+	}
+	input := CommercialOfferInput{ID: id, Action: "draft", Reason: reason, Draft: &CommercialDraftInput{PaidMonths: 1, PriceRial: 9900000, Name: "نسخه قبلی", StartsAt: time.Now().Add(-time.Hour)}}
+	execute(input)
+	execute(CommercialOfferInput{ID: id, Action: "publish", Version: 1, Revision: 1, Confirmed: true, Reason: reason})
+	input.Version = 2
+	input.Draft.StartsAt = time.Now().Add(3 * time.Second)
+	input.Draft.PriceRial = 12000000
+	execute(input)
+	execute(CommercialOfferInput{ID: id, Action: "publish", Version: 3, Revision: 2, Confirmed: true, Reason: reason})
+	execute(CommercialOfferInput{ID: id, Action: "deactivate", Version: 4, Confirmed: true, Reason: reason})
+	if _, e := s.DB.Exec(ctx, `SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT scheduled_starts_at FROM subscription_commercial_offers WHERE id=$1)-clock_timestamp())+0.03))`, id); e != nil {
+		t.Fatal(e)
+	}
+	// Old revision cannot activate even though stored pointer hasn't materialized.
+	if _, e := s.ChangeCommercialOffer(ctx, boss, identity.NewID("cmd"), "old-activate", CommercialOfferInput{ID: id, Action: "activate", Version: 5, Revision: 1, Confirmed: true, Reason: reason}); !errors.Is(e, ErrConflict) {
+		t.Fatal("old activation accepted", e)
+	}
+	execute(CommercialOfferInput{ID: id, Action: "activate", Version: 5, Revision: 2, Confirmed: true, Reason: reason})
+	var current, version int64
+	var scheduled *int64
+	var state string
+	if e := s.DB.QueryRow(ctx, `SELECT current_revision,scheduled_revision,version,state FROM subscription_commercial_offers WHERE id=$1`, id).Scan(&current, &scheduled, &version, &state); e != nil || current != 2 || scheduled != nil || version != 7 || state != "active" {
+		t.Fatal(current, scheduled, version, state, e)
+	}
+}

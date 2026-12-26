@@ -1212,7 +1212,8 @@
               "publish",
               "deactivate",
               "archive",
-              "activate"
+              "activate",
+              "cancel_schedule"
             ]
           },
           "version": {
@@ -1369,6 +1370,27 @@
             ]
           },
           "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommercialOfferRevision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduled_revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduled": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CommercialOfferRevision"

@@ -53,7 +53,7 @@ func ProviderQuoteReader(t testing.TB, core *pgxpool.Pool) ProviderQuoteFixture 
 		{"providers", "id,account_kind", "account_kind='business'"},
 		{"businesses", "id,owner_id", "true"},
 		{"subscription_dynamic_public_catalogue", "singleton,visible", "singleton"},
-		{"subscription_commercial_offers", "id,plan,state,current_revision", "state='active'"},
+		{"subscription_commercial_offers", "id,plan,state,current_revision,scheduled_revision,scheduled_starts_at", "state='active'"},
 		{"subscription_commercial_revisions", "offer_id,revision,plan,paid_months,base_price_rial,starts_at,ends_at,name,description,recommended", "true"},
 		{"subscription_commercial_publications", "offer_id,revision,variant_id,epoch", "true"},
 		{"subscription_commercial_promotion_publications", "promotion_id,revision,offer_id,offer_revision,state,starts_at,ends_at,variant_id,payable_rial", "true"},

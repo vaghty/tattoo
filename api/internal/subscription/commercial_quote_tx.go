@@ -60,7 +60,7 @@ func ResolveCommercialQuoteTx(ctx context.Context, tx pgx.Tx, providerID int64, 
 	var baseVariant string
 	err := tx.QueryRow(ctx, `SELECT r.revision,r.plan,r.paid_months,r.base_price_rial,p.variant_id,p.epoch
  FROM subscription_commercial_offers o
- JOIN subscription_commercial_revisions r ON (r.offer_id,r.revision)=(o.id,o.current_revision)
+ JOIN subscription_commercial_revisions r ON (r.offer_id,r.revision)=(o.id,(CASE WHEN o.scheduled_starts_at<=$2 THEN o.scheduled_revision ELSE o.current_revision END))
  JOIN subscription_commercial_publications p ON (p.offer_id,p.revision)=(r.offer_id,r.revision)
  WHERE o.id=$1 AND o.state='active' AND r.plan='pro' AND r.starts_at<=$2 AND (r.ends_at IS NULL OR $2<r.ends_at)`, id, at).Scan(&o.Revision, &o.Plan, &o.Months, &base, &baseVariant, &o.CatalogueVersion)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -7,9 +7,9 @@ import (
 	"errors"
 )
 
-// The exact immutable migration-094 function source, not a mutable function
+// The exact immutable migration-097 function source, not a mutable function
 // name alone, is part of the reader capability contract.
-const commercialProviderProjectionBodySHA = "8ff598afab6d199bf6ee408d102599dec66e9b2536d7f65ecf59c5f00eaaf056"
+const commercialProviderProjectionBodySHA = "d7f217a13118fea310525dce543fad42ae3e0e446a6ce3dcc00770e547a01846"
 
 var ErrCommercialProviderCapability = errors.New("commercial provider quote reader capability is unavailable")
 
@@ -31,7 +31,7 @@ func VerifyCommercialProviderReader(ctx context.Context, q CommercialProjectionQ
  ('providers',ARRAY['id','account_kind']::text[]),
  ('businesses',ARRAY['id','owner_id']::text[]),
  ('subscription_dynamic_public_catalogue',ARRAY['singleton','visible']::text[]),
- ('subscription_commercial_offers',ARRAY['id','plan','state','current_revision']::text[]),
+ ('subscription_commercial_offers',ARRAY['id','plan','state','current_revision','scheduled_revision','scheduled_starts_at']::text[]),
  ('subscription_commercial_revisions',ARRAY['offer_id','revision','plan','paid_months','base_price_rial','starts_at','ends_at','name','description','recommended']::text[]),
  ('subscription_commercial_publications',ARRAY['offer_id','revision','variant_id','epoch']::text[]),
  ('subscription_commercial_promotion_publications',ARRAY['promotion_id','revision','offer_id','offer_revision','state','starts_at','ends_at','variant_id','payable_rial']::text[]),

@@ -56,7 +56,7 @@ func commercialDBError(e error) error {
 // Commercial snapshots contain only catalogue data, never personal/payment data.
 func commercialOfferSnapshot(ctx context.Context, tx pgx.Tx, id string) (json.RawMessage, error) {
 	var v json.RawMessage
-	e := tx.QueryRow(ctx, `SELECT jsonb_build_object('id',o.id,'plan',o.plan,'version',o.version,'state',o.state,'current_revision',o.current_revision,'current',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id AND r.revision=o.current_revision),'latest',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id ORDER BY r.revision DESC LIMIT 1)) FROM subscription_commercial_offers o WHERE o.id=$1`, id).Scan(&v)
+	e := tx.QueryRow(ctx, `SELECT jsonb_build_object('id',o.id,'plan',o.plan,'version',o.version,'state',o.state,'current_revision',(CASE WHEN o.scheduled_starts_at<=statement_timestamp() THEN o.scheduled_revision ELSE o.current_revision END),'current',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id AND r.revision=(CASE WHEN o.scheduled_starts_at<=statement_timestamp() THEN o.scheduled_revision ELSE o.current_revision END)),'scheduled_revision',CASE WHEN o.scheduled_starts_at>statement_timestamp() THEN o.scheduled_revision ELSE NULL END,'scheduled',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id AND r.revision=o.scheduled_revision AND o.scheduled_starts_at>statement_timestamp()),'latest',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id ORDER BY r.revision DESC LIMIT 1)) FROM subscription_commercial_offers o WHERE o.id=$1`, id).Scan(&v)
 	return v, e
 }
 func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, requestID string, in CommercialOfferInput) (postgres.Result, error) {
@@ -75,7 +75,7 @@ func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, r
 		if in.Version == 0 || in.Revision <= 0 || in.Draft != nil || !in.Confirmed {
 			return empty, ErrInvalid
 		}
-	case "deactivate", "archive":
+	case "deactivate", "archive", "cancel_schedule":
 		right = PermissionSubscriptionCataloguePublish
 		if in.Version == 0 || in.Revision != 0 || in.Draft != nil || !in.Confirmed {
 			return empty, ErrInvalid
@@ -91,10 +91,11 @@ func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, r
 	out, e := postgres.Execute(ctx, s.DB, cmd, func(tx pgx.Tx) (postgres.Result, error) {
 		var version int64
 		var state string
-		var current *int64
+		var current, scheduled *int64
+		var scheduledStart *time.Time
 		var plan string
 		var before json.RawMessage
-		e := tx.QueryRow(ctx, `SELECT version,state,current_revision,plan FROM subscription_commercial_offers WHERE id=$1 FOR UPDATE`, in.ID).Scan(&version, &state, &current, &plan)
+		e := tx.QueryRow(ctx, `SELECT version,state,current_revision,plan,scheduled_revision,scheduled_starts_at FROM subscription_commercial_offers WHERE id=$1 FOR UPDATE`, in.ID).Scan(&version, &state, &current, &plan, &scheduled, &scheduledStart)
 		created := errors.Is(e, pgx.ErrNoRows)
 		if created {
 			if in.Action != "draft" || in.Version != 0 {
@@ -122,6 +123,24 @@ func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, r
 		if e = s.management(ctx, tx, p, right); e != nil {
 			return empty, e
 		}
+		// Read after the logical lock; due selection is time-based even if
+		// no worker or admin has materialized the stored pointer yet.
+		var lockedNow time.Time
+		if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&lockedNow); e != nil {
+			return empty, e
+		}
+		if scheduled != nil && scheduledStart != nil && !lockedNow.Before(*scheduledStart) {
+			if in.Action == "cancel_schedule" {
+				return empty, ErrConflict
+			}
+			if _, e = tx.Exec(ctx, `UPDATE subscription_commercial_offers SET current_revision=scheduled_revision,scheduled_revision=NULL,scheduled_starts_at=NULL WHERE id=$1`, in.ID); e != nil {
+				return empty, e
+			}
+			current = scheduled
+			scheduled = nil
+			scheduledStart = nil
+		}
+
 		var latest int64
 		if e = tx.QueryRow(ctx, `SELECT COALESCE(max(revision),0) FROM subscription_commercial_revisions WHERE offer_id=$1`, in.ID).Scan(&latest); e != nil {
 			return empty, e
@@ -161,30 +180,43 @@ func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, r
 				return empty, e
 			}
 		case "publish":
-			if latest != in.Revision || latest == 0 || (current != nil && *current > in.Revision) || (state == "active" && current != nil && *current == in.Revision) {
+			if scheduled != nil || latest != in.Revision || latest == 0 || (current != nil && *current > in.Revision) || (state == "active" && current != nil && *current == in.Revision) {
 				return empty, ErrConflict
 			}
 			var months int
 			var price int64
 			var expired, future bool
-			e = tx.QueryRow(ctx, `SELECT paid_months,base_price_rial,COALESCE(ends_at<=clock_timestamp(),false),starts_at>clock_timestamp() FROM subscription_commercial_revisions WHERE offer_id=$1 AND revision=$2 AND plan='pro'`, in.ID, in.Revision).Scan(&months, &price, &expired, &future)
+			var startsAt time.Time
+			e = tx.QueryRow(ctx, `SELECT paid_months,base_price_rial,COALESCE(ends_at<=$3,false),starts_at>$3,starts_at FROM subscription_commercial_revisions WHERE offer_id=$1 AND revision=$2 AND plan='pro'`, in.ID, in.Revision, lockedNow).Scan(&months, &price, &expired, &future, &startsAt)
 			if e != nil {
 				return empty, e
 			}
 			if expired {
 				return empty, ErrInvalid
 			}
-			// Replacing an active offer with a future revision would unintentionally
-			// remove the old price before the scheduled start; keep it a draft instead.
-			if future && state == "active" {
-				return empty, ErrConflict
+			schedule := future && state == "active"
+			if schedule {
+				var covered bool
+				if current == nil {
+					return empty, ErrConflict
+				}
+				if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM subscription_commercial_revisions WHERE offer_id=$1 AND revision=$2 AND starts_at<=$3 AND (ends_at IS NULL OR ends_at>=$4))`, in.ID, *current, lockedNow, startsAt).Scan(&covered); e != nil {
+					return empty, e
+				}
+				if !covered {
+					return empty, ErrConflict
+				}
 			}
 			if s.Finance == nil || price < s.Finance.MinimumPaymentRial() {
 				return empty, &FieldError{"مبلغ از حداقل درگاه کمتر است یا تنظیمات درگاه در دسترس نیست."}
 			}
 			if current != nil && *current != in.Revision {
 				var tied bool
-				if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM subscription_commercial_promotion_publications WHERE offer_id=$1 AND offer_revision=$2 AND state='published' AND ends_at>clock_timestamp())`, in.ID, *current).Scan(&tied); e != nil {
+				cutover := lockedNow
+				if schedule {
+					cutover = startsAt
+				}
+				if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM subscription_commercial_promotion_publications WHERE offer_id=$1 AND offer_revision=$2 AND state='published' AND ends_at>$3)`, in.ID, *current, cutover).Scan(&tied); e != nil {
 					return empty, e
 				}
 				if tied {
@@ -204,7 +236,19 @@ func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, r
 					return empty, e
 				}
 			}
-			if _, e = tx.Exec(ctx, `UPDATE subscription_commercial_offers SET current_revision=$2,state='active' WHERE id=$1`, in.ID, in.Revision); e != nil {
+			if schedule {
+				_, e = tx.Exec(ctx, `UPDATE subscription_commercial_offers SET scheduled_revision=$2,scheduled_starts_at=$3 WHERE id=$1`, in.ID, in.Revision, startsAt)
+			} else {
+				_, e = tx.Exec(ctx, `UPDATE subscription_commercial_offers SET current_revision=$2,state='active' WHERE id=$1`, in.ID, in.Revision)
+			}
+			if e != nil {
+				return empty, e
+			}
+		case "cancel_schedule":
+			if scheduled == nil {
+				return empty, ErrConflict
+			}
+			if _, e = tx.Exec(ctx, `UPDATE subscription_commercial_offers SET scheduled_revision=NULL,scheduled_starts_at=NULL WHERE id=$1`, in.ID); e != nil {
 				return empty, e
 			}
 		case "deactivate", "archive":
@@ -215,7 +259,7 @@ func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, r
 			if in.Action == "archive" {
 				next = "archived"
 			}
-			if _, e = tx.Exec(ctx, `UPDATE subscription_commercial_offers SET state=$2 WHERE id=$1`, in.ID, next); e != nil {
+			if _, e = tx.Exec(ctx, `UPDATE subscription_commercial_offers SET state=$2,scheduled_revision=CASE WHEN $2='archived' THEN NULL ELSE scheduled_revision END,scheduled_starts_at=CASE WHEN $2='archived' THEN NULL ELSE scheduled_starts_at END WHERE id=$1`, in.ID, next); e != nil {
 				return empty, e
 			}
 		}
@@ -257,10 +301,10 @@ func (s *Service) CommercialCatalogueOverview(ctx context.Context, p Principal, 
 		if e := tx.QueryRow(ctx, `SELECT statement_timestamp(),enabled FROM subscription_dynamic_admission WHERE singleton`).Scan(&out.AsOf, &out.DynamicAdmission); e != nil {
 			return e
 		}
-		if e := tx.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE o.state='active' AND r.starts_at<=$1 AND (r.ends_at IS NULL OR r.ends_at>$1)),count(*) FILTER(WHERE o.state='archived') FROM subscription_commercial_offers o LEFT JOIN subscription_commercial_revisions r ON r.offer_id=o.id AND r.revision=o.current_revision`, out.AsOf).Scan(&out.Total, &out.Active, &out.Archived); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE o.state='active' AND r.starts_at<=$1 AND (r.ends_at IS NULL OR r.ends_at>$1)),count(*) FILTER(WHERE o.state='archived') FROM subscription_commercial_offers o LEFT JOIN subscription_commercial_revisions r ON r.offer_id=o.id AND r.revision=(CASE WHEN o.scheduled_starts_at<=$1 THEN o.scheduled_revision ELSE o.current_revision END)`, out.AsOf).Scan(&out.Total, &out.Active, &out.Archived); e != nil {
 			return e
 		}
-		rows, e := tx.Query(ctx, `SELECT o.id,jsonb_build_object('id',o.id,'plan',o.plan,'version',o.version,'state',o.state,'current_revision',o.current_revision,'current',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id AND r.revision=o.current_revision),'latest',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id ORDER BY r.revision DESC LIMIT 1)) FROM subscription_commercial_offers o WHERE o.id>$1 ORDER BY o.id LIMIT 21`, cursor)
+		rows, e := tx.Query(ctx, `SELECT o.id,jsonb_build_object('id',o.id,'plan',o.plan,'version',o.version,'state',o.state,'current_revision',(CASE WHEN o.scheduled_starts_at<=$2 THEN o.scheduled_revision ELSE o.current_revision END),'current',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id AND r.revision=(CASE WHEN o.scheduled_starts_at<=$2 THEN o.scheduled_revision ELSE o.current_revision END)),'scheduled_revision',CASE WHEN o.scheduled_starts_at>$2 THEN o.scheduled_revision ELSE NULL END,'scheduled',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id AND r.revision=o.scheduled_revision AND o.scheduled_starts_at>$2),'latest',(SELECT to_jsonb(r)||jsonb_build_object('base_price_rial',r.base_price_rial::text) FROM subscription_commercial_revisions r WHERE r.offer_id=o.id ORDER BY r.revision DESC LIMIT 1)) FROM subscription_commercial_offers o WHERE o.id>$1 ORDER BY o.id LIMIT 21`, cursor, out.AsOf)
 		if e != nil {
 			return e
 		}

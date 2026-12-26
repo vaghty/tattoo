@@ -62,7 +62,7 @@ func (s *Service) commercialHistory(ctx context.Context, p Principal, id, cursor
 			return e
 		}
 		head := `SELECT statement_timestamp(),version FROM subscription_commercial_offers WHERE id=$1`
-		query := `SELECT r.revision,jsonb_build_object('offer_id',r.offer_id,'revision',r.revision,'plan',r.plan,'paid_months',r.paid_months,'base_price_rial',r.base_price_rial::text,'name',r.name,'description',r.description,'display_priority',r.display_priority,'recommended',r.recommended,'starts_at',r.starts_at,'ends_at',r.ends_at,'current',o.current_revision IS NOT DISTINCT FROM r.revision,'logical_state',o.state,'publication_state',CASE WHEN q.offer_id IS NULL THEN 'draft' ELSE 'published' END,'variant_id',q.variant_id,'published_at',q.published_at) FROM subscription_commercial_revisions r JOIN subscription_commercial_offers o ON o.id=r.offer_id LEFT JOIN subscription_commercial_publications q ON q.offer_id=r.offer_id AND q.revision=r.revision WHERE r.offer_id=$1 AND ($2::bigint IS NULL OR r.revision<$2) ORDER BY r.revision DESC LIMIT $3`
+		query := `SELECT r.revision,jsonb_build_object('offer_id',r.offer_id,'revision',r.revision,'plan',r.plan,'paid_months',r.paid_months,'base_price_rial',r.base_price_rial::text,'name',r.name,'description',r.description,'display_priority',r.display_priority,'recommended',r.recommended,'starts_at',r.starts_at,'ends_at',r.ends_at,'current',(CASE WHEN o.scheduled_starts_at<=$4 THEN o.scheduled_revision ELSE o.current_revision END) IS NOT DISTINCT FROM r.revision,'logical_state',o.state,'publication_state',CASE WHEN q.offer_id IS NULL THEN 'draft' ELSE 'published' END,'variant_id',q.variant_id,'published_at',q.published_at) FROM subscription_commercial_revisions r JOIN subscription_commercial_offers o ON o.id=r.offer_id LEFT JOIN subscription_commercial_publications q ON q.offer_id=r.offer_id AND q.revision=r.revision WHERE r.offer_id=$1 AND ($2::bigint IS NULL OR r.revision<$2) ORDER BY r.revision DESC LIMIT $3`
 		action := "subscription.offer.history.read"
 		if promotion {
 			head = `SELECT statement_timestamp(),COALESCE((SELECT max(revision) FROM subscription_commercial_promotion_revisions WHERE promotion_id=p.id),0)+(SELECT COALESCE(sum(version),0) FROM subscription_commercial_promotion_publications WHERE promotion_id=p.id) FROM subscription_commercial_promotions p WHERE p.id=$1`
@@ -74,7 +74,11 @@ func (s *Service) commercialHistory(ctx context.Context, p Principal, id, cursor
 		} else if e != nil {
 			return e
 		}
-		rows, e := tx.Query(ctx, query, id, before, commercialHistoryPageSize+1)
+		args := []any{id, before, commercialHistoryPageSize + 1}
+		if !promotion {
+			args = append(args, out.AsOf)
+		}
+		rows, e := tx.Query(ctx, query, args...)
 		if e != nil {
 			return e
 		}
@@ -138,10 +142,10 @@ func (s *Service) CommercialCatalogueMetrics(ctx context.Context, p Principal, r
 		}
 		e := tx.QueryRow(ctx, `WITH clock AS (SELECT statement_timestamp() AS t), offers AS (
   SELECT count(*) total,count(*) FILTER(WHERE o.state='active' AND r.starts_at<=c.t AND (r.ends_at IS NULL OR c.t<r.ends_at)) active,count(*) FILTER(WHERE o.state='archived') archived
-  FROM subscription_commercial_offers o LEFT JOIN subscription_commercial_revisions r ON r.offer_id=o.id AND r.revision=o.current_revision CROSS JOIN clock c
+  FROM subscription_commercial_offers o LEFT JOIN subscription_commercial_revisions r ON r.offer_id=o.id AND r.revision=(CASE WHEN o.scheduled_starts_at<=statement_timestamp() THEN o.scheduled_revision ELSE o.current_revision END) CROSS JOIN clock c
   ), promos AS (
-  SELECT count(*) FILTER(WHERE q.state='published' AND q.starts_at>c.t AND q.offer_revision=o.current_revision AND o.state='active') scheduled,
-  count(*) FILTER(WHERE q.state='published' AND q.starts_at<=c.t AND c.t<q.ends_at AND q.offer_revision=o.current_revision AND o.state='active' AND r.starts_at<=c.t AND (r.ends_at IS NULL OR c.t<r.ends_at)) active,
+  SELECT count(*) FILTER(WHERE q.state='published' AND q.starts_at>c.t AND q.offer_revision=(CASE WHEN o.scheduled_starts_at<=c.t THEN o.scheduled_revision ELSE o.current_revision END) AND o.state='active') scheduled,
+  count(*) FILTER(WHERE q.state='published' AND q.starts_at<=c.t AND c.t<q.ends_at AND q.offer_revision=(CASE WHEN o.scheduled_starts_at<=c.t THEN o.scheduled_revision ELSE o.current_revision END) AND o.state='active' AND r.starts_at<=c.t AND (r.ends_at IS NULL OR c.t<r.ends_at)) active,
   count(*) FILTER(WHERE q.state='published' AND q.ends_at<=c.t) elapsed,
   count(*) FILTER(WHERE q.state='terminated') terminated
   FROM subscription_commercial_promotion_publications q JOIN subscription_commercial_offers o ON o.id=q.offer_id JOIN subscription_commercial_revisions r ON r.offer_id=q.offer_id AND r.revision=q.offer_revision CROSS JOIN clock c

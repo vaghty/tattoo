@@ -72,6 +72,7 @@ async function fixture(
   opts: {
     denied?: boolean;
     finance?: boolean;
+    scheduled?: boolean;
     replies?: Reply[];
     receipts?: ("unknown" | "committed")[];
   } = {},
@@ -130,7 +131,7 @@ async function fixture(
               name: "پایه",
             },
           },
-          offer,
+          opts.scheduled ? {...offer,scheduled_revision:2,scheduled:{...latest,starts_at:"2026-12-28T00:00:00Z"},latest:{...latest,starts_at:"2026-12-28T00:00:00Z"}} : offer,
           {
             ...offer,
             id: "future",
@@ -635,4 +636,20 @@ test("verified dynamic financial totals and immutable offer breakdown do not inv
  await page.getByText("تفکیک نسخهٔ تاریخی پیشنهاد",{exact:true}).click();
  await expect(page.getByText("pro-annual / 1",{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test("scheduled price preserves current price and supports explicit cancellation",async({page})=>{
+ const f=await fixture(page,{scheduled:true});
+ await page.goto("/subscriptions/");
+ const row=page.getByRole("row",{name:/پرو ماهانه/}).first();
+ await expect(row.getByRole("cell",{name:/۹۹۰٬۰۰۰ تومان/})).toContainText("۹۹۰٬۰۰۰ تومان");
+ await expect(row.getByText("جایگزین زمان‌بندی‌شده:",{exact:false})).toBeVisible();
+ await expect(row.getByRole("button",{name:"انتشار",exact:true})).toHaveCount(0);
+ await row.getByRole("button",{name:"لغو زمان‌بندی"}).click();
+ await expect(page.getByRole("dialog")).toContainText("لغو جایگزینی زمان‌بندی‌شده");
+ await page.getByLabel("دلیل تغییر").fill("لغو زمان‌بندی برای بررسی");
+ await page.getByRole("button",{name:"تأیید و ثبت"}).click();
+ await expect.poll(()=>f.writes.length).toBe(1);
+ expect(f.writes[0].version).toBe('"2"');
+ expect(f.writes[0].body).toMatchObject({action:"cancel_schedule",version:2,revision:0,confirmed:true});
 });

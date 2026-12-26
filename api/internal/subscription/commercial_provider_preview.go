@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+const CommercialProviderProjectionSQL = `SELECT projection FROM subscription_provider_quote_projection($1,$2,$3)`
+
 var ErrCommercialProviderPreview = errors.New("commercial provider quote unavailable")
 
 // ValidCommercialProviderOfferID validates the stable logical offer ID.
@@ -114,7 +116,7 @@ func ReadCommercialProviderPreview(ctx context.Context, reader CommercialProject
 	}
 	digest := sha256.Sum256([]byte(access))
 	var raw []byte
-	if e := reader.QueryRow(ctx, `SELECT projection FROM subscription_provider_quote_projection($1,$2,$3)`, sessionID, digest[:], offerID).Scan(&raw); e != nil || len(raw) > 16*1024 {
+	if e := reader.QueryRow(ctx, CommercialProviderProjectionSQL, sessionID, digest[:], offerID).Scan(&raw); e != nil || len(raw) > 16*1024 {
 		return fail()
 	}
 	if !exactProjectionFields(raw, []string{"state", "as_of", "offer"}, map[string]bool{"offer": true}) {

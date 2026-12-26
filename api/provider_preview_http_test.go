@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -86,7 +88,41 @@ func TestCommercialProviderPreviewRestrictedHTTP(t *testing.T) {
 	}
 	exec(`INSERT INTO businesses(id,owner_id,document,published) VALUES($1,$2,'{}',true)`, identity.NewID("biz"), provider.Principal)
 	fixture := testfixture.ProviderQuoteReader(t, core)
-	finance := &money.Store{DB: core, CommercialProviderQuoteReader: fixture.Pool}
+
+	u, e := url.Parse(dsn)
+	if e != nil {
+		t.Fatal("fixture URL")
+	}
+	loginConfig := fixture.Pool.Config().ConnConfig
+	u.User = url.UserPassword(loginConfig.User, loginConfig.Password)
+	query := u.Query()
+	query.Set("search_path", ns)
+	u.RawQuery = query.Encode()
+	file := filepath.Join(t.TempDir(), "provider-quote-url")
+	if e = os.WriteFile(file, []byte(u.String()), 0600); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("COMMERCIAL_PROVIDER_QUOTE_DATABASE_URL", "")
+	t.Setenv("COMMERCIAL_PROVIDER_QUOTE_DATABASE_URL_FILE", file)
+	runtime, e := providerQuoteConfig(ctx, core)
+	if e != nil || runtime == nil {
+		t.Fatal("configured provider quote", e)
+	}
+	defer runtime.pool.Close()
+	var ro, who string
+	if e = runtime.pool.QueryRow(ctx, `SELECT current_setting('default_transaction_read_only'),current_user`).Scan(&ro, &who); e != nil || ro != "on" || who != fixture.ReaderRole {
+		t.Fatal("actual restricted identity", e)
+	}
+	checks := readinessChecks{database: core.Ping, schema: func(ctx context.Context) error { return migrations.Check(ctx, core) }, cache: func(context.Context) error { return nil }, providerQuote: runtime.check}
+	assertReady := func(want string) {
+		t.Helper()
+		got := checks.check(ctx)
+		if got.Status != want || got.ProviderQuote != want {
+			t.Fatal("provider quote readiness", got)
+		}
+	}
+	assertReady("ready")
+	finance := &money.Store{DB: core, CommercialProviderQuoteReader: runtime}
 	mux := http.NewServeMux()
 	httpapi.Auth{Service: service, Shop: &shop.Store{DB: core}, Money: finance, Origin: "https://fixture.test"}.RegisterSubscription(mux)
 	request := func(access string) *httptest.ResponseRecorder {
@@ -118,14 +154,72 @@ func TestCommercialProviderPreviewRestrictedHTTP(t *testing.T) {
 	if strings.Contains(w.Body.String(), provider.ID) || strings.Contains(w.Body.String(), provider.Access) {
 		t.Fatal("credential leak")
 	}
+	exec(`INSERT INTO subscription_commercial_promotions(id,offer_id) VALUES('runtime-promo','pro-annual');
+ INSERT INTO subscription_commercial_promotion_revisions(promotion_id,revision,offer_id,offer_revision,plan,paid_months,base_price_rial,base_variant_id,kind,discount_value,payable_rial,label,starts_at,ends_at) VALUES('runtime-promo',1,'pro-annual',1,'pro',12,60000000,'pro-annual-r1','fixed_price',3000000,3000000,'تخفیف آزمایش',clock_timestamp()-interval '10 minutes',clock_timestamp()+interval '10 minutes');
+ INSERT INTO subscription_offers(catalogue_version,offer_id,plan,paid_months,price_rial,potential_first_purchase_bonus_months) VALUES('dynamic-pro-v1','promo-runtime-promo-r1','pro',12,3000000,0);
+ INSERT INTO subscription_commercial_promotion_publications(promotion_id,revision,offer_id,offer_revision,plan,paid_months,base_price_rial,payable_rial,starts_at,ends_at,variant_id) SELECT promotion_id,revision,offer_id,offer_revision,plan,paid_months,base_price_rial,payable_rial,starts_at,ends_at,'promo-runtime-promo-r1' FROM subscription_commercial_promotion_revisions WHERE promotion_id='runtime-promo'`)
+	w = request(provider.Access)
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || out.Offer == nil || out.Offer.PriceRial != 3000000 || out.Offer.PromotionLabel != "تخفیف آزمایش" || out.SalesAvailable {
+		t.Fatal("configured provider promo", w.Code, out, e)
+	}
+
 	exec("DROP POLICY commercial_provider_quote_read ON subscription_promotion_reservations")
+	assertReady("unavailable")
 	if w = request(provider.Access); w.Code != 503 || !strings.Contains(w.Body.String(), "subscription.quote_unavailable") {
 		t.Fatal("lost complete visibility returned quote", w.Code, w.Body.String())
 	}
 	exec("CREATE POLICY commercial_provider_quote_read ON subscription_promotion_reservations FOR SELECT TO " + fixture.Cap + " USING(true)")
-	if w = request(provider.Access); w.Code != 200 {
+	if w = request(provider.Access); json.Unmarshal(w.Body.Bytes(), &out) != nil || w.Code != 200 || out.Offer == nil || out.Offer.PriceRial != 3000000 {
 		t.Fatal("role recovery", w.Code)
 	}
+	assertReady("ready")
+	// Exact column contract and reader execute-only scope are required, not just
+	// successful authenticated SQL for one actor.
+	for _, drift := range []struct{ add, remove string }{
+		{"GRANT SELECT(name) ON subscription_commercial_revisions TO " + fixture.Reader, "REVOKE SELECT(name) ON subscription_commercial_revisions FROM " + fixture.Reader},
+		{"GRANT SELECT(phone_cipher) ON providers TO " + fixture.Cap, "REVOKE SELECT(phone_cipher) ON providers FROM " + fixture.Cap},
+		{"GRANT " + fixture.Cap + " TO " + fixture.Other, "REVOKE " + fixture.Cap + " FROM " + fixture.Other},
+		{"CREATE POLICY fixture_restrictive_drift ON subscription_promotion_reservations AS RESTRICTIVE FOR SELECT TO " + fixture.Cap + " USING(false)", "DROP POLICY fixture_restrictive_drift ON subscription_promotion_reservations"},
+		{"ALTER FUNCTION subscription_provider_quote_projection(text,bytea,text) SECURITY INVOKER", "ALTER FUNCTION subscription_provider_quote_projection(text,bytea,text) SECURITY DEFINER"},
+		{"GRANT EXECUTE ON FUNCTION subscription_provider_quote_projection(text,bytea,text) TO PUBLIC", "REVOKE EXECUTE ON FUNCTION subscription_provider_quote_projection(text,bytea,text) FROM PUBLIC"},
+	} {
+		exec(drift.add)
+		assertReady("unavailable")
+		if w = request(provider.Access); w.Code != 503 {
+			t.Fatal("drift false quote", w.Code)
+		}
+		exec(drift.remove)
+		assertReady("ready")
+		if w = request(provider.Access); w.Code != 200 {
+			t.Fatal("restore failed", w.Code)
+		}
+	}
+	var raw []byte
+	if e = runtime.QueryRow(ctx, "SELECT 1").Scan(&raw); e == nil {
+		t.Fatal("arbitrary query accepted")
+	}
+	if e = runtime.QueryRow(ctx, subscription.CommercialProviderProjectionSQL, provider.ID, []byte{1}, "pro-annual").Scan(&raw); e == nil {
+		t.Fatal("invalid digest accepted")
+	}
+	// Wrong login/config never silently falls back to the core pool.
+	if e = os.WriteFile(file, []byte(dsn), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if invalid, e := providerQuoteConfig(ctx, core); e == nil || invalid != nil {
+		t.Fatal("core credential accepted")
+	}
+
+	exec("DELETE FROM subscription_dynamic_public_catalogue")
+	assertReady("unavailable")
+	if w = request(provider.Access); w.Code != 503 {
+		t.Fatal("missing marker returned quote", w.Code)
+	}
+	exec("INSERT INTO subscription_dynamic_public_catalogue(singleton,visible) VALUES(true,true)")
+	assertReady("ready")
+	if w = request(provider.Access); w.Code != 200 {
+		t.Fatal("restored marker", w.Code)
+	}
+
 	exec(`UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id=$1`, provider.ID)
 	if w = request(provider.Access); w.Code != 401 {
 		t.Fatal("revoked session", w.Code)

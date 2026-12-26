@@ -1849,6 +1849,10 @@
           "archived": {
             "type": "integer",
             "minimum": 0
+          },
+          "dynamic_admission_version": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "required": [
@@ -1858,7 +1862,8 @@
           "next_cursor",
           "total",
           "active",
-          "archived"
+          "archived",
+          "dynamic_admission_version"
         ],
         "additionalProperties": false
       },
@@ -2396,7 +2401,8 @@
             "type": "string",
             "enum": [
               "offer",
-              "promotion"
+              "promotion",
+              "sales"
             ]
           },
           "key": {
@@ -7766,6 +7772,124 @@
                           ]
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/subscriptions/sales/pause": {
+      "post": {
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Required when body version > 0; must be an identical quoted positive integer. No header for initial creation."
+          }
+        ],
+        "operationId": "adminPauseDynamicSubscriptionSales",
+        "description": "Emergency stop of new admissions in dynamic catalogue only. Does not enable sales, modify existing orders, cancel or reprice payments, change legacy controls or public marker. Explicit confirmation with reason, fresh MFA, version and same-key receipt.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "action",
+                  "version",
+                  "confirmed",
+                  "reason"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "pause"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "Request rejected or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Committed stop or already closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "dynamic_admission",
+                    "version"
+                  ],
+                  "properties": {
+                    "dynamic_admission": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   }
                 }

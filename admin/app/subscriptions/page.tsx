@@ -56,6 +56,7 @@ type Offer = {
 type Overview = {
   as_of: string;
   dynamic_admission: boolean;
+  dynamic_admission_version: number;
   total: number;
   active: number;
   archived: number;
@@ -95,12 +96,12 @@ type Change = {
   path: string;
   title: string;
   body: {
-    id: string;
+    id?: string;
     version: number;
-    revision: number;
+    revision?: number;
     action: string;
     confirmed: boolean;
-    draft: unknown;
+    draft?: unknown;
     offer_id?: string;
     offer_revision?: number;
   };
@@ -181,9 +182,11 @@ type Pending = {
 };
 let journal: Pending | null = null;
 function receiptLocator(p: Pending): CommerceRecovery {
+  const operation=p.change.path===offerPath?"offer":p.change.path===promoPath?"promotion":p.change.path===salesPath?"sales":null;
+  if(!operation)throw Error("نوع درخواست قابل بررسی نیست.");
   return {
     actor: p.actor,
-    operation: p.change.path === offerPath ? "offer" : "promotion",
+    operation,
     key: p.key,
   };
 }
@@ -235,6 +238,7 @@ const read = "subscription.catalogue.read",
   manage = "subscription.catalogue.manage",
   publish = "subscription.catalogue.publish",
   promote = "subscription.promotions.manage";
+const salesPath = "/subscriptions/sales/pause";
 const offerPath = "/subscriptions/offers/change",
   promoPath = "/subscriptions/promotions/change";
 function text(f: FormData, key: string) {
@@ -485,6 +489,11 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
                 پایه رایگان است. انتشار قیمت به معنی فعال شدن خرید یا درگاه
                 پرداخت نیست. آمار مالی فقط در بخش شاخص‌های تأییدشده نشان داده می‌شود.
               </p>
+              {rights.includes("subscription.sales.manage")&&offers.data.dynamic_admission&&Number.isSafeInteger(offers.data.dynamic_admission_version)&&offers.data.dynamic_admission_version>0&&<div className="mt-4">
+                <Button variant="destructive" disabled={locked} onClick={()=>setChange({path:salesPath,title:"توقف پذیرش فروش پویا",body:{version:offers.data!.dynamic_admission_version,action:"pause",confirmed:true},preview:"فقط پذیرش سفارش جدید کاتالوگ پویا متوقف می‌شود. سفارش و پرداخت قبلی، پیشنهادها و فروش قدیمی دست‌نخورده می‌مانند. بازکردن مجدد از این صفحه ممکن نیست."})}>توقف پذیرش فروش پویا</Button>
+                <p className="muted">توقف فقط پس از ثبت تأییدشده اعمال می‌شود. اگر نتیجهٔ درخواست دیگری نامشخص باشد، ابتدا رسید همان درخواست را بررسی کنید؛ این رابط ممکن است موقتاً قفل باشد.</p>
+              </div>}
+
             </>
           )
         )}
@@ -1307,7 +1316,7 @@ function RecoverReceipt({
       <h1>بررسی درخواست پیشین</h1>
       <p>
         نتیجهٔ ثبت قبلی پس از خروج از صفحه مشخص نیست. فقط شناسهٔ درخواست در این
-        زبانه نگهداری شده است؛ تا تأیید ثبت، تغییر تازه‌ای ارسال نمی‌شود.
+        زبانه نگهداری شده است؛ تا تأیید ثبت، تغییر تازه‌ای ارسال نمی‌شود. حتی توقف فروش پویا از این صفحه تا بررسی رسید قفل می‌ماند.
       </p>
       <Button disabled={busy} onClick={check}>
         {busy ? "در حال بررسی…" : "بررسی وضعیت ثبت"}

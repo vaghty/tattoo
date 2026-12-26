@@ -280,13 +280,14 @@ func (s *Service) ChangeCommercialOffer(ctx context.Context, p Principal, key, r
 }
 
 type CommercialOverview struct {
-	AsOf             time.Time         `json:"as_of"`
-	DynamicAdmission bool              `json:"dynamic_admission"`
-	Offers           []json.RawMessage `json:"offers"`
-	NextCursor       string            `json:"next_cursor"`
-	Total            int64             `json:"total"`
-	Active           int64             `json:"active"`
-	Archived         int64             `json:"archived"`
+	AsOf                    time.Time         `json:"as_of"`
+	DynamicAdmission        bool              `json:"dynamic_admission"`
+	DynamicAdmissionVersion int64             `json:"dynamic_admission_version"`
+	Offers                  []json.RawMessage `json:"offers"`
+	NextCursor              string            `json:"next_cursor"`
+	Total                   int64             `json:"total"`
+	Active                  int64             `json:"active"`
+	Archived                int64             `json:"archived"`
 }
 
 func (s *Service) CommercialCatalogueOverview(ctx context.Context, p Principal, cursor, requestID string) (out CommercialOverview, err error) {
@@ -298,7 +299,7 @@ func (s *Service) CommercialCatalogueOverview(ctx context.Context, p Principal, 
 		if e := s.authorize(ctx, tx, p, PermissionSubscriptionCatalogueRead); e != nil {
 			return e
 		}
-		if e := tx.QueryRow(ctx, `SELECT statement_timestamp(),enabled FROM subscription_dynamic_admission WHERE singleton`).Scan(&out.AsOf, &out.DynamicAdmission); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT statement_timestamp(),enabled,version FROM subscription_dynamic_admission WHERE singleton`).Scan(&out.AsOf, &out.DynamicAdmission, &out.DynamicAdmissionVersion); e != nil {
 			return e
 		}
 		if e := tx.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE o.state='active' AND r.starts_at<=$1 AND (r.ends_at IS NULL OR r.ends_at>$1)),count(*) FILTER(WHERE o.state='archived') FROM subscription_commercial_offers o LEFT JOIN subscription_commercial_revisions r ON r.offer_id=o.id AND r.revision=(CASE WHEN o.scheduled_starts_at<=$1 THEN o.scheduled_revision ELSE o.current_revision END)`, out.AsOf).Scan(&out.Total, &out.Active, &out.Archived); e != nil {

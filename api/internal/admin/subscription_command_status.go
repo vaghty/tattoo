@@ -29,6 +29,8 @@ func (s *Service) CommercialCommandReceipt(ctx context.Context, p Principal, in 
 		op = "subscription.offer.change"
 	case "promotion":
 		op = "subscription.promotion.change"
+	case "sales":
+		op = "subscription.sales.pause"
 	default:
 		return out, ErrInvalid
 	}

@@ -259,6 +259,30 @@ func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
 		t.Fatal("client expense injection", w.Code)
 	}
 
+	if _, e = f.db.Exec(context.Background(), `UPDATE subscription_dynamic_admission SET enabled=true`); e != nil {
+		t.Fatal(e)
+	}
+	var gateVersion int64
+	if e = f.db.QueryRow(context.Background(), `SELECT version FROM subscription_dynamic_admission WHERE singleton`).Scan(&gateVersion); e != nil {
+		t.Fatal(e)
+	}
+	pause := staff.CommercialSalesPauseInput{Action: "pause", Version: gateVersion, Confirmed: true, Reason: "Verified fixture emergency pause"}
+	pauseKey := identity.NewID("cmd")
+	ph := map[string]string{"X-CSRF-Token": p.CSRF, "Idempotency-Key": pauseKey}
+	if w = request("POST", "/subscriptions/sales/pause", pause, cookies, nil); w.Code != 403 {
+		t.Fatal("pause CSRF", w.Code)
+	}
+	if w = request("POST", "/subscriptions/sales/pause", pause, cookies, ph); w.Code != 428 {
+		t.Fatal("pause missing version", w.Code)
+	}
+	ph["If-Match"] = fmt.Sprintf("\"%d\"", gateVersion)
+	if w = request("POST", "/subscriptions/sales/pause", pause, cookies, ph); w.Code != 200 || !strings.Contains(w.Body.String(), `"dynamic_admission":false`) {
+		t.Fatal("pause", w.Code, w.Body.String())
+	}
+	if w = request("POST", "/subscriptions/command-status", map[string]string{"operation": "sales", "key": pauseKey}, cookies, map[string]string{"X-CSRF-Token": p.CSRF}); w.Code != 200 || !strings.Contains(w.Body.String(), `"state":"committed"`) {
+		t.Fatal("pause receipt", w.Code, w.Body.String())
+	}
+
 	for _, path := range []string{"/subscriptions/offers/" + offer.ID + "/history", "/subscriptions/promotions/" + promo.ID + "/history", "/subscriptions/metrics"} {
 		if w = request("GET", path, nil, cookies, nil); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
 			t.Fatal("commercial read", path, w.Code, w.Body.String())

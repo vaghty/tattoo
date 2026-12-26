@@ -2,7 +2,7 @@
  * auth token, CSRF, OTP, price or private response in browser storage. */
 export type CommerceRecovery = {
   actor: string;
-  operation: "offer" | "promotion";
+  operation: "offer" | "promotion" | "sales";
   key: string;
 };
 const storageKey = "vaghty.commerce.pending.v1";
@@ -15,7 +15,7 @@ function valid(x: unknown): x is CommerceRecovery {
     typeof r.actor === "string" &&
     r.actor.length > 0 &&
     r.actor.length <= 128 &&
-    (r.operation === "offer" || r.operation === "promotion") &&
+    (r.operation === "offer" || r.operation === "promotion" || r.operation === "sales") &&
     typeof r.key === "string" &&
     /^[!-~]{8,128}$/.test(r.key)
   );

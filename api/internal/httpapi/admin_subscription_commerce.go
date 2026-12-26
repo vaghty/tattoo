@@ -117,6 +117,27 @@ func (a *Admin) registerSubscriptionCommerce(mount func(string, string, string, 
 		JSON(w, 200, out)
 	})
 
+	mount("POST", "/subscriptions/sales/pause", staff.PermissionSubscriptionSalesManage, func(w http.ResponseWriter, r *http.Request) {
+		var in staff.CommercialSalesPauseInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		version, ok := Version(w, r)
+		if !ok {
+			return
+		}
+		if version != in.Version {
+			a.fail(w, r, staff.ErrConflict)
+			return
+		}
+		out, e := a.Service.PauseCommercialSales(r.Context(), adminPrincipal(r), r.Header.Get("Idempotency-Key"), RequestID(r.Context()), in)
+		if e != nil {
+			a.failCommercialCommand(w, r, e)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
+	})
+
 	mount("POST", "/subscriptions/command-status", staff.PermissionSubscriptionCatalogueRead, func(w http.ResponseWriter, r *http.Request) {
 		var in staff.CommercialCommandStatusInput
 		if !Decode(w, r, &in) {

@@ -59,6 +59,7 @@ const rights = [
   "subscription.catalogue.publish",
   "subscription.promotions.manage",
   "subscription.commerce.metrics.read",
+  "subscription.sales.manage",
 ];
 type Write = {
   key: string | undefined;
@@ -73,6 +74,7 @@ async function fixture(
     denied?: boolean;
     finance?: boolean;
     scheduled?: boolean;
+    salesOpen?: boolean;
     badEconomics?: "price" | "stale" | "future";
     replies?: Reply[];
     receipts?: ("unknown" | "committed")[];
@@ -80,6 +82,7 @@ async function fixture(
 ) {
   const writes: Write[] = [],
     stepUp: unknown[] = [];
+  let salesOpen=!!opts.salesOpen, salesVersion=opts.salesOpen?2:1;
   let reads = 0,
     metricsReads = 0,
     actor = "adm_commerce_fixture";
@@ -108,7 +111,8 @@ async function fixture(
       reads++;
       return send({
         as_of: asOf,
-        dynamic_admission: false,
+        dynamic_admission: salesOpen,
+        dynamic_admission_version: salesVersion,
         total: 4,
         active: 1,
         archived: 0,
@@ -230,7 +234,7 @@ async function fixture(
         next_cursor: "",
       });
     if (
-      path.endsWith("/change") &&
+      (path.endsWith("/change")||path.endsWith("/sales/pause")) &&
       path.startsWith("/v1/admin/subscriptions/")
     ) {
       writes.push({
@@ -250,6 +254,7 @@ async function fixture(
           },
           r.status,
         );
+      if(path.endsWith("/sales/pause")){salesOpen=false;salesVersion++;return send({dynamic_admission:false,version:salesVersion});}
       return send({ id: "pro-monthly", version: 3 });
     }
     if (path === "/v1/admin/subscriptions/command-status") {
@@ -690,4 +695,39 @@ for(const badEconomics of ["price","stale","future"] as const)test("rejects malf
  await expect(panel.getByText("نتیجهٔ محاسبه قابل تأیید نیست.")).toBeVisible();
  await expect(panel.getByText("قیمت فروش پیشنهادی",{exact:true})).toHaveCount(0);
  expect(f.writes).toHaveLength(0);
+});
+
+test("authorized dynamic stop requires explicit version and confirmation, no enable control",async({page})=>{
+ const f=await fixture(page,{salesOpen:true});await page.goto("/subscriptions/");
+ await page.getByRole("button",{name:"توقف پذیرش فروش پویا"}).click();
+ const dialog=page.getByRole("dialog");
+ await expect(dialog.getByText("فقط پذیرش سفارش جدید کاتالوگ پویا متوقف می‌شود.",{exact:false})).toBeVisible();
+ await dialog.getByLabel("دلیل").fill("توقف آزمایشی پذیرش");
+ await dialog.getByRole("button",{name:"تأیید و ثبت"}).click();
+ await expect.poll(()=>f.writes.length).toBe(1);
+ expect(f.writes[0].path).toBe("/v1/admin/subscriptions/sales/pause");
+ expect(f.writes[0].version).toBe('"2"');
+ expect(f.writes[0].body).toMatchObject({action:"pause",version:2,confirmed:true,reason:"توقف آزمایشی پذیرش"});
+ await expect(page.getByRole("button",{name:"توقف پذیرش فروش پویا"})).toHaveCount(0);
+});
+
+test("unknown dynamic stop preserves opaque sales receipt and never creates replacement",async({page})=>{
+ const f=await fixture(page,{salesOpen:true,replies:[{status:503}],receipts:["unknown","committed"]});
+ await page.goto("/subscriptions/");
+ await page.getByRole("button",{name:"توقف پذیرش فروش پویا"}).click();
+ const d=page.getByRole("dialog");await d.getByLabel("دلیل تغییر").fill("توقف آزمایشی پذیرش");
+ await d.getByRole("button",{name:"تأیید و ثبت"}).click();
+ await expect(d.getByRole("button",{name:"بررسی همان درخواست"})).toBeVisible();
+ const stored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("vaghty.commerce.pending.v1")!));
+ expect(stored).toEqual({actor:"adm_commerce_fixture",operation:"sales",key:f.writes[0].key});
+ page.on("dialog",dialog=>dialog.accept());await page.reload();
+ await expect(page.getByRole("heading",{name:"بررسی درخواست پیشین"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"توقف پذیرش فروش پویا"})).toHaveCount(0);
+ await page.getByRole("button",{name:"بررسی وضعیت ثبت"}).click();
+ await expect(page.getByText("هنوز ثبت موفق تأیید نشده است.",{exact:false})).toBeVisible();
+ expect(f.receipts[0]).toEqual({operation:"sales",key:stored.key});
+ expect(f.writes).toHaveLength(1);
+ await page.getByRole("button",{name:"بررسی وضعیت ثبت"}).click();
+ await expect(page.getByRole("heading",{name:"مدیریت اشتراک‌ها"})).toBeVisible();
+ expect(f.writes).toHaveLength(1);
 });

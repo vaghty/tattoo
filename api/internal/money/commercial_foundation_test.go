@@ -65,7 +65,7 @@ func TestCommercialFoundationPreservesHistoryAndClosesDynamicAdmission(t *testin
 			t.Fatal("historic commercial or control rows changed")
 		}
 	}
-	if read(t, `SELECT count(*)::text FROM schema_migrations`) != "90" {
+	if read(t, `SELECT count(*)::text FROM schema_migrations`) != "91" {
 		t.Fatal("wrong migration count")
 	}
 	if got := read(t, `SELECT string_agg(o.id||':'||o.state||':'||r.paid_months||':'||r.base_price_rial,',' ORDER BY r.display_priority) FROM subscription_commercial_offers o JOIN subscription_commercial_revisions r ON r.offer_id=o.id AND r.revision=o.current_revision`); got != "basic-free:inactive:0:0,pro-monthly:inactive:1:9900000,pro-annual:inactive:12:60000000" {

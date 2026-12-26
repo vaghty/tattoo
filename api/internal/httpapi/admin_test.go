@@ -12,12 +12,14 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	staff "vaghty.com/barbers/internal/admin"
 	"vaghty.com/barbers/internal/identity"
+	"vaghty.com/barbers/internal/money"
 )
 
 type adminTestSMS struct{ code string }
@@ -81,7 +83,7 @@ func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
 		handler.ServeHTTP(w, r)
 		return w
 	}
-	for _, path := range []string{"/session", "/overview", "/businesses", "/customers", "/bookings", "/cases", "/audit", "/staff", "/notifications", "/transactions", "/outgoing", "/policies", "/search?q=test"} {
+	for _, path := range []string{"/session", "/overview", "/businesses", "/customers", "/bookings", "/cases", "/audit", "/staff", "/notifications", "/transactions", "/outgoing", "/policies", "/search?q=test", "/subscriptions/overview", "/subscriptions/promotions"} {
 		w := request("GET", path, nil, nil, nil)
 		if w.Code != 401 {
 			t.Fatalf("unauthenticated %s: %d %s", path, w.Code, w.Body.String())
@@ -173,6 +175,87 @@ func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
 	w = request("PATCH", "/businesses/example/profile", map[string]any{}, cookies, map[string]string{"X-CSRF-Token": p.CSRF})
 	if w.Code != 403 {
 		t.Fatalf("agent correction status = %d", w.Code)
+	}
+	// Synthetic staff-realm role transition: exercise actual protected commerce
+	// HTTP handlers without any external SMS, payment, or production role change.
+	for _, path := range []string{"/subscriptions/overview", "/subscriptions/promotions"} {
+		if w = request("GET", path, nil, cookies, nil); w.Code != 403 {
+			t.Fatal("agent commerce access", path, w.Code)
+		}
+	}
+	service.Finance = &money.Store{DB: f.db}
+	if _, e = f.db.Exec(f.ctx, `UPDATE admin_staff SET role='super_admin' WHERE id=$1`, p.ID); e != nil {
+		t.Fatal(e)
+	}
+	for _, path := range []string{"/subscriptions/overview", "/subscriptions/promotions"} {
+		if w = request("GET", path, nil, cookies, nil); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal("super admin commerce read", path, w.Code, w.Body.String())
+		}
+	}
+	offer := staff.CommercialOfferInput{ID: "http-" + strings.ToLower(identity.NewID("pro")), Action: "draft", Reason: "Verified isolated HTTP fixture", Draft: &staff.CommercialDraftInput{PaidMonths: 3, PriceRial: 22000000, Name: "پرو سه ماهه", StartsAt: time.Now().UTC().Add(-time.Hour)}}
+	headers := map[string]string{"Idempotency-Key": identity.NewID("cmd")}
+	if w = request("POST", "/subscriptions/offers/change", offer, cookies, headers); w.Code != 403 {
+		t.Fatal("missing CSRF", w.Code)
+	}
+	headers["X-CSRF-Token"] = p.CSRF
+	if w = request("POST", "/subscriptions/offers/change", offer, cookies, headers); w.Code != 200 {
+		t.Fatal("draft", w.Code, w.Body.String())
+	}
+	var first any
+	if e = json.Unmarshal(w.Body.Bytes(), &first); e != nil {
+		t.Fatal(e)
+	}
+	if w = request("POST", "/subscriptions/offers/change", offer, cookies, headers); w.Code != 200 {
+		t.Fatal("replay", w.Code, w.Body.String())
+	}
+	var replay any
+	if e = json.Unmarshal(w.Body.Bytes(), &replay); e != nil {
+		t.Fatal(e)
+	}
+	if !reflect.DeepEqual(first, replay) {
+		t.Fatal("replay changed response")
+	}
+	publish := staff.CommercialOfferInput{ID: offer.ID, Action: "publish", Version: 1, Revision: 1, Confirmed: true, Reason: offer.Reason}
+	headers["Idempotency-Key"] = identity.NewID("cmd")
+	if w = request("POST", "/subscriptions/offers/change", publish, cookies, headers); w.Code != 428 {
+		t.Fatal("omitted version", w.Code)
+	}
+	headers["If-Match"] = "\"2\""
+	if w = request("POST", "/subscriptions/offers/change", publish, cookies, headers); w.Code != 409 {
+		t.Fatal("mismatched version", w.Code)
+	}
+	headers["If-Match"] = "\"1\""
+	if w = request("POST", "/subscriptions/offers/change", publish, cookies, headers); w.Code != 200 {
+		t.Fatal("publish", w.Code, w.Body.String())
+	}
+	promo := staff.CommercialPromotionInput{ID: strings.ToLower(identity.NewID("promo")), OfferID: offer.ID, OfferRevision: 1, Action: "draft", Reason: offer.Reason, Draft: &staff.CommercialPromotionDraft{Kind: "fixed_price", AmountRial: 15000000, Audience: "all", Label: "آزمایش", StartsAt: time.Now().UTC().Add(time.Hour), EndsAt: time.Now().UTC().Add(2 * time.Hour)}}
+	delete(headers, "If-Match")
+	headers["Idempotency-Key"] = identity.NewID("cmd")
+	if w = request("POST", "/subscriptions/promotions/change", promo, cookies, headers); w.Code != 200 {
+		t.Fatal("promo draft", w.Code, w.Body.String())
+	}
+	promo.Action = "publish"
+	promo.Version = 1
+	promo.Revision = 1
+	promo.Confirmed = true
+	promo.Draft = nil
+	headers["Idempotency-Key"] = identity.NewID("cmd")
+	headers["If-Match"] = "\"1\""
+	if w = request("POST", "/subscriptions/promotions/change", promo, cookies, headers); w.Code != 200 {
+		t.Fatal("promo publish", w.Code, w.Body.String())
+	}
+	// The transport projection intentionally omits SessionID. Age the one
+	// synthetic staff session using its public staff ID and assert one row.
+	if tag, err := f.db.Exec(f.ctx, `UPDATE admin_sessions SET fresh_at=clock_timestamp()-interval '2 minutes' WHERE staff_id=$1 AND revoked_at IS NULL`, p.ID); err != nil || tag.RowsAffected() != 1 {
+		t.Fatal("fixture age", tag, err)
+	}
+
+	if w = request("POST", "/subscriptions/promotions/change", promo, cookies, headers); w.Code != 403 || !strings.Contains(w.Body.String(), "admin.fresh_auth_required") {
+		t.Fatal("stale MFA replay", w.Code, w.Body.String())
+	}
+	var admission bool
+	if e = f.db.QueryRow(f.ctx, `SELECT enabled FROM subscription_dynamic_admission WHERE singleton`).Scan(&admission); e != nil || admission {
+		t.Fatal("dynamic admission changed", admission, e)
 	}
 	// Account revocation is observed by the very next request, without Redis.
 	if _, e = f.db.Exec(f.ctx, `UPDATE admin_staff SET active=false WHERE id=$1`, p.ID); e != nil {

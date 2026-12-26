@@ -8,6 +8,7 @@ import (
 
 func (a *Admin) registerManagement(mount func(string, string, string, http.HandlerFunc)) {
 	a.registerAgentCommerce(mount)
+	a.registerSubscriptionCommerce(mount)
 	mount("PATCH", "/businesses/{id}/profile", "businesses.profile.write", func(w http.ResponseWriter, r *http.Request) {
 		if !a.ProfileCorrectionsEnabled {
 			Fail(w, r, 503, "admin.profile_disabled", "ویرایش پروفایل در این محیط فعال نیست.")

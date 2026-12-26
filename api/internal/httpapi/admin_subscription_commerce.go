@@ -1,0 +1,94 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	staff "vaghty.com/barbers/internal/admin"
+	"vaghty.com/barbers/internal/postgres"
+)
+
+func (a *Admin) registerSubscriptionCommerce(mount func(string, string, string, http.HandlerFunc)) {
+	mount("GET", "/subscriptions/overview", staff.PermissionSubscriptionCatalogueRead, func(w http.ResponseWriter, r *http.Request) {
+		out, e := a.Service.CommercialCatalogueOverview(r.Context(), adminPrincipal(r), r.URL.Query().Get("cursor"), RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+	// The protected admin mount authenticates and enforces CSRF; the service
+	// checks the action-specific permission before idempotent replay or mutation.
+	mount("POST", "/subscriptions/offers/change", "", func(w http.ResponseWriter, r *http.Request) {
+		var in staff.CommercialOfferInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		if in.Version > 0 {
+			version, ok := Version(w, r)
+			if !ok {
+				return
+			}
+			if version != in.Version {
+				a.fail(w, r, staff.ErrConflict)
+				return
+			}
+		} else if r.Header.Get("If-Match") != "" {
+			a.fail(w, r, staff.ErrInvalid)
+			return
+		}
+		out, e := a.Service.ChangeCommercialOffer(r.Context(), adminPrincipal(r), r.Header.Get("Idempotency-Key"), RequestID(r.Context()), in)
+		if e != nil {
+			a.failCommercialCommand(w, r, e)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
+	})
+	mount("GET", "/subscriptions/promotions", staff.PermissionSubscriptionCatalogueRead, func(w http.ResponseWriter, r *http.Request) {
+		out, e := a.Service.CommercialPromotions(r.Context(), adminPrincipal(r), r.URL.Query().Get("cursor"), RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+	mount("POST", "/subscriptions/promotions/change", staff.PermissionSubscriptionPromotionsManage, func(w http.ResponseWriter, r *http.Request) {
+		var in staff.CommercialPromotionInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		if in.Version > 0 {
+			version, ok := Version(w, r)
+			if !ok {
+				return
+			}
+			if version != in.Version {
+				a.fail(w, r, staff.ErrConflict)
+				return
+			}
+		} else if r.Header.Get("If-Match") != "" {
+			a.fail(w, r, staff.ErrInvalid)
+			return
+		}
+		out, e := a.Service.ChangeCommercialPromotion(r.Context(), adminPrincipal(r), r.Header.Get("Idempotency-Key"), RequestID(r.Context()), in)
+		if e != nil {
+			a.failCommercialCommand(w, r, e)
+			return
+		}
+		JSON(w, out.Status, json.RawMessage(out.Body))
+	})
+
+}
+
+// Separate retryable in-flight from definitive version/key conflicts so clients
+// never create a new logical command after an ambiguous response.
+func (a *Admin) failCommercialCommand(w http.ResponseWriter, r *http.Request, e error) {
+	switch {
+	case errors.Is(e, postgres.ErrInFlight):
+		Fail(w, r, 409, "idempotency.in_flight", "درخواست هنوز در حال پردازش است. همان درخواست را دوباره بررسی کنید.")
+	case errors.Is(e, postgres.ErrKeyReused):
+		Fail(w, r, 409, "idempotency.key_reused", "شناسه درخواست با اطلاعات دیگری ثبت شده است.")
+	default:
+		a.fail(w, r, e)
+	}
+}

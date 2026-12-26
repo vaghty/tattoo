@@ -1,6 +1,6 @@
 /** Validate and preserve only supported checkout navigation parameters. */
 export const proDurations = [1, 3, 6, 9, 12, 24] as const;
-const launchOfferIDs = new Set<string>(proDurations.map(months => `pro-${months}m-v1`));
+export const stableProOfferID = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(value) && value !== 'basic-free' && !value.startsWith('promo-');
 const referralPattern = /^[a-z0-9][a-z0-9_-]{3,39}$/;
 
 export function normalizeReferral(value: string): string {
@@ -22,12 +22,12 @@ const one = (params: Search, name: string) => {
 export function readCheckoutSelection(params: Search): CheckoutSelection {
   const candidate = one(params, 'offer');
   const invite = normalizeReferral(one(params, 'ref'));
-  return { offer: launchOfferIDs.has(candidate) ? candidate : '', invite, invalidInvite: Boolean(params.getAll('ref').length) && !invite };
+  return { offer: stableProOfferID(candidate) ? candidate : '', invite, invalidInvite: Boolean(params.getAll('ref').length) && !invite };
 }
 
 function selectionQuery(selection: Pick<CheckoutSelection, 'offer' | 'invite'>) {
   const params = new URLSearchParams();
-  if (launchOfferIDs.has(selection.offer)) params.set('offer', selection.offer);
+  if (stableProOfferID(selection.offer)) params.set('offer', selection.offer);
   const invite = normalizeReferral(selection.invite);
   if (invite) params.set('ref', invite);
   return params;

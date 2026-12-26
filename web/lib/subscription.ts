@@ -1,18 +1,17 @@
 /** Public subscription contract validation. No URL grants access. */
-import { proDurations } from './checkout-links.ts';
+import { parseLegacyPlanCatalogue } from './subscription-legacy.ts';
 
 // Keep existing subscription callers on the same public helper surface.
 export { checkoutReturnFromSetup, checkoutSetupURL, checkoutURL, normalizeReferral,
   opaqueResourceID, pricingURL, proDurations, readCheckoutSelection, type CheckoutSelection } from './checkout-links.ts';
 
-const legacyVersion = 'basic-pro-2026-11-21-v1';
-export const proVersion = 'basic-pro-2026-12-03-v1';
-export const dynamicVersion = 'dynamic-pro-v1';
-const monthPriceRial = 9_900_000n;
+export { proVersion } from './subscription-legacy.ts';
+import { dynamicVersion } from './catalogue-version.ts';
+export { dynamicVersion } from './catalogue-version.ts';
 
 export type DynamicTermFields = { offer_revision: string; base_price_rial: string; display_name: string; description: string; recommended: boolean; discount_percent: number; comparison_price_rial: string; comparison_kind: 'regular' | 'annualized_monthly'; monthly_equivalent_rial: string; savings_rial: string; promotion_label?: string; promotion_ends_at?: string; sales_available: boolean };
 export type PlanTerm = { id: string; plan: 'basic' | 'pro'; paid_months: number; price_rial: string } & Partial<DynamicTermFields>;
-export type PlanCatalogue = { catalogue_version: string; sales_enabled: boolean; basic: PlanTerm; pro: PlanTerm[] };
+export type PlanCatalogue = { catalogue_version: string; sales_enabled: boolean; basic: PlanTerm; pro: PlanTerm[]; as_of?: string; next_known_change_at?: string | null };
 
 function object(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -71,38 +70,15 @@ function parseDynamicTerms(terms: unknown[], salesEnabled: boolean): PlanCatalog
 
 export function parsePlanCatalogue(value: unknown): PlanCatalogue | null {
   const snapshot = object(value);
-  if (!snapshot || typeof snapshot.sales_enabled !== 'boolean' || !Array.isArray(snapshot.terms)) return null;
-  if (snapshot.catalogue_version === dynamicVersion) return parseDynamicTerms(snapshot.terms, snapshot.sales_enabled);
-  const legacy = snapshot.catalogue_version === legacyVersion;
-  if ((!legacy && snapshot.catalogue_version !== proVersion) || (legacy && snapshot.sales_enabled)) return null;
-  const expected = new Map<string, number>([['basic-free', 0]]);
-  if (legacy) expected.set('pro-monthly-v1', 1);
-  else {
-    for (const months of proDurations) {
-      if (months !== 24 || snapshot.terms.length === proDurations.length + 1) {
-        expected.set(`pro-${months}m-v1`, months);
-      }
-    }
+  if (snapshot?.catalogue_version === dynamicVersion) {
+    if (typeof snapshot.sales_enabled !== 'boolean' || !Array.isArray(snapshot.terms) || !instant(snapshot.as_of) || (snapshot.next_known_change_at!==null&&!instant(snapshot.next_known_change_at))) return null;
+    const parsed=parseDynamicTerms(snapshot.terms,snapshot.sales_enabled);
+    if(!parsed)return null;
+    const asOf=Date.parse(snapshot.as_of),next=snapshot.next_known_change_at===null?Infinity:Date.parse(snapshot.next_known_change_at);
+    if(next<=asOf||parsed.pro.some(t=>t.promotion_ends_at&&(Date.parse(t.promotion_ends_at)<=asOf||next>Date.parse(t.promotion_ends_at))))return null;
+    return {...parsed,as_of:snapshot.as_of,next_known_change_at:snapshot.next_known_change_at};
   }
-  if (snapshot.terms.length !== expected.size) return null;
-  let basic: PlanTerm | null = null;
-  const pro: PlanTerm[] = [];
-  for (const candidate of snapshot.terms) {
-    const term = object(candidate);
-    if (!term || typeof term.id !== 'string') return null;
-    const months = expected.get(term.id);
-    if (months === undefined) return null;
-    const plan = months === 0 ? 'basic' : 'pro';
-    if (term.plan !== plan || term.paid_months !== months || term.price_rial !== String(monthPriceRial * BigInt(months))) return null;
-    const accepted = { id: term.id, plan, paid_months: months, price_rial: term.price_rial } satisfies PlanTerm;
-    if (months === 0) basic = accepted;
-    else pro.push(accepted);
-    expected.delete(term.id);
-  }
-  return basic ? { catalogue_version: String(snapshot.catalogue_version), sales_enabled: snapshot.sales_enabled, basic, pro: pro.sort((a, b) => a.paid_months - b.paid_months) } : null;
+  return parseLegacyPlanCatalogue(value);
 }
 
-const dateFormat = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
-export function subscriptionInstant(value: string) {
-  return dateFormat.format(new Date(value));
-}
+export { subscriptionInstant } from './subscription-instant.ts';

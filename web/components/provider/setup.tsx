@@ -39,7 +39,7 @@ import { useLeaveGuard } from './use-leave-guard';
 const ServiceCatalogue = dynamic(() => import('./service-catalogue').then(m => m.ServiceCatalogue), {
  loading: () => <LoadingPanel label="در حال آماده‌کردن خدمات…" size="sm" minHeight={96}/>,
 });
-import { checkoutReturnFromSetup } from '@/lib/subscription';
+import { checkoutReturnFromSetup } from '@/lib/checkout-links';
 import './fast-setup.css';
 
 type Section='details'|'services'|'hours'|'publish';

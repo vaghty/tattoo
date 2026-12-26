@@ -30,3 +30,4 @@ export function PlanComparison({ priceRial, basicAction, proAction, closed }: {
     </article>
   </div>;
 }
+

@@ -80,3 +80,5 @@
   .mkt-home-v2 .mkt-outcomes li+li{border-block-start:0;border-inline-start:1px solid var(--border)}
   .mkt-home-v2 .mkt-crm{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:40px;padding-block:48px}
 }
+
+.mkt-current-prices {grid-column:1/-1;min-width:0}

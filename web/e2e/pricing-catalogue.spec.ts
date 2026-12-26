@@ -123,3 +123,53 @@ test('an anonymous visitor can reach legacy preference management without regist
   await expect(page.locator('#pro').getByRole('link', { name: 'ورود برای مدیریت علاقه‌مندی', exact: true })).toHaveAttribute('href', '/login/?next=%2Fpricing%2F%3Fplan%3Dpro');
   expect(writes).toEqual([]);
 });
+
+const basicDynamic={id:'basic-free',offer_revision:'basic-free-r1',plan:'basic',paid_months:0,price_rial:'0',base_price_rial:'0',comparison_price_rial:'0',comparison_kind:'regular',display_name:'پایه',description:'رایگان',recommended:false,discount_percent:0,monthly_equivalent_rial:'0',savings_rial:'0',sales_available:false};
+const monthDynamic={...basicDynamic,id:'pro-monthly',offer_revision:'pro-monthly-r1',plan:'pro',paid_months:1,price_rial:'9900000',base_price_rial:'9900000',comparison_price_rial:'9900000',display_name:'پرو ماهانه',description:'تمام امکانات پرو',monthly_equivalent_rial:'9900000',sales_available:true};
+const yearDynamic={...monthDynamic,id:'pro-annual',offer_revision:'pro-annual-r1',paid_months:12,price_rial:'60000000',base_price_rial:'60000000',comparison_price_rial:'118800000',comparison_kind:'annualized_monthly',display_name:'پرو سالانه',monthly_equivalent_rial:'5000000',discount_percent:49,savings_rial:'58800000',recommended:true};
+for(const width of [320,1280]) test(`dynamic catalogue at ${width}px reflects live server values, no new purchase`,async({page},info)=>{
+ await page.setViewportSize({width,height:900}); await fixture(page);
+ let terms=[basicDynamic,monthDynamic,yearDynamic]; const writes:string[]=[];
+ page.on('request',r=>{if(r.method()!=='GET'&&/\/v1\/provider\/subscription\/purchase/.test(r.url()))writes.push(r.url())});
+ await page.route('**/v1/public/plans',route=>route.fulfill({json:{catalogue_version:'dynamic-pro-v1',sales_enabled:true,as_of:new Date().toISOString(),next_known_change_at:null,terms}}));
+ await page.goto('/pricing/'); const cards=page.locator('.pro-comparison-dynamic .mkt-term');
+ await expect(cards).toHaveCount(3); await expect(cards.nth(1)).toContainText('۹۹۰٬۰۰۰ تومان'); await expect(cards.nth(1)).not.toContainText('رایگان');
+ await expect(cards.nth(2)).toContainText('۴۹٪ تخفیف'); await expect(cards.nth(2)).toContainText('۶٬۰۰۰٬۰۰۰ تومان'); await expect(cards.nth(2)).toContainText('۵۰۰٬۰۰۰ تومان'); await expect(cards.nth(2)).toContainText('۵٬۸۸۰٬۰۰۰ تومان');
+ await expect(cards.nth(2)).toHaveClass(/pro-plan-featured/); await expect(page.getByRole('link',{name:'انتخاب مدت و خرید پرو'})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath(`dynamic-pricing-${width}.png`),fullPage:true,animations:'disabled'});
+ terms=[basicDynamic,{...monthDynamic,offer_revision:'pro-monthly-r2',price_rial:'7900000',base_price_rial:'7900000',comparison_price_rial:'7900000',monthly_equivalent_rial:'7900000'},yearDynamic];
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus'))); await expect(cards.nth(1)).toContainText('۷۹۰٬۰۰۰ تومان');
+ await page.goto('/landing/'); await expect(page.locator('.mkt-current-prices')).toContainText('۷۹۰٬۰۰۰ تومان');
+ terms=[basicDynamic]; await page.goto('/pricing/'); await expect(cards).toHaveCount(1); await expect(page.getByText('در حال حاضر طرح پرو برای عرضه وجود ندارد.')).toBeVisible(); expect(writes).toEqual([]);
+});
+test('closed dynamic catalogue displays terms without admission',async({page})=>{
+ await fixture(page);await page.route('**/v1/public/plans',route=>route.fulfill({json:{catalogue_version:'dynamic-pro-v1',sales_enabled:false,as_of:new Date().toISOString(),next_known_change_at:null,terms:[basicDynamic,{...monthDynamic,sales_available:false},{...yearDynamic,sales_available:false}]}}));await page.goto('/pricing/');await expect(page.locator('.pro-comparison-dynamic .mkt-term')).toHaveCount(3);await expect(page.getByText('خرید آنلاین پرو فعلاً فعال نیست.',{exact:true})).toHaveCount(2);await expect(page.getByRole('link',{name:'انتخاب مدت و خرید پرو'})).toHaveCount(0);
+});
+
+test("authoritative published boundary refreshes despite skewed browser wall clock",async({page})=>{
+ await fixture(page);
+ await page.addInitScript(()=>{const actual=Date.now.bind(Date);Date.now=()=>actual()+7*86400000;});
+ let reads=0;let boundary=0;
+ const newMonth={...monthDynamic,offer_revision:"pro-monthly-r2",price_rial:"7900000",base_price_rial:"7900000",comparison_price_rial:"7900000",monthly_equivalent_rial:"7900000",sales_available:false};
+ await page.route("**/v1/public/plans",route=>{
+  const now=Date.now();reads++;if(!boundary)boundary=now+2500;
+  const before=now<boundary;
+  return route.fulfill({json:{catalogue_version:"dynamic-pro-v1",sales_enabled:false,as_of:new Date(now).toISOString(),next_known_change_at:before?new Date(boundary).toISOString():null,terms:[basicDynamic,before?{...monthDynamic,sales_available:false}:newMonth]}});
+ });
+ await page.goto("/pricing/");
+ const cards=page.locator(".pro-comparison-dynamic .mkt-term");
+ await expect(cards.nth(1)).toContainText("۹۹۰٬۰۰۰ تومان");
+ await expect(cards.nth(1)).toContainText("۷۹۰٬۰۰۰ تومان",{timeout:8000});
+ expect(reads).toBeGreaterThanOrEqual(2);
+});
+
+test('missing optional landing price chunk leaves page usable and never displays stale price',async({page})=>{
+ const f=await fixture(page);
+ await page.route(/\/_next\/static\/chunks\/pro-preview[^/]*\.js(?:\?.*)?$/,route=>route.abort());
+ await page.goto('/landing/');
+ await expect(page.getByText('تعرفه‌های فعلی قابل دریافت نیست. دوباره تلاش کن.')).toBeVisible();
+ await expect(page.getByRole('main')).toBeVisible();
+ await expect(page.locator('a[href="/pricing/"]').first()).toBeVisible();
+ expect(f.writes).toEqual([]);
+});

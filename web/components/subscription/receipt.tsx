@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck } from 'lucide-react';
 import type { ProviderSubscription } from '@/lib/api/contract';
-import { subscriptionInstant } from '@/lib/subscription';
+import { subscriptionInstant } from '@/lib/subscription-instant';
 import { money } from '@/lib/money-format';
 import { Button } from '@/components/ui/button';
 import { PlanComparison } from './plan-comparison';

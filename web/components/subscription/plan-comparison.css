@@ -38,3 +38,14 @@
 .pro-plan-action { margin-block-start: .25rem; }
 .pro-plan-action a { min-block-size: 44px; }
 @media (max-width: 540px) { .pro-comparison { grid-template-columns: 1fr; } }
+
+.pro-comparison-dynamic {grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.pro-plan-discount {margin:0;color:var(--primary);font-weight:800;font-size:.95rem}
+.pro-comparison-dynamic .pro-plan-top {flex-wrap:wrap}
+.pro-comparison-dynamic .pro-plan-top h3,.pro-comparison-dynamic .pro-plan-note {overflow-wrap:anywhere}
+.provider-commercial-quote{display:grid;gap:.65rem;margin-block-start:1rem;padding:1rem;border:1px solid var(--border);border-radius:1rem;background:var(--card)}
+.provider-commercial-quote h3,.provider-commercial-quote p{margin:0}
+.provider-commercial-quote label{display:grid;gap:.35rem;font-size:.875rem}
+.provider-commercial-quote select,.provider-quote-check{min-height:44px;border:1px solid var(--border);border-radius:.65rem;padding:.5rem .75rem;color:var(--foreground);background:var(--background);font:inherit}
+.provider-quote-check{justify-self:start;font-weight:650}
+.provider-quote-check:disabled{opacity:.6}

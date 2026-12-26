@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { RequestState } from '@/components/ui/request-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ProPurchaseReceipt } from '@/components/subscription/receipt';
-import { opaqueResourceID } from '@/lib/subscription';
+import { opaqueResourceID } from '@/lib/checkout-links';
 import type { MoneyPayment } from '@/lib/api/contract';
 import { CustomerGate, Status, toman, useMoneyCommand, type MoneyAPI } from './shared';
 type PaymentSnapshot = MoneyPayment & { subscription_order_id?: string };

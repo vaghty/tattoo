@@ -30,6 +30,7 @@ async function fixture(page: Page, options: { anonymous?: boolean; onboarding?: 
   const authDenied = { status: 401, json: { code: 'auth.session_expired', message: 'وارد شو.', request_id: 'fixture' } };
   const writes: { body: unknown; key: string }[] = [];
   const legacy: string[] = [];
+  const inquiries: {body:unknown;key:string}[]=[];
   const profile = { id: 'pro_owner_fixture', realm: 'provider', name: 'آراد', phone: '+989120000000', version: 1, csrf_token: 'pro-fixture', memberships: [], test_mode: true };
   await page.route('**/v1/provider/profile', route => route.fulfill(auth ? { json: profile } : authDenied));
   await page.route('**/v1/provider/auth/refresh', route => route.fulfill(authDenied));
@@ -62,8 +63,12 @@ async function fixture(page: Page, options: { anonymous?: boolean; onboarding?: 
     if (options.loseResponse && !responseLost) { responseLost = true; return route.abort(); }
     return route.fulfill({ json: { order_id: order.id, payment_id: order.payment_id } });
   });
+  await page.route('**/v1/provider/subscription/purchase-receipt',route=>{
+    inquiries.push({body:route.request().postDataJSON(),key:route.request().headers()['idempotency-key']});
+    return route.fulfill({json:received?{state:'committed',order_id:order.id,payment_id:order.payment_id}:{state:'missing'}});
+  });
   await page.route('**/v1/provider/payments/' + order.payment_id, route => route.fulfill({ json: { ...payment, state: options.paymentState ?? payment.state } }));
-  return { writes, legacy };
+  return { writes, legacy, inquiries };
 }
 
 for (const width of [320, 768]) {
@@ -142,9 +147,10 @@ test('invalid link can be discarded; manual code and exact attempt survive lost 
   await page.getByRole('button', { name: 'بررسی همان سفارش' }).click();
   await expect(page.locator('.money-payment')).toContainText('این پرداخت تأیید نشد.');
   await expect(page.locator('.pro-receipt')).toHaveCount(0);
-  expect(data.writes).toHaveLength(2);
+  expect(data.writes).toHaveLength(1);
   expect(data.writes[0]).toEqual({ body: { offer_id: 'pro-3m-v1', referral_code: 'partner-ard' }, key: expect.any(String) });
-  expect(data.writes[1]).toEqual(data.writes[0]);
+  expect(data.inquiries).toEqual([data.writes[0]]);
+  expect(new URL(page.url()).searchParams.has("start")).toBe(false);
 });
 
 test('paid historical Basic does not assert Pro activation from another grant or URL', async ({ page }) => {
@@ -202,3 +208,11 @@ for (const [reason, patch] of Object.entries({
     expect(data.writes).toEqual([]);
   });
 }
+
+test('missing deferred checkout chunk fails closed without sending a purchase',async({page})=>{
+ const f=await fixture(page);
+ await page.route(/\/_next\/static\/chunks\/pro-preview[^/]*\.js(?:\?.*)?$/,route=>route.abort());
+ await page.goto('/provider/subscription/?join=pro');
+ await expect(page.getByText('بررسی سفارش قابل دریافت نیست. صفحه را دوباره باز کن.')).toBeVisible();
+ expect(f.writes).toEqual([]);
+});

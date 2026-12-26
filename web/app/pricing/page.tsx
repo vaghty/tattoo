@@ -4,7 +4,7 @@ import { MarketingFrame } from '@/components/marketing/frame';
 import { LegacyPlanInterest } from '@/components/marketing/legacy-plan-interest';
 import { PricingCatalogue } from '@/components/marketing/pricing-catalogue';
 
-export const metadata: Metadata = { title: 'طرح پایه و پرو | وقتی', description: 'تعرفه و امکانات طرح پایهٔ رایگان و پرو ماهانهٔ وقتی برای کسب‌وکارها.', alternates: { canonical: '/pricing/' } };
+export const metadata: Metadata = { title: 'طرح پایه و پرو | وقتی', description: 'تعرفه و امکانات طرح پایهٔ رایگان و دوره‌های پرو وقتی برای کسب‌وکارها.', alternates: { canonical: '/pricing/' } };
 
 export default function Pricing() {
   return <MarketingFrame active="pricing"><main id="main" className="mkt-shell">

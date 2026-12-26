@@ -197,3 +197,142 @@ test('historic Basic receipts and Pro receipts retain their original plan and am
   await expect(orders.nth(1)).toContainText('۱ ماه اشتراک پرو');
   await expect(orders.nth(1)).toContainText('۹۹۰٬۰۰۰ تومان');
 });
+
+const dynamicBasic={id:'basic-free',offer_revision:'basic-free-r1',plan:'basic',paid_months:0,price_rial:'0',base_price_rial:'0',display_name:'پایه',description:'رایگان',recommended:false,discount_percent:0,comparison_price_rial:'0',comparison_kind:'regular',monthly_equivalent_rial:'0',savings_rial:'0',sales_available:false};
+const dynamicMonthly={...dynamicBasic,id:'pro-monthly',offer_revision:'pro-monthly-r1',plan:'pro',paid_months:1,price_rial:'9900000',base_price_rial:'9900000',display_name:'پرو ماهانه',description:'تعرفه',comparison_price_rial:'9900000',monthly_equivalent_rial:'9900000'};
+const dynamicAnnual={...dynamicMonthly,id:'pro-annual',offer_revision:'pro-annual-r1',paid_months:12,price_rial:'60000000',base_price_rial:'60000000',display_name:'پرو سالانه',comparison_price_rial:'118800000',comparison_kind:'annualized_monthly',monthly_equivalent_rial:'5000000',savings_rial:'58800000',discount_percent:49,recommended:true};
+async function quoteFixture(page:Page){
+ const f=await fixture(page,{data:history});
+ await page.route('**/v1/public/plans',route=>route.fulfill({json:{catalogue_version:'dynamic-pro-v1',sales_enabled:false,as_of:new Date().toISOString(),next_known_change_at:null,terms:[dynamicBasic,dynamicMonthly,dynamicAnnual]}}));
+ return f;
+}
+const preview=(id:string)=>({state:'quoted',as_of:new Date().toISOString(),sales_available:false,offer:{id,offer_revision:id==='pro-annual'?'promo-winter-r1':'pro-monthly-r1',catalogue_version:'dynamic-pro-v1',base_revision:1,plan:'pro',paid_months:id==='pro-annual'?12:1,base_price_rial:id==='pro-annual'?'60000000':'9900000',price_rial:id==='pro-annual'?'3000000':'9900000',display_name:id==='pro-annual'?'پرو سالانه':'پرو ماهانه',description:'',recommended:id==='pro-annual',...(id==='pro-annual'?{promotion_label:'جشنواره اختصاصی',promotion_ends_at:new Date(Date.now()+3600000).toISOString()}:{})}});
+test('authenticated read-only quote uses exact selected offer and keeps history',async({page},info)=>{
+ await page.setViewportSize({width:320,height:900});const f=await quoteFixture(page);let queries:string[]=[];
+ await page.route('**/v1/provider/subscription/quote?*',route=>{const u=new URL(route.request().url());queries.push(u.search);return route.fulfill({json:preview(u.searchParams.get('offer_id')!)});});
+ await page.goto('/provider/subscription/');
+ const panel=page.getByRole('region',{name:'قیمت اختصاصی حساب'});
+ await panel.getByLabel('پیشنهاد اشتراک').selectOption('pro-annual');expect(queries).toEqual([]);
+ await panel.getByRole('button',{name:'بررسی قیمت اختصاصی'}).click();await expect(panel).toContainText('۳۰۰٬۰۰۰ تومان');await expect(panel).toContainText('۶٬۰۰۰٬۰۰۰ تومان');await expect(panel).toContainText('فروش هنوز فعال نیست');
+ expect(queries).toEqual(['?offer_id=pro-annual']);await expect(page.getByRole('heading',{name:'سفارش‌های اشتراک'})).toBeVisible();
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase')).toEqual([]);
+ await expect(page.getByRole('button',{name:'ادامه به درگاه پرداخت'})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath('account-quote-320.png'),fullPage:true,animations:'disabled'});
+});
+test('late response for prior offer is ignored after selection changes',async({page})=>{
+ await quoteFixture(page);let release!:()=>void;const hold=new Promise<void>(r=>release=r);let seen=0;
+ await page.route('**/v1/provider/subscription/quote?*',async route=>{const id=new URL(route.request().url()).searchParams.get('offer_id')!;seen++;if(id==='pro-annual')await hold;try{await route.fulfill({json:preview(id)});}catch{/* cancelled read */}});
+ await page.goto('/provider/subscription/');const panel=page.getByRole('region',{name:'قیمت اختصاصی حساب'});
+ await panel.getByLabel('پیشنهاد اشتراک').selectOption('pro-annual');await panel.getByRole('button',{name:'بررسی قیمت اختصاصی'}).click();await expect.poll(()=>seen).toBe(1);
+ await panel.getByLabel('پیشنهاد اشتراک').selectOption('pro-monthly');release();
+ await panel.getByRole('button',{name:'بررسی قیمت اختصاصی'}).click();await expect(panel).toContainText('۹۹۰٬۰۰۰ تومان');await expect(panel).not.toContainText('جشنواره اختصاصی');expect(seen).toBe(2);
+});
+test('closed, unavailable and HTTP error quotes never enable payment',async({page})=>{
+ const f=await quoteFixture(page);let n=0;
+ await page.route('**/v1/provider/subscription/quote?*',route=>{n++;return n===3?route.fulfill({status:503,json:{code:'subscription.quote_unavailable',message:'آزمایش',request_id:'fixture'}}):route.fulfill({json:{state:n===1?'closed':'unavailable',as_of:new Date().toISOString(),offer:null,sales_available:false}});});
+ await page.goto('/provider/subscription/');const panel=page.getByRole('region',{name:'قیمت اختصاصی حساب'});
+ await panel.getByRole('button',{name:'بررسی قیمت اختصاصی'}).click();await expect(panel).toContainText('بررسی قیمت اختصاصی فعلاً بسته است.');
+ await panel.getByRole('button',{name:'بررسی قیمت اختصاصی'}).click();await expect(panel).toContainText('این پیشنهاد در حال حاضر در دسترس نیست.');
+ await panel.getByRole('button',{name:'بررسی قیمت اختصاصی'}).click();await expect(panel.getByRole('alert')).toBeVisible();expect(n).toBe(3);
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase')).toEqual([]);
+});
+
+test('retired unknown attempt remains recoverable with sales closed and later denial', async ({page})=>{
+ const f=await fixture(page);
+ const stored={key:'retired-key-123',actor_id:'provider-a',body:{offer_id:'pro-retired'},possiblyCommitted:true,snapshot:{price_rial:'3000000',paid_months:12}};
+ await page.addInitScript(saved=>{if(!sessionStorage.getItem('vaghty-pro-order:business-a'))sessionStorage.setItem('vaghty-pro-order:business-a',JSON.stringify(saved));},stored);
+ const writes:{body:unknown;key:string}[]=[];
+ await page.route('**/v1/provider/subscription/purchase-receipt',route=>{
+   writes.push({body:route.request().postDataJSON(),key:route.request().headers()['idempotency-key']});
+   return route.fulfill({status:403,json:{code:'subscription.sales_disabled',message:'فروش بسته است.',request_id:'fixture'}});
+ });
+ await page.goto('/provider/subscription/');
+ await expect(page.getByRole('button',{name:'بررسی همان سفارش'})).toBeEnabled();
+ await expect(page.getByRole('complementary',{name:'خلاصهٔ سفارش'})).toContainText('۳۰۰٬۰۰۰ تومان');
+ await expect(page.getByRole('complementary',{name:'خلاصهٔ سفارش'})).toContainText('۱۲ ماه');
+ await expect(page.getByRole('radio')).toHaveCount(0);
+ await page.getByRole('button',{name:'بررسی همان سفارش'}).click();
+ await expect(page.getByRole('button',{name:'بررسی همان سفارش'})).toBeEnabled();
+ expect(writes).toEqual([{body:stored.body,key:stored.key}]);
+ expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('vaghty-pro-order:business-a')!))).toEqual(stored);
+ await expect(page.getByRole('button',{name:'ادامه به درگاه پرداخت'})).toHaveCount(0);
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase')).toEqual([]);
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase-receipt')).toHaveLength(1);
+});
+
+test('actor-bound legacy unknown attempt is never converted to a current offer',async({page})=>{
+ await fixture(page);
+ await page.addInitScript(()=>sessionStorage.setItem('vaghty-pro-order:business-a',JSON.stringify({key:'legacy-old-key',actor_id:'provider-a',body:{offer_id:'pro-3m-v1'}})));
+ await page.goto('/provider/subscription/');
+ await expect(page.getByRole('button',{name:'بررسی همان سفارش'})).toBeEnabled();
+ await expect(page.getByText('مبلغ اصلی در دسترس نیست')).toBeVisible();
+ await expect(page.getByText('مدت اصلی در دسترس نیست')).toBeVisible();
+});
+test('malformed durable purchase record blocks all new and recovery submissions',async({page})=>{
+ const f=await fixture(page,{data:{...inactive,checkout_enabled:true,sales_enabled:true,admission_reason:'ready'}});
+ await page.addInitScript(()=>sessionStorage.setItem('vaghty-pro-order:business-a','{malformed'));
+ await page.goto('/provider/subscription/');
+ await expect(page.getByText('اطلاعات سفارش قبلی قابل تأیید نیست.',{exact:false})).toBeVisible();
+ await expect(page.getByRole('button',{name:'بررسی همان سفارش'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'ادامه به درگاه پرداخت'})).toHaveCount(0);
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase')).toEqual([]);
+});
+
+test('dynamic pending attempt inquires its receipt only, retains original on missing',async({page})=>{
+ const f=await fixture(page);
+ const stored={key:'dynamic-key-123',actor_id:'provider-a',body:{offer_id:'pro-annual',offer_revision:'promo-season-r2',expected_price_rial:'3000000'},possiblyCommitted:true,snapshot:{price_rial:'3000000',paid_months:12}};
+ await page.addInitScript(saved=>sessionStorage.setItem('vaghty-pro-order:business-a',JSON.stringify(saved)),stored);
+ await page.goto('/provider/subscription/');
+ await page.route('**/v1/provider/subscription/purchase-receipt',route=>route.fulfill({json:{state:'missing'}}));
+ await expect(page.getByRole('complementary',{name:'خلاصهٔ سفارش'})).toContainText('۳۰۰٬۰۰۰ تومان');
+ await page.getByRole('button',{name:'بررسی همان سفارش'}).click();
+ await expect(page.getByText('نتیجهٔ سفارش هنوز تأیید نشده است.',{exact:false})).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('vaghty-pro-order:business-a')!))).toEqual(stored);
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase')).toEqual([]);
+});
+for(const actor of ['provider-b'])test('unverified or foreign stored attempt stays blocked '+actor,async({page})=>{
+ const f=await fixture(page);
+ await page.addInitScript(actor_id=>sessionStorage.setItem('vaghty-pro-order:business-a',JSON.stringify({key:'unknown-key-123',actor_id,body:{offer_id:'pro-retired'},snapshot:{price_rial:'3000000',paid_months:12}})),actor);
+ await page.goto('/provider/subscription/');
+ await expect(page.getByText('اطلاعات سفارش قبلی قابل تأیید نیست.',{exact:false})).toBeVisible();
+ await expect(page.getByText('۳۰۰٬۰۰۰ تومان')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'بررسی همان سفارش'})).toHaveCount(0);
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase')).toEqual([]);
+});
+
+test('late successful recovery response from previous account never redirects or clears its marker',async({page})=>{
+ const f=await fixture(page);
+ const stored={key:'late-old-key-123',actor_id:'provider-a',body:{offer_id:'pro-retired'},possiblyCommitted:true,snapshot:{price_rial:'9900000',paid_months:1}};
+ await page.addInitScript(saved=>sessionStorage.setItem('vaghty-pro-order:business-a',JSON.stringify(saved)),stored);
+ let release!:()=>void;
+ const wait=new Promise<void>(resolve=>{release=resolve;});
+ let requested=false;
+ await page.route('**/v1/provider/subscription/purchase-receipt',async route=>{
+  requested=true;await wait;
+  await route.fulfill({json:{state:'committed',order_id:'order_old',payment_id:'payment_old'}}).catch(()=>{});
+ });
+ await page.goto('/provider/subscription/');
+ await page.getByRole('button',{name:'بررسی همان سفارش'}).click();
+ await expect.poll(()=>requested).toBe(true);
+ f.switchActor();
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('barbers-session',{detail:{realm:'provider'}})));
+ await expect(page.getByText('اطلاعات سفارش قبلی قابل تأیید نیست.',{exact:false})).toBeVisible();
+ release();
+ await expect(page).toHaveURL(/\/provider\/subscription\//);
+ expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('vaghty-pro-order:business-a')!))).toEqual(stored);
+ await expect(page.getByRole('link',{name:'مشاهدهٔ وضعیت پرداخت همین سفارش'})).toHaveCount(0);
+});
+
+test('actorless old receipt can be checked without showing unverified amount or creating a purchase',async({page})=>{
+ const f=await fixture(page);
+ const stored={key:'unknown-key-123',body:{offer_id:'pro-retired'},snapshot:{price_rial:'3000000',paid_months:12}};
+ await page.addInitScript(saved=>sessionStorage.setItem('vaghty-pro-order:business-a',JSON.stringify(saved)),stored);
+ await page.route('**/v1/provider/subscription/purchase-receipt',route=>route.fulfill({json:{state:'missing'}}));
+ await page.goto('/provider/subscription/');
+ await expect(page.getByText('۳۰۰٬۰۰۰ تومان')).toHaveCount(0);
+ await page.getByRole('button',{name:'بررسی همان سفارش'}).click();
+ await expect(page.getByText('نتیجهٔ سفارش هنوز تأیید نشده است.',{exact:false})).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('vaghty-pro-order:business-a')!))).toEqual(stored);
+ expect(f.requests.filter(r=>r.path==='/v1/provider/subscription/purchase')).toEqual([]);
+});

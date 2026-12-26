@@ -78,6 +78,31 @@ func (a *Admin) registerSubscriptionCommerce(mount func(string, string, string, 
 		JSON(w, out.Status, json.RawMessage(out.Body))
 	})
 
+	mount("GET", "/subscriptions/offers/{id}/history", staff.PermissionSubscriptionCatalogueRead, func(w http.ResponseWriter, r *http.Request) {
+		out, e := a.Service.CommercialOfferHistory(r.Context(), adminPrincipal(r), r.PathValue("id"), r.URL.Query().Get("cursor"), RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+	mount("GET", "/subscriptions/promotions/{id}/history", staff.PermissionSubscriptionCatalogueRead, func(w http.ResponseWriter, r *http.Request) {
+		out, e := a.Service.CommercialPromotionHistory(r.Context(), adminPrincipal(r), r.PathValue("id"), r.URL.Query().Get("cursor"), RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+	mount("GET", "/subscriptions/metrics", staff.PermissionSubscriptionCommerceMetricsRead, func(w http.ResponseWriter, r *http.Request) {
+		out, e := a.Service.CommercialCatalogueMetrics(r.Context(), adminPrincipal(r), RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+
 }
 
 // Separate retryable in-flight from definitive version/key conflicts so clients

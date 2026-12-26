@@ -1863,6 +1863,406 @@
           "next_cursor"
         ],
         "additionalProperties": false
+      },
+      "CommercialOfferHistoryItem": {
+        "type": "object",
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "pro"
+            ]
+          },
+          "paid_months": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 24
+          },
+          "base_price_rial": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "display_priority": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "logical_state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "inactive",
+              "archived"
+            ]
+          },
+          "publication_state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "offer_id",
+          "revision",
+          "plan",
+          "paid_months",
+          "base_price_rial",
+          "name",
+          "description",
+          "display_priority",
+          "recommended",
+          "starts_at",
+          "ends_at",
+          "current",
+          "logical_state",
+          "publication_state",
+          "variant_id",
+          "published_at"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialPromotionHistoryItem": {
+        "type": "object",
+        "properties": {
+          "promotion_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "offer_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "offer_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "base_price_rial": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fixed_price",
+              "percentage_bps",
+              "fixed_amount"
+            ]
+          },
+          "discount_value": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "payable_rial": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total_limit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "per_account_limit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eligibility": {
+            "type": "string",
+            "enum": [
+              "all",
+              "new",
+              "existing"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "terminated"
+            ]
+          },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "promotion_id",
+          "revision",
+          "offer_id",
+          "offer_revision",
+          "base_price_rial",
+          "kind",
+          "discount_value",
+          "payable_rial",
+          "label",
+          "starts_at",
+          "ends_at",
+          "total_limit",
+          "per_account_limit",
+          "eligibility",
+          "state",
+          "variant_id"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialOfferHistory": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommercialOfferHistoryItem"
+            },
+            "maxItems": 20
+          },
+          "next_cursor": {
+            "type": "string",
+            "pattern": "^(|[1-9][0-9]*)$"
+          }
+        },
+        "required": [
+          "as_of",
+          "id",
+          "version",
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialPromotionHistory": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommercialPromotionHistoryItem"
+            },
+            "maxItems": 20
+          },
+          "next_cursor": {
+            "type": "string",
+            "pattern": "^(|[1-9][0-9]*)$"
+          }
+        },
+        "required": [
+          "as_of",
+          "id",
+          "version",
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialCatalogueMetrics": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "dynamic_catalogue"
+            ]
+          },
+          "total_offers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_offers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "archived_offers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduled_promotions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_promotions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "elapsed_promotions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "terminated_promotions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "financial_evidence_status": {
+            "type": "string",
+            "enum": [
+              "unavailable"
+            ]
+          },
+          "financial_evidence_reason": {
+            "type": "string",
+            "enum": [
+              "authorized_complete_capture_projection_not_established"
+            ]
+          },
+          "successful_sales": {
+            "type": "null"
+          },
+          "active_subscribers": {
+            "type": "null"
+          },
+          "gross_captured_rial": {
+            "type": "null"
+          },
+          "discounts_rial": {
+            "type": "null"
+          },
+          "refunds_rial": {
+            "type": "null"
+          },
+          "net_collected_rial": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "as_of",
+          "scope",
+          "total_offers",
+          "active_offers",
+          "archived_offers",
+          "scheduled_promotions",
+          "active_promotions",
+          "elapsed_promotions",
+          "terminated_promotions",
+          "financial_evidence_status",
+          "financial_evidence_reason",
+          "successful_sales",
+          "active_subscribers",
+          "gross_captured_rial",
+          "discounts_rial",
+          "refunds_rial",
+          "net_collected_rial"
+        ],
+        "additionalProperties": false
       }
     }
   },
@@ -6742,6 +7142,149 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CommercialPromotionChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/subscriptions/offers/{id}/history": {
+      "get": {
+        "operationId": "adminCommercialOfferHistory",
+        "description": "Twenty immutable revisions, descending cursor; current publication state and version are as of this page. Requires catalogue read.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialOfferHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/subscriptions/promotions/{id}/history": {
+      "get": {
+        "operationId": "adminCommercialPromotionHistory",
+        "description": "Twenty immutable revisions, descending cursor; publication state and optimistic version as of this page. Requires catalogue read.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialPromotionHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/subscriptions/metrics": {
+      "get": {
+        "operationId": "adminCommercialCatalogueMetrics",
+        "description": "Actual dynamic catalogue metadata counts; elapsed means published interval ended, terminated counted separately. Financial metrics explicitly unavailable until complete authorized capture projection is verified. Requires commerce metrics read.",
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialCatalogueMetrics"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }

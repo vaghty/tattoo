@@ -244,6 +244,20 @@ func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
 	if w = request("POST", "/subscriptions/promotions/change", promo, cookies, headers); w.Code != 200 {
 		t.Fatal("promo publish", w.Code, w.Body.String())
 	}
+	for _, path := range []string{"/subscriptions/offers/" + offer.ID + "/history", "/subscriptions/promotions/" + promo.ID + "/history", "/subscriptions/metrics"} {
+		if w = request("GET", path, nil, cookies, nil); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal("commercial read", path, w.Code, w.Body.String())
+		}
+		if w = request("GET", path, nil, nil, nil); w.Code != 401 {
+			t.Fatal("anonymous commercial read", path, w.Code)
+		}
+	}
+	if w = request("GET", "/subscriptions/offers/"+offer.ID+"/history?cursor=01", nil, cookies, nil); w.Code != 400 {
+		t.Fatal("invalid history cursor", w.Code)
+	}
+	if w = request("GET", "/subscriptions/metrics", nil, cookies, nil); w.Code != 200 || !strings.Contains(w.Body.String(), `"gross_captured_rial":null`) {
+		t.Fatal("unproved revenue", w.Code, w.Body.String())
+	}
 	// The transport projection intentionally omits SessionID. Age the one
 	// synthetic staff session using its public staff ID and assert one row.
 	if tag, err := f.db.Exec(f.ctx, `UPDATE admin_sessions SET fresh_at=clock_timestamp()-interval '2 minutes' WHERE staff_id=$1 AND revoked_at IS NULL`, p.ID); err != nil || tag.RowsAffected() != 1 {

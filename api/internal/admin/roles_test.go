@@ -68,3 +68,24 @@ func TestPermissionsCannotMutateRoleGrants(t *testing.T) {
 		t.Fatal("caller changed shared role permissions")
 	}
 }
+
+func TestSubscriptionCommercePermissionsOnlyOwnerRole(t *testing.T) {
+	rights := []string{"subscription.catalogue.read", "subscription.catalogue.manage", "subscription.catalogue.publish", "subscription.promotions.manage", "subscription.commerce.metrics.read", "subscription.sales.manage"}
+	for _, permission := range rights {
+		for role := range roles {
+			if got, want := Allowed(role, permission), role == "super_admin"; got != want {
+				t.Errorf("Allowed(%q, %q) = %v, want %v", role, permission, got, want)
+			}
+		}
+		if Allowed("unknown", permission) {
+			t.Errorf("unknown role gained %q", permission)
+		}
+	}
+	for role := range roles {
+		for _, permission := range []string{"wallet.transfer", "staff.grant", "admin.finance.execute"} {
+			if Allowed(role, permission) {
+				t.Errorf("%s gained reserved %q", role, permission)
+			}
+		}
+	}
+}

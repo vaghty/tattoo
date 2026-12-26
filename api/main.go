@@ -206,6 +206,29 @@ func run() error {
 		}
 	}
 
+	var providerPaymentStatus *providerPaymentStatusRuntime
+	closeProviderPaymentStatus := true
+	defer func() {
+		if closeProviderPaymentStatus && providerPaymentStatus != nil {
+			providerPaymentStatus.pool.Close()
+		}
+	}()
+	if role != "worker" && auth.Money != nil {
+		providerPaymentStatus, err = providerPaymentStatusConfig(ctx, db)
+		if err != nil {
+			return err
+		}
+		if providerPaymentStatus != nil {
+			if !auth.Money.SubscriptionOnly() {
+				providerPaymentStatus.pool.Close()
+				providerPaymentStatus = nil
+				return errors.New("commercial provider payment status reader requires subscription-only mode")
+			}
+			auth.Money.CommercialProviderPaymentStatusReader = providerPaymentStatus
+			ready.providerPaymentStatus = providerPaymentStatus.check
+		}
+	}
+
 	var financeMetrics *financeMetricsRuntime
 	closeFinanceMetrics := true
 	defer func() {
@@ -262,7 +285,7 @@ func run() error {
 	// serveRuntime exclusively owns cleanup after work starts. On a drain or
 	// cleanup deadline it returns an error; main exits instead of waiting again
 	// in an unbounded deferred pool.Close while a callback still owns a session.
-	closeDatabase, closeCache, closePublicCatalogue, closeAdminDatabase, closeProviderQuote, closeProviderReceipt, closeFinanceMetrics = false, false, false, false, false, false, false
+	closeDatabase, closeCache, closePublicCatalogue, closeAdminDatabase, closeProviderQuote, closeProviderReceipt, closeProviderPaymentStatus, closeFinanceMetrics = false, false, false, false, false, false, false, false
 	return serveRuntime(ctx, server, workers, func() {
 		_ = cache.Close()
 		if publicCatalogue != nil {
@@ -273,6 +296,9 @@ func run() error {
 		}
 		if providerReceipt != nil {
 			providerReceipt.pool.Close()
+		}
+		if providerPaymentStatus != nil {
+			providerPaymentStatus.pool.Close()
 		}
 		if financeMetrics != nil {
 			financeMetrics.pool.Close()
@@ -312,27 +338,29 @@ func routes(ready func(context.Context) error, directory string, auth ...*httpap
 }
 
 type readinessChecks struct {
-	database        func(context.Context) error
-	schema          func(context.Context) error
-	cache           func(context.Context) error
-	catalogue       func(context.Context) error
-	providerQuote   func(context.Context) error
-	providerReceipt func(context.Context) error
-	financeMetrics  func(context.Context) error
-	workers         func() map[string]string
-	draining        func() bool
+	database              func(context.Context) error
+	schema                func(context.Context) error
+	cache                 func(context.Context) error
+	catalogue             func(context.Context) error
+	providerQuote         func(context.Context) error
+	providerReceipt       func(context.Context) error
+	providerPaymentStatus func(context.Context) error
+	financeMetrics        func(context.Context) error
+	workers               func() map[string]string
+	draining              func() bool
 }
 
 type readinessStatus struct {
-	Status          string            `json:"status"`
-	Database        string            `json:"database,omitempty"`
-	Schema          string            `json:"schema,omitempty"`
-	Cache           string            `json:"cache,omitempty"`
-	Catalogue       string            `json:"catalogue,omitempty"`
-	ProviderQuote   string            `json:"provider_quote,omitempty"`
-	ProviderReceipt string            `json:"provider_receipt,omitempty"`
-	FinanceMetrics  string            `json:"finance_metrics,omitempty"`
-	Workers         map[string]string `json:"workers,omitempty"`
+	Status                string            `json:"status"`
+	Database              string            `json:"database,omitempty"`
+	Schema                string            `json:"schema,omitempty"`
+	Cache                 string            `json:"cache,omitempty"`
+	Catalogue             string            `json:"catalogue,omitempty"`
+	ProviderQuote         string            `json:"provider_quote,omitempty"`
+	ProviderReceipt       string            `json:"provider_receipt,omitempty"`
+	ProviderPaymentStatus string            `json:"provider_payment_status,omitempty"`
+	FinanceMetrics        string            `json:"finance_metrics,omitempty"`
+	Workers               map[string]string `json:"workers,omitempty"`
 }
 
 func (c readinessChecks) check(ctx context.Context) readinessStatus {
@@ -378,6 +406,16 @@ func (c readinessChecks) check(ctx context.Context) readinessStatus {
 			status.ProviderReceipt = "ready"
 		}
 		cancelReceipt()
+	}
+
+	if c.providerPaymentStatus != nil {
+		paymentStatusCtx, cancelPaymentStatus := context.WithTimeout(ctx, 2*time.Second)
+		if c.providerPaymentStatus(paymentStatusCtx) != nil {
+			status.Status, status.ProviderPaymentStatus = "unavailable", "unavailable"
+		} else {
+			status.ProviderPaymentStatus = "ready"
+		}
+		cancelPaymentStatus()
 	}
 
 	if c.financeMetrics != nil {

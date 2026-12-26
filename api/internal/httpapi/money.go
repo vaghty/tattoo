@@ -65,7 +65,7 @@ func (a Auth) RegisterMoney(mux routeRegistrar) {
 	}
 	authenticated := func(realm, method, path string, fn func(http.ResponseWriter, *http.Request, identity.Session)) {
 		mux.Handle(method+" /v1/"+realm+path, Origin(a.Origin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if realm == "provider" && path == "/subscription/purchase-receipt" {
+			if realm == "provider" && (path == "/subscription/purchase-receipt" || (method == "GET" && path == "/payments/{id}" && s.CommercialProviderPaymentStatusReader != nil)) {
 				w.Header().Set("Cache-Control", "no-store")
 			}
 			session, e := a.Service.Authenticate(r.Context(), realm, cookie(r, realm+"_session"))
@@ -155,6 +155,11 @@ func (a Auth) RegisterMoney(mux routeRegistrar) {
 			command(w, r, out, e)
 		})
 		mount(realm, "POST", "/payments/{id}/simulate", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			if p.Realm == "provider" && s.CommercialProviderPaymentStatusReader != nil {
+				moneyFail(w, r, money.ErrMissing)
+				return
+			}
+
 			simulator, ok := s.Gateway.(money.Simulator)
 			if !ok {
 				moneyFail(w, r, money.ErrMissing)
@@ -182,6 +187,15 @@ func (a Auth) RegisterMoney(mux routeRegistrar) {
 			send(w, r, map[string]string{"state": "processing"}, e)
 		})
 		mount(realm, "GET", "/payments/{id}", func(w http.ResponseWriter, r *http.Request, p identity.Session) {
+			if p.Realm == "provider" && s.SubscriptionOnly() && s.CommercialProviderPaymentStatusReader != nil {
+				if r.URL.RawQuery != "" {
+					moneyFail(w, r, money.ErrInvalid)
+					return
+				}
+				out, e := s.ReadOwnSubscriptionPaymentStatus(r.Context(), p.ID, cookie(r, "provider_session"), r.PathValue("id"))
+				send(w, r, out, e)
+				return
+			}
 			out, e := s.Payment(r.Context(), p.Realm, p.Principal, r.PathValue("id"))
 			send(w, r, out, e)
 		})

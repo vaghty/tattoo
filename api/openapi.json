@@ -4478,6 +4478,9 @@
           },
           "503": {
             "description": "Unavailable or awaiting verification"
+          },
+          "404": {
+            "description": "Own payment not found or unverifiable binding"
           }
         },
         "parameters": [
@@ -4489,7 +4492,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": "Read own payment status. In configured subscription-only mode, the dedicated reader verifies live provider session, immutable own subscription order/payment and terminal evidence without gateway or worker actions; only own ready payment has a fixed-origin redirect (simulated fixture excepted). Missing/foreign/inconsistent evidence is not disclosed."
       }
     },
     "/v1/customer/wallet/refunds": {
@@ -13607,6 +13611,41 @@
                 ]
               }
             }
+          },
+          "catalogue": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
+          },
+          "provider_quote": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
+          },
+          "provider_receipt": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
+          },
+          "provider_payment_status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
+          },
+          "finance_metrics": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
           }
         }
       },

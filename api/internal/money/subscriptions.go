@@ -163,14 +163,18 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 		requested := code != ""
 		code = strings.ToLower(strings.TrimSpace(code))
 		var pending subscriptionCheckoutReceipt
-		var pendingOffer, pendingCode, pendingSource string
-		err = tx.QueryRow(ctx, `SELECT o.id,COALESCE(o.payment_id,''),o.offer_id,COALESCE(a.code,''),COALESCE(a.source,'')
+		var pendingOffer, pendingCatalogue, pendingBusiness, pendingCode, pendingSource string
+		var pendingCount int64
+		// An unresolved renewal from any historical catalogue retains its
+		// financial obligation. Never create a second invoice or silently
+		// choose between multiple unresolved orders.
+		err = tx.QueryRow(ctx, `SELECT o.id,COALESCE(o.payment_id,''),o.offer_id,o.catalogue_version,o.business_id,COALESCE(a.code,''),COALESCE(a.source,''),count(*) OVER ()
    FROM subscription_orders o LEFT JOIN subscription_checkout_attribution a ON a.order_id=o.id
-   WHERE o.provider_id=$1 AND o.business_id=$2 AND (o.first_sale_candidate OR o.catalogue_version=$3)
-   AND o.state IN ('awaiting_payment','review') ORDER BY o.first_sale_candidate DESC,o.created_at,o.id LIMIT 1`, provider, business, subscription.ProCatalogueVersion).
-			Scan(&pending.OrderID, &pending.PaymentID, &pendingOffer, &pendingCode, &pendingSource)
+   WHERE o.provider_id=$1 AND o.state IN ('awaiting_payment','review')
+   ORDER BY o.first_sale_candidate DESC,o.created_at,o.id LIMIT 1`, provider).
+			Scan(&pending.OrderID, &pending.PaymentID, &pendingOffer, &pendingCatalogue, &pendingBusiness, &pendingCode, &pendingSource, &pendingCount)
 		if err == nil {
-			if pending.PaymentID != "" && pendingOffer == offer.ID && ((!requested && pendingCode == "") || requested && pendingCode == code && pendingSource == source) {
+			if pendingCount == 1 && pendingBusiness == business && pending.PaymentID != "" && pendingCatalogue == offer.CatalogueVersion && pendingOffer == offer.ID && ((!requested && pendingCode == "") || requested && pendingCode == code && pendingSource == source) {
 				return pending, nil
 			}
 			return nil, ErrConflict

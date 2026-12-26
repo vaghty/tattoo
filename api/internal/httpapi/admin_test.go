@@ -244,6 +244,21 @@ func TestAdminHTTPRealmNetworkMFAAndAuditBoundaries(t *testing.T) {
 	if w = request("POST", "/subscriptions/promotions/change", promo, cookies, headers); w.Code != 200 {
 		t.Fatal("promo publish", w.Code, w.Body.String())
 	}
+	preview := map[string]any{"paid_months": 12, "base_price_rial": "60000000", "promotion_kind": "fixed_price", "amount_rial": "3000000", "basis_points": 0}
+	if w = request("POST", "/subscriptions/economics-preview", preview, nil, nil); w.Code != 401 {
+		t.Fatal("anonymous estimate", w.Code)
+	}
+	if w = request("POST", "/subscriptions/economics-preview", preview, cookies, nil); w.Code != 403 {
+		t.Fatal("estimate missing CSRF", w.Code)
+	}
+	if w = request("POST", "/subscriptions/economics-preview", preview, cookies, map[string]string{"X-CSRF-Token": p.CSRF}); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || !strings.Contains(w.Body.String(), `"sale_price_rial":"3000000"`) || !strings.Contains(w.Body.String(), `"commission_rial":"2700000"`) || !strings.Contains(w.Body.String(), `"gateway_cost_rial":null`) {
+		t.Fatal("estimate", w.Code, w.Body.String())
+	}
+	preview["gateway_cost_rial"] = "0"
+	if w = request("POST", "/subscriptions/economics-preview", preview, cookies, map[string]string{"X-CSRF-Token": p.CSRF}); w.Code != 400 {
+		t.Fatal("client expense injection", w.Code)
+	}
+
 	for _, path := range []string{"/subscriptions/offers/" + offer.ID + "/history", "/subscriptions/promotions/" + promo.ID + "/history", "/subscriptions/metrics"} {
 		if w = request("GET", path, nil, cookies, nil); w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
 			t.Fatal("commercial read", path, w.Code, w.Body.String())

@@ -19,6 +19,7 @@ import (
 	"vaghty.com/barbers/internal/httpapi"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/sms"
+	"vaghty.com/barbers/internal/subscription"
 )
 
 func readAdminSecret(file string) ([]byte, error) {
@@ -130,6 +131,10 @@ func configureAdmin(auth *httpapi.Auth, db *pgxpool.Pool, authKey []byte, sender
 		return e
 	}
 	service.Finance = auth.Money
+	service.CommercialGatewayEstimateRial, e = commercialGatewayEstimate(os.Getenv("COMMERCIAL_ESTIMATED_GATEWAY_FEE_RIAL"))
+	if e != nil {
+		return e
+	}
 	bootstrap, e := adminBootstrapConfig()
 	if e != nil {
 		return e
@@ -296,4 +301,16 @@ func adminNetworks(mode, raw string) ([]*net.IPNet, error) {
 		networks = append(networks, cidr)
 	}
 	return networks, nil
+}
+
+// Optional per-sale merchant-borne fee assumption; not a PSP tariff or actual cost.
+func commercialGatewayEstimate(raw string) (*subscription.Rial, error) {
+	if raw == "" {
+		return nil, nil
+	}
+	v, e := subscription.ParseRial(raw)
+	if e != nil || v > subscription.MaxCommercialPriceRial {
+		return nil, errors.New("COMMERCIAL_ESTIMATED_GATEWAY_FEE_RIAL must be a nonnegative bounded decimal Rial amount")
+	}
+	return &v, nil
 }

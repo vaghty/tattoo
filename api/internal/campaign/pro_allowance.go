@@ -10,7 +10,7 @@ import (
 	"vaghty.com/barbers/internal/subscription"
 )
 
-const monthlyProCredits = 100
+const monthlyProCredits = subscription.MonthlyProSMSCredits
 
 type MonthlyAllowance struct {
 	Quantity  int       `json:"quantity"`

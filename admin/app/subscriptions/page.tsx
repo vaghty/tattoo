@@ -1,5 +1,6 @@
 "use client";
 import "./subscription-commerce.css";
+import EconomicsPreview from "./economics-preview";
 import {
   readRecovery,
   setRecovery,
@@ -489,7 +490,7 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
         )}
       </section>
       {rights.includes("subscription.commerce.metrics.read") && (
-        <CatalogueMetrics key={metricsRevision} />
+        <><CatalogueMetrics key={metricsRevision} /><EconomicsPreview key={actor} /></>
       )}
       <section className="detail-panel mt-6">
         <div className="flex flex-wrap justify-between gap-2">

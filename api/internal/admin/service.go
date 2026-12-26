@@ -43,6 +43,7 @@ type Settings struct{ Lifetime, Idle, Fresh time.Duration }
 type Service struct {
 	Finance                        *money.Store
 	CommercialFinanceMetricsReader subscription.CommercialProjectionQuerier
+	CommercialGatewayEstimateRial  *subscription.Rial
 	DB                             *pgxpool.Pool
 	Identity                       *identity.Service
 	Sender                         identity.Sender

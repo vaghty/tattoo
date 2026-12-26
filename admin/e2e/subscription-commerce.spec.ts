@@ -73,6 +73,7 @@ async function fixture(
     denied?: boolean;
     finance?: boolean;
     scheduled?: boolean;
+    badEconomics?: "price" | "stale" | "future";
     replies?: Reply[];
     receipts?: ("unknown" | "committed")[];
   } = {},
@@ -166,6 +167,16 @@ async function fixture(
     }
     if (path === "/v1/admin/subscriptions/promotions")
       return send({ as_of: asOf, items: [promo], next_cursor: "" });
+
+    if (path === "/v1/admin/subscriptions/economics-preview") {
+      const body=request.postDataJSON();
+      if(request.method()!=="POST"||request.headers()["x-csrf-token"]!=="fixture-csrf"||body.paid_months!==12||body.base_price_rial!=="60000000"||body.promotion_kind!=="fixed_price"||body.amount_rial!=="3000000"||body.basis_points!==0) throw Error("unexpected economics request");
+      const estimate={as_of:asOf,paid_months:12,base_price_rial:"60000000",discount_rial:"57000000",sale_price_rial:"3000000",commission_basis_points:9000,monthly_included_segments:100,full_term_segments:1200,gateway_cost_rial:null,sms_per_segment_rial:"1000",sms_full_term_cost_rial:"1200000",gateway_cost_source:"unknown",sms_cost_source:"fresh_tariff_estimate",sms_cost_observed_at:asOf,unknown_costs:["gateway"],direct:{commission_rial:"0",remaining_before_unknown_costs_rial:"1800000",estimated_contribution_rial:null,margin_status:"indeterminate"},eligible_first_sale:{commission_rial:"2700000",remaining_before_unknown_costs_rial:"-900000",estimated_contribution_rial:null,margin_status:"negative"}};
+      if(opts.badEconomics==="price")Object.assign(estimate,{sale_price_rial:"4000000",discount_rial:"56000000",direct:{...estimate.direct,remaining_before_unknown_costs_rial:"2800000"},eligible_first_sale:{...estimate.eligible_first_sale,commission_rial:"3600000",remaining_before_unknown_costs_rial:"-800000"}});
+      if(opts.badEconomics==="stale")estimate.sms_cost_observed_at="2026-11-27T00:00:00Z";
+      if(opts.badEconomics==="future")estimate.sms_cost_observed_at="2026-12-27T00:00:01Z";
+      return send(estimate);
+    }
     if (path === "/v1/admin/subscriptions/metrics") {
       metricsReads++;
       return send({
@@ -652,4 +663,31 @@ test("scheduled price preserves current price and supports explicit cancellation
  await expect.poll(()=>f.writes.length).toBe(1);
  expect(f.writes[0].version).toBe('"2"');
  expect(f.writes[0].body).toMatchObject({action:"cancel_schedule",version:2,revision:0,confirmed:true});
+});
+
+test("unit economics preview shows conditional loss and unknown fee without mutation",async({page})=>{
+ const f=await fixture(page);await page.setViewportSize({width:320,height:780});await page.goto("/subscriptions/");
+ const panel=page.getByRole("region",{name:"پیش‌نمایش هزینه و حاشیهٔ مشارکت"});
+ await panel.getByLabel("روش محاسبهٔ تخفیف فرضی").selectOption("fixed_price");
+ await panel.getByLabel("مبلغ فرضی (تومان)").fill("۳۰۰۰۰۰");
+ await panel.getByRole("button",{name:"محاسبهٔ فرضی"}).click();
+ await expect(panel.getByText("هشدار: این سناریو با هزینه‌های معلوم نیز زیان‌ده است.")).toBeVisible();
+ await expect(panel.getByText("۲۷۰٬۰۰۰ تومان",{exact:true})).toBeVisible();
+ await expect(panel.getByText("−۹۰٬۰۰۰ تومان",{exact:true})).toBeVisible();
+ await expect(panel.getByText("نامشخص",{exact:true})).toHaveCount(3);
+ expect(f.writes).toHaveLength(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await panel.getByLabel("مبلغ فرضی (تومان)").fill("۴۰۰۰۰۰");
+ await expect(panel.getByText("هشدار: این سناریو با هزینه‌های معلوم نیز زیان‌ده است.")).toHaveCount(0);
+});
+
+for(const badEconomics of ["price","stale","future"] as const)test("rejects malformed hypothetical estimate "+badEconomics,async({page})=>{
+ const f=await fixture(page,{badEconomics});await page.goto("/subscriptions/");
+ const panel=page.getByRole("region",{name:"پیش‌نمایش هزینه و حاشیهٔ مشارکت"});
+ await panel.getByLabel("روش محاسبهٔ تخفیف فرضی").selectOption("fixed_price");
+ await panel.getByLabel("مبلغ فرضی (تومان)").fill("۳۰۰۰۰۰");
+ await panel.getByRole("button",{name:"محاسبهٔ فرضی"}).click();
+ await expect(panel.getByText("نتیجهٔ محاسبه قابل تأیید نیست.")).toBeVisible();
+ await expect(panel.getByText("قیمت فروش پیشنهادی",{exact:true})).toHaveCount(0);
+ expect(f.writes).toHaveLength(0);
 });

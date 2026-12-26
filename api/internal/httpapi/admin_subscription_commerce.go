@@ -6,6 +6,7 @@ import (
 	"net/http"
 	staff "vaghty.com/barbers/internal/admin"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/subscription"
 )
 
 func (a *Admin) registerSubscriptionCommerce(mount func(string, string, string, http.HandlerFunc)) {
@@ -96,6 +97,19 @@ func (a *Admin) registerSubscriptionCommerce(mount func(string, string, string, 
 	})
 	mount("GET", "/subscriptions/metrics", staff.PermissionSubscriptionCommerceMetricsRead, func(w http.ResponseWriter, r *http.Request) {
 		out, e := a.Service.CommercialCatalogueMetrics(r.Context(), adminPrincipal(r), RequestID(r.Context()))
+		if e != nil {
+			a.fail(w, r, e)
+			return
+		}
+		JSON(w, 200, out)
+	})
+
+	mount("POST", "/subscriptions/economics-preview", staff.PermissionSubscriptionCommerceMetricsRead, func(w http.ResponseWriter, r *http.Request) {
+		var in subscription.CommercialEconomicsInput
+		if !Decode(w, r, &in) {
+			return
+		}
+		out, e := a.Service.EstimateCommercialEconomics(r.Context(), adminPrincipal(r), in, RequestID(r.Context()))
 		if e != nil {
 			a.fail(w, r, e)
 			return

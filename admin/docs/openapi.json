@@ -7513,6 +7513,267 @@
           }
         }
       }
+    },
+    "/v1/admin/subscriptions/economics-preview": {
+      "post": {
+        "security": [
+          {
+            "adminSession": [],
+            "adminDevice": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "adminCommercialEconomicsPreview",
+        "description": "Audited hypothetical price and full-utilization unit economics, never a quote, eligibility decision, expense or actual profit. Existing conditional 90% commission and no-commission scenarios. Server cost estimates only; missing costs are null; negative scenario warning does not prevent publication.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "paid_months",
+                  "base_price_rial"
+                ],
+                "properties": {
+                  "paid_months": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 24
+                  },
+                  "base_price_rial": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  },
+                  "promotion_kind": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "fixed_price",
+                      "fixed_amount",
+                      "percentage_bps"
+                    ],
+                    "default": ""
+                  },
+                  "amount_rial": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$",
+                    "default": "0"
+                  },
+                  "basis_points": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9999,
+                    "default": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "Request rejected or service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Hypothetical estimate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "as_of",
+                    "gateway_cost_source",
+                    "sms_cost_source",
+                    "sms_cost_observed_at",
+                    "paid_months",
+                    "base_price_rial",
+                    "discount_rial",
+                    "sale_price_rial",
+                    "commission_basis_points",
+                    "monthly_included_segments",
+                    "full_term_segments",
+                    "gateway_cost_rial",
+                    "sms_per_segment_rial",
+                    "sms_full_term_cost_rial",
+                    "unknown_costs",
+                    "direct",
+                    "eligible_first_sale"
+                  ],
+                  "properties": {
+                    "as_of": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "gateway_cost_source": {
+                      "type": "string",
+                      "enum": [
+                        "unknown",
+                        "configured_estimate"
+                      ]
+                    },
+                    "sms_cost_source": {
+                      "type": "string",
+                      "enum": [
+                        "unknown",
+                        "fresh_tariff_estimate"
+                      ]
+                    },
+                    "sms_cost_observed_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "paid_months": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 24
+                    },
+                    "base_price_rial": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$"
+                    },
+                    "discount_rial": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$"
+                    },
+                    "sale_price_rial": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$"
+                    },
+                    "commission_basis_points": {
+                      "type": "integer",
+                      "enum": [
+                        9000
+                      ]
+                    },
+                    "monthly_included_segments": {
+                      "type": "integer",
+                      "enum": [
+                        100
+                      ]
+                    },
+                    "full_term_segments": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 2400
+                    },
+                    "gateway_cost_rial": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$",
+                      "nullable": true
+                    },
+                    "sms_per_segment_rial": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$",
+                      "nullable": true
+                    },
+                    "sms_full_term_cost_rial": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$",
+                      "nullable": true
+                    },
+                    "unknown_costs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "gateway",
+                          "sms"
+                        ]
+                      }
+                    },
+                    "direct": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "commission_rial",
+                        "remaining_before_unknown_costs_rial",
+                        "estimated_contribution_rial",
+                        "margin_status"
+                      ],
+                      "properties": {
+                        "commission_rial": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]*)$"
+                        },
+                        "remaining_before_unknown_costs_rial": {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]*)$"
+                        },
+                        "estimated_contribution_rial": {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]*)$",
+                          "nullable": true
+                        },
+                        "margin_status": {
+                          "type": "string",
+                          "enum": [
+                            "negative",
+                            "nonnegative",
+                            "indeterminate"
+                          ]
+                        }
+                      }
+                    },
+                    "eligible_first_sale": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "commission_rial",
+                        "remaining_before_unknown_costs_rial",
+                        "estimated_contribution_rial",
+                        "margin_status"
+                      ],
+                      "properties": {
+                        "commission_rial": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]*)$"
+                        },
+                        "remaining_before_unknown_costs_rial": {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]*)$"
+                        },
+                        "estimated_contribution_rial": {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]*)$",
+                          "nullable": true
+                        },
+                        "margin_status": {
+                          "type": "string",
+                          "enum": [
+                            "negative",
+                            "nonnegative",
+                            "indeterminate"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

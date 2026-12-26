@@ -97,3 +97,16 @@ func TestAdminBootstrapAndDatabaseProductionFiles(t *testing.T) {
 		t.Fatal("public enrollment file accepted")
 	}
 }
+
+func TestCommercialGatewayEstimateConfig(t *testing.T) {
+	for _, tc := range []struct {
+		raw   string
+		valid bool
+		known bool
+	}{{"", true, false}, {"0", true, true}, {"125", true, true}, {"10000000000", true, true}, {"10000000001", false, false}, {"-1", false, false}, {"01", false, false}, {" 1", false, false}, {"0.1", false, false}} {
+		v, e := commercialGatewayEstimate(tc.raw)
+		if (e == nil) != tc.valid || (v != nil) != tc.known {
+			t.Fatalf("%q %v %v", tc.raw, v, e)
+		}
+	}
+}

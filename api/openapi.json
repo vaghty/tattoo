@@ -20137,12 +20137,31 @@
             "items": {
               "$ref": "#/components/schemas/CommercialPublicTerm"
             }
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Authoritative database statement snapshot."
+          },
+          "next_known_change_at": {
+            "description": "Earliest known active published scheduled boundary or currently visible expiry; no future terms. Unknown future starts still require polling.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "catalogue_version",
           "sales_enabled",
-          "terms"
+          "terms",
+          "as_of",
+          "next_known_change_at"
         ],
         "additionalProperties": false
       },

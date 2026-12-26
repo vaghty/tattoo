@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -273,15 +274,20 @@ func TestCommercialPublicCatalogueConfiguredRestrictedHTTP(t *testing.T) {
 	if e = core.QueryRow(ctx, `SELECT statement_timestamp()<scheduled_starts_at FROM subscription_commercial_offers WHERE id='pro-annual'`).Scan(&before); e != nil || !before {
 		t.Fatal("synthetic schedule fixture missed before window")
 	}
+	var startBoundary, endBoundary time.Time
+	if e = core.QueryRow(ctx, `SELECT starts_at,ends_at FROM subscription_commercial_revisions WHERE offer_id='pro-annual' AND revision=2`).Scan(&startBoundary, &endBoundary); e != nil {
+		t.Fatal(e)
+	}
+
 	w = request()
 	out = subscription.CommercialPublicCatalogue{}
-	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || len(out.Terms) != 3 || !hasScheduledPrice(out, "pro-annual", "pro-annual-r1", 60000000) || strings.Contains(w.Body.String(), "نسخه آینده") {
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || len(out.Terms) != 3 || !hasScheduledPrice(out, "pro-annual", "pro-annual-r1", 60000000) || strings.Contains(w.Body.String(), "نسخه آینده") || out.AsOf == nil || out.NextKnownChangeAt == nil || !out.NextKnownChangeAt.Equal(startBoundary) || !out.AsOf.Before(startBoundary) {
 		t.Fatal("future publication leaked", w.Code, out, e)
 	}
 	exec(`SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT scheduled_starts_at FROM subscription_commercial_offers WHERE id='pro-annual')-clock_timestamp())+0.03))`)
 	w = request()
 	out = subscription.CommercialPublicCatalogue{}
-	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || len(out.Terms) != 3 || !hasScheduledPrice(out, "pro-annual", "pro-annual-r2", 65000000) {
+	if e = json.Unmarshal(w.Body.Bytes(), &out); e != nil || w.Code != 200 || len(out.Terms) != 3 || !hasScheduledPrice(out, "pro-annual", "pro-annual-r2", 65000000) || out.AsOf == nil || out.AsOf.Before(startBoundary) || out.NextKnownChangeAt == nil || !out.NextKnownChangeAt.Equal(endBoundary) {
 		t.Fatal("successor not effective", w.Code, out, e)
 	}
 	exec(`SELECT pg_sleep(GREATEST(0,extract(epoch FROM (SELECT ends_at FROM subscription_commercial_revisions WHERE offer_id='pro-annual' AND revision=2)-clock_timestamp())+0.03))`)

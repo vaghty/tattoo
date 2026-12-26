@@ -1,11 +1,9 @@
 package subscription
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -49,18 +47,17 @@ func ReadCommercialPublicProjection(ctx context.Context, q CommercialProjectionQ
 	if len(raw) > 1024*1024 {
 		return false, CommercialPublicCatalogue{}, ErrCommercialTerms
 	}
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	var in []json.RawMessage
-	if e := d.Decode(&in); e != nil || in == nil {
+	var envelope struct {
+		AsOf              time.Time         `json:"as_of"`
+		NextKnownChangeAt *time.Time        `json:"next_known_change_at"`
+		Rows              []json.RawMessage `json:"rows"`
+	}
+	if !exactProjectionFields(raw, []string{"as_of", "next_known_change_at", "rows"}, map[string]bool{"next_known_change_at": true}) || json.Unmarshal(raw, &envelope) != nil || envelope.Rows == nil || !validCommercialTime(envelope.AsOf) || (envelope.NextKnownChangeAt != nil && (!validCommercialTime(*envelope.NextKnownChangeAt) || !envelope.NextKnownChangeAt.After(envelope.AsOf))) {
 		return false, CommercialPublicCatalogue{}, ErrCommercialTerms
 	}
-	var extra any
-	if d.Decode(&extra) != io.EOF {
-		return false, CommercialPublicCatalogue{}, ErrCommercialTerms
-	}
+	in := envelope.Rows
 	if !visible {
-		if len(in) != 0 {
+		if len(in) != 0 || envelope.NextKnownChangeAt != nil {
 			return false, CommercialPublicCatalogue{}, ErrCommercialTerms
 		}
 		return false, CommercialPublicCatalogue{}, nil
@@ -70,21 +67,15 @@ func ReadCommercialPublicProjection(ctx context.Context, q CommercialProjectionQ
 	}
 	rows := make([]commercialPublicInput, 0, len(in))
 	for _, rawRow := range in {
-		var keys map[string]json.RawMessage
-		if e := json.Unmarshal(rawRow, &keys); e != nil || len(keys) != 12 {
+		if !exactProjectionFields(rawRow, []string{"id", "revision", "variant", "plan", "months", "base_rial", "payable_rial", "name", "description", "recommended", "promotion_label", "promotion_ends_at"}, map[string]bool{"promotion_ends_at": true}) {
 			return false, CommercialPublicCatalogue{}, ErrCommercialTerms
 		}
-		for _, key := range []string{"id", "revision", "variant", "plan", "months", "base_rial", "payable_rial", "name", "description", "recommended", "promotion_label", "promotion_ends_at"} {
-			v, ok := keys[key]
-			if !ok || (key != "promotion_ends_at" && bytes.Equal(v, []byte("null"))) {
-				return false, CommercialPublicCatalogue{}, ErrCommercialTerms
-			}
-		}
+
 		var r publicProjectionInput
 		if e := json.Unmarshal(rawRow, &r); e != nil {
 			return false, CommercialPublicCatalogue{}, ErrCommercialTerms
 		}
-		if r.Revision < 1 {
+		if r.Revision < 1 || (r.Ends != nil && (!r.Ends.After(envelope.AsOf) || envelope.NextKnownChangeAt == nil || envelope.NextKnownChangeAt.After(*r.Ends))) {
 			return false, CommercialPublicCatalogue{}, ErrCommercialTerms
 		}
 		rows = append(rows, commercialPublicInput{revision: r.Revision, term: CommercialPublicTerm{ID: r.ID, OfferRevision: r.Variant, Plan: r.Plan, PaidMonths: r.Months, BasePriceRial: r.Base, PriceRial: r.Payable, DisplayName: r.Name, Description: r.Description, Recommended: r.Recommended, PromotionLabel: r.Label, PromotionEndsAt: r.Ends}})
@@ -92,6 +83,12 @@ func ReadCommercialPublicProjection(ctx context.Context, q CommercialProjectionQ
 	out, e := validateCommercialPublicInputs(rows, floor)
 	if e != nil {
 		return false, CommercialPublicCatalogue{}, e
+	}
+	asof := envelope.AsOf.UTC()
+	out.AsOf = &asof
+	if envelope.NextKnownChangeAt != nil {
+		next := envelope.NextKnownChangeAt.UTC()
+		out.NextKnownChangeAt = &next
 	}
 	return true, out, nil
 }

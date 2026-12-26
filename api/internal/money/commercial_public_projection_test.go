@@ -173,7 +173,7 @@ func TestCommercialPublicProjectionRestrictedLogin(t *testing.T) {
 	const publish = `INSERT INTO subscription_commercial_promotion_publications(promotion_id,revision,offer_id,offer_revision,plan,paid_months,base_price_rial,payable_rial,starts_at,ends_at,variant_id) SELECT promotion_id,revision,offer_id,offer_revision,plan,paid_months,base_price_rial,payable_rial,starts_at,ends_at,$2 FROM subscription_commercial_promotion_revisions WHERE promotion_id=$1`
 	exec(publish, "fixture-limited", "promo-fixture-limited-r1")
 	v, out, e = query()
-	if e != nil || !v || out.Terms[1].PriceRial != 9900000 || out.Terms[2].PriceRial != 60000000 {
+	if e != nil || !v || out.Terms[1].PriceRial != 9900000 || out.Terms[2].PriceRial != 60000000 || out.NextKnownChangeAt != nil {
 		t.Fatal("private leak", v, out, e)
 	}
 	raw, _ := json.Marshal(out)
@@ -186,7 +186,28 @@ func TestCommercialPublicProjectionRestrictedLogin(t *testing.T) {
 	if e != nil || !v || out.Terms[2].PriceRial != 3000000 || out.Terms[2].PromotionLabel != "جشنواره" || out.Terms[2].PromotionEndsAt == nil || out.Terms[2].SalesAvailable {
 		t.Fatal("public promo", v, out, e)
 	}
+
+	// Known public promo expiry wins over an unrelated later published successor.
+	exec(`INSERT INTO subscription_commercial_revisions(offer_id,revision,plan,paid_months,base_price_rial,name,starts_at) VALUES('pro-monthly',3,'pro',1,8700000,'PRIVATE_FUTURE_PRICE',statement_timestamp()+interval '20 minutes');
+ INSERT INTO subscription_offers(catalogue_version,offer_id,plan,paid_months,price_rial,potential_first_purchase_bonus_months) VALUES('dynamic-pro-v1','pro-monthly-r3','pro',1,8700000,0);
+ INSERT INTO subscription_commercial_publications(offer_id,revision,plan,paid_months,base_price_rial,variant_id) VALUES('pro-monthly',3,'pro',1,8700000,'pro-monthly-r3');
+ UPDATE subscription_commercial_offers SET scheduled_revision=3,scheduled_starts_at=(SELECT starts_at FROM subscription_commercial_revisions WHERE offer_id='pro-monthly' AND revision=3) WHERE id='pro-monthly'`)
+	v, out, e = query()
+	if e != nil || !v || out.AsOf == nil || out.NextKnownChangeAt == nil || out.Terms[2].PromotionEndsAt == nil || !out.NextKnownChangeAt.Equal(*out.Terms[2].PromotionEndsAt) || out.Terms[1].PriceRial != 9900000 {
+		t.Fatal("boundary priority", v, out, e)
+	}
+	raw, _ = json.Marshal(out)
+	if strings.Contains(string(raw), "PRIVATE_FUTURE_PRICE") || strings.Contains(string(raw), "8700000") {
+		t.Fatal("future terms leaked")
+	}
+	exec(`UPDATE subscription_commercial_offers SET state='inactive' WHERE id='pro-monthly'`)
 	exec(`UPDATE subscription_commercial_promotion_publications SET state='terminated' WHERE promotion_id='fixture-general'`)
+	v, out, e = query()
+	if e != nil || !v || out.NextKnownChangeAt != nil || len(out.Terms) != 2 {
+		t.Fatal("inactive schedule leaked boundary", v, out, e)
+	}
+	exec(`UPDATE subscription_commercial_offers SET state='active' WHERE id='pro-monthly';UPDATE subscription_commercial_offers SET scheduled_revision=NULL,scheduled_starts_at=NULL WHERE id='pro-monthly'`)
+
 	v, out, e = query()
 	if e != nil || !v || out.Terms[2].PriceRial != 60000000 {
 		t.Fatal("terminated restore", v, out, e)

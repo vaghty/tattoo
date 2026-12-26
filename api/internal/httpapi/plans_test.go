@@ -61,7 +61,7 @@ func (p publicProjectionFixture) Scan(dest ...any) error {
 		return p.err
 	}
 	*(dest[0].(*bool)) = p.visible
-	*(dest[1].(*[]byte)) = p.raw
+	*(dest[1].(*[]byte)) = []byte(`{"as_of":"2026-12-26T12:00:00Z","next_known_change_at":null,"rows":` + string(p.raw) + `}`)
 	return nil
 }
 

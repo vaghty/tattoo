@@ -34,9 +34,11 @@ type CommercialPublicTerm struct {
 }
 
 type CommercialPublicCatalogue struct {
-	CatalogueVersion string                 `json:"catalogue_version"`
-	SalesEnabled     bool                   `json:"sales_enabled"`
-	Terms            []CommercialPublicTerm `json:"terms"`
+	CatalogueVersion  string                 `json:"catalogue_version"`
+	SalesEnabled      bool                   `json:"sales_enabled"`
+	Terms             []CommercialPublicTerm `json:"terms"`
+	AsOf              *time.Time             `json:"as_of,omitempty"`
+	NextKnownChangeAt *time.Time             `json:"next_known_change_at"`
 }
 
 type commercialPreviewQuerier interface {

@@ -7,9 +7,9 @@ import (
 	"errors"
 )
 
-// The exact immutable migration-097 function source, not a mutable function
+// The exact immutable migration-100 function source, not a mutable function
 // name alone, is part of the reader capability contract.
-const commercialPublicProjectionBodySHA = "36ecc2f38d546881120f3bddd6bc227563fe5ebf36ed1dcde4e5ac96ad7cc542"
+const commercialPublicProjectionBodySHA = "0cdbef7f44b196be3764e5aa99ebd65773b8d65c367f945f7d62b3d7c6ae89dc"
 
 var ErrCommercialPublicCapability = errors.New("commercial public catalogue reader capability is unavailable")
 

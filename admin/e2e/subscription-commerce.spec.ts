@@ -71,6 +71,7 @@ async function fixture(
   page: Page,
   opts: {
     denied?: boolean;
+    finance?: boolean;
     replies?: Reply[];
     receipts?: ("unknown" | "committed")[];
   } = {},
@@ -176,13 +177,16 @@ async function fixture(
         active_promotions: 0,
         elapsed_promotions: 0,
         terminated_promotions: 0,
-        financial_evidence_status: "unavailable",
-        financial_evidence_reason:
-          "authorized_complete_capture_projection_not_established",
-        successful_sales: null,
-        active_subscribers: null,
-        gross_captured_rial: null,
-        discounts_rial: null,
+        financial_evidence_status: opts.finance ? "partial_verified" : "unavailable",
+        financial_evidence_reason: opts.finance ? "subscription_refund_net_evidence_not_established" : "authorized_complete_capture_projection_not_established",
+        successful_sales: opts.finance ? 3 : null,
+        active_subscribers: opts.finance ? 2 : null,
+        gross_captured_rial: opts.finance ? "72900000" : null,
+        discounts_rial: opts.finance ? "57000000" : null,
+        ...(opts.finance ? {financial_as_of:asOf,breakdown_complete:true,
+          by_offer:[{offer_id:"pro-annual",successful_sales:3,active_subscribers:2,gross_captured_rial:"72900000",discounts_rial:"57000000"}],
+          by_revision:[{offer_id:"pro-annual",revision:"1",successful_sales:3,active_subscribers:2,gross_captured_rial:"72900000",discounts_rial:"57000000"}]
+         } : {}),
         refunds_rial: null,
         net_collected_rial: null,
       });
@@ -618,3 +622,17 @@ for (const [kind, input, expected] of [
     });
   });
 }
+
+test("verified dynamic financial totals and immutable offer breakdown do not invent refunds",async({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await fixture(page,{finance:true});
+ await page.goto("/subscriptions/");
+ await expect(page.getByRole("heading",{name:"شواهد مالی تأییدشدهٔ کاتالوگ پویا"})).toBeVisible();
+ await expect(page.getByText("۷٬۲۹۰٬۰۰۰ تومان",{exact:true})).toBeVisible();
+ await expect(page.getByText("۵٬۷۰۰٬۰۰۰ تومان",{exact:true})).toBeVisible();
+ await expect(page.getByText("بازپرداخت و درآمد خالص هنوز قابل تأیید نیست.",{exact:false})).toBeVisible();
+ await expect(page.getByText("pro-annual",{exact:true}).last()).toBeVisible();
+ await page.getByText("تفکیک نسخهٔ تاریخی پیشنهاد",{exact:true}).click();
+ await expect(page.getByText("pro-annual / 1",{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

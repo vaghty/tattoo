@@ -136,13 +136,36 @@ type Metrics = {
   terminated_promotions: number;
   financial_evidence_status: string;
   financial_evidence_reason: string;
-  successful_sales: null;
-  active_subscribers: null;
-  gross_captured_rial: null;
-  discounts_rial: null;
+  successful_sales: number | null;
+  active_subscribers: number | null;
+  gross_captured_rial: string | null;
+  discounts_rial: string | null;
+  financial_as_of?: string;
+  breakdown_complete?: boolean;
+  by_offer?: FinancialGroup[];
+  by_revision?: FinancialGroup[];
   refunds_rial: null;
   net_collected_rial: null;
 };
+type FinancialGroup = {
+  offer_id: string; revision?: string; successful_sales: number; active_subscribers: number;
+  gross_captured_rial: string; discounts_rial: string;
+};
+const metricCount=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+const metricRial=(v:unknown):v is string=>typeof v==="string"&&/^(0|[1-9][0-9]{0,29})$/.test(v)&&BigInt(v)%10n===0n;
+function validFinancialMetric(v:Metrics):boolean {
+ return v.scope==="dynamic_catalogue"&&v.financial_evidence_status==="partial_verified"&&
+  typeof v.financial_as_of==="string"&&Number.isFinite(Date.parse(v.financial_as_of))&&
+  metricCount(v.successful_sales)&&metricCount(v.active_subscribers)&&v.active_subscribers<=v.successful_sales&&
+  metricRial(v.gross_captured_rial)&&metricRial(v.discounts_rial)&&v.refunds_rial===null&&v.net_collected_rial===null;
+}
+function validFinancialGroup(g:unknown,revision:boolean):g is FinancialGroup{
+ if(!g||typeof g!=="object"||Array.isArray(g))return false;
+ const v=g as Partial<FinancialGroup>;
+ return typeof v.offer_id==="string"&&/^[a-z0-9][a-z0-9_-]{0,63}$/.test(v.offer_id)&&
+  (revision?typeof v.revision==="string"&&/^[1-9][0-9]{0,18}$/.test(v.revision):v.revision===undefined)&&
+  metricCount(v.successful_sales)&&v.successful_sales>0&&metricCount(v.active_subscribers)&&v.active_subscribers<=v.successful_sales&&metricRial(v.gross_captured_rial)&&metricRial(v.discounts_rial);
+}
 type Pending = {
   actor: string;
   generation: number;
@@ -453,8 +476,7 @@ function Catalogue({ actor, rights }: { actor: string; rights: string[] }) {
               </dl>
               <p className="muted">
                 پایه رایگان است. انتشار قیمت به معنی فعال شدن خرید یا درگاه
-                پرداخت نیست. آمار فروش، بازپرداخت و درآمد خالص هنوز در این نما
-                در دسترس نیست.
+                پرداخت نیست. آمار مالی فقط در بخش شاخص‌های تأییدشده نشان داده می‌شود.
               </p>
             </>
           )
@@ -1292,6 +1314,8 @@ function RecoverReceipt({
 }
 function CatalogueMetrics() {
   const data = useRemote<Metrics>("/subscriptions/metrics");
+  const m=data.data;
+  const hasFinancial=m&&validFinancialMetric(m);
   return (
     <section className="detail-panel mt-6">
       <h2>شاخص‌های کاتالوگ پویا</h2>
@@ -1303,6 +1327,9 @@ function CatalogueMetrics() {
         data.data && (
           <>
             <dl className="details">
+              <div><dt>کل پیشنهادها</dt><dd>{number(data.data.total_offers)}</dd></div>
+              <div><dt>پیشنهادهای فعال</dt><dd>{number(data.data.active_offers)}</dd></div>
+              <div><dt>پیشنهادهای بایگانی</dt><dd>{number(data.data.archived_offers)}</dd></div>
               <div>
                 <dt>تخفیف‌های آینده (منتشرشده)</dt>
                 <dd>{number(data.data.scheduled_promotions)}</dd>
@@ -1323,9 +1350,24 @@ function CatalogueMetrics() {
             <p className="muted">زمان بررسی: {date(data.data.as_of)}</p>
             <p className="muted">
               شمارش نسخه‌های انتشار؛ به معنی ظرفیت مصرف یا واجد شرایط بودن مشتری
-              نیست. آمار فروش موفق، مشترک فعال، درآمد، تخفیف مصرف‌شده، بازپرداخت
-              و درآمد خالص: هنوز قابل تأیید نیست.
+              نیست.
             </p>
+            {hasFinancial ? <div className="mt-4">
+              <h3>شواهد مالی تأییدشدهٔ کاتالوگ پویا</h3>
+              <dl className="details">
+                <div><dt>فروش موفق</dt><dd>{number(m.successful_sales!)}</dd></div>
+                <div><dt>مشترک پرداختی فعال (یکتا)</dt><dd>{number(m.active_subscribers!)}</dd></div>
+                <div><dt>درآمد ناخالص وصول‌شده</dt><dd>{money(m.gross_captured_rial!)}</dd></div>
+                <div><dt>تخفیف ثبت‌شده</dt><dd>{money(m.discounts_rial!)}</dd></div>
+              </dl>
+              <p className="muted">زمان شواهد مالی: {date(m.financial_as_of)}. کاتالوگ‌های قدیمی در این اعداد نیستند؛ بازپرداخت و درآمد خالص هنوز قابل تأیید نیست.</p>
+              {m.breakdown_complete===true&&Array.isArray(m.by_offer)&&m.by_offer.length<=100&&m.by_offer.every(g=>validFinancialGroup(g,false))&&Array.isArray(m.by_revision)&&m.by_revision.length<=100&&m.by_revision.every(g=>validFinancialGroup(g,true)) ? <>
+                <h3>تفکیک پیشنهاد</h3>
+                <p className="muted">تعداد مشترکان هر پیشنهاد قابل جمع‌زدن به تعداد یکتای کل نیست.</p>
+                {m.by_offer.map(g=><dl className="details" key={g.offer_id}><div><dt>پیشنهاد</dt><dd><bdi>{g.offer_id}</bdi></dd></div><div><dt>فروش / مشترک فعال</dt><dd>{number(g.successful_sales)} / {number(g.active_subscribers)}</dd></div><div><dt>ناخالص / تخفیف</dt><dd>{money(g.gross_captured_rial)} / {money(g.discounts_rial)}</dd></div></dl>)}
+                <details><summary>تفکیک نسخهٔ تاریخی پیشنهاد</summary>{m.by_revision.map(g=><dl className="details" key={g.offer_id+":"+g.revision}><div><dt>پیشنهاد و نسخه</dt><dd><bdi>{g.offer_id} / {g.revision}</bdi></dd></div><div><dt>فروش / مشترک فعال</dt><dd>{number(g.successful_sales)} / {number(g.active_subscribers)}</dd></div><div><dt>ناخالص / تخفیف</dt><dd>{money(g.gross_captured_rial)} / {money(g.discounts_rial)}</dd></div></dl>)}</details>
+              </> : m.successful_sales===0&&m.breakdown_complete===true ? <p>هنوز فروش تأییدشده‌ای در کاتالوگ پویا ثبت نشده است.</p> : <p className="muted">تفکیک کامل پیشنهادها در این نما در دسترس نیست.</p>}
+            </div> : <p className="muted">آمار فروش موفق، مشترک فعال، درآمد، تخفیف مصرف‌شده، بازپرداخت و درآمد خالص هنوز قابل تأیید نیست.</p>}
           </>
         )
       )}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/subscription"
 )
 
 // A cursor is the last returned immutable revision (descending). The
@@ -102,23 +103,27 @@ func (s *Service) commercialHistory(ctx context.Context, p Principal, id, cursor
 }
 
 type CommercialMetrics struct {
-	AsOf                    time.Time `json:"as_of"`
-	Scope                   string    `json:"scope"`
-	TotalOffers             int64     `json:"total_offers"`
-	ActiveOffers            int64     `json:"active_offers"`
-	ArchivedOffers          int64     `json:"archived_offers"`
-	ScheduledPromotions     int64     `json:"scheduled_promotions"`
-	ActivePromotions        int64     `json:"active_promotions"`
-	ElapsedPromotions       int64     `json:"elapsed_promotions"`
-	TerminatedPromotions    int64     `json:"terminated_promotions"`
-	FinancialEvidenceStatus string    `json:"financial_evidence_status"`
-	FinancialEvidenceReason string    `json:"financial_evidence_reason"`
-	SuccessfulSales         *int64    `json:"successful_sales"`
-	ActiveSubscribers       *int64    `json:"active_subscribers"`
-	GrossCapturedRial       *string   `json:"gross_captured_rial"`
-	DiscountsRial           *string   `json:"discounts_rial"`
-	RefundsRial             *string   `json:"refunds_rial"`
-	NetCollectedRial        *string   `json:"net_collected_rial"`
+	AsOf                    time.Time                               `json:"as_of"`
+	Scope                   string                                  `json:"scope"`
+	TotalOffers             int64                                   `json:"total_offers"`
+	ActiveOffers            int64                                   `json:"active_offers"`
+	ArchivedOffers          int64                                   `json:"archived_offers"`
+	ScheduledPromotions     int64                                   `json:"scheduled_promotions"`
+	ActivePromotions        int64                                   `json:"active_promotions"`
+	ElapsedPromotions       int64                                   `json:"elapsed_promotions"`
+	TerminatedPromotions    int64                                   `json:"terminated_promotions"`
+	FinancialEvidenceStatus string                                  `json:"financial_evidence_status"`
+	FinancialEvidenceReason string                                  `json:"financial_evidence_reason"`
+	SuccessfulSales         *int64                                  `json:"successful_sales"`
+	ActiveSubscribers       *int64                                  `json:"active_subscribers"`
+	GrossCapturedRial       *string                                 `json:"gross_captured_rial"`
+	DiscountsRial           *string                                 `json:"discounts_rial"`
+	RefundsRial             *string                                 `json:"refunds_rial"`
+	NetCollectedRial        *string                                 `json:"net_collected_rial"`
+	FinancialAsOf           *time.Time                              `json:"financial_as_of,omitempty"`
+	BreakdownComplete       *bool                                   `json:"breakdown_complete,omitempty"`
+	ByOffer                 []subscription.CommercialFinancialGroup `json:"by_offer,omitempty"`
+	ByRevision              []subscription.CommercialFinancialGroup `json:"by_revision,omitempty"`
 }
 
 func (s *Service) CommercialCatalogueMetrics(ctx context.Context, p Principal, requestID string) (out CommercialMetrics, err error) {
@@ -144,6 +149,27 @@ func (s *Service) CommercialCatalogueMetrics(ctx context.Context, p Principal, r
 		if e != nil {
 			return e
 		}
+		// The metadata snapshot and verified financial snapshot have separate
+		// clocks. Admin permission remains locked and audited by this tx.
+		// No restricted reader/failure may masquerade as zero revenue.
+		if s.CommercialFinanceMetricsReader != nil {
+			f, e := subscription.ReadCommercialFinanceMetrics(ctx, s.CommercialFinanceMetricsReader, p.SessionID, p.financeTokenHash, p.financeDeviceHash, int64(s.Settings.Idle.Seconds()))
+			if e == nil {
+				out.FinancialEvidenceStatus = "partial_verified"
+				out.FinancialEvidenceReason = "subscription_refund_net_evidence_not_established"
+				out.SuccessfulSales = &f.SuccessfulSales
+				out.ActiveSubscribers = &f.ActiveSubscribers
+				out.GrossCapturedRial = &f.GrossCapturedRial
+				out.DiscountsRial = &f.DiscountsRial
+				out.FinancialAsOf = &f.AsOf
+				out.BreakdownComplete = &f.BreakdownComplete
+				out.ByOffer = f.ByOffer
+				out.ByRevision = f.ByRevision
+			} else {
+				out.FinancialEvidenceReason = "authorized_capture_projection_unavailable"
+			}
+		}
+
 		return audit(ctx, tx, p, "subscription.commerce.metrics.read", "subscriptions", p.Purpose, requestID)
 	})
 	return

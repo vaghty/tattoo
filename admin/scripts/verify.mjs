@@ -21,6 +21,11 @@ const routes = [
   "search",
   "activity",
   "system",
+  "account",
+  "manage",
+  "monitoring",
+  "offers",
+  "subscriptions",
 ];
 for (const route of routes) {
   const html = await readFile(

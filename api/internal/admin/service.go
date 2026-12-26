@@ -25,6 +25,7 @@ import (
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/money"
 	"vaghty.com/barbers/internal/postgres"
+	"vaghty.com/barbers/internal/subscription"
 )
 
 var (
@@ -40,12 +41,13 @@ var (
 
 type Settings struct{ Lifetime, Idle, Fresh time.Duration }
 type Service struct {
-	Finance  *money.Store
-	DB       *pgxpool.Pool
-	Identity *identity.Service
-	Sender   identity.Sender
-	key      []byte
-	Settings Settings
+	Finance                        *money.Store
+	CommercialFinanceMetricsReader subscription.CommercialProjectionQuerier
+	DB                             *pgxpool.Pool
+	Identity                       *identity.Service
+	Sender                         identity.Sender
+	key                            []byte
+	Settings                       Settings
 }
 
 func New(db *pgxpool.Pool, key []byte, id *identity.Service, sender identity.Sender, settings Settings) (*Service, error) {
@@ -137,15 +139,17 @@ func totpStep(secret, code string, now time.Time) int64 {
 }
 
 type Principal struct {
-	ID          string    `json:"id"`
-	Name        string    `json:"name"`
-	Role        string    `json:"role"`
-	Permissions []string  `json:"permissions"`
-	ExpiresAt   time.Time `json:"expires_at"`
-	FreshAt     time.Time `json:"fresh_at"`
-	CSRF        string    `json:"csrf_token"`
-	SessionID   string    `json:"-"`
-	Purpose     string    `json:"purpose"`
+	ID                string    `json:"id"`
+	Name              string    `json:"name"`
+	Role              string    `json:"role"`
+	Permissions       []string  `json:"permissions"`
+	ExpiresAt         time.Time `json:"expires_at"`
+	FreshAt           time.Time `json:"fresh_at"`
+	CSRF              string    `json:"csrf_token"`
+	SessionID         string    `json:"-"`
+	Purpose           string    `json:"purpose"`
+	financeTokenHash  []byte
+	financeDeviceHash []byte
 }
 
 func (s *Service) Authenticate(ctx context.Context, token, device string) (p Principal, err error) {
@@ -158,6 +162,10 @@ func (s *Service) Authenticate(ctx context.Context, token, device string) (p Pri
 	}
 	p.Permissions = Permissions(p.Role)
 	p.CSRF = hex.EncodeToString(s.keyed("csrf", p.SessionID))
+	if err == nil && s.CommercialFinanceMetricsReader != nil {
+		p.financeTokenHash = s.keyed("session", token)
+		p.financeDeviceHash = s.keyed("device-db", device)
+	}
 	return
 }
 func (s *Service) authorize(ctx context.Context, tx pgx.Tx, p Principal, permission string) error {

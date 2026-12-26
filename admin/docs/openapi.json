@@ -2215,32 +2215,135 @@
           "financial_evidence_status": {
             "type": "string",
             "enum": [
-              "unavailable"
+              "unavailable",
+              "partial_verified"
             ]
           },
           "financial_evidence_reason": {
             "type": "string",
             "enum": [
-              "authorized_complete_capture_projection_not_established"
+              "authorized_complete_capture_projection_not_established",
+              "subscription_refund_net_evidence_not_established",
+              "authorized_capture_projection_unavailable"
             ]
           },
           "successful_sales": {
-            "type": "null"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
           },
           "active_subscribers": {
-            "type": "null"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
           },
           "gross_captured_rial": {
-            "type": "null"
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,29})$"
           },
           "discounts_rial": {
-            "type": "null"
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(0|[1-9][0-9]{0,29})$"
           },
           "refunds_rial": {
             "type": "null"
           },
           "net_collected_rial": {
             "type": "null"
+          },
+          "financial_as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "breakdown_complete": {
+            "type": "boolean"
+          },
+          "by_offer": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offer_id",
+                "successful_sales",
+                "active_subscribers",
+                "gross_captured_rial",
+                "discounts_rial"
+              ],
+              "properties": {
+                "offer_id": {
+                  "type": "string"
+                },
+                "successful_sales": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "active_subscribers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "gross_captured_rial": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,29})$"
+                },
+                "discounts_rial": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,29})$"
+                }
+              }
+            }
+          },
+          "by_revision": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offer_id",
+                "successful_sales",
+                "active_subscribers",
+                "gross_captured_rial",
+                "discounts_rial",
+                "revision"
+              ],
+              "properties": {
+                "offer_id": {
+                  "type": "string"
+                },
+                "successful_sales": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "active_subscribers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "gross_captured_rial": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,29})$"
+                },
+                "discounts_rial": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,29})$"
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
           }
         },
         "required": [

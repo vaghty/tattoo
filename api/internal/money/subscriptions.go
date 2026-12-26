@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"vaghty.com/barbers/internal/identity"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/subscription"
@@ -55,9 +56,11 @@ var (
 )
 
 type SubscriptionCheckout struct {
-	OfferID      string `json:"offer_id"`
-	InviteCode   string `json:"invite_code,omitempty"`
-	ReferralCode string `json:"referral_code,omitempty"`
+	OfferID           string `json:"offer_id"`
+	InviteCode        string `json:"invite_code,omitempty"`
+	ReferralCode      string `json:"referral_code,omitempty"`
+	OfferRevision     string `json:"offer_revision,omitempty"`
+	ExpectedPriceRial string `json:"expected_price_rial,omitempty"`
 }
 
 type subscriptionCheckoutReceipt struct {
@@ -105,13 +108,27 @@ func (s *Store) ValidProReferral(ctx context.Context, raw string) (bool, error) 
 }
 
 func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key string, in SubscriptionCheckout) (postgres.Result, error) {
-	return s.Command(ctx, "provider", provider, key, "subscription.purchase", in, func(tx pgx.Tx) (any, error) {
+	out, checkoutErr := s.Command(ctx, "provider", provider, key, "subscription.purchase", in, func(tx pgx.Tx) (any, error) {
 		if !s.ProSalesConfigured() {
 			return nil, ErrUnavailable
 		}
-		offer, err := subscription.ProOfferByID(in.OfferID)
-		if err != nil {
-			return nil, ErrInvalid
+		dynamic := in.OfferRevision != "" || in.ExpectedPriceRial != ""
+		var expected int64
+		var offer subscription.Offer
+		var err error
+		if dynamic {
+			if in.OfferRevision == "" || in.ExpectedPriceRial == "" {
+				return nil, ErrInvalid
+			}
+			expected, err = Amount(in.ExpectedPriceRial)
+			if err != nil || expected <= 0 || strconv.FormatInt(expected, 10) != in.ExpectedPriceRial {
+				return nil, ErrInvalid
+			}
+		} else {
+			offer, err = subscription.ProOfferByID(in.OfferID)
+			if err != nil {
+				return nil, ErrInvalid
+			}
 		}
 		if _, err = tx.Exec(ctx, `SELECT set_config('vaghty.realm','provider',true),set_config('vaghty.provider_id',$1,true)`, strconv.FormatInt(provider, 10)); err != nil {
 			return nil, err
@@ -145,7 +162,12 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 			}
 			return nil, err
 		}
-		open, err := subscription.ProSalesOpenTx(ctx, tx)
+		var open bool
+		if dynamic {
+			open, err = subscription.DynamicSalesOpenTx(ctx, tx)
+		} else {
+			open, err = subscription.ProSalesOpenTx(ctx, tx)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -164,17 +186,29 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 		code = strings.ToLower(strings.TrimSpace(code))
 		var pending subscriptionCheckoutReceipt
 		var pendingOffer, pendingCatalogue, pendingBusiness, pendingCode, pendingSource string
-		var pendingCount int64
+		var pendingCount, pendingPrice int64
+		var pendingStable string
 		// An unresolved renewal from any historical catalogue retains its
 		// financial obligation. Never create a second invoice or silently
 		// choose between multiple unresolved orders.
-		err = tx.QueryRow(ctx, `SELECT o.id,COALESCE(o.payment_id,''),o.offer_id,o.catalogue_version,o.business_id,COALESCE(a.code,''),COALESCE(a.source,''),count(*) OVER ()
+		if dynamic {
+			err = tx.QueryRow(ctx, `SELECT o.id,COALESCE(o.payment_id,''),o.offer_id,o.catalogue_version,o.business_id,COALESCE(a.code,''),COALESCE(a.source,''),count(*) OVER (),o.price_rial,COALESCE(x.offer_id,'')
+   FROM subscription_orders o LEFT JOIN subscription_checkout_attribution a ON a.order_id=o.id LEFT JOIN subscription_commercial_orders x ON x.order_id=o.id
+   WHERE o.provider_id=$1 AND o.state IN ('awaiting_payment','review') ORDER BY o.first_sale_candidate DESC,o.created_at,o.id LIMIT 1`, provider).
+				Scan(&pending.OrderID, &pending.PaymentID, &pendingOffer, &pendingCatalogue, &pendingBusiness, &pendingCode, &pendingSource, &pendingCount, &pendingPrice, &pendingStable)
+		} else {
+			err = tx.QueryRow(ctx, `SELECT o.id,COALESCE(o.payment_id,''),o.offer_id,o.catalogue_version,o.business_id,COALESCE(a.code,''),COALESCE(a.source,''),count(*) OVER ()
    FROM subscription_orders o LEFT JOIN subscription_checkout_attribution a ON a.order_id=o.id
    WHERE o.provider_id=$1 AND o.state IN ('awaiting_payment','review')
    ORDER BY o.first_sale_candidate DESC,o.created_at,o.id LIMIT 1`, provider).
-			Scan(&pending.OrderID, &pending.PaymentID, &pendingOffer, &pendingCatalogue, &pendingBusiness, &pendingCode, &pendingSource, &pendingCount)
+				Scan(&pending.OrderID, &pending.PaymentID, &pendingOffer, &pendingCatalogue, &pendingBusiness, &pendingCode, &pendingSource, &pendingCount)
+		}
 		if err == nil {
-			if pendingCount == 1 && pendingBusiness == business && pending.PaymentID != "" && pendingCatalogue == offer.CatalogueVersion && pendingOffer == offer.ID && ((!requested && pendingCode == "") || requested && pendingCode == code && pendingSource == source) {
+			same := pendingCatalogue == offer.CatalogueVersion && pendingOffer == offer.ID
+			if dynamic {
+				same = pendingCatalogue == subscription.DynamicCatalogueVersion && pendingStable == in.OfferID && pendingOffer == in.OfferRevision && pendingPrice == expected
+			}
+			if pendingCount == 1 && pendingBusiness == business && pending.PaymentID != "" && same && ((!requested && pendingCode == "") || requested && pendingCode == code && pendingSource == source) {
 				return pending, nil
 			}
 			return nil, ErrConflict
@@ -184,6 +218,21 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 		}
 		if s.subscriptionOnly && requested {
 			return nil, ErrReferral
+		}
+		var resolved subscription.CommercialResolvedQuote
+		if dynamic {
+			resolved, err = subscription.ResolveCommercialQuoteTx(ctx, tx, provider, in.OfferID, subscription.Rial(s.MinimumPaymentRial()))
+			if errors.Is(err, subscription.ErrOffer) {
+				return nil, subscription.ErrCommercialQuoteStale
+			}
+			if err != nil {
+				return nil, err
+			}
+			if err = resolved.RequireExpected(in.OfferRevision, subscription.Rial(expected)); err != nil {
+				return nil, err
+			}
+			q := resolved.Quote
+			offer = subscription.Offer{ID: resolved.VariantID, CatalogueVersion: q.CatalogueVersion, Plan: q.Plan, PaidMonths: q.Months, PriceRial: q.Payable}
 		}
 		if offer.PaidMonths == 24 && !s.Pro24MonthEnabled {
 			return nil, ErrInvalid
@@ -237,6 +286,30 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 			orderID, business, provider, offer.CatalogueVersion, offer.ID, snapshot, int64(offer.PriceRial), subscription.ProPolicyVersion); err != nil {
 			return nil, err
 		}
+		if dynamic {
+			q := resolved.Quote
+			var promotionID, promotionRevision any
+			if q.PromotionID != "" {
+				promotionID, promotionRevision = q.PromotionID, q.PromotionRevision
+			}
+			inserted, e := tx.Exec(ctx, `INSERT INTO subscription_commercial_orders(order_id,epoch,offer_id,offer_revision,plan,paid_months,base_price_rial,base_variant_id,payable_rial,variant_id,policy_version,commission_basis_points,promotion_id,promotion_revision)
+			 SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,id,commission_basis_points,$11,$12 FROM subscription_policy_versions WHERE id=$13`, orderID, q.CatalogueVersion, q.OfferID, q.OfferRevision, q.Plan, q.Months, int64(q.BasePrice), resolved.BaseVariantID, int64(q.Payable), resolved.VariantID, promotionID, promotionRevision, subscription.ProPolicyVersion)
+			if e != nil {
+				return nil, e
+			}
+			if inserted.RowsAffected() != 1 {
+				return nil, ErrConflict
+			}
+			if q.PromotionID != "" {
+				inserted, e = tx.Exec(ctx, `INSERT INTO subscription_promotion_reservations(order_id,promotion_id,promotion_revision,provider_id) VALUES($1,$2,$3,$4)`, orderID, q.PromotionID, q.PromotionRevision, provider)
+				if e != nil {
+					return nil, e
+				}
+				if inserted.RowsAffected() != 1 {
+					return nil, ErrConflict
+				}
+			}
+		}
 		if agent != "" {
 			if _, err = tx.Exec(ctx, `INSERT INTO subscription_checkout_attribution(order_id,staff_id,code,source) VALUES($1,$2,$3,$4)`, orderID, agent, code, source); err != nil {
 				return nil, err
@@ -251,6 +324,29 @@ func (s *Store) CheckoutSubscription(ctx context.Context, provider int64, key st
 		}
 		return subscriptionCheckoutReceipt{OrderID: orderID, PaymentID: payment.ID}, nil
 	})
+	if in.OfferRevision != "" || in.ExpectedPriceRial != "" {
+		checkoutErr = mapDynamicCheckoutError(checkoutErr)
+	}
+	return out, checkoutErr
+}
+
+// Translate only the named, authoritative admission guard outcomes. Other
+// database failures remain observable errors, never fabricated stale quotes.
+func mapDynamicCheckoutError(err error) error {
+	var pgerr *pgconn.PgError
+	if !errors.As(err, &pgerr) || pgerr.Code != "23514" {
+		return err
+	}
+	switch pgerr.Message {
+	case "commercial offer stale", "commercial price stale", "promotion reservation stale", "promotion capacity exhausted":
+		return subscription.ErrCommercialQuoteStale
+	case "dynamic subscription admission closed":
+		return ErrUnavailable
+	case "subscription unresolved order exists":
+		return ErrConflict
+	default:
+		return err
+	}
 }
 
 // Match the workspace-owner guard used by profile writes before taking any
@@ -280,12 +376,12 @@ func lockSubscription(ctx context.Context, tx pgx.Tx, paymentID string) error {
 	return e
 }
 func captureSubscription(ctx context.Context, tx pgx.Tx, paymentID string, amount int64, reference string, subscriptionOnly bool) error {
-	var id, business, policyVersion, plan string
+	var id, business, policyVersion, plan, catalogue string
 	var provider int64
 	var months int
 	var first bool
 	var gates []byte
-	e := tx.QueryRow(ctx, `SELECT o.id,o.business_id,o.provider_id,o.offer_snapshot->>'plan',(o.offer_snapshot->>'paid_months')::integer,o.policy_version,o.first_sale_candidate,p.approved_gates FROM subscription_orders o JOIN subscription_policy_versions p ON p.id=o.policy_version WHERE o.payment_id=$1`, paymentID).Scan(&id, &business, &provider, &plan, &months, &policyVersion, &first, &gates)
+	e := tx.QueryRow(ctx, `SELECT o.id,o.business_id,o.provider_id,o.offer_snapshot->>'plan',(o.offer_snapshot->>'paid_months')::integer,o.policy_version,o.first_sale_candidate,p.approved_gates,o.catalogue_version FROM subscription_orders o JOIN subscription_policy_versions p ON p.id=o.policy_version WHERE o.payment_id=$1`, paymentID).Scan(&id, &business, &provider, &plan, &months, &policyVersion, &first, &gates, &catalogue)
 	if e != nil {
 		return e
 	}
@@ -324,7 +420,12 @@ func captureSubscription(ctx context.Context, tx pgx.Tx, paymentID string, amoun
 		return e
 	}
 	var term subscription.Term
-	if subscription.Plan(plan) == subscription.Pro {
+	if subscription.Plan(plan) == subscription.Pro && catalogue == subscription.DynamicCatalogueVersion {
+		if e = subscription.ValidateDynamicOrderTx(ctx, tx, id); e != nil {
+			return e
+		}
+		term, e = subscription.ResolveCommercialProTerm(policy, now, months, previous)
+	} else if subscription.Plan(plan) == subscription.Pro {
 		term, e = subscription.ResolveProTerm(policy, now, months, previous)
 	} else {
 		term, e = subscription.ResolveApprovedTerm(policy, now, months, 0, previous)

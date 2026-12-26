@@ -152,3 +152,49 @@ func ResolveCommercialQuoteTx(ctx context.Context, tx pgx.Tx, providerID int64, 
 	}
 	return CommercialResolvedQuote{Quote: quote, BaseVariantID: baseVariant, VariantID: variant, At: at}, nil
 }
+
+// DynamicSalesOpenTx keeps the private admission switch and existing payment
+// controls independent. Both are locked until completion of the new order.
+func DynamicSalesOpenTx(ctx context.Context, tx pgx.Tx) (bool, error) {
+	var singleton bool
+	err := tx.QueryRow(ctx, `SELECT singleton FROM subscription_controls WHERE singleton FOR SHARE`).Scan(&singleton)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	var flag bool
+	err = tx.QueryRow(ctx, `SELECT enabled FROM subscription_dynamic_admission WHERE singleton FOR SHARE`).Scan(&flag)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !flag {
+		return false, nil
+	}
+	enabled, catalogue, version, policy, err := readControls(ctx, tx)
+	return enabled && catalogue == DynamicCatalogueVersion && version == ProPolicyVersion && policy.AdmitPurchase(true) == nil && policy.Commission && policy.VisualRelease, err
+}
+
+// ValidateDynamicOrderTx verifies the historical immutable order evidence.
+// Publication, eligibility, sale controls and current price are deliberately not
+// consulted after order admission; verified payment recovery never reprices.
+func ValidateDynamicOrderTx(ctx context.Context, tx pgx.Tx, id string) error {
+	var valid bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM subscription_orders o JOIN subscription_commercial_orders x ON x.order_id=o.id
+ JOIN subscription_offers f ON (f.catalogue_version,f.offer_id)=(o.catalogue_version,o.offer_id)
+ WHERE o.id=$1 AND o.catalogue_version='dynamic-pro-v1' AND x.epoch=o.catalogue_version AND x.variant_id=o.offer_id AND x.payable_rial=o.price_rial
+ AND f.plan='pro' AND f.paid_months=x.paid_months AND f.price_rial=o.price_rial AND x.policy_version=o.policy_version AND x.commission_basis_points=9000
+ AND o.granted_bonus_months=0 AND o.campaign_snapshot='{}'::jsonb AND o.offer_snapshot=jsonb_build_object('id',f.offer_id,'catalogue_version',f.catalogue_version,'plan',f.plan,'paid_months',f.paid_months,'price_rial',f.price_rial::text,'potential_first_purchase_bonus_months',0)
+ AND ((x.promotion_id IS NULL AND NOT EXISTS(SELECT 1 FROM subscription_promotion_reservations r WHERE r.order_id=o.id)) OR (x.promotion_id IS NOT NULL AND EXISTS(SELECT 1 FROM subscription_promotion_reservations r WHERE r.order_id=o.id AND r.provider_id=o.provider_id AND r.promotion_id=x.promotion_id AND r.promotion_revision=x.promotion_revision))))`, id).Scan(&valid)
+	if err != nil {
+		return err
+	}
+	if !valid {
+		return ErrPurchase
+	}
+	return nil
+}

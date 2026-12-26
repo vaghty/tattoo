@@ -273,7 +273,14 @@ func readOrder(ctx context.Context, tx pgx.Tx, providerID int64, id string) (Ord
 	if paidAt != nil {
 		out.PaidAt = *paidAt
 	}
-	if !out.Purchase.valid() {
+	if out.Offer.CatalogueVersion == DynamicCatalogueVersion {
+		if err = ValidateDynamicOrderTx(ctx, tx, out.ID); err != nil {
+			return out, err
+		}
+		if out.Offer.Plan != Pro || out.Offer.PaidMonths < 1 || out.Offer.PaidMonths > MaxMonthsPerPurchase || !validCommercialPrice(out.Offer.PriceRial, 10) || out.GrantedBonusMonths != 0 || out.Offer.PotentialFirstPurchaseBonusMonths != 0 || !out.Purchase.validState() {
+			return out, ErrPurchase
+		}
+	} else if !out.Purchase.valid() {
 		return out, ErrPurchase
 	}
 	return out, nil

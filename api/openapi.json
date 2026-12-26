@@ -8618,7 +8618,7 @@
             "description": "Authentication required"
           },
           "409": {
-            "description": "Conflicting attempt or idempotency key reuse"
+            "description": "Conflicting attempt, idempotency key reuse or subscription.price_stale requiring renewed confirmation"
           },
           "503": {
             "description": "New Pro checkout is not admitted. Existing obligations remain recoverable."
@@ -18644,6 +18644,15 @@
           "referral_code": {
             "type": "string",
             "maxLength": 40
+          },
+          "offer_revision": {
+            "type": "string",
+            "description": "Opaque immutable effective variant; required with expected_price_rial for dynamic catalogue purchases"
+          },
+          "expected_price_rial": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "Canonical integer Rial from the confirmed quote; server revalidates exact price before admission"
           }
         }
       },

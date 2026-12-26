@@ -187,3 +187,15 @@ func resolveTehranWall(year int, month time.Month, day, hour, minute, second, na
 	}
 	return time.Time{}, ErrTerm
 }
+
+// ResolveCommercialProTerm is used only after validation of dynamic immutable
+// order evidence. Preserve the historical fixed-term validation separately.
+func ResolveCommercialProTerm(policy PolicyGates, verifiedAt time.Time, months int, current *Term) (Term, error) {
+	if !policy.MonthActivation || !policy.Refund {
+		return Term{}, ErrPolicyPending
+	}
+	if months < 1 || months > MaxMonthsPerPurchase {
+		return Term{}, ErrTerm
+	}
+	return resolvePersianTerm(verifiedAt, months, current)
+}

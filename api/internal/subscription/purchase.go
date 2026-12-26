@@ -53,8 +53,12 @@ func NewPurchase(id, businessID string, providerID int64, offerID string, salesE
 	return Purchase{ID: id, BusinessID: businessID, ProviderID: providerID, Offer: offer, State: AwaitingPayment}, nil
 }
 
-func (p Purchase) valid() bool {
-	if !validID(p.ID) || !validID(p.BusinessID) || p.ProviderID < 1 || p.Offer.PriceRial <= 0 || ValidateOfferSnapshot(p.Offer) != nil {
+func (p Purchase) valid() bool { return ValidateOfferSnapshot(p.Offer) == nil && p.validState() }
+
+// validState checks the common historical state independent of the catalogue.
+// Only DB-backed dynamic order reading may call it after ValidateDynamicOrderTx.
+func (p Purchase) validState() bool {
+	if !validID(p.ID) || !validID(p.BusinessID) || p.ProviderID < 1 || p.Offer.PriceRial <= 0 {
 		return false
 	}
 	if p.GrantedBonusMonths == 0 {

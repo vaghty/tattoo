@@ -13,6 +13,7 @@ import (
 	"vaghty.com/barbers/internal/offers"
 	"vaghty.com/barbers/internal/postgres"
 	"vaghty.com/barbers/internal/sms"
+	"vaghty.com/barbers/internal/subscription"
 )
 
 func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
@@ -29,6 +30,8 @@ func moneyFail(w http.ResponseWriter, r *http.Request, e error) {
 		status, code, message = 409, "money.insufficient", "اعتبار کافی نیست. موجودی را افزایش بده."
 	case errors.Is(e, money.ErrMissing):
 		status, code, message = 404, "money.not_found", "این مورد در دسترس نیست."
+	case errors.Is(e, subscription.ErrCommercialQuoteStale):
+		status, code, message = 409, "subscription.price_stale", "قیمت یا شرایط تغییر کرده است. قیمت تازه را بررسی و دوباره تأیید کن."
 	case errors.Is(e, money.ErrConflict):
 		status, code, message = 409, "money.conflict", "وضعیت تغییر کرده یا درخواست دیگری در جریان است. اطلاعات را تازه کن."
 	case errors.Is(e, money.ErrKYC):

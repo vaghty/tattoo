@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const CommercialPublicProjectionSQL = `SELECT visible,terms FROM subscription_public_catalogue_projection()`
+
 type CommercialProjectionQuerier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
@@ -41,7 +43,7 @@ func ReadCommercialPublicProjection(ctx context.Context, q CommercialProjectionQ
 	if !validCommercialFloor(floor) {
 		return false, CommercialPublicCatalogue{}, ErrCommercialTerms
 	}
-	if e := q.QueryRow(ctx, `SELECT visible,terms FROM subscription_public_catalogue_projection()`).Scan(&visible, &raw); e != nil {
+	if e := q.QueryRow(ctx, CommercialPublicProjectionSQL).Scan(&visible, &raw); e != nil {
 		return false, CommercialPublicCatalogue{}, e
 	}
 	if len(raw) > 1024*1024 {

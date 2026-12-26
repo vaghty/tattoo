@@ -53,7 +53,7 @@ func TestCommercialPublicProjectionRestrictedLogin(t *testing.T) {
 	defer func() {
 		c := context.Background()
 		for _, table := range tables {
-			if _, e := s.DB.Exec(c, "DROP POLICY IF EXISTS fixture_public_projection ON "+table); e != nil {
+			if _, e := s.DB.Exec(c, "DROP POLICY IF EXISTS commercial_public_projection_read ON "+table); e != nil {
 				t.Error(e)
 			}
 		}
@@ -87,7 +87,7 @@ func TestCommercialPublicProjectionRestrictedLogin(t *testing.T) {
 		"eligibility='all' AND total_limit IS NULL AND per_account_limit IS NULL AND starts_at<=statement_timestamp() AND statement_timestamp()<ends_at AND EXISTS(SELECT 1 FROM subscription_commercial_promotion_publications p WHERE p.promotion_id=subscription_commercial_promotion_revisions.promotion_id AND p.revision=subscription_commercial_promotion_revisions.revision)",
 	}
 	for i, table := range tables {
-		exec("CREATE POLICY fixture_public_projection ON " + table + " FOR SELECT TO " + cap + " USING(" + predicates[i] + ")")
+		exec("CREATE POLICY commercial_public_projection_read ON " + table + " FOR SELECT TO " + cap + " USING(" + predicates[i] + ")")
 	}
 	// No CREATE grant to the capability. Fixture owner transfers only this fixed
 	// function, which is not the owner of any table, and enables definer mode.
@@ -105,6 +105,51 @@ func TestCommercialPublicProjectionRestrictedLogin(t *testing.T) {
 	var super, bypass, member, create, otherExec, capLogin, capOwner, capCreate bool
 	if e = pool.QueryRow(ctx, `SELECT current_user,rolsuper,rolbypassrls,pg_has_role(current_user,$1,'MEMBER'),has_schema_privilege(current_user,$2,'CREATE'),has_function_privilege($3,$4,'EXECUTE'),(SELECT rolcanlogin FROM pg_roles WHERE rolname=$1),pg_has_role($1,(SELECT relowner FROM pg_class WHERE oid='subscription_commercial_offers'::regclass),'MEMBER'),has_schema_privilege($1,$2,'CREATE') FROM pg_roles WHERE rolname=current_user`, capRole, schema, otherRole, ns+".subscription_public_catalogue_projection()").Scan(&login, &super, &bypass, &member, &create, &otherExec, &capLogin, &capOwner, &capCreate); e != nil || login != readerRole || super || bypass || member || create || otherExec || capLogin || capOwner || capCreate {
 		t.Fatal("role boundary", login, super, bypass, member, create, otherExec, capLogin, capOwner, capCreate, e)
+	}
+	var policyText []byte
+	if e = pool.QueryRow(ctx, `SELECT jsonb_agg(jsonb_build_object('table',c.relname,'policy',p.polname,'expr',pg_get_expr(p.polqual,p.polrelid),'cmd',p.polcmd) ORDER BY c.relname,p.polname) FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=ANY($2) AND p.polcmd IN('r','*')`, schema, tables).Scan(&policyText); e != nil {
+		t.Fatal(e)
+	}
+	t.Log("synthetic policy canonical expressions", string(policyText))
+	if e = subscription.VerifyCommercialPublicReader(ctx, pool, schema); e != nil {
+		t.Fatal("valid dedicated capability rejected", e)
+	}
+	deny := func(label string) {
+		t.Helper()
+		if e := subscription.VerifyCommercialPublicReader(ctx, pool, schema); !errors.Is(e, subscription.ErrCommercialPublicCapability) {
+			t.Fatal(label, e)
+		}
+	}
+	if e = subscription.VerifyCommercialPublicReader(ctx, s.DB, schema); !errors.Is(e, subscription.ErrCommercialPublicCapability) {
+		t.Fatal("owner accepted", e)
+	}
+	if e = subscription.VerifyCommercialPublicReader(ctx, pool, "wrong_schema"); !errors.Is(e, subscription.ErrCommercialPublicCapability) {
+		t.Fatal("wrong schema accepted", e)
+	}
+	exec("GRANT SELECT(name) ON subscription_commercial_revisions TO " + reader)
+	deny("reader forbidden column")
+	exec("REVOKE SELECT(name) ON subscription_commercial_revisions FROM " + reader)
+	exec("GRANT SELECT(version) ON subscription_commercial_offers TO " + cap)
+	deny("cap forbidden column")
+	exec("REVOKE SELECT(version) ON subscription_commercial_offers FROM " + cap)
+	exec("GRANT EXECUTE ON FUNCTION subscription_public_catalogue_projection() TO PUBLIC")
+	deny("public execute")
+	exec("REVOKE EXECUTE ON FUNCTION subscription_public_catalogue_projection() FROM PUBLIC")
+	exec("ALTER FUNCTION subscription_public_catalogue_projection() SECURITY INVOKER")
+	deny("invoker")
+	exec("ALTER FUNCTION subscription_public_catalogue_projection() SECURITY DEFINER")
+	exec("GRANT " + other + " TO " + reader)
+	deny("role membership")
+	exec("REVOKE " + other + " FROM " + reader)
+	exec("GRANT " + cap + " TO " + other)
+	deny("inbound capability membership")
+	exec("REVOKE " + cap + " FROM " + other)
+
+	exec("ALTER TABLE subscription_commercial_revisions NO FORCE ROW LEVEL SECURITY")
+	deny("missing force RLS")
+	exec("ALTER TABLE subscription_commercial_revisions FORCE ROW LEVEL SECURITY")
+	if e = subscription.VerifyCommercialPublicReader(ctx, pool, schema); e != nil {
+		t.Fatal("restored valid role rejected", e)
 	}
 	query := func() (bool, subscription.CommercialPublicCatalogue, error) {
 		t.Helper()

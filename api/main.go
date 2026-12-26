@@ -23,6 +23,7 @@ import (
 	"vaghty.com/barbers/internal/publicsite"
 	"vaghty.com/barbers/internal/readcache"
 	"vaghty.com/barbers/internal/shop"
+	"vaghty.com/barbers/internal/subscription"
 	"vaghty.com/barbers/internal/telemetry"
 	"vaghty.com/barbers/migrations"
 )
@@ -144,6 +145,31 @@ func run() error {
 		return err
 	}
 	auth.ReadCache = &readcache.Cache{Backend: cache}
+	closeAdminDatabase := true
+	defer func() {
+		if closeAdminDatabase && auth.Admin != nil && auth.Admin.Service.DB != db {
+			auth.Admin.Service.DB.Close()
+		}
+	}()
+
+	var publicCatalogue *publicCatalogueRuntime
+	closePublicCatalogue := true
+	defer func() {
+		if closePublicCatalogue && publicCatalogue != nil {
+			publicCatalogue.pool.Close()
+		}
+	}()
+	if role != "worker" && auth.Money != nil {
+		publicCatalogue, err = publicCatalogueConfig(ctx, db, subscription.Rial(auth.Money.MinimumPaymentRial()))
+		if err != nil {
+			return err
+		}
+		if publicCatalogue != nil {
+			auth.Money.CommercialPublicCatalogueReader = publicCatalogue
+			ready.catalogue = publicCatalogue.check
+		}
+	}
+
 	workers := newWorkerRuntime(ctx)
 	defer workers.stopClaims()
 	defer workers.cancelAttempts()
@@ -182,9 +208,12 @@ func run() error {
 	// serveRuntime exclusively owns cleanup after work starts. On a drain or
 	// cleanup deadline it returns an error; main exits instead of waiting again
 	// in an unbounded deferred pool.Close while a callback still owns a session.
-	closeDatabase, closeCache = false, false
+	closeDatabase, closeCache, closePublicCatalogue, closeAdminDatabase = false, false, false, false
 	return serveRuntime(ctx, server, workers, func() {
 		_ = cache.Close()
+		if publicCatalogue != nil {
+			publicCatalogue.pool.Close()
+		}
 		if auth.Admin != nil && auth.Admin.Service.DB != db {
 			auth.Admin.Service.DB.Close()
 		}
@@ -220,19 +249,21 @@ func routes(ready func(context.Context) error, directory string, auth ...*httpap
 }
 
 type readinessChecks struct {
-	database func(context.Context) error
-	schema   func(context.Context) error
-	cache    func(context.Context) error
-	workers  func() map[string]string
-	draining func() bool
+	database  func(context.Context) error
+	schema    func(context.Context) error
+	cache     func(context.Context) error
+	catalogue func(context.Context) error
+	workers   func() map[string]string
+	draining  func() bool
 }
 
 type readinessStatus struct {
-	Status   string            `json:"status"`
-	Database string            `json:"database,omitempty"`
-	Schema   string            `json:"schema,omitempty"`
-	Cache    string            `json:"cache,omitempty"`
-	Workers  map[string]string `json:"workers,omitempty"`
+	Status    string            `json:"status"`
+	Database  string            `json:"database,omitempty"`
+	Schema    string            `json:"schema,omitempty"`
+	Cache     string            `json:"cache,omitempty"`
+	Catalogue string            `json:"catalogue,omitempty"`
+	Workers   map[string]string `json:"workers,omitempty"`
 }
 
 func (c readinessChecks) check(ctx context.Context) readinessStatus {
@@ -250,6 +281,15 @@ func (c readinessChecks) check(ctx context.Context) readinessStatus {
 	defer cancel()
 	if c.cache(cacheCtx) != nil {
 		status.Cache = "degraded"
+	}
+	if c.catalogue != nil {
+		catalogueCtx, cancelCatalogue := context.WithTimeout(ctx, 2*time.Second)
+		if c.catalogue(catalogueCtx) != nil {
+			status.Status, status.Catalogue = "unavailable", "unavailable"
+		} else {
+			status.Catalogue = "ready"
+		}
+		cancelCatalogue()
 	}
 	if c.workers != nil {
 		status.Workers = c.workers()
